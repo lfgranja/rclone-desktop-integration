@@ -1,0 +1,17 @@
+{
+    "mcpServers": {
+      "memory": {
+        "command": "npx",
+        "args": [
+          "-y",
+          "@modelcontextprotocol/server-memory"
+        ],
+        "env": {
+          "MEMORY_FILE_PATH": ".gemini/memory.json"
+        }
+      },
+      "cartaos_Docs": {
+        "url": "https://gitmcp.io/rclone-desktop-integration/rclone-desktop-integration"
+      }
+    }
+  }
