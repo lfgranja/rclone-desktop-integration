@@ -1,40 +1,27 @@
 {
-    // General Python settings
     "python.analysis.typeCheckingMode": "basic",
-
-    // Formatter settings (using Black)
     "[python]": {
         "editor.defaultFormatter": "ms-python.black-formatter",
         "editor.formatOnSave": true,
         "editor.codeActionsOnSave": {
-            "source.organizeImports": "explicit" // Use Ruff to organize imports on save
+            "source.organizeImports": "explicit"
         }
     },
     "black-formatter.args": [
         "--line-length=120"
     ],
-
-    // --- Disable old linters in favor of Ruff ---
     "python.linting.enabled": true,
     "python.linting.flake8Enabled": false,
-    "python.linting.mypyEnabled": false, // Use mypy from the command line for strict checking
+    "python.linting.mypyEnabled": false,
     "python.linting.pylintEnabled": false,
-
-    // --- Enable Ruff as the primary linter ---
     "ruff.lint.args": [],
     "ruff.showNotifications": "on",
-
-    // --- Testing settings for Pytest ---
     "python.testing.pytestEnabled": true,
-    "python.testing.unittestEnabled": false, // Disable the default unittest discoverer
+    "python.testing.unittestEnabled": false,
     "python.testing.pytestArgs": [
-        "." // Look for tests in the root directory
+        "."
     ],
-
-    // THIS IS THE KEY: Make the shared library visible to the extensions
-    // This tells Pylance (the code analyzer) where to look for imports.
     "python.analysis.extraPaths": [
         "./rclone-vfs-native-library"
-    ],
-
+    ]
 }

@@ -8,6 +8,7 @@ readme = "README.md"
 
 [tool.poetry.dependencies]
 python = "^3.9"
+rclone-vfs-native-library = {path = "rclone-vfs-native-library", develop = true}
 
 
 [tool.poetry.group.dev.dependencies]
@@ -34,8 +35,8 @@ src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-
 # UP: pyupgrade (modernize code syntax)
 # B: flake8-bugbear (finds likely bugs)
 # C4: flake8-comprehensions
-# DAR: darglint (check docstrings)
-select = ["E", "F", "I", "UP", "B", "C4", "DAR"]
+# D: pydocstyle
+select = ["E", "F", "I", "UP", "B", "C4", "D"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]

@@ -27,7 +27,7 @@
     ],
 	"settings": {
         "terminal.integrated.cwd": "${workspaceFolder:Project Root}"
-    }
+    },
 
     "extensions": {
         "recommendations": [
