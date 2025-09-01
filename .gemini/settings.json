@@ -10,7 +10,7 @@
           "MEMORY_FILE_PATH": ".gemini/memory.json"
         }
       },
-      "cartaos_Docs": {
+      "rcloneDI_Docs": {
         "url": "https://gitmcp.io/rclone-desktop-integration/rclone-desktop-integration"
       }
     }

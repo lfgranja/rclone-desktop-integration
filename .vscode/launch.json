@@ -3,21 +3,21 @@
     "configurations": [
         {
             "name": "Python Debugger: Current File",
-            "type": "debugpy", // Use the official 'debugpy' type for the Python extension
+            "type": "debugpy",
             "request": "launch",
             "program": "${file}",
             "console": "integratedTerminal"
         },
         {
             "name": "Pytest Debugger: All Tests",
-            "type": "debugpy", // Use the official 'debugpy' type
+            "type": "debugpy",
             "request": "launch",
             "module": "pytest",
             "args": [
                 "."
             ],
             "console": "integratedTerminal",
-            "justMyCode": false // Keep this false to allow stepping into library code
+            "justMyCode": false
         }
     ]
 }
