@@ -1,6 +1,6 @@
 #!/bin/bash
 # This script runs all quality checks for the project.
-set -e # Exit immediately if a command exits with a non-zero status.
+set -euo pipefail # Exit on error, unset variable, or pipe failure.
 
 echo "--- Checking for known vulnerabilities in dependencies ---"
 poetry run pip-audit

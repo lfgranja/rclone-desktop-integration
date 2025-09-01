@@ -37,7 +37,7 @@ repos:
     hooks:
     -   id: pytest-picked
         name: pytest-picked
-        entry: poetry run pytest --picked --cov-report= --cov=
+        entry: bash -c 'poetry run pytest --picked; code=$?; if [ "$code" -eq 0 ] || [ "$code" -eq 5 ]; then exit 0; else exit "$code"; fi'
         language: system
         types: [python]
         pass_filenames: false
