@@ -1,0 +1,32 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+repos:
+-   repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+    -   id: trailing-whitespace
+    -   id: end-of-file-fixer
+    -   id: check-yaml
+    -   id: check-added-large-files
+
+-   repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.5.5
+    hooks:
+    # Run the linter and fix anything it can
+    -   id: ruff
+        args: [--fix, --exit-non-zero-on-fix]
+    # Run the formatter
+    -   id: ruff-format
+
+-   repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v1.11.0
+    hooks:
+    -   id: mypy
+        # You may need to add dependencies for type stubs here later on
+        # For example:
+        # additional_dependencies: ['types-requests']
+
+-   repo: https://github.com/crate-ci/typos
+    rev: v1.23.5
+    hooks:
+    -   id: typos
