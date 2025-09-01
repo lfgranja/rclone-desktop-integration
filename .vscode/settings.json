@@ -7,7 +7,7 @@
             "source.organizeImports": "explicit"
         }
     },
-    "ruff.lint.args": [],
+    "ruff.lint.settings": [],
     "ruff.showNotifications": "on",
     "python.testing.pytestEnabled": true,
     "python.testing.unittestEnabled": false,
