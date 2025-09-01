@@ -20,9 +20,6 @@
         {
             "name": "Shared Library",
             "path": "rclone-vfs-native-library"
-        },
-        {
-            "path": ".vscode"
         }
     ],
 	"settings": {
