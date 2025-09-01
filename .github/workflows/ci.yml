@@ -38,25 +38,5 @@ jobs:
       if: steps.cached-poetry-dependencies.outputs.cache-hit != 'true'
       run: poetry install --no-interaction --no-root
 
-    - name: Check formatting with Ruff
-      run: poetry run ruff format . --check
-
-    - name: Lint with Ruff
-      run: poetry run ruff check .
-
-    - name: Type check with Mypy
-      run: poetry run mypy .
-
-    - name: Test with Pytest
-      run: |
-        if poetry run pytest; then
-          exit 0
-        else
-          code=$?
-          if [ "$code" -eq 5 ]; then
-            echo "No tests collected; skipping."
-            exit 0
-          else
-            exit "$code"
-          fi
-        fi
+    - name: Run quality checks
+      run: bash scripts/run_checks.sh

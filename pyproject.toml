@@ -17,6 +17,8 @@ pytest = "^8.4.1"
 
 ruff = "^0.12.11"
 typos = "^1.35.6"
+pip-audit = "^2.9.0"
+pytest-picked = "^0.5.1"
 
 [build-system]
 requires = ["poetry-core"]
@@ -40,6 +42,10 @@ select = ["E", "F", "I", "UP", "B", "C4", "D"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 
 [tool.ruff.format]
 # Use double quotes for strings.
