@@ -1,10 +1,9 @@
 [tool.poetry]
 name = "rclone-vfs-native-library"
 version = "0.1.0"
-description = ""
+description = "A shared library for rclone VFS native integration extensions."
 authors = ["Luis Felipe Mesquita Granja <lfgranjaead@gmail.com>"]
 license = "AGPL-3.0"
-readme = "README.md"
 
 packages = [{include = "rclone_vfs_native_library"}]
 

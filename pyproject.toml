@@ -14,7 +14,7 @@ rclone-vfs-native-library = {path = "rclone-vfs-native-library", develop = true}
 [tool.poetry.group.dev.dependencies]
 mypy = "^1.17.1"
 pytest = "^8.4.1"
-black = "^25.1.0"
+
 ruff = "^0.12.11"
 typos = "^1.35.6"
 

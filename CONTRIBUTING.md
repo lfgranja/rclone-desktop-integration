@@ -1,8 +1,4 @@
-#### **`CONTRIBUTING.md` File**
 
-This file sets expectations for anyone who wants to help.
-
-* **Action:** Create a new file named `CONTRIBUTING.md` in the root of your repository with the following content:
 
 ```markdown
 # Contributing to Rclone VFS Native Integration
@@ -13,8 +9,8 @@ First off, thank you for considering contributing. It's people like you that mak
 
 ### Reporting Bugs
 
-- Ensure the bug was not already reported by searching on GitHub under [Issues](https://github.com/your-username/your-repo/issues).
-- If you're unable to find an open issue addressing the problem, [open a new one](https://github.com/your-username/your-repo/issues/new). Be sure to include a **title and clear description**, as much relevant information as possible, and a **code sample or an executable test case** demonstrating the expected behavior that is not occurring.
+- Ensure the bug was not already reported by searching on GitHub under [Issues](https://github.com/lfgranja/rclone-desktop-integration/issues).
+- If you're unable to find an open issue addressing the problem, [open a new one](https://github.com/lfgranja/rclone-desktop-integration/issues/new). Be sure to include a **title and clear description**, as much relevant information as possible, and a **code sample or an executable test case** demonstrating the expected behavior that is not occurring.
 
 ### Suggesting Enhancements
 

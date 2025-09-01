@@ -8,7 +8,7 @@ A collection of file manager extensions (Nemo, Dolphin, Nautilus) that provide a
 
 - ✅ **Real-time status icons:** See which files are offline, online-only, or syncing.
 - ⬇️ **On-demand downloading:** Files are downloaded only when you access them.
--  freeing up local disk space.
+- 🗑️ **Free up local disk space:** Automatically offload files to the cloud, freeing up local disk space.
 - ⚙️ **Selective Sync GUI:** Easily configure which folders to sync for each rclone remote.
 
 ## Installation
@@ -30,4 +30,4 @@ We welcome contributions! Please read our CONTRIBUTING file for details on our c
 ---
 
 ## License
-This project is licensed under the AGPL v3.0 License - see the [[LICENSE]] file for details.
+This project is licensed under the AGPL v3.0 License - see the [LICENSE](LICENSE) file for details.

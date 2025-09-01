@@ -27,12 +27,5 @@
     ],
 	"settings": {
         "terminal.integrated.cwd": "${workspaceFolder:Project Root}"
-    },
-
-    "extensions": {
-        "recommendations": [
-            "ms-python.python",
-            "ms-python.black-formatter"
-        ]
     }
 }

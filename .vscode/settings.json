@@ -7,13 +7,6 @@
             "source.organizeImports": "explicit"
         }
     },
-    "black-formatter.args": [
-        "--line-length=120"
-    ],
-    "python.linting.enabled": true,
-    "python.linting.flake8Enabled": false,
-    "python.linting.mypyEnabled": false,
-    "python.linting.pylintEnabled": false,
     "ruff.lint.args": [],
     "ruff.showNotifications": "on",
     "python.testing.pytestEnabled": true,
