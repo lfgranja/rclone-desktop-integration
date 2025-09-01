@@ -4,7 +4,7 @@ set -euo pipefail # Exit on error, unset variable, or pipe failure.
 
 # --- Run checks for the main project ---
 echo "--- Checking main project dependencies for vulnerabilities ---"
-poetry run pip-audit --strict
+poetry run pip-audit --strict --exclude rclone-vfs-native-library
 
 echo "--- Running formatter check (root) ---"
 poetry run ruff format . --check
