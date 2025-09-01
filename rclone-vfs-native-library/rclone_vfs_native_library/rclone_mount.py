@@ -1,30 +1,31 @@
 """Module for the RcloneMount class."""
 
-import json
-from typing import Any, Callable, Union, cast
+from typing import Any, Optional, cast
 
-# Placeholder for the run_shell_command tool. In a real scenario, this would be provided by the agent.
-# For testing, we will mock this function.
-_run_shell_command_tool: Union[Callable[..., dict[str, Any]], None] = None
-
-
-def _set_run_shell_command_tool(tool_func: Union[Callable[..., dict[str, Any]], None]) -> None:
-    global _run_shell_command_tool
-    _run_shell_command_tool = tool_func
+import requests
 
 
 class RcloneMount:
     """Represents an rclone mount and provides methods for interaction."""
 
-    def __init__(self, name: str, path: str):
+    def __init__(self, rc_addr: str, rc_user: Optional[str] = None, rc_pass: Optional[str] = None):
         """Initializes an RcloneMount instance.
 
         Args:
-            name: The name of the rclone remote.
-            path: The local path where the rclone remote is mounted.
+            rc_addr: The address of the rclone remote control (e.g., "localhost:5572").
+            rc_user: Optional username for RC authentication.
+            rc_pass: Optional password for RC authentication.
         """
-        self.name = name
-        self.path = path
+        self.session = requests.Session()
+        self.rc_url = f"http://{rc_addr}"
+        if rc_user and rc_pass:
+            self.session.auth = (rc_user, rc_pass)
+
+    def _post(self, operation: str, params: dict[str, Any]) -> dict[str, Any]:
+        """Helper method to send POST requests to the rclone remote control API."""
+        response = self.session.post(f"{self.rc_url}/{operation}", json=params)
+        response.raise_for_status()  # Raise an exception for HTTP errors
+        return cast(dict[str, Any], response.json())
 
     def connect_rc(self) -> bool:
         """Connects to the rclone remote control for this mount.
@@ -32,14 +33,11 @@ class RcloneMount:
         Returns:
             True if the connection is successful, False otherwise.
         """
-        # This will call the actual run_shell_command tool (or its mock in tests)
-        if _run_shell_command_tool is None:
-            raise RuntimeError("run_shell_command tool not set. Cannot connect to rclone RC.")
-
-        result = _run_shell_command_tool(
-            command="rclone rc core/version", description="Connect to rclone remote control."
-        )
-        return bool(result.get("exit_code") == 0)
+        try:
+            self._post("core/version", {})
+            return True
+        except requests.exceptions.RequestException:
+            return False
 
     def get_file_status(self) -> list[dict[str, Any]]:
         """Gets the list of files and their status from the rclone mount.
@@ -47,19 +45,14 @@ class RcloneMount:
         Returns:
             A list of dictionaries, where each dictionary represents a file and its status.
         """
-        if _run_shell_command_tool is None:
-            raise RuntimeError("run_shell_command tool not set. Cannot get file status.")
-
-        result = _run_shell_command_tool(
-            command="rclone rc vfs/list", description="Get list of files and their status."
-        )
-        if result.get("exit_code") == 0 and result.get("stdout"):
-            try:
-                output: dict[str, Any] = json.loads(result["stdout"])
-                return cast(list[dict[str, Any]], output.get("entries", []))
-            except json.JSONDecodeError:
-                return []
-        return []
+        try:
+            output = self._post("vfs/list", {})
+            entries = output.get("entries", [])
+            if isinstance(entries, list):
+                return cast(list[dict[str, Any]], entries)
+            return []
+        except requests.exceptions.RequestException:
+            return []
 
     def download_file(self, file_path: str) -> bool:
         """Triggers the download of a specific file from the rclone mount.
@@ -70,14 +63,12 @@ class RcloneMount:
         Returns:
             True if the download command was successfully issued, False otherwise.
         """
-        if _run_shell_command_tool is None:
-            raise RuntimeError("run_shell_command tool not set. Cannot trigger download.")
-
-        result = _run_shell_command_tool(
-            command=f"rclone rc vfs/refresh path='{file_path}' --recursive",
-            description=f"Trigger download for {file_path}.",
-        )
-        return bool(result.get("exit_code") == 0)
+        try:
+            params = {"path": file_path, "recursive": True}
+            self._post("vfs/refresh", params)
+            return True
+        except requests.exceptions.RequestException:
+            return False
 
     def free_up_space(self, file_path: str) -> bool:
         """Triggers the "free up space" action for a specific file on the rclone mount.
@@ -88,10 +79,9 @@ class RcloneMount:
         Returns:
             True if the free up space command was successfully issued, False otherwise.
         """
-        if _run_shell_command_tool is None:
-            raise RuntimeError("run_shell_command tool not set. Cannot free up space.")
-
-        result = _run_shell_command_tool(
-            command=f"rclone rc vfs/forget path='{file_path}'", description=f"Trigger free up space for {file_path}."
-        )
-        return bool(result.get("exit_code") == 0)
+        try:
+            params = {"path": file_path}
+            self._post("vfs/forget", params)
+            return True
+        except requests.exceptions.RequestException:
+            return False

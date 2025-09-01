@@ -24,19 +24,17 @@ poetry install
 
 ### Initializing `RcloneMount`
 
-First, import the `RcloneMount` class and initialize it with the name of your rclone remote and its local mount path.
+First, import the `RcloneMount` class and initialize it with the address of your rclone remote control.
 
 ```python
-from rclone_vfs_native_library.rclone_mount import RcloneMount, _set_run_shell_command_tool
-from your_agent_tools import run_shell_command # Replace with your actual run_shell_command tool
+from rclone_vfs_native_library.rclone_mount import RcloneMount
 
-# Set the run_shell_command tool for the library to use
-_set_run_shell_command_tool(run_shell_command)
+# Assuming rclone is running with --rc-addr localhost:5572
+mount = RcloneMount(rc_addr="localhost:5572")
 
-mount = RcloneMount(name="my_remote", path="/path/to/my/rclone/mount")
+# If authentication is enabled (e.g., --rc-user user --rc-pass pass)
+# mount = RcloneMount(rc_addr="localhost:5572", rc_user="user", rc_pass="pass")
 ```
-
-**Note:** The `_set_run_shell_command_tool` function is crucial for the library to interact with the underlying system. You must provide a function that mimics the behavior of a shell command execution tool (like the one provided by this agent).
 
 ### Connecting to Rclone Remote Control
 
@@ -44,7 +42,7 @@ mount = RcloneMount(name="my_remote", path="/path/to/my/rclone/mount")
 if mount.connect_rc():
     print("Successfully connected to rclone remote control.")
 else:
-    print("Failed to connect to rclone remote control.")
+    print("Failed to connect to rclone remote control. Ensure rclone is running with --rc-addr.")
 ```
 
 ### Getting File Status

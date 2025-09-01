@@ -1,219 +1,194 @@
 """Test cases for the RcloneMount class."""
 
-import pytest
+import requests
 from pytest_mock import MockerFixture
 
-from rclone_vfs_native_library.rclone_mount import RcloneMount, _set_run_shell_command_tool
+from rclone_vfs_native_library.rclone_mount import RcloneMount
 
 
-def test_rclone_mount_initialization_given_name_and_path_when_init_then_properties_are_set() -> None:
-    """Given a name and path, when RcloneMount is initialized, then properties are set."""
+def test_rclone_mount_initialization_given_rc_addr_when_init_then_properties_are_set() -> None:
+    """Given an rc_addr, when RcloneMount is initialized, then properties are set."""
     # Arrange
-    mount_name = "my_remote"
-    mount_path = "/path/to/mount"
+    rc_addr = "localhost:5572"
 
     # Act
-    mount = RcloneMount(mount_name, mount_path)
+    mount = RcloneMount(rc_addr=rc_addr)
 
     # Assert
-    assert mount.name == mount_name
-    assert mount.path == mount_path
+    assert mount.rc_url == f"http://{rc_addr}"
+    assert isinstance(mount.session, requests.Session)
 
 
-def test_connect_rc_given_valid_mount_when_connect_then_returns_true(mocker: MockerFixture) -> None:
-    """Given a valid RcloneMount, when connect_rc is called, then it returns True."""
+def test_rclone_mount_initialization_given_rc_user_and_pass_when_init_then_auth_is_set() -> None:
+    """Given rc_user and rc_pass, when RcloneMount is initialized, then session auth is set."""
     # Arrange
-    mount = RcloneMount("my_remote", "/path/to/mount")
-    mock_run_shell_command = mocker.Mock()
-    _set_run_shell_command_tool(mock_run_shell_command)
-    mock_run_shell_command.return_value = {"exit_code": 0, "stderr": ""}
+    rc_addr = "localhost:5572"
+    rc_user = "user"
+    rc_pass = "pass"
+
+    # Act
+    mount = RcloneMount(rc_addr=rc_addr, rc_user=rc_user, rc_pass=rc_pass)
+
+    # Assert
+    assert mount.session.auth == (rc_user, rc_pass)
+
+
+def test_connect_rc_given_successful_post_when_connect_then_returns_true(mocker: MockerFixture) -> None:
+    """Given a successful POST to core/version, when connect_rc is called, then it returns True."""
+    # Arrange
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.return_value.raise_for_status.return_value = None
+    mock_post.return_value.json.return_value = {}
 
     # Act
     result = mount.connect_rc()
 
     # Assert
     assert result is True
-    mock_run_shell_command.assert_called_once_with(
-        command="rclone rc core/version", description="Connect to rclone remote control."
-    )
+    mock_post.assert_called_once_with("http://localhost:5572/core/version", json={})
 
 
-def test_connect_rc_given_invalid_mount_when_connect_then_returns_false(mocker: MockerFixture) -> None:
-    """Given an invalid RcloneMount, when connect_rc is called, then it returns False."""
+def test_connect_rc_given_failed_post_when_connect_then_returns_false(mocker: MockerFixture) -> None:
+    """Given a failed POST to core/version, when connect_rc is called, then it returns False."""
     # Arrange
-    mount = RcloneMount("my_remote", "/path/to/mount")
-    mock_run_shell_command = mocker.Mock()
-    _set_run_shell_command_tool(mock_run_shell_command)
-    mock_run_shell_command.return_value = {"exit_code": 1, "stderr": "error"}
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.side_effect = requests.exceptions.RequestException("Connection error")
 
     # Act
     result = mount.connect_rc()
 
     # Assert
     assert result is False
-    mock_run_shell_command.assert_called_once_with(
-        command="rclone rc core/version", description="Connect to rclone remote control."
-    )
+    mock_post.assert_called_once_with("http://localhost:5572/core/version", json={})
 
 
-def test_get_file_status_given_valid_mount_when_called_then_returns_file_list(mocker: MockerFixture) -> None:
-    """Given a valid RcloneMount, when get_file_status is called, then it returns a list of files and their status."""
+def test_get_file_status_given_successful_post_when_called_then_returns_file_list(mocker: MockerFixture) -> None:
+    """Given a successful POST to vfs/list, when get_file_status is called, then it returns a list of files."""
     # Arrange
-    mount = RcloneMount("my_remote", "/path/to/mount")
-    mock_run_shell_command = mocker.Mock()
-    _set_run_shell_command_tool(mock_run_shell_command)
-    mock_run_shell_command.return_value = {
-        "exit_code": 0,
-        "stdout": '{"entries": [{"Path":"file1.txt","Size":100,"MimeType":"text/plain"}]}',
-    }
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
     expected_file_list = [{"Path": "file1.txt", "Size": 100, "MimeType": "text/plain"}]
+    mock_post.return_value.raise_for_status.return_value = None
+    mock_post.return_value.json.return_value = {"entries": expected_file_list}
 
     # Act
     result = mount.get_file_status()
 
     # Assert
     assert result == expected_file_list
-    mock_run_shell_command.assert_called_once_with(
-        command="rclone rc vfs/list", description="Get list of files and their status."
-    )
+    mock_post.assert_called_once_with("http://localhost:5572/vfs/list", json={})
 
 
-def test_download_file_given_valid_mount_and_file_when_called_then_triggers_download(mocker: MockerFixture) -> None:
-    """Given a valid RcloneMount and a file path, when download_file is called, then it triggers the download."""
+def test_get_file_status_given_failed_post_when_called_then_returns_empty_list(mocker: MockerFixture) -> None:
+    """Given a failed POST to vfs/list, when get_file_status is called, then it returns an empty list."""
     # Arrange
-    mount = RcloneMount("my_remote", "/path/to/mount")
-    mock_run_shell_command = mocker.Mock()
-    _set_run_shell_command_tool(mock_run_shell_command)
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.side_effect = requests.exceptions.RequestException("Connection error")
+
+    # Act
+    result = mount.get_file_status()
+
+    # Assert
+    assert result == []
+    mock_post.assert_called_once_with("http://localhost:5572/vfs/list", json={})
+
+
+def test_get_file_status_given_no_entries_key_when_called_then_returns_empty_list(mocker: MockerFixture) -> None:
+    """Given a successful POST but no 'entries' key, when get_file_status is called, then it returns an empty list."""
+    # Arrange
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.return_value.raise_for_status.return_value = None
+    mock_post.return_value.json.return_value = {"other_key": "value"}
+
+    # Act
+    result = mount.get_file_status()
+
+    # Assert
+    assert result == []
+    mock_post.assert_called_once_with("http://localhost:5572/vfs/list", json={})
+
+
+def test_get_file_status_given_non_list_entries_when_called_then_returns_empty_list(mocker: MockerFixture) -> None:
+    """Test get_file_status returns empty list if 'entries' is not a list."""
+    # Arrange
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.return_value.raise_for_status.return_value = None
+    mock_post.return_value.json.return_value = {"entries": "not a list"}
+
+    # Act
+    result = mount.get_file_status()
+
+    # Assert
+    assert result == []
+    mock_post.assert_called_once_with("http://localhost:5572/vfs/list", json={})
+
+
+def test_download_file_given_successful_post_when_called_then_returns_true(mocker: MockerFixture) -> None:
+    """Given a successful POST to vfs/refresh, when download_file is called, then it returns True."""
+    # Arrange
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.return_value.raise_for_status.return_value = None
+    mock_post.return_value.json.return_value = {}
     file_path = "path/to/file.txt"
-    mock_run_shell_command.return_value = {"exit_code": 0}
 
     # Act
-    mount.download_file(file_path)
+    result = mount.download_file(file_path)
 
     # Assert
-    mock_run_shell_command.assert_called_once_with(
-        command=f"rclone rc vfs/refresh path='{file_path}' --recursive",
-        description=f"Trigger download for {file_path}.",
-    )
+    assert result is True
+    mock_post.assert_called_once_with("http://localhost:5572/vfs/refresh", json={"path": file_path, "recursive": True})
 
 
-def test_free_up_space_given_valid_mount_and_file_when_called_then_triggers_free_up_space(
-    mocker: MockerFixture,
-) -> None:
-    """Given a valid RcloneMount and a file path, when free_up_space is called, it triggers the action."""
+def test_download_file_given_failed_post_when_called_then_returns_false(mocker: MockerFixture) -> None:
+    """Given a failed POST to vfs/refresh, when download_file is called, then it returns False."""
     # Arrange
-    mount = RcloneMount("my_remote", "/path/to/mount")
-    mock_run_shell_command = mocker.Mock()
-    _set_run_shell_command_tool(mock_run_shell_command)
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.side_effect = requests.exceptions.RequestException("Connection error")
     file_path = "path/to/file.txt"
-    mock_run_shell_command.return_value = {"exit_code": 0}
 
     # Act
-    mount.free_up_space(file_path)
+    result = mount.download_file(file_path)
 
     # Assert
-    mock_run_shell_command.assert_called_once_with(
-        command=f"rclone rc vfs/forget path='{file_path}'", description=f"Trigger free up space for {file_path}."
-    )
+    assert result is False
+    mock_post.assert_called_once_with("http://localhost:5572/vfs/refresh", json={"path": file_path, "recursive": True})
 
 
-def test_get_file_status_given_command_fails_when_called_then_returns_empty_list(mocker: MockerFixture) -> None:
-    """Given a valid RcloneMount, when get_file_status is called and command fails, it returns an empty list."""
+def test_free_up_space_given_successful_post_when_called_then_returns_true(mocker: MockerFixture) -> None:
+    """Given a successful POST to vfs/forget, when free_up_space is called, then it returns True."""
     # Arrange
-    mount = RcloneMount("my_remote", "/path/to/mount")
-    mock_run_shell_command = mocker.Mock()
-    _set_run_shell_command_tool(mock_run_shell_command)
-    mock_run_shell_command.return_value = {"exit_code": 1, "stderr": "error"}
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.return_value.raise_for_status.return_value = None
+    mock_post.return_value.json.return_value = {}
+    file_path = "path/to/file.txt"
 
     # Act
-    result = mount.get_file_status()
+    result = mount.free_up_space(file_path)
 
     # Assert
-    assert result == []
-    mock_run_shell_command.assert_called_once_with(
-        command="rclone rc vfs/list", description="Get list of files and their status."
-    )
+    assert result is True
+    mock_post.assert_called_once_with("http://localhost:5572/vfs/forget", json={"path": file_path})
 
 
-def test_get_file_status_given_empty_stdout_when_called_then_returns_empty_list(mocker: MockerFixture) -> None:
-    """Given a valid RcloneMount, when get_file_status is called and stdout is empty, then it returns an empty list."""
+def test_free_up_space_given_failed_post_when_called_then_returns_false(mocker: MockerFixture) -> None:
+    """Given a failed POST to vfs/forget, when free_up_space is called, then it returns False."""
     # Arrange
-    mount = RcloneMount("my_remote", "/path/to/mount")
-    mock_run_shell_command = mocker.Mock()
-    _set_run_shell_command_tool(mock_run_shell_command)
-    mock_run_shell_command.return_value = {"exit_code": 0, "stdout": ""}
+    mount = RcloneMount(rc_addr="localhost:5572")
+    mock_post = mocker.patch.object(mount.session, "post")
+    mock_post.side_effect = requests.exceptions.RequestException("Connection error")
+    file_path = "path/to/file.txt"
 
     # Act
-    result = mount.get_file_status()
+    result = mount.free_up_space(file_path)
 
     # Assert
-    assert result == []
-    mock_run_shell_command.assert_called_once_with(
-        command="rclone rc vfs/list", description="Get list of files and their status."
-    )
-
-
-def test_get_file_status_given_invalid_json_stdout_when_called_then_returns_empty_list(mocker: MockerFixture) -> None:
-    """Given a valid RcloneMount, when get_file_status is called with invalid JSON stdout, it returns an empty list."""
-    # Arrange
-    mount = RcloneMount("my_remote", "/path/to/mount")
-    mock_run_shell_command = mocker.Mock()
-    _set_run_shell_command_tool(mock_run_shell_command)
-    mock_run_shell_command.return_value = {"exit_code": 0, "stdout": "invalid json"}
-
-    # Act
-    result = mount.get_file_status()
-
-    # Assert
-    assert result == []
-    mock_run_shell_command.assert_called_once_with(
-        command="rclone rc vfs/list", description="Get list of files and their status."
-    )
-
-
-def test_connect_rc_given_tool_not_set_when_connect_then_raises_runtime_error() -> None:
-    """Given the run_shell_command tool is not set, when connect_rc is called, then it raises a RuntimeError."""
-    # Arrange
-    _set_run_shell_command_tool(None)  # Ensure the tool is not set
-    mount = RcloneMount("my_remote", "/path/to/mount")
-
-    # Act & Assert
-    with pytest.raises(RuntimeError) as excinfo:
-        mount.connect_rc()
-    assert "run_shell_command tool not set. Cannot connect to rclone RC." in str(excinfo.value)
-
-
-def test_get_file_status_given_tool_not_set_when_called_then_raises_runtime_error() -> None:
-    """Given the run_shell_command tool is not set, when get_file_status is called, then it raises a RuntimeError."""
-    # Arrange
-    _set_run_shell_command_tool(None)
-    mount = RcloneMount("my_remote", "/path/to/mount")
-
-    # Act & Assert
-    with pytest.raises(RuntimeError) as excinfo:
-        mount.get_file_status()
-    assert "run_shell_command tool not set. Cannot get file status." in str(excinfo.value)
-
-
-def test_download_file_given_tool_not_set_when_called_then_raises_runtime_error() -> None:
-    """Given the run_shell_command tool is not set, when download_file is called, then it raises a RuntimeError."""
-    # Arrange
-    _set_run_shell_command_tool(None)
-    mount = RcloneMount("my_remote", "/path/to/mount")
-
-    # Act & Assert
-    with pytest.raises(RuntimeError) as excinfo:
-        mount.download_file("path/to/file.txt")
-    assert "run_shell_command tool not set. Cannot trigger download." in str(excinfo.value)
-
-
-def test_free_up_space_given_tool_not_set_when_called_then_raises_runtime_error() -> None:
-    """Given the run_shell_command tool is not set, when free_up_space is called, then it raises a RuntimeError."""
-    # Arrange
-    _set_run_shell_command_tool(None)
-    mount = RcloneMount("my_remote", "/path/to/mount")
-
-    # Act & Assert
-    with pytest.raises(RuntimeError) as excinfo:
-        mount.free_up_space("path/to/file.txt")
-    assert "run_shell_command tool not set. Cannot free up space." in str(excinfo.value)
+    assert result is False
+    mock_post.assert_called_once_with("http://localhost:5572/vfs/forget", json={"path": file_path})
