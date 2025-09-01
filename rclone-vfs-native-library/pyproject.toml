@@ -27,8 +27,3 @@ build-backend = "poetry.core.masonry.api"
 [tool.pytest.ini_options]
 pythonpath = [
     "."]
-
-[tool.pip-audit]
-ignore_dep = [
-    "rclone-vfs-native-library"
-]
