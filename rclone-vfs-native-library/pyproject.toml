@@ -1,0 +1,16 @@
+[tool.poetry]
+name = "rclone-vfs-native-library"
+version = "0.1.0"
+description = ""
+authors = ["Luis Felipe Mesquita Granja <lfgranjaead@gmail.com>"]
+license = "AGPL-3.0"
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.9"
+requests = "^2.32.5"
+
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

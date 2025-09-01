@@ -1,0 +1,38 @@
+{
+	"folders": [
+		{
+			"name": "Project Root",
+			"path": "."
+		},
+
+        {
+            "name": "Nemo Extension",
+            "path": "nemo-extension"
+        },
+        {
+            "name": "Dolphin Extension",
+            "path": "dolphin-extension"
+        },
+        {
+            "name": "Nautilus Extension",
+            "path": "nautilus-extension"
+        },
+        {
+            "name": "Shared Library",
+            "path": "rclone-vfs-native-library"
+        },
+        {
+            "path": ".vscode"
+        }
+    ],
+	"settings": {
+        "terminal.integrated.cwd": "${workspaceFolder:Project Root}"
+    }
+
+    "extensions": {
+        "recommendations": [
+            "ms-python.python",
+            "ms-python.black-formatter"
+        ]
+    }
+}

@@ -1,0 +1,43 @@
+name: Python CI
+
+on:
+  push:
+    branches: [ "main", "dev" ]
+  pull_request:
+    branches: [ "main", "dev" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.10", "3.11"]
+
+    steps:
+    - uses: actions/checkout@v4
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ matrix.python-version }}
+        cache: 'poetry'
+
+    - name: Install dependencies
+      run: |
+        pip install poetry
+        poetry install
+
+    - name: Check formatting with Black
+      run: |
+        poetry run black . --check --line-length=120
+
+    - name: Lint with Ruff
+      run: |
+        poetry run ruff check .
+
+    - name: Type check with Mypy
+      run: |
+        poetry run mypy .
+
+    - name: Test with Pytest
+      run: |
+        poetry run pytest

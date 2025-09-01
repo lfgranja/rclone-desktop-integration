@@ -1,0 +1,52 @@
+[tool.poetry]
+name = "rclone-desktop-integration"
+version = "0.1.0"
+description = "Replicate the seamless, integrated user experience of cloud storage clients using rclone."
+authors = ["Luis Felipe Mesquita Granja <lfgranjaead@gmail.com>"]
+license = "AGPL-3.0"
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = "^3.9"
+
+
+[tool.poetry.group.dev.dependencies]
+mypy = "^1.17.1"
+pytest = "^8.4.1"
+black = "^25.1.0"
+ruff = "^0.12.11"
+typos = "^1.35.6"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.ruff]
+# Set the maximum line length
+line-length = 120
+# Assume Python 3.9+
+target-version = "py39"
+src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]
+
+[tool.ruff.lint]
+# E/F: Standard pyflakes/pycodestyle
+# I: isort (import sorting)
+# UP: pyupgrade (modernize code syntax)
+# B: flake8-bugbear (finds likely bugs)
+# C4: flake8-comprehensions
+# DAR: darglint (check docstrings)
+select = ["E", "F", "I", "UP", "B", "C4", "DAR"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]
+
+[tool.ruff.format]
+# Use double quotes for strings.
+quote-style = "double"
+# Like Black, use trailing commas for multi-line expressions.
+skip-magic-trailing-comma = false
+
+[tool.mypy]
+python_version = "3.9"
+strict = true
+ignore_missing_imports = true
