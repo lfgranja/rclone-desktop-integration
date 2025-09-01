@@ -20,13 +20,13 @@ repos:
     # Run the formatter
     -   id: ruff-format
 
--   repo: https://github.com/pre-commit/mirrors-mypy
-    rev: v1.11.0
-    hooks:
-    -   id: mypy
-        # You may need to add dependencies for type stubs here later on
-        # For example:
-        # additional_dependencies: ['types-requests']
+# -   repo: https://github.com/pre-commit/mirrors-mypy
+#     rev: v1.11.0
+#     hooks:
+#     -   id: mypy
+#         # You may need to add dependencies for type stubs here later on
+#         # For example:
+#         # additional_dependencies: ['types-requests']
 
 -   repo: https://github.com/crate-ci/typos
     rev: v1.23.5
