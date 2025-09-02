@@ -25,6 +25,8 @@ else
 fi
 
 echo "--- Running tests (root) ---"
+VENV_PATH=$(poetry env info -p)
+source "$VENV_PATH/bin/activate"
 poetry run pytest || ([ $? -eq 5 ] && echo "No tests found in root. Continuing..." || exit 1)
 
 
@@ -36,6 +38,8 @@ pushd rclone-vfs-native-library > /dev/null
   poetry install
 
   echo "--- Running tests for rclone-vfs-native-library ---"
+  VENV_PATH=$(poetry env info -p)
+  source "$VENV_PATH/bin/activate"
   poetry run pytest || ([ $? -eq 5 ] && echo "No tests found in rclone-vfs-native-library. Continuing..." || exit 1)
 
 popd > /dev/null
