@@ -2,39 +2,34 @@
 # This script runs all quality checks for the project.
 set -euo pipefail # Exit on error, unset variable, or pipe failure.
 
-echo "--- Checking for known vulnerabilities in dependencies ---"
-if ! poetry run pip-audit --strict; then
-  audit_code=$?
-  if [ "$audit_code" -eq 127 ] || [ "$audit_code" -eq 2 ]; then
-    echo "Warning: pip-audit failed to run (code $audit_code). Skipping vulnerability scan."
-  else
-    exit "$audit_code"
-  fi
-fi
+# --- Run checks for the main project ---
+echo "--- Checking main project dependencies for vulnerabilities ---"
+poetry run pyscan
 
-echo "--- Running formatter check ---"
+echo "--- Running formatter check (root) ---"
 poetry run ruff format . --check
 
-echo "--- Running linter ---"
+echo "--- Running linter (root) ---"
 poetry run ruff check .
 
-echo "--- Running type checker ---"
+echo "--- Running type checker (root) ---"
 poetry run mypy .
 
-echo "--- Running tests ---"
-# The CI script has a special check for pytest exit code 5 (no tests found).
-# This prevents the build from failing if a component has no tests yet.
-if poetry run pytest; then
-  echo "Tests passed."
-else
-  code=$?
-  if [ "$code" -eq 5 ]; then
-    echo "No tests were collected. Continuing..."
-    exit 0
-  else
-    echo "Tests failed with exit code $code."
-    exit "$code"
-  fi
-fi
+echo "--- Running tests (root) ---"
+poetry run pytest || ([ $? -eq 5 ] && echo "No tests found in root. Continuing..." || exit 1)
+
+
+# --- Run checks for the rclone-vfs-native-library component ---
+echo "--- Setting up and checking rclone-vfs-native-library ---"
+( # Start a subshell to isolate the directory change
+  cd rclone-vfs-native-library || exit 1
+  echo "--- Installing dependencies for rclone-vfs-native-library ---"
+  poetry install
+
+  echo "--- Running tests for rclone-vfs-native-library ---"
+  poetry run pytest || ([ $? -eq 5 ] && echo "No tests found in rclone-vfs-native-library. Continuing..." || exit 1)
+) # Exit if the subshell fails
+
 
 echo ">>> All checks passed successfully!"
+echo ">>> Checks script finished."

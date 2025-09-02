@@ -7,18 +7,21 @@ license = "AGPL-3.0"
 readme = "README.md"
 
 [tool.poetry.dependencies]
-python = "^3.9"
+python = "^3.11"
 rclone-vfs-native-library = {path = "rclone-vfs-native-library", develop = true}
+pyscan-rs = "^0.1.8"
 
 
 [tool.poetry.group.dev.dependencies]
 mypy = "^1.17.1"
 pytest = "^8.4.1"
+pytest-mock = "^3.14.1"
+pytest-cov = "^5.0.0"
 
 ruff = "^0.12.11"
 typos = "^1.35.6"
-pip-audit = "^2.9.0"
 pytest-picked = "^0.5.1"
+types-requests = "^2.32.4.20250809"
 
 [build-system]
 requires = ["poetry-core"]
@@ -54,6 +57,6 @@ quote-style = "double"
 skip-magic-trailing-comma = false
 
 [tool.mypy]
-python_version = "3.9"
+python_version = "3.11"
 strict = true
-ignore_missing_imports = true
+plugins = []
