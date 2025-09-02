@@ -77,7 +77,7 @@ def test_is_valid_remote_name_given_name_with_leading_trailing_spaces_when_valid
     assert result is False
 
 
-@pytest.mark.parametrize(  # type: ignore
+@pytest.mark.parametrize(
     "invalid_char",
     ["~", "*", "?", ":", "<", ">", '"', "|"],
 )
