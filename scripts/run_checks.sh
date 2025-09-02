@@ -21,14 +21,15 @@ poetry run pytest || ([ $? -eq 5 ] && echo "No tests found in root. Continuing..
 
 # --- Run checks for the rclone-vfs-native-library component ---
 echo "--- Setting up and checking rclone-vfs-native-library ---"
-( # Start a subshell to isolate the directory change
-  cd rclone-vfs-native-library || exit 1
+pushd rclone-vfs-native-library > /dev/null
+
   echo "--- Installing dependencies for rclone-vfs-native-library ---"
   poetry install
 
   echo "--- Running tests for rclone-vfs-native-library ---"
   poetry run pytest || ([ $? -eq 5 ] && echo "No tests found in rclone-vfs-native-library. Continuing..." || exit 1)
-) # Exit if the subshell fails
+
+popd > /dev/null
 
 
 echo ">>> All checks passed successfully!"

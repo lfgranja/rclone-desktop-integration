@@ -11,6 +11,7 @@ Welcome to rclone-vfs-native-library's documentation!
    :caption: Contents:
 
    modules
+   rclone_vfs_native_library
 
 Indices and tables
 ==================

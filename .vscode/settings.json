@@ -1,5 +1,12 @@
 {
+    "python.defaultInterpreterPath": ".venv/bin/python",
+    "python.terminal.activateEnvironment": true,
     "python.analysis.typeCheckingMode": "basic",
+    "python.analysis.diagnosticMode": "workspace",
+    "python.analysis.autoImportCompletions": true,
+    "python.analysis.inlayHints.functionReturnTypes": true,
+    "python.analysis.inlayHints.variableTypes": true,
+
     "[python]": {
         "editor.defaultFormatter": "charliermarsh.ruff",
         "editor.formatOnSave": true,
@@ -7,14 +14,94 @@
             "source.organizeImports": "explicit"
         }
     },
-    "ruff.lint.settings": [],
+
+    "ruff.lint.settings": [
+        "--fix"
+    ],
+    "ruff.lint.run": "onSave",
+    "ruff.format.settings": [],
+    "ruff.format.run": "onSave",
     "ruff.showNotifications": "on",
+
     "python.testing.pytestEnabled": true,
     "python.testing.unittestEnabled": false,
     "python.testing.pytestArgs": [
         "."
     ],
+
+    "python.analysis.diagnosticSeverityOverrides": {
+        "reportMissingImports": "warning",
+        "reportMissingTypeStubs": "warning"
+    },
     "python.analysis.extraPaths": [
         "./rclone-vfs-native-library"
+    ],
+    "python.analysis.exclude": [
+        "**/__pycache__/**",
+        "**/.venv/**",
+        "**/.git/**",
+        "**/.mypy_cache/**"
+    ],
+
+    "cSpell.words": [
+        "mypy",
+        "pytest",
+        "ruff",
+        "typos",
+        "pylance",
+        "autoupdate",
+        "pre-commit",
+        "rclone",
+        "vfs",
+        "native",
+        "desktop",
+        "integration",
+        "charliermarsh",
+        "astral",
+        "crate",
+        "pyscan",
+        "ohaswin",
+        "iniconfig",
+        "pluggy",
+        "pygments",
+        "charset",
+        "normalizer",
+        "urllib",
+        "certifi",
+        "alabaster",
+        "babel",
+        "docutils",
+        "imagesize",
+        "snowballstemmer",
+        "sphinxcontrib",
+        "devhelp",
+        "jinja",
+        "roman",
+        "numerals",
+        "applehelp",
+        "htmlhelp",
+        "jsmath",
+        "qthelp",
+        "serializinghtml",
+        "sphinx",
+        "autodoc",
+        "typehints",
+        "rtd",
+        "pyscan",
+        "cov",
+        "mock",
+        "picked"
+    ],
+    "cSpell.ignorePaths": [
+        "**/package-lock.json",
+        "**/node_modules/**",
+        "**/vscode-extension/**",
+        "**/.git/**",
+        "**/.vscode/**",
+        "**/.venv/**",
+        "**/.mypy_cache/**",
+        "**/__pycache__/**",
+        "poetry.lock",
+        "pyproject.toml"
     ]
 }

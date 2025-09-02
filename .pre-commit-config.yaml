@@ -2,28 +2,38 @@
 # See https://pre-commit.com/hooks.html for more hooks
 repos:
 -   repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v4.6.0
+    rev: v6.0.0
     hooks:
     -   id: trailing-whitespace
+        exclude: ^rclone-vfs-native-library/docs/_build/
     -   id: end-of-file-fixer
+        exclude: ^rclone-vfs-native-library/docs/_build/
     -   id: check-yaml
     -   id: check-json
     -   id: check-toml
     -   id: check-added-large-files
+        exclude: ^rclone-vfs-native-library/docs/_build/
 
 -   repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.5.5
+    rev: v0.12.11
     hooks:
     # Run the linter and fix anything it can
     -   id: ruff
-        args: [--fix, --exit-non-zero-on-fix]
+        exclude: ^rclone-vfs-native-library/docs/_build/
     # Run the formatter
     -   id: ruff-format
+        exclude: ^rclone-vfs-native-library/docs/_build/
 
 -   repo: https://github.com/crate-ci/typos
-    rev: v1.23.5
+    rev: v1.35.6
     hooks:
     -   id: typos
+        exclude: ^rclone-vfs-native-library/docs/_build/
+
+# -   repo: https://github.com/crate-ci/typos
+#     rev: v1.35.6
+#     hooks:
+#     -   id: typos
 
 -   repo: local
     hooks:
