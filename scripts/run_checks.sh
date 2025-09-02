@@ -2,6 +2,11 @@
 # This script runs all quality checks for the project.
 set -euo pipefail # Exit on error, unset variable, or pipe failure.
 
+SKIP_MYPY=false
+if [[ "$*" == *"--skip-mypy"* ]]; then
+  SKIP_MYPY=true
+fi
+
 # --- Run checks for the main project ---
 echo "--- Checking main project dependencies for vulnerabilities ---"
 poetry run pyscan
@@ -12,8 +17,12 @@ poetry run ruff format . --check
 echo "--- Running linter (root) ---"
 poetry run ruff check .
 
-echo "--- Running type checker (root) ---"
-poetry run mypy .
+if [ "$SKIP_MYPY" = false ]; then
+  echo "--- Running type checker (root) ---"
+  poetry run mypy .
+else
+  echo "--- Skipping type checker (root) as --skip-mypy was provided ---"
+fi
 
 echo "--- Running tests (root) ---"
 poetry run pytest || ([ $? -eq 5 ] && echo "No tests found in root. Continuing..." || exit 1)

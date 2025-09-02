@@ -21,7 +21,6 @@ pytest-cov = "^5.0.0"
 ruff = "^0.12.11"
 typos = "^1.35.6"
 pytest-picked = "^0.5.1"
-types-requests = "^2.32.4.20250809"
 
 [build-system]
 requires = ["poetry-core"]

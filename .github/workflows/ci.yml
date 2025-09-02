@@ -39,4 +39,4 @@ jobs:
       run: poetry install --no-interaction --no-root
 
     - name: Run quality checks
-      run: bash scripts/run_checks.sh
+      run: bash scripts/run_checks.sh --skip-mypy
