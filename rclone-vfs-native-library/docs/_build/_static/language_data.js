@@ -29,7 +29,7 @@ var Stemmer = function() {
     ator: 'ate',
     alism: 'al',
     iveness: 'ive',
-    fulness: 'ful',
+    fulness: 'full',
     ousness: 'ous',
     aliti: 'al',
     iviti: 'ive',
@@ -43,7 +43,7 @@ var Stemmer = function() {
     alize: 'al',
     iciti: 'ic',
     ical: 'ic',
-    ful: '',
+    full: '',
     ness: ''
   };
 
@@ -137,7 +137,7 @@ var Stemmer = function() {
     }
 
     // Step 3
-    re = /^(.+?)(icate|ative|alize|iciti|ical|ful|ness)$/;
+    re = /^(.+?)(icate|ative|alize|iciti|ical|full|ness)$/;
     if (re.test(w)) {
       var fp = re.exec(w);
       stem = fp[1];
@@ -148,7 +148,7 @@ var Stemmer = function() {
     }
 
     // Step 4
-    re = /^(.+?)(al|ance|ence|er|ic|able|ible|ant|ement|ment|ent|ou|ism|ate|iti|ous|ive|ize)$/;
+    re = /^(.+?)(al|ance|ence|er|ic|able|ible|ant|ement|meant|ent|ou|ism|ate|iti|ous|ive|ize)$/;
     re2 = /^(.+?)(s|t)(ion)$/;
     if (re.test(w)) {
       var fp = re.exec(w);
@@ -189,4 +189,3 @@ var Stemmer = function() {
     return w;
   }
 }
-
