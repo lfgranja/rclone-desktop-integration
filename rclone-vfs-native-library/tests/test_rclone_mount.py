@@ -61,7 +61,7 @@ async def test_connect_rc_given_successful_post_when_connect_then_returns_true(m
 
         # Assert
         assert result is True
-        mock_post.assert_called_once_with("/core/version", json={})
+        mock_post.assert_called_once_with("/core/version", json={}, timeout=httpx.Timeout(10.0, connect=5.0))
 
 
 @pytest.mark.asyncio
@@ -80,7 +80,7 @@ async def test_connect_rc_given_failed_post_when_connect_then_returns_false(mock
 
         # Assert
         assert result is False
-        mock_post.assert_called_once_with("/core/version", json={})
+        mock_post.assert_called_once_with("/core/version", json={}, timeout=httpx.Timeout(10.0, connect=5.0))
 
 
 @pytest.mark.asyncio
@@ -100,7 +100,7 @@ async def test_get_file_status_given_successful_post_when_called_then_returns_fi
 
         # Assert
         assert result == expected_file_list
-        mock_post.assert_called_once_with("/vfs/list", json={})
+        mock_post.assert_called_once_with("/vfs/list", json={}, timeout=httpx.Timeout(10.0, connect=5.0))
 
 
 @pytest.mark.asyncio
@@ -119,7 +119,7 @@ async def test_get_file_status_given_failed_post_when_called_then_returns_empty_
 
         # Assert
         assert result == []
-        mock_post.assert_called_once_with("/vfs/list", json={})
+        mock_post.assert_called_once_with("/vfs/list", json={}, timeout=httpx.Timeout(10.0, connect=5.0))
 
 
 @pytest.mark.asyncio
@@ -138,7 +138,7 @@ async def test_get_file_status_given_no_entries_key_when_called_then_returns_emp
 
         # Assert
         assert result == []
-        mock_post.assert_called_once_with("/vfs/list", json={})
+        mock_post.assert_called_once_with("/vfs/list", json={}, timeout=httpx.Timeout(10.0, connect=5.0))
 
 
 @pytest.mark.asyncio
@@ -159,7 +159,7 @@ async def test_get_file_status_given_non_list_entries_when_called_then_returns_e
 
         # Assert
         assert result == []
-        mock_post.assert_called_once_with("/vfs/list", json={})
+        mock_post.assert_called_once_with("/vfs/list", json={}, timeout=httpx.Timeout(10.0, connect=5.0))
 
 
 @pytest.mark.asyncio
@@ -179,7 +179,9 @@ async def test_download_file_given_successful_post_when_called_then_returns_true
 
         # Assert
         assert result is True
-        mock_post.assert_called_once_with("/vfs/refresh", json={"path": file_path, "recursive": True})
+        mock_post.assert_called_once_with(
+            "/vfs/refresh", json={"path": file_path, "recursive": True}, timeout=httpx.Timeout(10.0, connect=5.0)
+        )
 
 
 @pytest.mark.asyncio
@@ -199,7 +201,9 @@ async def test_download_file_given_failed_post_when_called_then_returns_false(mo
 
         # Assert
         assert result is False
-        mock_post.assert_called_once_with("/vfs/refresh", json={"path": file_path, "recursive": True})
+        mock_post.assert_called_once_with(
+            "/vfs/refresh", json={"path": file_path, "recursive": True}, timeout=httpx.Timeout(10.0, connect=5.0)
+        )
 
 
 @pytest.mark.asyncio
@@ -219,7 +223,9 @@ async def test_free_up_space_given_successful_post_when_called_then_returns_true
 
         # Assert
         assert result is True
-        mock_post.assert_called_once_with("/vfs/forget", json={"path": file_path})
+        mock_post.assert_called_once_with(
+            "/vfs/forget", json={"path": file_path}, timeout=httpx.Timeout(10.0, connect=5.0)
+        )
 
 
 @pytest.mark.asyncio
@@ -239,4 +245,6 @@ async def test_free_up_space_given_failed_post_when_called_then_returns_false(mo
 
         # Assert
         assert result is False
-        mock_post.assert_called_once_with("/vfs/forget", json={"path": file_path})
+        mock_post.assert_called_once_with(
+            "/vfs/forget", json={"path": file_path}, timeout=httpx.Timeout(10.0, connect=5.0)
+        )

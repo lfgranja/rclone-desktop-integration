@@ -28,31 +28,10 @@ class RcloneMount:
         self.rc_url = f"http://{rc_addr}"
 
     async def _post(self, operation: str, params: dict[str, Any]) -> dict[str, Any]:
-        """Sends an asynchronous POST request to a specified rclone Remote Control API endpoint.
-
-        Args:
-            operation: The rclone RC API operation to call (e.g., "core/version", "vfs/list").
-            params: A dictionary of parameters to send as JSON in the request body.
-
-        Returns:
-            A dictionary containing the JSON response from the rclone RC API.
-
-        Raises:
-            httpx.HTTPStatusError: If the response indicates an HTTP error (4xx or 5xx).
-            httpx.RequestError: If a network-related error occurs (e.g., connection refused).
-        """
-        try:
-            response = await self._client.post(f"/{operation}", json=params)
-            response.raise_for_status()  # Raise an exception for HTTP errors
-            return cast(dict[str, Any], response.json())
-        except httpx.HTTPStatusError as e:
-            # Handle HTTP errors (4xx, 5xx)
-            print(f"HTTP error occurred: {e.response.status_code} - {e.response.text}")
-            raise  # Re-raise the exception
-        except httpx.RequestError as e:
-            # Handle network errors (connection refused, timeout, etc.)
-            print(f"Network error occurred: {e}")
-            raise  # Re-raise the exception
+        """Sends an asynchronous POST request to a specified rclone Remote Control API endpoint."""
+        resp = await self._client.post(f"/{operation}", json=params, timeout=httpx.Timeout(10.0, connect=5.0))
+        resp.raise_for_status()
+        return cast(dict[str, Any], resp.json())
 
     async def connect_rc(self) -> bool:
         """Connects to the rclone remote control for this mount.
