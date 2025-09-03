@@ -1,0 +1,219 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>rclone_vfs_native_library package &mdash; rclone-vfs-native-library 0.1.0 documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=e59714d7" />
+
+
+      <script src="_static/jquery.js?v=5d32c60e"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=01f34227"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="prev" title="rclone_vfs_native_library" href="modules.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="index.html" class="icon icon-home">
+            rclone-vfs-native-library
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Contents:</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="modules.html">rclone_vfs_native_library</a></li>
+<li class="toctree-l1 current"><a class="current reference internal" href="#">rclone_vfs_native_library package</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#submodules">Submodules</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#module-rclone_vfs_native_library.rclone_mount">rclone_vfs_native_library.rclone_mount module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#rclone_vfs_native_library.rclone_mount.RcloneMount"><code class="docutils literal notranslate"><span class="pre">RcloneMount</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#rclone_vfs_native_library.rclone_mount.RcloneMount.connect_rc"><code class="docutils literal notranslate"><span class="pre">RcloneMount.connect_rc()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#rclone_vfs_native_library.rclone_mount.RcloneMount.download_file"><code class="docutils literal notranslate"><span class="pre">RcloneMount.download_file()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#rclone_vfs_native_library.rclone_mount.RcloneMount.free_up_space"><code class="docutils literal notranslate"><span class="pre">RcloneMount.free_up_space()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#rclone_vfs_native_library.rclone_mount.RcloneMount.get_file_status"><code class="docutils literal notranslate"><span class="pre">RcloneMount.get_file_status()</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#module-rclone_vfs_native_library.utils">rclone_vfs_native_library.utils module</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="#rclone_vfs_native_library.utils.is_valid_remote_name"><code class="docutils literal notranslate"><span class="pre">is_valid_remote_name()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="#module-rclone_vfs_native_library">Module contents</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">rclone-vfs-native-library</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">rclone_vfs_native_library package</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/rclone_vfs_native_library.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <section id="rclone-vfs-native-library-package">
+<h1>rclone_vfs_native_library package<a class="headerlink" href="#rclone-vfs-native-library-package" title="Link to this heading"></a></h1>
+<section id="submodules">
+<h2>Submodules<a class="headerlink" href="#submodules" title="Link to this heading"></a></h2>
+</section>
+<section id="module-rclone_vfs_native_library.rclone_mount">
+<span id="rclone-vfs-native-library-rclone-mount-module"></span><h2>rclone_vfs_native_library.rclone_mount module<a class="headerlink" href="#module-rclone_vfs_native_library.rclone_mount" title="Link to this heading"></a></h2>
+<p>Module for the RcloneMount class.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="rclone_vfs_native_library.rclone_mount.RcloneMount">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">rclone_vfs_native_library.rclone_mount.</span></span><span class="sig-name descname"><span class="pre">RcloneMount</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">rc_addr</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rc_user</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">rc_pass</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">None</span></span><span class="w"> </span><span class="o"><span class="pre">=</span></span><span class="w"> </span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="reference internal" href="_modules/rclone_vfs_native_library/rclone_mount.html#RcloneMount"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rclone_vfs_native_library.rclone_mount.RcloneMount" title="Link to this definition"></a></dt>
+<dd><p>Bases: <code class="xref py py-class docutils literal notranslate"><span class="pre">object</span></code></p>
+<p>Manages interaction with a specific rclone VFS mount via its Remote Control (RC) API.</p>
+<p>This class provides asynchronous methods to connect to the rclone RC, retrieve file
+and directory status, and trigger actions like downloading or freeing up space.
+It is designed to be used as an asynchronous context manager to ensure proper
+HTTPX client lifecycle management.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="rclone_vfs_native_library.rclone_mount.RcloneMount.connect_rc">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">connect_rc</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="_modules/rclone_vfs_native_library/rclone_mount.html#RcloneMount.connect_rc"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rclone_vfs_native_library.rclone_mount.RcloneMount.connect_rc" title="Link to this definition"></a></dt>
+<dd><p>Connects to the rclone remote control for this mount.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>True if the connection is successful, False otherwise.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="rclone_vfs_native_library.rclone_mount.RcloneMount.download_file">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">download_file</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="_modules/rclone_vfs_native_library/rclone_mount.html#RcloneMount.download_file"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rclone_vfs_native_library.rclone_mount.RcloneMount.download_file" title="Link to this definition"></a></dt>
+<dd><p>Triggers the download of a specific file from the rclone mount.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>file_path</strong> – The path of the file to download.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if the download command was successfully issued, False otherwise.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="rclone_vfs_native_library.rclone_mount.RcloneMount.free_up_space">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">free_up_space</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">file_path</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="_modules/rclone_vfs_native_library/rclone_mount.html#RcloneMount.free_up_space"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rclone_vfs_native_library.rclone_mount.RcloneMount.free_up_space" title="Link to this definition"></a></dt>
+<dd><p>Triggers the “free up space” action for a specific file on the rclone mount.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>file_path</strong> – The path of the file to free up space for.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if the free up space command was successfully issued, False otherwise.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="rclone_vfs_native_library.rclone_mount.RcloneMount.get_file_status">
+<em class="property"><span class="k"><span class="pre">async</span></span><span class="w"> </span></em><span class="sig-name descname"><span class="pre">get_file_status</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">dict</span><span class="p"><span class="pre">[</span></span><span class="pre">str</span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="pre">Any</span><span class="p"><span class="pre">]</span></span><span class="p"><span class="pre">]</span></span></span></span><a class="reference internal" href="_modules/rclone_vfs_native_library/rclone_mount.html#RcloneMount.get_file_status"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rclone_vfs_native_library.rclone_mount.RcloneMount.get_file_status" title="Link to this definition"></a></dt>
+<dd><p>Gets the list of files and their status from the rclone mount.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>A list of dictionaries, where each dictionary represents a file and its status.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="module-rclone_vfs_native_library.utils">
+<span id="rclone-vfs-native-library-utils-module"></span><h2>rclone_vfs_native_library.utils module<a class="headerlink" href="#module-rclone_vfs_native_library.utils" title="Link to this heading"></a></h2>
+<p>Utility functions for the rclone VFS native library.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="rclone_vfs_native_library.utils.is_valid_remote_name">
+<span class="sig-prename descclassname"><span class="pre">rclone_vfs_native_library.utils.</span></span><span class="sig-name descname"><span class="pre">is_valid_remote_name</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">name</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="reference internal" href="_modules/rclone_vfs_native_library/utils.html#is_valid_remote_name"><span class="viewcode-link"><span class="pre">[source]</span></span></a><a class="headerlink" href="#rclone_vfs_native_library.utils.is_valid_remote_name" title="Link to this definition"></a></dt>
+<dd><p>Validates if a given string is a valid rclone remote name.</p>
+<p>According to rclone documentation, remote names cannot contain certain special
+characters (e.g., ‘/’, ‘', ‘:’, ‘*’, ‘?’, ‘”’, ‘&lt;’, ‘&gt;’, ‘|’, ‘~’) and cannot be empty or contain
+leading/trailing spaces or control characters.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>name</strong> – The string to validate as an rclone remote name.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>True if the name is valid, False otherwise.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+<section id="module-rclone_vfs_native_library">
+<span id="module-contents"></span><h2>Module contents<a class="headerlink" href="#module-rclone_vfs_native_library" title="Link to this heading"></a></h2>
+<p>Rclone VFS Native Library.</p>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="modules.html" class="btn btn-neutral float-left" title="rclone_vfs_native_library" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2025, Luis Felipe Mesquita Granja.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

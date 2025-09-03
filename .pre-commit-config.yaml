@@ -1,0 +1,55 @@
+# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+repos:
+-   repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+    -   id: trailing-whitespace
+        exclude: ^rclone-vfs-native-library/docs/_build/
+    -   id: end-of-file-fixer
+        exclude: ^rclone-vfs-native-library/docs/_build/
+    -   id: check-yaml
+    -   id: check-json
+    -   id: check-toml
+    -   id: check-added-large-files
+        exclude: ^rclone-vfs-native-library/docs/_build/
+
+-   repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.12.11
+    hooks:
+    # Run the linter and fix anything it can
+    -   id: ruff
+        exclude: ^rclone-vfs-native-library/docs/_build/
+    # Run the formatter
+    -   id: ruff-format
+        exclude: ^rclone-vfs-native-library/docs/_build/
+
+-   repo: https://github.com/crate-ci/typos
+    rev: v1.35.6
+    hooks:
+    -   id: typos
+        exclude: ^rclone-vfs-native-library/docs/_build/
+
+# -   repo: https://github.com/crate-ci/typos
+#     rev: v1.35.6
+#     hooks:
+#     -   id: typos
+
+-   repo: local
+    hooks:
+    -   id: pytest-picked
+        name: pytest-picked
+        entry: bash -c 'poetry run pytest --picked; code=$?; if [ "$code" -eq 0 ] || [ "$code" -eq 5 ]; then exit 0; else exit "$code"; fi'
+        language: system
+        types: [python]
+        pass_filenames: false
+    -   id: mypy
+        name: mypy
+        entry: poetry run mypy .
+        language: system
+        types: [python]
+        pass_filenames: false
+        always_run: true
+        args: [--show-error-context, --pretty, --color-output]
+        env:
+            MYPYPATH: /home/luis/rclone-desktop-integration/.venv/lib/python3.12/site-packages/
