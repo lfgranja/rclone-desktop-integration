@@ -39,4 +39,6 @@ jobs:
       run: poetry install --no-interaction --no-root --with dev
 
     - name: Run quality checks
-      run: bash scripts/run_checks.sh
+      run: |
+        source .venv/bin/activate
+        bash scripts/run_checks.sh
