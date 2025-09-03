@@ -51,3 +51,5 @@ repos:
         pass_filenames: false
         always_run: true
         args: [--show-error-context, --pretty, --color-output]
+        env:
+            MYPYPATH: /home/luis/rclone-desktop-integration/.venv/lib/python3.12/site-packages/

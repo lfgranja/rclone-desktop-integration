@@ -1,38 +1,9 @@
 """Module for the RcloneMount class."""
 
-import logging
-from typing import Any, cast
+from typing import Any, Optional, cast
 
 import httpx
 from httpx import BasicAuth
-
-
-class RcloneMountError(Exception):
-    """Base exception for RcloneMount errors."""
-
-    pass
-
-
-class RcloneConnectionError(RcloneMountError):
-    """Raised when there's an issue connecting to the rclone RC."""
-
-    pass
-
-
-class RcloneRCError(RcloneMountError):
-    """Raised when the rclone RC returns an error (e.g., bad request, internal server error)."""
-
-    def __init__(self, message: str, status_code: int | None = None, original_exception: Exception | None = None):
-        """Initializes the RcloneRCError.
-
-        Args:
-            message: The error message.
-            status_code: The HTTP status code of the response, if available.
-            original_exception: The original exception that caused this error, if any.
-        """
-        super().__init__(message)
-        self.status_code = status_code
-        self.original_exception = original_exception
 
 
 class RcloneMount:
@@ -44,20 +15,17 @@ class RcloneMount:
     HTTPX client lifecycle management.
     """
 
-    def __init__(self, rc_addr: str, rc_user: str | None = None, rc_pass: str | None = None, use_https: bool = False):
+    def __init__(self, rc_addr: str, rc_user: Optional[str] = None, rc_pass: Optional[str] = None):
         """Initializes an RcloneMount instance.
 
         Args:
             rc_addr: The address of the rclone remote control (e.g., "localhost:5572").
             rc_user: Optional username for RC authentication.
             rc_pass: Optional password for RC authentication.
-            use_https: Whether to use HTTPS for the connection. Defaults to False.
         """
-        protocol = "https" if use_https else "http"
         auth_instance = BasicAuth(rc_user, rc_pass) if rc_user and rc_pass else None
-        self._client = httpx.AsyncClient(base_url=f"{protocol}://{rc_addr}", auth=auth_instance)
-        self.rc_url = f"{protocol}://{rc_addr}"
-        self.logger = logging.getLogger(__name__)
+        self._client = httpx.AsyncClient(base_url=f"http://{rc_addr}", auth=auth_instance)
+        self.rc_url = f"http://{rc_addr}"
 
     async def _post(self, operation: str, params: dict[str, Any]) -> dict[str, Any]:
         """Sends an asynchronous POST request to a specified rclone Remote Control API endpoint."""
@@ -74,12 +42,8 @@ class RcloneMount:
         try:
             await self._post("core/version", {})
             return True
-        except httpx.HTTPStatusError as e:
-            self.logger.error("Rclone RC returned an error status: %s - %s", e.response.status_code, e.response.text)
-            raise RcloneRCError(f"Rclone RC error: {e.response.status_code}", e.response.status_code, e) from e
-        except httpx.RequestError as e:
-            self.logger.error("Failed to connect to rclone RC due to network error: %s", e)
-            raise RcloneConnectionError(f"Network error connecting to Rclone RC: {e}") from e
+        except httpx.RequestError:
+            return False
 
     async def get_file_status(self) -> list[dict[str, Any]]:
         """Gets the list of files and their status from the rclone mount.
@@ -93,18 +57,8 @@ class RcloneMount:
             if isinstance(entries, list):
                 return cast(list[dict[str, Any]], entries)
             return []
-        except httpx.HTTPStatusError as e:
-            self.logger.error(
-                "Rclone RC returned an error status for get_file_status: %s - %s",
-                e.response.status_code,
-                e.response.text,
-            )
-            raise RcloneRCError(
-                f"Rclone RC error for get_file_status: {e.response.status_code}", e.response.status_code, e
-            ) from e
-        except httpx.RequestError as e:
-            self.logger.error("Failed to get file status from rclone RC due to network error: %s", e)
-            raise RcloneConnectionError(f"Network error getting file status from Rclone RC: {e}") from e
+        except httpx.RequestError:
+            return []
 
     async def download_file(self, file_path: str) -> bool:
         """Triggers the download of a specific file from the rclone mount.
@@ -119,21 +73,8 @@ class RcloneMount:
             params = {"path": file_path, "recursive": True}
             await self._post("vfs/refresh", params)
             return True
-        except httpx.HTTPStatusError as e:
-            self.logger.error(
-                "Rclone RC returned an error status for download_file %s: %s - %s",
-                file_path,
-                e.response.status_code,
-                e.response.text,
-            )
-            raise RcloneRCError(
-                f"Rclone RC error for download_file {file_path}: {e.response.status_code}", e.response.status_code, e
-            ) from e
-        except httpx.RequestError as e:
-            self.logger.error(
-                "Failed to issue download command to rclone RC for file %s due to network error: %s", file_path, e
-            )
-            raise RcloneConnectionError(f"Network error issuing download command for file {file_path}: {e}") from e
+        except httpx.RequestError:
+            return False
 
     async def free_up_space(self, file_path: str) -> bool:
         """Triggers the "free up space" action for a specific file on the rclone mount.
@@ -148,21 +89,8 @@ class RcloneMount:
             params = {"path": file_path}
             await self._post("vfs/forget", params)
             return True
-        except httpx.HTTPStatusError as e:
-            self.logger.error(
-                "Rclone RC returned an error status for free_up_space %s: %s - %s",
-                file_path,
-                e.response.status_code,
-                e.response.text,
-            )
-            raise RcloneRCError(
-                f"Rclone RC error for free_up_space {file_path}: {e.response.status_code}", e.response.status_code, e
-            ) from e
-        except httpx.RequestError as e:
-            self.logger.error(
-                "Failed to issue free up space command to rclone RC for file %s due to network error: %s", file_path, e
-            )
-            raise RcloneConnectionError(f"Network error issuing free up space command for file {file_path}: {e}") from e
+        except httpx.RequestError:
+            return False
 
     async def __aenter__(self) -> "RcloneMount":
         """Enter the asynchronous context manager."""

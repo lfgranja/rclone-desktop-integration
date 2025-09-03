@@ -1,6 +1,7 @@
 """Test cases for the utility functions."""
 
 import pytest
+
 from rclone_vfs_native_library.utils import is_valid_remote_name
 
 
