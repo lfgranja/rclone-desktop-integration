@@ -7,7 +7,7 @@ license = "AGPL-3.0"
 readme = "README.md"
 
 [tool.poetry.dependencies]
-python = "^3.11"
+python = "^3.13"
 rclone-vfs-native-library = {path = "rclone-vfs-native-library", develop = true}
 pyscan-rs = "^0.1.8"
 
@@ -17,10 +17,13 @@ mypy = "^1.17.1"
 pytest = "^8.4.1"
 pytest-mock = "^3.14.1"
 pytest-cov = "^5.0.0"
-
+pytest-asyncio = "^1.1.0"
+pytest-picked = "^0.5.1"
+sphinx = "^8.2.3"
+sphinx-rtd-theme = "^3.0.2"
+sphinx-autodoc-typehints = "^3.2.0"
 ruff = "^0.12.11"
 typos = "^1.35.6"
-pytest-picked = "^0.5.1"
 
 [build-system]
 requires = ["poetry-core"]
@@ -30,7 +33,7 @@ build-backend = "poetry.core.masonry.api"
 # Set the maximum line length
 line-length = 120
 # Assume Python 3.9+
-target-version = "py39"
+target-version = "py313"
 src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]
 
 [tool.ruff.lint]
@@ -56,6 +59,11 @@ quote-style = "double"
 skip-magic-trailing-comma = false
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.13"
 strict = true
 plugins = []
+
+[tool.pytest.ini_options]
+pythonpath = [
+    "."]
+asyncio_mode = "auto"

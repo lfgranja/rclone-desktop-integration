@@ -3,8 +3,7 @@
 import httpx
 import pytest
 from pytest_mock import MockerFixture
-
-from rclone_vfs_native_library.rclone_mount import RcloneMount
+from rclone_vfs_native_library.rclone_mount import RcloneConnectionError, RcloneMount
 
 
 @pytest.mark.asyncio
@@ -65,8 +64,8 @@ async def test_connect_rc_given_successful_post_when_connect_then_returns_true(m
 
 
 @pytest.mark.asyncio
-async def test_connect_rc_given_failed_post_when_connect_then_returns_false(mocker: MockerFixture) -> None:
-    """Given a failed POST to core/version, when connect_rc is called, then it returns False."""
+async def test_connect_rc_given_failed_post_when_connect_then_raises_connection_error(mocker: MockerFixture) -> None:
+    """Given a failed POST to core/version, when connect_rc is called, then it raises RcloneConnectionError."""
     # Arrange
     rc_addr = "localhost:5572"
     async with RcloneMount(rc_addr=rc_addr) as mount:
@@ -75,11 +74,9 @@ async def test_connect_rc_given_failed_post_when_connect_then_returns_false(mock
             "Connection error", request=httpx.Request("POST", f"http://{rc_addr}/core/version")
         )
 
-        # Act
-        result = await mount.connect_rc()
-
-        # Assert
-        assert result is False
+        # Act & Assert
+        with pytest.raises(RcloneConnectionError):
+            await mount.connect_rc()
         mock_post.assert_called_once_with("/core/version", json={}, timeout=httpx.Timeout(10.0, connect=5.0))
 
 
@@ -104,8 +101,10 @@ async def test_get_file_status_given_successful_post_when_called_then_returns_fi
 
 
 @pytest.mark.asyncio
-async def test_get_file_status_given_failed_post_when_called_then_returns_empty_list(mocker: MockerFixture) -> None:
-    """Given a failed POST to vfs/list, when get_file_status is called, then it returns an empty list."""
+async def test_get_file_status_given_failed_post_when_called_then_raises_connection_error(
+    mocker: MockerFixture,
+) -> None:
+    """Given a failed POST to vfs/list, when get_file_status is called, then it raises RcloneConnectionError."""
     # Arrange
     rc_addr = "localhost:5572"
     async with RcloneMount(rc_addr=rc_addr) as mount:
@@ -114,11 +113,9 @@ async def test_get_file_status_given_failed_post_when_called_then_returns_empty_
             "Connection error", request=httpx.Request("POST", f"http://{rc_addr}/vfs/list")
         )
 
-        # Act
-        result = await mount.get_file_status()
-
-        # Assert
-        assert result == []
+        # Act & Assert
+        with pytest.raises(RcloneConnectionError):
+            await mount.get_file_status()
         mock_post.assert_called_once_with("/vfs/list", json={}, timeout=httpx.Timeout(10.0, connect=5.0))
 
 
@@ -185,8 +182,8 @@ async def test_download_file_given_successful_post_when_called_then_returns_true
 
 
 @pytest.mark.asyncio
-async def test_download_file_given_failed_post_when_called_then_returns_false(mocker: MockerFixture) -> None:
-    """Given a failed POST to vfs/refresh, when download_file is called, then it returns False."""
+async def test_download_file_given_failed_post_when_called_then_raises_connection_error(mocker: MockerFixture) -> None:
+    """Given a failed POST to vfs/refresh, when download_file is called, then it raises RcloneConnectionError."""
     # Arrange
     rc_addr = "localhost:5572"
     async with RcloneMount(rc_addr=rc_addr) as mount:
@@ -196,11 +193,9 @@ async def test_download_file_given_failed_post_when_called_then_returns_false(mo
             "Connection error", request=httpx.Request("POST", f"http://{rc_addr}/vfs/refresh")
         )
 
-        # Act
-        result = await mount.download_file(file_path)
-
-        # Assert
-        assert result is False
+        # Act & Assert
+        with pytest.raises(RcloneConnectionError):
+            await mount.download_file(file_path)
         mock_post.assert_called_once_with(
             "/vfs/refresh", json={"path": file_path, "recursive": True}, timeout=httpx.Timeout(10.0, connect=5.0)
         )
@@ -229,8 +224,8 @@ async def test_free_up_space_given_successful_post_when_called_then_returns_true
 
 
 @pytest.mark.asyncio
-async def test_free_up_space_given_failed_post_when_called_then_returns_false(mocker: MockerFixture) -> None:
-    """Given a failed POST to vfs/forget, when free_up_space is called, then it returns False."""
+async def test_free_up_space_given_failed_post_when_called_then_raises_connection_error(mocker: MockerFixture) -> None:
+    """Given a failed POST to vfs/forget, when free_up_space is called, then it raises RcloneConnectionError."""
     # Arrange
     rc_addr = "localhost:5572"
     async with RcloneMount(rc_addr=rc_addr) as mount:
@@ -240,11 +235,9 @@ async def test_free_up_space_given_failed_post_when_called_then_returns_false(mo
             "Connection error", request=httpx.Request("POST", f"http://{rc_addr}/vfs/forget")
         )
 
-        # Act
-        result = await mount.free_up_space(file_path)
-
-        # Assert
-        assert result is False
+        # Act & Assert
+        with pytest.raises(RcloneConnectionError):
+            await mount.free_up_space(file_path)
         mock_post.assert_called_once_with(
             "/vfs/forget", json={"path": file_path}, timeout=httpx.Timeout(10.0, connect=5.0)
         )
