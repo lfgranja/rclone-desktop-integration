@@ -6,10 +6,18 @@ authors = ["Luis Felipe Mesquita Granja <lfgranjaead@gmail.com>"]
 license = "AGPL-3.0"
 readme = "README.md"
 
+packages = [
+    { include = "rclone_client" },
+    { include = "rclone_rc_client" },
+]
+
 [tool.poetry.dependencies]
 python = "^3.11"
 rclone-vfs-native-library = {path = "rclone-vfs-native-library", develop = true}
+rclone-rc-client = {path = "rclone_rc_client", develop = true}
 pyscan-rs = "^0.1.8"
+requests = "^2.32.5"
+pytest-mock = "^3.14.1"
 
 
 [tool.poetry.group.dev.dependencies]
@@ -32,7 +40,7 @@ build-backend = "poetry.core.masonry.api"
 line-length = 120
 # Assume Python 3.9+
 target-version = "py39"
-src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]
+src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library", "rclone_rc_client"]
 
 [tool.ruff.lint]
 # E/F: Standard pyflakes/pycodestyle
@@ -44,7 +52,7 @@ src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-
 select = ["E", "F", "I", "UP", "B", "C4", "D"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]
+known-first-party = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library", "rclone_rc_client"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
