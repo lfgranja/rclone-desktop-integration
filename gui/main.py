@@ -5,17 +5,17 @@ This module provides a graphical interface for selecting rclone remotes
 and browsing their directory structure.
 """
 
-import json
-import os
-import sqlite3
-import subprocess
-import sys
-from typing import Any, cast
-
 import gi
 
-gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+gi.require_version("Gtk", "4.0")  # noqa: E402
+import json  # noqa: E402
+import os  # noqa: E402
+import sqlite3  # noqa: E402
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+from typing import Any, cast  # noqa: E402
+
+from gi.repository import Gtk  # noqa: E402
 
 
 def get_rclone_remotes() -> dict[str, Any]:
