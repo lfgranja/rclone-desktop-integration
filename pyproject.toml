@@ -7,7 +7,6 @@ license = "AGPL-3.0"
 readme = "README.md"
 
 packages = [
-    { include = "rclone_client" },
     { include = "rclone_rc_client" },
 ]
 

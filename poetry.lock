@@ -566,6 +566,23 @@ files = [
 pytest = ">=3.7.0"
 
 [[package]]
+name = "rclone-rc-client"
+version = "0.1.0"
+description = "A shared Python library for interacting with the Rclone Remote Control (RC) API"
+optional = false
+python-versions = "^3.11"
+groups = ["main"]
+files = []
+develop = true
+
+[package.dependencies]
+httpx = "^0.27.0"
+
+[package.source]
+type = "directory"
+url = "rclone_rc_client"
+
+[[package]]
 name = "rclone-vfs-native-library"
 version = "0.1.0"
 description = "A shared library for rclone VFS native integration extensions."
@@ -699,4 +716,4 @@ zstd = ["zstandard (>=0.18.0)"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "5155ca5b0ced02f88a37561bd09bfaedcd4a45d1ad6679cefaf9a0c1fc85c121"
+content-hash = "6ddeb3ef6e0320ba643fc7e838232b9007b7f5f07666330dd9b189eab8d80fce"

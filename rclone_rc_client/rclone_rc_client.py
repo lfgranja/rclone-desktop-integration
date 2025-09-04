@@ -1,5 +1,6 @@
 """Rclone RC Client for interacting with the Rclone Remote Control (RC) API."""
 
+import json
 from typing import Any, Optional
 
 import httpx
@@ -61,7 +62,7 @@ class RcloneRcClient:
             payload = {}
 
         # Create cache key
-        cache_key = f"{command}:{str(payload)}"
+        cache_key = f"{command}:{json.dumps(payload, sort_keys=True)}"
 
         # Try to get from cache first
         cached_response = await self.cache.get(cache_key)
@@ -179,3 +180,11 @@ class RcloneRcClient:
     async def close(self) -> None:
         """Close the HTTP client."""
         await self.client.aclose()
+
+    async def __aenter__(self) -> "RcloneRcClient":
+        """Enter async context manager."""
+        return self
+
+    async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:  # type: ignore[no-untyped-def]
+        """Exit async context manager and close the HTTP client."""
+        await self.close()

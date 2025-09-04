@@ -1,5 +1,7 @@
 """Test cases for the RcloneRcClient class."""
 
+from unittest.mock import AsyncMock
+
 import httpx
 import pytest
 from pytest_mock import MockerFixture
@@ -72,7 +74,9 @@ class TestRcloneRcClient:
         client = RcloneRcClient(base_url=base_url)
 
         # Mock the cache to return a cached value
-        mock_cache_get = mocker.patch.object(client.cache, "get", return_value={"version": "v1.67.0"})
+        mock_cache_get = mocker.patch.object(
+            client.cache, "get", new_callable=AsyncMock, return_value={"version": "v1.67.0"}
+        )
         mock_post = mocker.patch.object(client.client, "post")
 
         # Act
@@ -94,7 +98,8 @@ class TestRcloneRcClient:
 
         # Mock the async client's post method to raise an exception
         mock_post = mocker.patch.object(client.client, "post")
-        mock_post.side_effect = httpx.RequestError("Connection error", request=mock_post)
+        request = httpx.Request("POST", f"{base_url}/core/version")
+        mock_post.side_effect = httpx.RequestError("Connection error", request=request)
 
         # Act & Assert
         with pytest.raises(RcloneApiError):
@@ -135,7 +140,8 @@ class TestRcloneRcClient:
 
         # Mock the async client's post method to raise an HTTPStatusError
         mock_post = mocker.patch.object(client.client, "post")
-        mock_post.side_effect = httpx.HTTPStatusError("Bad Request", request=mock_post, response=mock_response)
+        request = httpx.Request("POST", f"{base_url}/core/version")
+        mock_post.side_effect = httpx.HTTPStatusError("Bad Request", request=request, response=mock_response)
 
         # Act & Assert
         with pytest.raises(RcloneCommandError):
@@ -358,7 +364,7 @@ class TestRcloneRcClient:
         client = RcloneRcClient(base_url=base_url)
 
         # Mock the cache clear method
-        mock_cache_clear = mocker.patch.object(client.cache, "clear")
+        mock_cache_clear = mocker.patch.object(client.cache, "clear", new_callable=AsyncMock)
 
         # Act
         await client.clear_cache()
