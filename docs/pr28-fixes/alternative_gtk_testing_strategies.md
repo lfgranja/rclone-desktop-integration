@@ -227,7 +227,7 @@ Create a container with all necessary dependencies:
 FROM ubuntu:20.04
 
 RUN apt-get update && apt-get install -y \
-    python3 \\\n    python3-pip \\\n    libgirepository1.0-dev \\\n    gcc \\\n    libcairo2-dev \\\n    pkg-config \\\n    python3-dev \\\n    gir1.2-gtk-4.0 \\\n    xvfb
+    python3 \\\n    python3-pip \\\n    libgirepository1.0-dev \\\n    gcc \\\n    libcairo2-dev \\\n    pkg-config \\\n    python3-dev \\\n    git1.2-gtk-4.0 \\\n    xvfb
 
 # Copy and install application
 COPY . /app
