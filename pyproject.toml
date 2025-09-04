@@ -8,6 +8,7 @@ readme = "README.md"
 
 packages = [
     { include = "rclone_rc_client" },
+    { include = "gui" },
 ]
 
 [tool.poetry.dependencies]
@@ -40,7 +41,7 @@ build-backend = "poetry.core.masonry.api"
 line-length = 120
 # Assume Python 3.9+
 target-version = "py39"
-src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library", "rclone_rc_client"]
+src = ["rclone-vfs-native-library", "rclone_rc_client", "gui"]
 
 [tool.ruff.lint]
 # E/F: Standard pyflakes/pycodestyle
@@ -52,7 +53,7 @@ src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-
 select = ["E", "F", "I", "UP", "B", "C4", "D"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library", "rclone_rc_client"]
+known-first-party = ["rclone-vfs-native-library", "rclone_rc_client"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
@@ -68,3 +69,8 @@ skip-magic-trailing-comma = false
 python_version = "3.11"
 strict = true
 plugins = []
+files = ["rclone-vfs-native-library", "rclone_rc_client", "gui"]
+
+[[tool.mypy.overrides]]
+module = "gi.*"
+ignore_missing_imports = true

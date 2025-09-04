@@ -53,7 +53,7 @@ pushd gui > /dev/null
   VENV_PATH=$(poetry env info -p)
   source "$VENV_PATH/bin/activate"
   poetry run pytest test_main.py || ([ $? -eq 5 ] && echo "No unit tests found in GUI component. Continuing..." || exit 1)
-  
+
   echo "--- Running integration tests for GUI component ---"
   # Run integration tests with timeout to prevent hanging
   timeout 30 poetry run pytest test_integration.py || ([ $? -eq 5 ] && echo "No integration tests found in GUI component. Continuing..." || exit 1)

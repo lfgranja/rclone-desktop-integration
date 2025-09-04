@@ -15,7 +15,7 @@ This document outlines issues that should be created to track the future work fo
 - Update existing tests to work with new architecture
 
 **Labels**: enhancement, testing, gui, architecture
-**Assignees**: 
+**Assignees**:
 **Milestone**: v0.2.0
 
 ### Issue 2: Enhance GUI Test Coverage with Xvfb
@@ -29,7 +29,7 @@ This document outlines issues that should be created to track the future work fo
 - Set up test data fixtures for consistent testing
 
 **Labels**: testing, gui, ci
-**Assignees**: 
+**Assignees**:
 **Milestone**: v0.2.0
 
 ## Long-term Issues
@@ -46,7 +46,7 @@ This document outlines issues that should be created to track the future work fo
 - Update CI configuration to support new framework
 
 **Labels**: testing, gui, ci, enhancement
-**Assignees**: 
+**Assignees**:
 **Milestone**: v0.3.0
 
 ### Issue 4: Implement BDD for GUI Testing
@@ -60,7 +60,7 @@ This document outlines issues that should be created to track the future work fo
 - Integrate BDD tests into CI pipeline
 
 **Labels**: testing, gui, enhancement
-**Assignees**: 
+**Assignees**:
 **Milestone**: v0.3.0
 
 ### Issue 5: Container-Based Testing Environment
@@ -74,5 +74,5 @@ This document outlines issues that should be created to track the future work fo
 - Create development scripts for containerized testing
 
 **Labels**: testing, ci, devops, enhancement
-**Assignees**: 
+**Assignees**:
 **Milestone**: v0.3.0

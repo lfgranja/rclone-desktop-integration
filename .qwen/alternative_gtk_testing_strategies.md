@@ -73,7 +73,7 @@ class RcloneSettingsPresenter:
     def __init__(self, view, model):
         self.view = view
         self.model = model
-        
+
     def on_remote_selected(self, remote_name):
         directories = self.model.get_directories(remote_name)
         self.view.update_directory_tree(directories)
@@ -113,10 +113,10 @@ def test_on_remote_selected(mocker):
     # Create a more realistic mock
     mock_app = mocker.Mock()
     window = RcloneSettingsWindow(mock_app)
-    
+
     # Patch specific methods instead of entire classes
     mocker.patch.object(window, 'get_rclone_remotes', return_value={'remote1': 'type1'})
-    
+
     # Test the actual logic
     result = window.some_method()
     assert result == expected_value
@@ -133,7 +133,7 @@ class GtkMockFactory:
         mock.get_active.return_value = 0
         mock.get_active_text.return_value = "test_remote"
         return mock
-    
+
     @staticmethod
     def create_tree_store():
         mock = MagicMock()
@@ -146,7 +146,7 @@ def test_on_remote_selected():
     window = RcloneSettingsWindow(MagicMock())
     window.remote_combo = factory.create_combo_box_text()
     window.tree_store = factory.create_tree_store()
-    
+
     # Test the method
     window.on_remote_selected(window.remote_combo)
 ```
@@ -160,21 +160,21 @@ Implement simplified versions of GTK components for testing:
 class FakeTreeStore:
     def __init__(self, *args):
         self.data = []
-        
+
     def append(self, parent, row):
         self.data.append(row)
         return f"iter_{len(self.data)}"
-        
+
     def clear(self):
         self.data.clear()
-        
+
     def get_iter(self, path):
         return f"iter_{path}"
-        
+
     def get_value(self, iter, column):
         index = int(iter.split('_')[1])
         return self.data[index][column]
-        
+
     def set_value(self, iter, column, value):
         index = int(iter.split('_')[1])
         row = list(self.data[index])
@@ -186,10 +186,10 @@ def test_on_checkbox_toggled():
     window = RcloneSettingsWindow(MagicMock())
     window.tree_store = FakeTreeStore(bool, str, str)
     window.tree_store.append(None, [False, "test", "/test"])
-    
+
     # Test the method
     window.on_checkbox_toggled(None, "0")
-    
+
     # Verify the result
     assert window.tree_store.get_value("iter_0", 0) == True
 ```
@@ -234,7 +234,7 @@ RUN apt-get update && apt-get install -y \
     libcairo2-dev \
     pkg-config \
     python3-dev \
-    gir1.2-gtk-4.0 \
+    git1.2-gtk-4.0 \
     xvfb
 
 # Copy and install application
@@ -254,13 +254,13 @@ Capture and compare UI states:
 ```python
 def test_ui_state_after_remote_selection():
     window = create_test_window()
-    
+
     # Perform action
     window.select_remote("test_remote")
-    
+
     # Capture UI state
     ui_state = capture_ui_state(window)
-    
+
     # Compare with expected state
     expected_state = load_expected_state("remote_selected")
     assert ui_state == expected_state
