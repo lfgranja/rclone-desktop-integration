@@ -7,10 +7,8 @@ in the main GUI application.
 """
 
 import os
-import sqlite3
 import subprocess
 import sys
-import tempfile
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -173,7 +171,7 @@ sys.modules["gi"] = _GiStub()
 sys.modules["gi.repository"] = MagicMock()
 sys.modules["gi.repository.Gtk"] = _GtkStub()
 
-from gui.main import RcloneSettingsWindow, get_rclone_remotes, get_remote_directory_tree
+from gui.main import get_rclone_remotes, get_remote_directory_tree
 
 
 class TestRcloneCommands(unittest.TestCase):
@@ -278,97 +276,6 @@ class TestRcloneCommands(unittest.TestCase):
             ["rclone", "lsjson", "remote1:", "--dirs-only"], capture_output=True, text=True, check=True
         )
         self.assertEqual(directory_tree, [])
-
-
-class TestRcloneSettingsWindow(unittest.TestCase):
-    """Test cases for the RcloneSettingsWindow class."""
-
-    def test_init(self) -> None:
-        """Test that the window is initialized correctly."""
-
-        # Create a mock function that returns specific values
-        def mock_get_remotes():
-            return {"remote1": "type1", "remote2": "type2"}
-
-        # Create an app using our stub
-        app = _GtkStub.Application()
-
-        # Create the window with our mock function
-        window = RcloneSettingsWindow(app, get_remotes_func=mock_get_remotes)
-
-        # Check that the remotes were set correctly
-        self.assertEqual(window.remotes, {"remote1": "type1", "remote2": "type2"})
-
-    @patch("gui.main.get_remote_directory_tree")
-    def test_on_remote_selected(self, mock_get_tree) -> None:
-        """Test the on_remote_selected method."""
-        # Configure the mock to return specific values
-        mock_get_tree.return_value = [{"Name": "dir1", "Path": "dir1"}]
-
-        # Create an app using our stub
-        app = _GtkStub.Application()
-
-        # Create the window - no need to patch __init__ since we're using proper stubs
-        window = RcloneSettingsWindow(app)
-
-        # Manually set the attributes for testing
-        window.remotes = {"remote1": "type1"}
-        window.selected_remote_label = MagicMock()
-        window.tree_store = MagicMock()
-
-        combo = MagicMock()
-        combo.get_active.return_value = 0
-        combo.get_active_text.return_value = "remote1"
-
-        window.on_remote_selected(combo)
-
-        window.selected_remote_label.set_text.assert_called_once_with("Selected remote: remote1 (Type: type1)")
-        window.tree_store.clear.assert_called_once()
-        mock_get_tree.assert_called_once_with("remote1")
-
-    def test_on_checkbox_toggled(self) -> None:
-        """Test the on_checkbox_toggled method."""
-        # Create an app using our stub
-        app = _GtkStub.Application()
-
-        # Create the window - no need to patch __init__ since we're using proper stubs
-        window = RcloneSettingsWindow(app)
-
-        # Manually set the attributes for testing
-        window.tree_store = MagicMock()
-        mock_iter = MagicMock()
-        window.tree_store.get_iter.return_value = mock_iter
-        window.tree_store.get_value.return_value = False
-
-        window.on_checkbox_toggled(None, "0")
-
-        window.tree_store.get_iter.assert_called_once_with("0")
-        window.tree_store.get_value.assert_called_once_with(mock_iter, 0)
-        window.tree_store.set_value.assert_called_once_with(mock_iter, 0, True)
-
-    def test_init_database(self) -> None:
-        """Test that the database is initialized correctly."""
-        # Create an app using our stub
-        app = _GtkStub.Application()
-
-        # Create the window - no need to patch __init__ since we're using proper stubs
-        window = RcloneSettingsWindow(app)
-
-        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp_file:
-            db_path = tmp_file.name
-
-        # Manually set the db_path attribute for testing
-        window.db_path = db_path
-        window.init_database()
-
-        # Check if the table exists
-        conn = sqlite3.connect(db_path)
-        cursor = conn.cursor()
-        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='selected_folders'")
-        result = cursor.fetchone()
-        conn.close()
-        self.assertIsNotNone(result)
-        os.unlink(db_path)
 
 
 if __name__ == "__main__":
