@@ -13,10 +13,9 @@ import sys
 from typing import Any, cast
 
 import gi
-from gi.repository import Gtk
 
-# Set the GTK version after all imports
 gi.require_version("Gtk", "4.0")
+from gi.repository import Gtk
 
 
 def get_rclone_remotes() -> dict[str, Any]:
@@ -61,11 +60,12 @@ def get_remote_directory_tree(remote_name: str) -> list[dict[str, Any]]:
 class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
     """Main window for the Rclone Settings GUI application."""
 
-    def __init__(self, app: Gtk.Application) -> None:
+    def __init__(self, app: Gtk.Application, get_remotes_func=None) -> None:
         """Initialize the RcloneSettingsWindow.
 
         Args:
             app: The Gtk Application instance.
+            get_remotes_func: Function to get rclone remotes. If None, uses get_rclone_remotes.
         """
         super().__init__(application=app)
         self.set_title("Rclone Settings")
@@ -88,7 +88,9 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
         main_box.append(label)
 
         # Get rclone remotes
-        self.remotes = get_rclone_remotes()
+        if get_remotes_func is None:
+            get_remotes_func = get_rclone_remotes
+        self.remotes = get_remotes_func()
 
         # Create a dropdown menu for remotes
         self.remote_combo = Gtk.ComboBoxText()

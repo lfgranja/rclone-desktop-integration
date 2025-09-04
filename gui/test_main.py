@@ -17,14 +17,161 @@ from unittest.mock import MagicMock, patch
 # Add the parent directory to the path so we can import from gui
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-# Mock the gi module imports since they're not available in the test environment
-gi_mock = MagicMock()
-gi_repository_mock = MagicMock()
-gtk_mock = MagicMock()
 
-sys.modules["gi"] = gi_mock
-sys.modules["gi.repository"] = gi_repository_mock
-sys.modules["gi.repository.Gtk"] = gtk_mock
+# Create a more robust stub for the gi module
+class _GiStub:
+    def require_version(self, *args, **kwargs):
+        return None
+
+
+# Create a stub for the Gtk module with minimal implementations
+class _GtkStub:
+    class Application:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def connect(self, *args, **kwargs):
+            pass
+
+        def run(self, *args, **kwargs):
+            pass
+
+    class ApplicationWindow:
+        def __init__(self, application=None, *args, **kwargs):
+            # Initialize attributes that the code expects
+            self.remotes = {}
+            self.selected_remote_label = None
+            self.tree_store = None
+            self.remote_combo = None
+            self.db_path = None
+
+        def set_title(self, *args, **kwargs):
+            pass
+
+        def set_default_size(self, *args, **kwargs):
+            pass
+
+        def set_child(self, *args, **kwargs):
+            pass
+
+        def set_titlebar(self, *args, **kwargs):
+            pass
+
+        def present(self, *args, **kwargs):
+            pass
+
+    class Box:
+        def __init__(self, orientation=None, spacing=0, *args, **kwargs):
+            self.orientation = orientation
+            self.spacing = spacing
+
+        def append(self, *args, **kwargs):
+            pass
+
+    class HeaderBar:
+        def __init__(self, *args, **kwargs):
+            pass
+
+    class Label:
+        def __init__(self, label=None, *args, **kwargs):
+            self.label = label
+
+        def set_text(self, text):
+            self.label = text
+
+    class ComboBoxText:
+        def __init__(self, *args, **kwargs):
+            self._placeholder_text = ""
+            self._active = -1
+            self._active_text = ""
+            self._texts = []
+
+        def set_placeholder_text(self, text):
+            self._placeholder_text = text
+
+        def append_text(self, text):
+            self._texts.append(text)
+
+        def get_active(self):
+            return self._active
+
+        def get_active_text(self):
+            if 0 <= self._active < len(self._texts):
+                return self._texts[self._active]
+            return None
+
+        def connect(self, *args, **kwargs):
+            pass
+
+    class TreeStore:
+        def __init__(self, *args, **kwargs):
+            self.data = []
+
+        def append(self, parent, row):
+            self.data.append(row)
+            return len(self.data) - 1
+
+        def clear(self):
+            self.data = []
+
+        def get_iter(self, path):
+            return path
+
+        def get_value(self, iter, idx):
+            if isinstance(iter, int) and 0 <= iter < len(self.data):
+                row = self.data[iter]
+                if 0 <= idx < len(row):
+                    return row[idx]
+            return None
+
+        def set_value(self, iter, idx, val):
+            if isinstance(iter, int) and 0 <= iter < len(self.data):
+                row = self.data[iter]
+                if 0 <= idx < len(row):
+                    row[idx] = val
+
+    class TreeView:
+        def __init__(self, model=None, *args, **kwargs):
+            self.model = model
+            self.columns = []
+
+        def append_column(self, column):
+            self.columns.append(column)
+
+    class CellRendererToggle:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def connect(self, *args, **kwargs):
+            pass
+
+    class CellRendererText:
+        def __init__(self, *args, **kwargs):
+            pass
+
+    class TreeViewColumn:
+        def __init__(self, title=None, renderer=None, *args, **kwargs):
+            self.title = title
+            self.renderer = renderer
+
+    class ScrolledWindow:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def set_child(self, child):
+            self.child = child
+
+        def set_vexpand(self, expand):
+            self.vexpand = expand
+
+    class Orientation:
+        VERTICAL = 0
+
+
+# Register the stubs in sys.modules
+sys.modules["gi"] = _GiStub()
+sys.modules["gi.repository"] = MagicMock()
+sys.modules["gi.repository.Gtk"] = _GtkStub()
 
 from gui.main import RcloneSettingsWindow, get_rclone_remotes, get_remote_directory_tree
 
@@ -136,29 +283,33 @@ class TestRcloneCommands(unittest.TestCase):
 class TestRcloneSettingsWindow(unittest.TestCase):
     """Test cases for the RcloneSettingsWindow class."""
 
-    @patch("gui.main.get_rclone_remotes", return_value={"remote1": "type1", "remote2": "type2"})
-    def test_init(self, mock_get_rclone_remotes: MagicMock) -> None:
+    def test_init(self) -> None:
         """Test that the window is initialized correctly."""
-        # Create a mock app
-        app = MagicMock()
 
-        # Patch the Gtk.ApplicationWindow.__init__ to avoid the AttributeError
-        # and to prevent the actual GTK window from being created
-        with patch.object(gtk_mock.ApplicationWindow, "__init__", return_value=None):
-            window = RcloneSettingsWindow(app)
+        # Create a mock function that returns specific values
+        def mock_get_remotes():
+            return {"remote1": "type1", "remote2": "type2"}
 
+        # Create an app using our stub
+        app = _GtkStub.Application()
+
+        # Create the window with our mock function
+        window = RcloneSettingsWindow(app, get_remotes_func=mock_get_remotes)
+
+        # Check that the remotes were set correctly
         self.assertEqual(window.remotes, {"remote1": "type1", "remote2": "type2"})
 
-    @patch("gui.main.get_remote_directory_tree", return_value=[{"Name": "dir1", "Path": "dir1"}])
-    def test_on_remote_selected(self, mock_get_tree: MagicMock) -> None:
+    @patch("gui.main.get_remote_directory_tree")
+    def test_on_remote_selected(self, mock_get_tree) -> None:
         """Test the on_remote_selected method."""
-        # Create a mock app
-        app = MagicMock()
+        # Configure the mock to return specific values
+        mock_get_tree.return_value = [{"Name": "dir1", "Path": "dir1"}]
 
-        # Patch the Gtk.ApplicationWindow.__init__ to avoid the AttributeError
-        # and to prevent the actual GTK window from being created
-        with patch.object(gtk_mock.ApplicationWindow, "__init__", return_value=None):
-            window = RcloneSettingsWindow(app)
+        # Create an app using our stub
+        app = _GtkStub.Application()
+
+        # Create the window - no need to patch __init__ since we're using proper stubs
+        window = RcloneSettingsWindow(app)
 
         # Manually set the attributes for testing
         window.remotes = {"remote1": "type1"}
@@ -177,13 +328,11 @@ class TestRcloneSettingsWindow(unittest.TestCase):
 
     def test_on_checkbox_toggled(self) -> None:
         """Test the on_checkbox_toggled method."""
-        # Create a mock app
-        app = MagicMock()
+        # Create an app using our stub
+        app = _GtkStub.Application()
 
-        # Patch the Gtk.ApplicationWindow.__init__ to avoid the AttributeError
-        # and to prevent the actual GTK window from being created
-        with patch.object(gtk_mock.ApplicationWindow, "__init__", return_value=None):
-            window = RcloneSettingsWindow(app)
+        # Create the window - no need to patch __init__ since we're using proper stubs
+        window = RcloneSettingsWindow(app)
 
         # Manually set the attributes for testing
         window.tree_store = MagicMock()
@@ -199,13 +348,11 @@ class TestRcloneSettingsWindow(unittest.TestCase):
 
     def test_init_database(self) -> None:
         """Test that the database is initialized correctly."""
-        # Create a mock app
-        app = MagicMock()
+        # Create an app using our stub
+        app = _GtkStub.Application()
 
-        # Patch the Gtk.ApplicationWindow.__init__ to avoid the AttributeError
-        # and to prevent the actual GTK window from being created
-        with patch.object(gtk_mock.ApplicationWindow, "__init__", return_value=None):
-            window = RcloneSettingsWindow(app)
+        # Create the window - no need to patch __init__ since we're using proper stubs
+        window = RcloneSettingsWindow(app)
 
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp_file:
             db_path = tmp_file.name
@@ -214,23 +361,7 @@ class TestRcloneSettingsWindow(unittest.TestCase):
         window.db_path = db_path
         window.init_database()
 
-        conn = sqlite3.connect(db_path)
-        cursor = conn.cursor()
-        cursor.execute("""
-            CREATE TABLE IF NOT EXISTS selected_folders (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                remote_name TEXT NOT NULL,
-                folder_path TEXT NOT NULL,
-                selected BOOLEAN NOT NULL DEFAULT 0,
-                UNIQUE(remote_name, folder_path)
-            )
-        """)
-
-        conn.commit()
-        conn.close()
-
-        # The original test had an assertion here that was causing issues.
-        # I will re-add a simplified assertion to check if the table exists.
+        # Check if the table exists
         conn = sqlite3.connect(db_path)
         cursor = conn.cursor()
         cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='selected_folders'")
