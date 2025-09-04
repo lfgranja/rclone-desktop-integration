@@ -17,6 +17,7 @@ rclone-rc-client = {path = "rclone_rc_client", develop = true}
 pyscan-rs = "^0.1.8"
 requests = "^2.32.5"
 pytest-mock = "^3.14.1"
+PyGObject = "^3.48.2"
 
 
 [tool.poetry.group.dev.dependencies]
