@@ -69,7 +69,7 @@ class TestRcloneCommands(unittest.TestCase):
         mock_result = MagicMock()
         mock_result.stdout = "invalid json"
         mock_result.stderr = ""
-        mock_result.return_value = 0
+        mock_result.returncode = 0  # This should be returncode, not return_value
         mock_run.return_value = mock_result
 
         # Call the function
@@ -120,7 +120,7 @@ class TestRcloneCommands(unittest.TestCase):
         mock_result = MagicMock()
         mock_result.stdout = "invalid json"
         mock_result.stderr = ""
-        mock_result.return_value = 0
+        mock_result.returncode = 0  # This should be returncode, not return_value
         mock_run.return_value = mock_result
 
         # Call the function
@@ -137,17 +137,30 @@ class TestRcloneSettingsWindow(unittest.TestCase):
     """Test cases for the RcloneSettingsWindow class."""
 
     @patch("gui.main.get_rclone_remotes", return_value={"remote1": "type1", "remote2": "type2"})
-    @patch("gi.repository.Gtk.ApplicationWindow.__init__", return_value=None)
-    def test_init(self, mock_super_init: MagicMock, mock_get_rclone_remotes: MagicMock) -> None:
+    def test_init(self, mock_get_rclone_remotes: MagicMock) -> None:
         """Test that the window is initialized correctly."""
+        # Create a mock app
         app = MagicMock()
-        window = RcloneSettingsWindow(app)
+
+        # Patch the Gtk.ApplicationWindow.__init__ to avoid the AttributeError
+        # and to prevent the actual GTK window from being created
+        with patch.object(gtk_mock.ApplicationWindow, "__init__", return_value=None):
+            window = RcloneSettingsWindow(app)
+
         self.assertEqual(window.remotes, {"remote1": "type1", "remote2": "type2"})
 
     @patch("gui.main.get_remote_directory_tree", return_value=[{"Name": "dir1", "Path": "dir1"}])
     def test_on_remote_selected(self, mock_get_tree: MagicMock) -> None:
         """Test the on_remote_selected method."""
-        window = RcloneSettingsWindow(MagicMock())
+        # Create a mock app
+        app = MagicMock()
+
+        # Patch the Gtk.ApplicationWindow.__init__ to avoid the AttributeError
+        # and to prevent the actual GTK window from being created
+        with patch.object(gtk_mock.ApplicationWindow, "__init__", return_value=None):
+            window = RcloneSettingsWindow(app)
+
+        # Manually set the attributes for testing
         window.remotes = {"remote1": "type1"}
         window.selected_remote_label = MagicMock()
         window.tree_store = MagicMock()
@@ -164,7 +177,15 @@ class TestRcloneSettingsWindow(unittest.TestCase):
 
     def test_on_checkbox_toggled(self) -> None:
         """Test the on_checkbox_toggled method."""
-        window = RcloneSettingsWindow(MagicMock())
+        # Create a mock app
+        app = MagicMock()
+
+        # Patch the Gtk.ApplicationWindow.__init__ to avoid the AttributeError
+        # and to prevent the actual GTK window from being created
+        with patch.object(gtk_mock.ApplicationWindow, "__init__", return_value=None):
+            window = RcloneSettingsWindow(app)
+
+        # Manually set the attributes for testing
         window.tree_store = MagicMock()
         mock_iter = MagicMock()
         window.tree_store.get_iter.return_value = mock_iter
@@ -178,10 +199,18 @@ class TestRcloneSettingsWindow(unittest.TestCase):
 
     def test_init_database(self) -> None:
         """Test that the database is initialized correctly."""
-        window = RcloneSettingsWindow(MagicMock())
+        # Create a mock app
+        app = MagicMock()
+
+        # Patch the Gtk.ApplicationWindow.__init__ to avoid the AttributeError
+        # and to prevent the actual GTK window from being created
+        with patch.object(gtk_mock.ApplicationWindow, "__init__", return_value=None):
+            window = RcloneSettingsWindow(app)
+
         with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp_file:
             db_path = tmp_file.name
 
+        # Manually set the db_path attribute for testing
         window.db_path = db_path
         window.init_database()
 
