@@ -148,11 +148,11 @@ print(f"File: {file_status.name}, MIME type: {file_status.mime_type}")
 Pin a file or directory in the VFS cache to prevent it from being evicted.
 
 ```python
-from rclone_rc_client import RcloneRcClient
+from rclone_rc_client import RcloneRcClient, VfsPinResponse
 
 client = RcloneRcClient()
-response = await client.vfs_pin("myremote", "myfile.txt")
-print(f"Pin response: {response}")
+response: VfsPinResponse = await client.vfs_pin("myremote", "myfile.txt")
+print(f"Pin result: {response.result}")
 ```
 
 #### Parameters
@@ -160,18 +160,23 @@ print(f"Pin response: {response}")
 - `path` (str): The path within the remote to pin.
 
 #### Returns
-- `dict[str, Any]`: A dictionary containing the response from the Rclone RC API.
+- `VfsPinResponse`: An object containing the response from the Rclone RC API. The response may include:
+  - `result` (Optional[str]): The result of the pin operation (e.g., "pinned")
+  - `message` (Optional[str]): Additional message about the operation
+  - `path` (Optional[str]): The path that was pinned
+  - `pinned` (Optional[bool]): Whether the item was successfully pinned
+  - `additional_data` (Optional[dict[str, Any]]): Any additional fields returned by the API
 
 ### vfs_evict
 
 Evict a file or directory from the VFS cache.
 
 ```python
-from rclone_rc_client import RcloneRcClient
+from rclone_rc_client import RcloneRcClient, VfsEvictResponse
 
 client = RcloneRcClient()
-response = await client.vfs_evict("myremote", "myfile.txt")
-print(f"Evict response: {response}")
+response: VfsEvictResponse = await client.vfs_evict("myremote", "myfile.txt")
+print(f"Evict result: {response.result}")
 ```
 
 #### Parameters
@@ -179,7 +184,12 @@ print(f"Evict response: {response}")
 - `path` (str): The path within the remote to evict.
 
 #### Returns
-- `dict[str, Any]`: A dictionary containing the response from the Rclone RC API.
+- `VfsEvictResponse`: An object containing the response from the Rclone RC API. The response may include:
+  - `result` (Optional[str]): The result of the evict operation (e.g., "evicted")
+  - `message` (Optional[str]): Additional message about the operation
+  - `path` (Optional[str]): The path that was evicted
+  - `evicted` (Optional[bool]): Whether the item was successfully evicted
+  - `additional_data` (Optional[dict[str, Any]]): Any additional fields returned by the API
 
 ## Operations Methods
 

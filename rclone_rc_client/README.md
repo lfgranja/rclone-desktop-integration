@@ -46,11 +46,11 @@ for item in result.list:
 
 # Pin a file or directory in the VFS cache
 pin_response = await client.vfs_pin("myremote", "myfile.txt")
-print(f"Pin response: {pin_response}")
+print(f"Pin result: {pin_response.result}")
 
 # Evict a file or directory from the VFS cache
 evict_response = await client.vfs_evict("myremote", "myfile.txt")
-print(f"Evict response: {evict_response}")
+print(f"Evict result: {evict_response.result}")
 
 # Clear cache
 await client.clear_cache()
