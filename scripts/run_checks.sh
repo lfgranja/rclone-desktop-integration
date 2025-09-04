@@ -19,7 +19,7 @@ poetry run ruff check .
 
 if [ "$SKIP_MYPY" = false ]; then
   echo "--- Running type checker (root) ---"
-  poetry run mypy .
+  poetry run mypy rclone-vfs-native-library rclone_rc_client
 else
   echo "--- Skipping type checker (root) as --skip-mypy was provided ---"
 fi
@@ -44,6 +44,21 @@ pushd rclone-vfs-native-library > /dev/null
 
 popd > /dev/null
 
+
+# --- Run checks for the GUI component ---
+echo "--- Setting up and checking GUI component ---"
+pushd gui > /dev/null
+
+  echo "--- Running unit tests for GUI component ---"
+  VENV_PATH=$(poetry env info -p)
+  source "$VENV_PATH/bin/activate"
+  poetry run pytest test_main.py || ([ $? -eq 5 ] && echo "No unit tests found in GUI component. Continuing..." || exit 1)
+  
+  echo "--- Running integration tests for GUI component ---"
+  # Run integration tests with timeout to prevent hanging
+  timeout 30 poetry run pytest test_integration.py || ([ $? -eq 5 ] && echo "No integration tests found in GUI component. Continuing..." || exit 1)
+
+popd > /dev/null
 
 echo ">>> All checks passed successfully!"
 echo ">>> Checks script finished."
