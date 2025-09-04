@@ -173,6 +173,44 @@ class RcloneRcClient:
         response = await self._post("vfs/file-status", payload)
         return VfsFileStatus.from_dict(response)
 
+    async def vfs_pin(self, remote: str, path: str) -> dict[str, Any]:
+        """Pin a file or directory in the VFS cache.
+
+        Args:
+            remote: The name of the rclone remote.
+            path: The path within the remote to pin.
+
+        Returns:
+            A dictionary containing the response from the Rclone RC API.
+
+        Raises:
+            RcloneConnectionError: If connection to the Rclone RC API fails.
+            RcloneCommandError: If the Rclone RC command fails.
+
+        """
+        payload = {"fs": remote, "remote": path}
+        response = await self._post("vfs/pin", payload)
+        return response
+
+    async def vfs_evict(self, remote: str, path: str) -> dict[str, Any]:
+        """Evict a file or directory from the VFS cache.
+
+        Args:
+            remote: The name of the rclone remote.
+            path: The path within the remote to evict.
+
+        Returns:
+            A dictionary containing the response from the Rclone RC API.
+
+        Raises:
+            RcloneConnectionError: If connection to the Rclone RC API fails.
+            RcloneCommandError: If the Rclone RC command fails.
+
+        """
+        payload = {"fs": remote, "remote": path}
+        response = await self._post("vfs/evict", payload)
+        return response
+
     async def clear_cache(self) -> None:
         """Clear the API response cache."""
         await self.cache.clear()

@@ -44,6 +44,14 @@ for item in result.list:
     else:
         print(f"File: {item.name} ({item.size} bytes)")
 
+# Pin a file or directory in the VFS cache
+pin_response = await client.vfs_pin("myremote", "myfile.txt")
+print(f"Pin response: {pin_response}")
+
+# Evict a file or directory from the VFS cache
+evict_response = await client.vfs_evict("myremote", "myfile.txt")
+print(f"Evict response: {evict_response}")
+
 # Clear cache
 await client.clear_cache()
 
