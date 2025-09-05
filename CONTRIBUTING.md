@@ -25,3 +25,22 @@ First off, thank you for considering contributing. It's people like you that mak
 5.  Commit your changes (`git commit -m 'feat: Add some amazing feature'`).
 6.  Push to the branch (`git push origin feat/amazing-feature`).
 7.  Open a pull request against the `dev` branch.
+
+## Development Environment Setup
+
+### GTK Dependencies for GUI Development
+
+If you're working on the GUI components, you'll need to install the required GTK system dependencies:
+
+For Ubuntu/Debian systems:
+```bash
+sudo apt-get update
+sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev git1.2-gtk-4.0 libglib2.0-dev
+```
+
+After installing these system dependencies, you can proceed with the standard Poetry installation:
+```bash
+poetry install
+```
+
+For more detailed information about GTK dependencies, see the documentation at `.qwen/gtk_dependencies.md`.
