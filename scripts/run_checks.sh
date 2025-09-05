@@ -19,7 +19,7 @@ poetry run ruff check .
 
 if [ "$SKIP_MYPY" = false ]; then
   echo "--- Running type checker (root) ---"
-  poetry run mypy rclone-vfs-native-library rclone_rc_client
+  poetry run mypy rclone-vfs-native-library rclone_rc_client gui
 else
   echo "--- Skipping type checker (root) as --skip-mypy was provided ---"
 fi

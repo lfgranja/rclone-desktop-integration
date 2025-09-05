@@ -18,28 +18,56 @@ from typing import Any, cast  # noqa: E402
 from gi.repository import Gtk  # noqa: E402
 
 
-def get_rclone_remotes() -> dict[str, Any]:
-    """Call `rclone config list` to get all configured remotes.
+def show_error_dialog(window: Gtk.Window, message: str) -> None:
+    """Show an error dialog to the user.
+
+    Args:
+        window: The parent window for the dialog.
+        message: The error message to display.
+    """
+    dialog = Gtk.MessageDialog(
+        transient_for=window,
+        flags=0,
+        message_type=Gtk.MessageType.ERROR,
+        buttons=Gtk.ButtonsType.OK,
+        text=message,
+    )
+    dialog.run()
+    dialog.destroy()
+
+
+def get_rclone_remotes(window: Gtk.Window = None) -> dict[str, Any]:
+    """Call `rclone config dump` to get all configured remotes.
+
+    Args:
+        window: Optional window to show error dialogs on.
 
     Returns:
         dict: A dictionary of remotes and their types.
     """
     try:
-        result = subprocess.run(["rclone", "config", "list"], capture_output=True, text=True, check=True)
+        result = subprocess.run(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
         return cast(dict[str, Any], json.loads(result.stdout))
     except subprocess.CalledProcessError as e:
-        print(f"Error calling rclone config list: {e}")
+        error_msg = f"Error calling rclone config dump: {e}"
+        print(error_msg)
+        if window:
+            show_error_dialog(window, error_msg)
         return {}
     except json.JSONDecodeError as e:
-        print(f"Error parsing rclone config list output: {e}")
+        error_msg = f"Error parsing rclone config dump output: {e}"
+        print(error_msg)
+        if window:
+            show_error_dialog(window, error_msg)
         return {}
 
 
-def get_remote_directory_tree(remote_name: str) -> list[dict[str, Any]]:
+def get_remote_directory_tree(remote_name: str, window: Gtk.Window = None) -> list[dict[str, Any]]:
     """Execute `rclone lsjson selected-remote: --dirs-only` to fetch the directory tree.
 
     Args:
         remote_name (str): The name of the remote to list directories for.
+        window: Optional window to show error dialogs on.
 
     Returns:
         list: A list of dictionaries representing the directory tree.
@@ -50,17 +78,23 @@ def get_remote_directory_tree(remote_name: str) -> list[dict[str, Any]]:
         )
         return cast(list[dict[str, Any]], json.loads(result.stdout))
     except subprocess.CalledProcessError as e:
-        print(f"Error calling rclone lsjson: {e}")
+        error_msg = f"Error calling rclone lsjson: {e}"
+        print(error_msg)
+        if window:
+            show_error_dialog(window, error_msg)
         return []
     except json.JSONDecodeError as e:
-        print(f"Error parsing rclone lsjson output: {e}")
+        error_msg = f"Error parsing rclone lsjson output: {e}"
+        print(error_msg)
+        if window:
+            show_error_dialog(window, error_msg)
         return []
 
 
 class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
     """Main window for the Rclone Settings GUI application."""
 
-    def __init__(self, app: Gtk.Application, get_remotes_func=None) -> None:
+    def __init__(self, app: Gtk.Application, get_remotes_func: Any | None = None) -> None:
         """Initialize the RcloneSettingsWindow.
 
         Args:
@@ -89,7 +123,11 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
 
         # Get rclone remotes
         if get_remotes_func is None:
-            get_remotes_func = get_rclone_remotes
+
+            def _get_rclone_remotes() -> dict[str, Any]:
+                return get_rclone_remotes(self)
+
+            get_remotes_func = _get_rclone_remotes
         self.remotes = get_remotes_func()
 
         # Create a dropdown menu for remotes
@@ -176,7 +214,7 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
                 self.tree_store.clear()
 
                 # Get the directory tree for the selected remote
-                directory_tree = get_remote_directory_tree(remote_name)
+                directory_tree = get_remote_directory_tree(remote_name, self)
 
                 # Populate the tree store with the directory tree
                 for item in directory_tree:
@@ -187,20 +225,19 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
             self.selected_remote_label.set_text("No remote selected")
 
     def on_checkbox_toggled(self, widget: Gtk.CellRendererToggle, path: str) -> None:
-        """Callback function when a checkbox is toggled.
-
-        Args:
-            widget: The CellRendererToggle widget that triggered the event.
-            path: The path to the toggled cell.
-        """
+        """Callback function when a checkbox is toggled."""
         # Get the iterator for the row
-        iter = self.tree_store.get_iter(path)
+        row_iter = self.tree_store.get_iter(path)
+        if row_iter is None:
+            return
 
         # Get the current value of the checkbox
-        current_value = self.tree_store.get_value(iter, 0)
+        current_value = self.tree_store.get_value(row_iter, 0)
+        if not isinstance(current_value, bool):
+            return
 
         # Toggle the value
-        self.tree_store.set_value(iter, 0, not current_value)
+        self.tree_store.set_value(row_iter, 0, not current_value)
 
 
 def on_activate(app: Gtk.Application) -> None:

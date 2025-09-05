@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 # ruff: noqa: E402
+# mypy: disable-error-code="no-untyped-def,assignment,attr-defined,no-untyped-call"
 """Test module for the Rclone Settings GUI application.
 
 This module contains unit tests for the functions and classes
@@ -11,6 +12,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -27,14 +29,34 @@ class _GiStub:
 # Create a stub for the Gtk module with minimal implementations
 class _GtkStub:
     class Application:
+        def __init__(self, application_id=None, *args, **kwargs):
+            self.application_id = application_id
+
+        def connect(self, *args, **kwargs):
+            return None
+
+        def run(self, *args, **kwargs):
+            return 0
+
+    class Window:
         def __init__(self, *args, **kwargs):
             pass
 
-        def connect(self, *args, **kwargs):
+    class MessageDialog:
+        def __init__(self, *args, **kwargs):
             pass
 
-        def run(self, *args, **kwargs):
-            pass
+        def run(self):
+            return None
+
+        def destroy(self):
+            return None
+
+    class MessageType:
+        ERROR = 0
+
+    class ButtonsType:
+        OK = 0
 
     class ApplicationWindow:
         def __init__(self, application=None, *args, **kwargs):
@@ -170,8 +192,12 @@ class _GtkStub:
 
 # Register the stubs in sys.modules
 sys.modules["gi"] = _GiStub()
-sys.modules["gi.repository"] = MagicMock()
-sys.modules["gi.repository.Gtk"] = _GtkStub()
+# Create a concrete stub module for gi.repository and Gtk
+gi_repository_stub = types.ModuleType("gi.repository")
+Gtk_stub = _GtkStub()
+gi_repository_stub.Gtk = Gtk_stub
+sys.modules["gi.repository"] = gi_repository_stub
+sys.modules["gi.repository.Gtk"] = Gtk_stub
 
 from gui.main import RcloneSettingsWindow, get_rclone_remotes, get_remote_directory_tree
 
@@ -181,7 +207,7 @@ class TestRcloneCommands(unittest.TestCase):
 
     @patch("subprocess.run")
     def test_get_rclone_remotes_success(self, mock_run: MagicMock) -> None:
-        """Test that rclone config list command is called correctly and returns parsed JSON."""
+        """Test that rclone config dump command is called correctly and returns parsed JSON."""
         # Mock the subprocess result
         mock_result = MagicMock()
         mock_result.stdout = '{"remote1": "type1", "remote2": "type2"}'
@@ -193,20 +219,20 @@ class TestRcloneCommands(unittest.TestCase):
         remotes = get_rclone_remotes()
 
         # Assertions
-        mock_run.assert_called_once_with(["rclone", "config", "list"], capture_output=True, text=True, check=True)
+        mock_run.assert_called_once_with(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
         self.assertEqual(remotes, {"remote1": "type1", "remote2": "type2"})
 
     @patch("subprocess.run")
     def test_get_rclone_remotes_error(self, mock_run: MagicMock) -> None:
         """Test that function handles subprocess errors gracefully."""
         # Mock a subprocess error
-        mock_run.side_effect = subprocess.CalledProcessError(1, ["rclone", "config", "list"])
+        mock_run.side_effect = subprocess.CalledProcessError(1, ["rclone", "config", "dump"])
 
         # Call the function
         remotes = get_rclone_remotes()
 
         # Assertions
-        mock_run.assert_called_once_with(["rclone", "config", "list"], capture_output=True, text=True, check=True)
+        mock_run.assert_called_once_with(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
         self.assertEqual(remotes, {})
 
     @patch("subprocess.run")
@@ -223,7 +249,7 @@ class TestRcloneCommands(unittest.TestCase):
         remotes = get_rclone_remotes()
 
         # Assertions
-        mock_run.assert_called_once_with(["rclone", "config", "list"], capture_output=True, text=True, check=True)
+        mock_run.assert_called_once_with(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
         self.assertEqual(remotes, {})
 
     @patch("subprocess.run")
@@ -280,7 +306,6 @@ class TestRcloneCommands(unittest.TestCase):
         self.assertEqual(directory_tree, [])
 
 
-@unittest.skip("Skipping GUI tests due to mock setup issues - see issue #7")
 class TestRcloneSettingsWindow(unittest.TestCase):
     """Test cases for the RcloneSettingsWindow class."""
 
@@ -325,7 +350,7 @@ class TestRcloneSettingsWindow(unittest.TestCase):
 
         window.selected_remote_label.set_text.assert_called_once_with("Selected remote: remote1 (Type: type1)")
         window.tree_store.clear.assert_called_once()
-        mock_get_tree.assert_called_once_with("remote1")
+        mock_get_tree.assert_called_once_with("remote1", window)
 
     def test_on_checkbox_toggled(self) -> None:
         """Test the on_checkbox_toggled method."""
