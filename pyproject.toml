@@ -50,6 +50,9 @@ src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-
 # D: pydocstyle
 select = ["E", "F", "I", "UP", "B", "C4", "D"]
 
+# Disable conflicting docstring rules
+extend-ignore = ["D203", "D213"]
+
 [tool.ruff.lint.isort]
 known-first-party = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library", "rclone_rc_client"]
 
