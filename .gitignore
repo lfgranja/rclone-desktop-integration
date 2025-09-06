@@ -214,3 +214,5 @@ __marimo__/
 
 # Gemini CLI specific
 .gemini/
+.qwen/
+*.whl
