@@ -19,7 +19,11 @@ poetry run ruff check .
 
 if [ "$SKIP_MYPY" = false ]; then
   echo "--- Running type checker (root) ---"
+<<<<<<< HEAD
   poetry run mypy rclone-vfs-native-library rclone_rc_client gui
+=======
+  poetry run mypy .
+>>>>>>> origin/main
 else
   echo "--- Skipping type checker (root) as --skip-mypy was provided ---"
 fi
@@ -45,6 +49,7 @@ pushd rclone-vfs-native-library > /dev/null
 popd > /dev/null
 
 
+<<<<<<< HEAD
 # --- Run checks for the GUI component ---
 echo "--- Setting up and checking GUI component ---"
 pushd gui > /dev/null
@@ -60,5 +65,7 @@ pushd gui > /dev/null
 
 popd > /dev/null
 
+=======
+>>>>>>> origin/main
 echo ">>> All checks passed successfully!"
 echo ">>> Checks script finished."

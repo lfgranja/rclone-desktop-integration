@@ -25,6 +25,7 @@ First off, thank you for considering contributing. It's people like you that mak
 5.  Commit your changes (`git commit -m 'feat: Add some amazing feature'`).
 6.  Push to the branch (`git push origin feat/amazing-feature`).
 7.  Open a pull request against the `dev` branch.
+<<<<<<< HEAD
 
 ## Development Environment Setup
 
@@ -44,3 +45,5 @@ poetry install
 ```
 
 For more detailed information about GTK dependencies, see the documentation at `.qwen/gtk_dependencies.md`.
+=======
+>>>>>>> origin/main
