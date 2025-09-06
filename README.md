@@ -17,7 +17,14 @@ A collection of file manager extensions (Nemo, Dolphin, Nautilus) that provide a
 
 ## Usage
 
-For the extensions to work, you must run your `rclone mount` command with the remote control (`--rc`) flag enabled:
+### GUI Application
+The project now includes a standalone GUI application for configuring rclone remotes and selecting directories for synchronization. To run the GUI:
+
+```bash
+python gui/main.py
+```
+
+For the file manager extensions to work, you must run your `rclone mount` command with the remote control (`--rc`) flag enabled:
 
 ```bash
 rclone mount myremote: /path/to/mount --vfs-cache-mode full --rc
