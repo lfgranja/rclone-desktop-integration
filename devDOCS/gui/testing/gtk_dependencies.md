@@ -8,7 +8,6 @@ For Ubuntu/Debian systems, install the following packages:
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev gir1.2-gtk-4.0 libglib2.0-dev
 ```
 
 ## CI Environment

@@ -9,7 +9,6 @@ Install Xvfb and GTK dependencies:
 ```bash
 # Ubuntu/Debian
 sudo apt-get update
-sudo apt-get install -y xvfb libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev gir1.2-gtk-4.0 libglib2.0-dev
 ```
 
 ## Running Tests with Xvfb
