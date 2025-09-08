@@ -32,12 +32,12 @@ If you're working on the GUI components, you'll need to install the required GTK
 For Ubuntu/Debian systems:
 ```bash
 sudo apt-get update
-sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev gir1.2-gtk-4.0 libglib2.0-dev
+sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev git1.2-gtk-4.0 libglib2.0-dev
 ```
 
-After installing these system dependencies, you can proceed with the standard Poetry installation:
+After installing these system dependencies, you can proceed with the standard uv installation:
 ```bash
-poetry install
+uv sync --all-extras --dev
 ```
 
 For more detailed information about GTK dependencies, see the documentation at `.qwen/gui/development/dependencies.md`.
