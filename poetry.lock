@@ -479,17 +479,31 @@ windows-terminal = ["colorama (>=0.4.6)"]
 
 [[package]]
 name = "pygobject"
-version = "3.52.3"
+version = "3.54.0"
 description = "Python bindings for GObject Introspection"
 optional = false
-python-versions = "<4.0,>=3.9"
+python-versions = ">=3.9"
 groups = ["main"]
 files = [
-    {file = "pygobject-3.52.3.tar.gz", hash = "sha256:00e427d291e957462a8fad659a9f9c8be776ff82a8b76bdf402f1eaeec086d82"},
+    {file = "pygobject-3.54.0.tar.gz", hash = "sha256:4652a7cc7ff950a5099d56ac61a78c144629c20f8855a1306933b46b10f3b417"},
 ]
 
 [package.dependencies]
 pycairo = ">=1.16"
+
+[[package]]
+name = "pygobject-stubs"
+version = "2.13.0"
+description = "Typing stubs for PyGObject"
+optional = false
+python-versions = ">=3.9"
+groups = ["dev"]
+files = [
+    {file = "pygobject_stubs-2.13.0.tar.gz", hash = "sha256:4f608f5dfe10c3173f0a082416e22e27b693743c2a635de245c78a51458e2ab6"},
+]
+
+[package.extras]
+dev = ["PyGObject", "black (>=25.1.0)", "codespell (>=2.4.1)", "isort (>=6.0.1)", "pre-commit", "ruff (>=0.9.10)"]
 
 [[package]]
 name = "pyscan-rs"
@@ -758,4 +772,4 @@ zstd = ["zstandard (>=0.18.0)"]
 [metadata]
 lock-version = "2.1"
 python-versions = "^3.11"
-content-hash = "cd86ebcd699bf427073e37f98a746e0bcb6f1d30bed829a015c33761a7d92b60"
+content-hash = "799ac1ed414641750a77735a5b1c54c1c91e982f450a2f5ae2a8a3f350e613f0"
