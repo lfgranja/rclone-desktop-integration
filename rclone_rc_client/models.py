@@ -231,3 +231,85 @@ class CoreStats:
             transfer_time=data.get("transferTime", 0.0),
             transfers=transfers,
         )
+
+
+@dataclass
+class VfsPinResponse:
+    """Model for vfs/pin API response."""
+
+    # Since we don't know the exact response format, we'll include common fields
+    # that might be present in the response and allow for additional fields
+    result: Optional[str] = None
+    message: Optional[str] = None
+    path: Optional[str] = None
+    pinned: Optional[bool] = None
+    additional_data: Optional[dict[str, Any]] = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "VfsPinResponse":
+        """Create a VfsPinResponse instance from a dictionary.
+
+        Args:
+            data: Dictionary containing vfs/pin API response.
+
+        Returns:
+            A VfsPinResponse instance.
+
+        """
+        # Extract known fields
+        result = data.get("result")
+        message = data.get("message")
+        path = data.get("path")
+        pinned = data.get("pinned")
+
+        # Store any additional fields that aren't explicitly defined
+        additional_data = {k: v for k, v in data.items() if k not in ["result", "message", "path", "pinned"]}
+
+        return cls(
+            result=result,
+            message=message,
+            path=path,
+            pinned=pinned,
+            additional_data=additional_data if additional_data else None,
+        )
+
+
+@dataclass
+class VfsEvictResponse:
+    """Model for vfs/evict API response."""
+
+    # Since we don't know the exact response format, we'll include common fields
+    # that might be present in the response and allow for additional fields
+    result: Optional[str] = None
+    message: Optional[str] = None
+    path: Optional[str] = None
+    evicted: Optional[bool] = None
+    additional_data: Optional[dict[str, Any]] = None
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> "VfsEvictResponse":
+        """Create a VfsEvictResponse instance from a dictionary.
+
+        Args:
+            data: Dictionary containing vfs/evict API response.
+
+        Returns:
+            A VfsEvictResponse instance.
+
+        """
+        # Extract known fields
+        result = data.get("result")
+        message = data.get("message")
+        path = data.get("path")
+        evicted = data.get("evicted")
+
+        # Store any additional fields that aren't explicitly defined
+        additional_data = {k: v for k, v in data.items() if k not in ["result", "message", "path", "evicted"]}
+
+        return cls(
+            result=result,
+            message=message,
+            path=path,
+            evicted=evicted,
+            additional_data=additional_data if additional_data else None,
+        )

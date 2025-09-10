@@ -6,3 +6,8 @@ gir = "gir"
 
 [default.extend-identifiers]
 gir1 = "gir1"
+# Configuration file for typos spell checker
+# https://github.com/crate-ci/typos
+
+[default]
+extend-ignore-re = ["gir1\\.2-gtk-4\\.0", "gir1\\.2-girepository-2\\.0"]
