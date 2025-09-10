@@ -1,3 +1,11 @@
+# Configuration for the typos spell checker
+# See https://github.com/crate-ci/typos#false-positives
+
+[default.extend-words]
+gir = "gir"
+
+[default.extend-identifiers]
+gir1 = "gir1"
 # Configuration file for typos spell checker
 # https://github.com/crate-ci/typos
 
