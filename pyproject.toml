@@ -18,7 +18,7 @@ rclone-rc-client = {path = "rclone_rc_client", develop = true}
 pyscan-rs = "^0.1.8"
 requests = "^2.32.5"
 pytest-mock = "^3.14.1"
-PyGObject = "^3.48.2"
+pygobject = "^3.54.0"
 
 
 [tool.poetry.group.dev.dependencies]
@@ -31,6 +31,7 @@ pytest-asyncio = "^1.1.0"
 ruff = "^0.12.11"
 typos = "^1.35.6"
 pytest-picked = "^0.5.1"
+pygobject-stubs = "^2.13.0"
 
 [build-system]
 requires = ["poetry-core"]
@@ -51,6 +52,9 @@ src = ["rclone-vfs-native-library", "rclone_rc_client", "gui"]
 # C4: flake8-comprehensions
 # D: pydocstyle
 select = ["E", "F", "I", "UP", "B", "C4", "D"]
+
+# Disable conflicting docstring rules
+extend-ignore = ["D203", "D213"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["rclone-vfs-native-library", "rclone_rc_client"]
@@ -74,3 +78,9 @@ files = ["rclone-vfs-native-library", "rclone_rc_client", "gui"]
 [[tool.mypy.overrides]]
 module = "gi.*"
 ignore_missing_imports = true
+
+[tool.pyright]
+extraPaths = [
+    "/home/luis/rclone-desktop-integration/.venv/lib/python3.12/site-packages",
+    "/home/luis/rclone-desktop-integration/.venv/lib/python3.12/site-packages/gi-stubs"
+]

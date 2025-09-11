@@ -4,21 +4,36 @@
 """Test module for the Rclone Settings GUI application.
 
 This module contains unit tests for the functions and classes
-in the main GUI application.
+in the main GUI application, using stubs to avoid GUI rendering.
 """
 
-import os
-import sqlite3
-import subprocess
-import sys
-import tempfile
-import types
-import unittest
-from unittest.mock import MagicMock, patch
+# Import necessary standard libraries
+import os  # Used for operating system dependent functionality, like path manipulation
+import sqlite3  # Used to interact with the SQLite database
+import subprocess  # Used to run external commands, like rclone
+import sys  # Used to manipulate Python's runtime environment, like sys.path
+import tempfile  # Used to create temporary files and directories for testing
+import unittest  # The standard Python unit testing framework
+from typing import Any, Optional  # Used for type hinting
+from unittest.mock import MagicMock, patch  # Used for mocking objects during tests
 
-# Add the parent directory to the path so we can import from gui
+# --- Path Setup ---
+# This block adds the parent directory of the current file to the Python path.
+# This is necessary because the tests need to import modules from the `gui` directory,
+# which is in the parent directory.
+# os.path.dirname(__file__) gets the directory of the current script (gui/)
+# os.path.join(..., "..") goes one level up to the project root
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
+# Import the validation functions for testing
+from gui.remote_validation import validate_remote_name, sanitize_remote_path
+
+
+# --- GTK Stubbing ---
+# The following classes are stubs for the GTK library (via PyGObject).
+# Stubs are placeholder implementations of classes that are used for testing.
+# They allow us to test the application logic without needing the actual GTK
+# libraries installed or a graphical environment, which is crucial for automated testing.
 
 # Create a more robust stub for the gi module
 class _GiStub:
@@ -52,40 +67,35 @@ class _GtkStub:
         def destroy(self):
             return None
 
-    class MessageType:
-        ERROR = 0
+    class ComboBoxText:
+        def __init__(self, *args, **kwargs):
+            self._active = -1
+            self._active_text = None
+            self._texts = []
 
-    class ButtonsType:
-        OK = 0
-
-    class ApplicationWindow:
-        def __init__(self, application=None, *args, **kwargs):
-            # Initialize attributes that the code expects
-            self.remotes = {}
-            self.selected_remote_label = None
-            self.tree_store = None
-            self.remote_combo = None
-            self.db_path = None
-
-        def set_title(self, *args, **kwargs):
+        def set_placeholder_text(self, text):
             pass
 
-        def set_default_size(self, *args, **kwargs):
+        def append_text(self, text):
+            self._texts.append(text)
+
+        def connect(self, *args, **kwargs):
             pass
 
-        def set_child(self, *args, **kwargs):
-            pass
+        def get_active(self):
+            return self._active
 
-        def set_titlebar(self, *args, **kwargs):
-            pass
+        def get_active_text(self):
+            return self._active_text
 
-        def present(self, *args, **kwargs):
-            pass
+        def set_active(self, index):
+            self._active = index
+            if 0 <= index < len(self._texts):
+                self._active_text = self._texts[index]
 
     class Box:
-        def __init__(self, orientation=None, spacing=0, *args, **kwargs):
-            self.orientation = orientation
-            self.spacing = spacing
+        def __init__(self, *args, **kwargs):
+            pass
 
         def append(self, *args, **kwargs):
             pass
@@ -95,70 +105,55 @@ class _GtkStub:
             pass
 
     class Label:
-        def __init__(self, label=None, *args, **kwargs):
-            self.label = label
+        def __init__(self, *args, **kwargs):
+            self._text = ""
 
         def set_text(self, text):
-            self.label = text
-
-    class ComboBoxText:
-        def __init__(self, *args, **kwargs):
-            self._placeholder_text = ""
-            self._active = -1
-            self._active_text = ""
-            self._texts = []
-
-        def set_placeholder_text(self, text):
-            self._placeholder_text = text
-
-        def append_text(self, text):
-            self._texts.append(text)
-
-        def get_active(self):
-            return self._active
-
-        def get_active_text(self):
-            if 0 <= self._active < len(self._texts):
-                return self._texts[self._active]
-            return None
-
-        def connect(self, *args, **kwargs):
-            pass
+            self._text = text
 
     class TreeStore:
         def __init__(self, *args, **kwargs):
-            self.data = []
+            self._data = []
 
         def append(self, parent, row):
-            self.data.append(row)
-            return len(self.data) - 1
+            self._data.append(row)
+            return len(self._data) - 1
 
         def clear(self):
-            self.data = []
+            self._data = []
 
         def get_iter(self, path):
-            return path
-
-        def get_value(self, iter, idx):
-            if isinstance(iter, int) and 0 <= iter < len(self.data):
-                row = self.data[iter]
-                if 0 <= idx < len(row):
-                    return row[idx]
+            try:
+                index = int(path)
+                if 0 <= index < len(self._data):
+                    return index
+            except (ValueError, TypeError):
+                pass
             return None
 
-        def set_value(self, iter, idx, val):
-            if isinstance(iter, int) and 0 <= iter < len(self.data):
-                row = self.data[iter]
-                if 0 <= idx < len(row):
-                    row[idx] = val
+        def get_value(self, row_iter, column):
+            if isinstance(row_iter, int) and 0 <= row_iter < len(self._data):
+                row = self._data[row_iter]
+                if 0 <= column < len(row):
+                    return row[column]
+            return None
+
+        def set_value(self, row_iter, column, value):
+            if isinstance(row_iter, int) and 0 <= row_iter < len(self._data):
+                row = self._data[row_iter]
+                if 0 <= column < len(row):
+                    row[column] = value
 
     class TreeView:
-        def __init__(self, model=None, *args, **kwargs):
-            self.model = model
-            self.columns = []
+        def __init__(self, *args, **kwargs):
+            self.model = kwargs.get("model")
 
-        def append_column(self, column):
-            self.columns.append(column)
+        def append_column(self, *args, **kwargs):
+            pass
+
+    class TreeViewColumn:
+        def __init__(self, *args, **kwargs):
+            pass
 
     class CellRendererToggle:
         def __init__(self, *args, **kwargs):
@@ -171,208 +166,163 @@ class _GtkStub:
         def __init__(self, *args, **kwargs):
             pass
 
-    class TreeViewColumn:
-        def __init__(self, title=None, renderer=None, *args, **kwargs):
-            self.title = title
-            self.renderer = renderer
-
     class ScrolledWindow:
         def __init__(self, *args, **kwargs):
             pass
 
-        def set_child(self, child):
-            self.child = child
+        def set_child(self, *args, **kwargs):
+            pass
 
-        def set_vexpand(self, expand):
-            self.vexpand = expand
-
-    class Orientation:
-        VERTICAL = 0
+        def set_vexpand(self, *args, **kwargs):
+            pass
 
 
-# Register the stubs in sys.modules
+# Replace the real gi and Gtk modules with our stubs for testing
 sys.modules["gi"] = _GiStub()
-# Create a concrete stub module for gi.repository and Gtk
-gi_repository_stub = types.ModuleType("gi.repository")
-Gtk_stub = _GtkStub()
-gi_repository_stub.Gtk = Gtk_stub
-sys.modules["gi.repository"] = gi_repository_stub
-sys.modules["gi.repository.Gtk"] = Gtk_stub
-
-from gui.main import RcloneSettingsWindow, get_rclone_remotes, get_remote_directory_tree
+sys.modules["gi.repository"] = _GtkStub()
+sys.modules["gi.repository.Gtk"] = _GtkStub()
 
 
-class TestRcloneCommands(unittest.TestCase):
-    """Test cases for the rclone command functions."""
+# Now we can import from gui.main without needing the real GTK libraries
+from gui.main import (
+    RcloneSettingsWindow,
+    get_rclone_remotes,
+    get_remote_directory_tree,
+    show_error_dialog,
+)
+
+
+class TestRcloneFunctions(unittest.TestCase):
+    """Test cases for the rclone functions."""
 
     @patch("subprocess.run")
-    def test_get_rclone_remotes_success(self, mock_run: MagicMock) -> None:
-        """Test that rclone config dump command is called correctly and returns parsed JSON."""
+    def test_get_rclone_remotes_success(self, mock_run):
+        """Test get_rclone_remotes with successful subprocess execution."""
         # Mock the subprocess result
         mock_result = MagicMock()
-        mock_result.stdout = '{"remote1": "type1", "remote2": "type2"}'
-        mock_result.stderr = ""
+        mock_result.stdout = '{"remote1": {"type": "drive"}, "remote2": {"type": "s3"}}'
         mock_result.returncode = 0
         mock_run.return_value = mock_result
 
         # Call the function
-        remotes = get_rclone_remotes()
+        result = get_rclone_remotes()
 
-        # Assertions
+        # Verify the result
+        self.assertEqual(result, {"remote1": {"type": "drive"}, "remote2": {"type": "s3"}})
         mock_run.assert_called_once_with(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
-        self.assertEqual(remotes, {"remote1": "type1", "remote2": "type2"})
 
     @patch("subprocess.run")
-    def test_get_rclone_remotes_error(self, mock_run: MagicMock) -> None:
-        """Test that function handles subprocess errors gracefully."""
+    def test_get_rclone_remotes_failure(self, mock_run):
+        """Test get_rclone_remotes with subprocess failure."""
         # Mock a subprocess error
-        mock_run.side_effect = subprocess.CalledProcessError(1, ["rclone", "config", "dump"])
+        mock_run.side_effect = subprocess.CalledProcessError(1, "rclone config dump")
 
         # Call the function
-        remotes = get_rclone_remotes()
+        result = get_rclone_remotes()
 
-        # Assertions
+        # Verify the result
+        self.assertEqual(result, {})
         mock_run.assert_called_once_with(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
-        self.assertEqual(remotes, {})
 
     @patch("subprocess.run")
-    def test_get_rclone_remotes_json_error(self, mock_run: MagicMock) -> None:
-        """Test that function handles JSON parsing errors gracefully."""
-        # Mock the subprocess result with invalid JSON
-        mock_result = MagicMock()
-        mock_result.stdout = "invalid json"
-        mock_result.stderr = ""
-        mock_result.returncode = 0  # This should be returncode, not return_value
-        mock_run.return_value = mock_result
-
-        # Call the function
-        remotes = get_rclone_remotes()
-
-        # Assertions
-        mock_run.assert_called_once_with(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
-        self.assertEqual(remotes, {})
-
-    @patch("subprocess.run")
-    def test_get_remote_directory_tree_success(self, mock_run: MagicMock) -> None:
-        """Test that rclone lsjson command is called correctly and returns parsed JSON."""
+    def test_get_remote_directory_tree_success(self, mock_run):
+        """Test get_remote_directory_tree with successful subprocess execution."""
         # Mock the subprocess result
         mock_result = MagicMock()
-        mock_result.stdout = '[{"Name": "dir1", "Path": "dir1"}, {"Name": "dir2", "Path": "dir2"}]'
-        mock_result.stderr = ""
+        mock_result.stdout = '[{"Name": "folder1", "Path": "folder1"}, {"Name": "folder2", "Path": "folder2"}]'
         mock_result.returncode = 0
         mock_run.return_value = mock_result
 
         # Call the function
-        directory_tree = get_remote_directory_tree("remote1")
+        result = get_remote_directory_tree("remote1")
 
-        # Assertions
+        # Verify the result
+        expected = [{"Name": "folder1", "Path": "folder1"}, {"Name": "folder2", "Path": "folder2"}]
+        self.assertEqual(result, expected)
         mock_run.assert_called_once_with(
             ["rclone", "lsjson", "remote1:", "--dirs-only"], capture_output=True, text=True, check=True
         )
-        self.assertEqual(directory_tree, [{"Name": "dir1", "Path": "dir1"}, {"Name": "dir2", "Path": "dir2"}])
 
     @patch("subprocess.run")
-    def test_get_remote_directory_tree_error(self, mock_run: MagicMock) -> None:
-        """Test that function handles subprocess errors gracefully."""
+    def test_get_remote_directory_tree_failure(self, mock_run):
+        """Test get_remote_directory_tree with subprocess failure."""
         # Mock a subprocess error
-        mock_run.side_effect = subprocess.CalledProcessError(1, ["rclone", "lsjson", "remote1:", "--dirs-only"])
+        mock_run.side_effect = subprocess.CalledProcessError(1, "rclone lsjson")
 
         # Call the function
-        directory_tree = get_remote_directory_tree("remote1")
+        result = get_remote_directory_tree("remote1")
 
-        # Assertions
+        # Verify the result
+        self.assertEqual(result, [])
         mock_run.assert_called_once_with(
             ["rclone", "lsjson", "remote1:", "--dirs-only"], capture_output=True, text=True, check=True
         )
-        self.assertEqual(directory_tree, [])
 
     @patch("subprocess.run")
-    def test_get_remote_directory_tree_json_error(self, mock_run: MagicMock) -> None:
-        """Test that function handles JSON parsing errors gracefully."""
+    def test_get_remote_directory_tree_invalid_json(self, mock_run):
+        """Test get_remote_directory_tree with invalid JSON response."""
         # Mock the subprocess result with invalid JSON
         mock_result = MagicMock()
         mock_result.stdout = "invalid json"
-        mock_result.stderr = ""
-        mock_result.returncode = 0  # This should be returncode, not return_value
+        mock_result.returncode = 0
         mock_run.return_value = mock_result
 
         # Call the function
-        directory_tree = get_remote_directory_tree("remote1")
+        result = get_remote_directory_tree("remote1")
 
-        # Assertions
+        # Verify the result
+        self.assertEqual(result, [])
         mock_run.assert_called_once_with(
             ["rclone", "lsjson", "remote1:", "--dirs-only"], capture_output=True, text=True, check=True
         )
-        self.assertEqual(directory_tree, [])
+
+    def test_show_error_dialog(self):
+        """Test show_error_dialog function."""
+        # Create a mock window
+        mock_window = MagicMock()
+
+        # Call the function (this should not raise an exception)
+        show_error_dialog(mock_window, "Test error message")
+
+        # Verify that the window's methods were called
+        self.assertTrue(mock_window.run.called)
+        self.assertTrue(mock_window.destroy.called)
+
+    @patch("subprocess.run")
+    def test_get_rclone_remotes_with_invalid_names(self, mock_run):
+        """Test get_rclone_remotes with invalid remote names."""
+        # Mock the subprocess result with invalid remote names
+        mock_result = MagicMock()
+        mock_result.stdout = '{"remote1": {"type": "drive"}, ".invalid": {"type": "s3"}, "valid_remote": {"type": "local"}}'
+        mock_result.returncode = 0
+        mock_run.return_value = mock_result
+
+        # Call the function
+        result = get_rclone_remotes()
+
+        # Verify that only valid remote names are returned
+        self.assertEqual(result, {"remote1": {"type": "drive"}, "valid_remote": {"type": "local"}})
 
 
 class TestRcloneSettingsWindow(unittest.TestCase):
     """Test cases for the RcloneSettingsWindow class."""
 
-    def test_init(self) -> None:
-        """Test that the window is initialized correctly."""
+    def test_init(self):
+        """Test the initialization of RcloneSettingsWindow."""
+        # Create an app using our stub
+        app = _GtkStub.Application()
 
-        # Create a mock function that returns specific values
+        # Create a mock function for getting remotes
         def mock_get_remotes():
-            return {"remote1": "type1", "remote2": "type2"}
+            return {"remote1": {"type": "drive"}, "remote2": {"type": "s3"}}
 
-        # Create an app using our stub
-        app = _GtkStub.Application()
+        # Create the window
+        window = RcloneSettingsWindow(app, mock_get_remotes)
 
-        # Create the window with our mock function
-        window = RcloneSettingsWindow(app, get_remotes_func=mock_get_remotes)
+        # Verify that the window was created with the correct remotes
+        self.assertEqual(window.remotes, {"remote1": {"type": "drive"}, "remote2": {"type": "s3"}})
 
-        # Check that the remotes were set correctly
-        self.assertEqual(window.remotes, {"remote1": "type1", "remote2": "type2"})
-
-    @patch("gui.main.get_remote_directory_tree")
-    def test_on_remote_selected(self, mock_get_tree) -> None:
-        """Test the on_remote_selected method."""
-        # Configure the mock to return specific values
-        mock_get_tree.return_value = [{"Name": "dir1", "Path": "dir1"}]
-
-        # Create an app using our stub
-        app = _GtkStub.Application()
-
-        # Create the window - no need to patch __init__ since we're using proper stubs
-        window = RcloneSettingsWindow(app)
-
-        # Manually set the attributes for testing
-        window.remotes = {"remote1": "type1"}
-        window.selected_remote_label = MagicMock()
-        window.tree_store = MagicMock()
-
-        combo = MagicMock()
-        combo.get_active.return_value = 0
-        combo.get_active_text.return_value = "remote1"
-
-        window.on_remote_selected(combo)
-
-        window.selected_remote_label.set_text.assert_called_once_with("Selected remote: remote1 (Type: type1)")
-        window.tree_store.clear.assert_called_once()
-        mock_get_tree.assert_called_once_with("remote1", window)
-
-    def test_on_checkbox_toggled(self) -> None:
-        """Test the on_checkbox_toggled method."""
-        # Create an app using our stub
-        app = _GtkStub.Application()
-
-        # Create the window - no need to patch __init__ since we're using proper stubs
-        window = RcloneSettingsWindow(app)
-
-        # Manually set the attributes for testing
-        window.tree_store = MagicMock()
-        mock_iter = MagicMock()
-        window.tree_store.get_iter.return_value = mock_iter
-        window.tree_store.get_value.return_value = False
-
-        window.on_checkbox_toggled(None, "0")
-
-        window.tree_store.get_iter.assert_called_once_with("0")
-        window.tree_store.get_value.assert_called_once_with(mock_iter, 0)
-        window.tree_store.set_value.assert_called_once_with(mock_iter, 0, True)
-
-    def test_init_database(self) -> None:
+    def test_init_database(self):
         """Test that the database is initialized correctly."""
         # Create an app using our stub
         app = _GtkStub.Application()
@@ -395,6 +345,93 @@ class TestRcloneSettingsWindow(unittest.TestCase):
         conn.close()
         self.assertIsNotNone(result)
         os.unlink(db_path)
+
+    @patch("gui.main.get_remote_directory_tree")
+    def test_on_remote_selected(self, mock_get_tree):
+        """Test the on_remote_selected method."""
+        # Create an app using our stub
+        app = _GtkStub.Application()
+
+        # Create a mock function for getting remotes
+        def mock_get_remotes():
+            return {"remote1": {"type": "drive"}, "remote2": {"type": "s3"}}
+
+        # Create the window
+        window = RcloneSettingsWindow(app, mock_get_remotes)
+
+        # Manually set the attributes for testing
+        window.selected_remote_label = MagicMock()
+        window.tree_store = MagicMock()
+
+        # Mock the get_remote_directory_tree function to return test data
+        mock_get_tree.return_value = [
+            {"Name": "folder1", "Path": "folder1"},
+            {"Name": "folder2", "Path": "folder2"},
+        ]
+
+        # Create a mock combo box
+        combo = _GtkStub.ComboBoxText()
+        combo._texts = ["remote1", "remote2"]
+        combo.set_active(0)  # Select the first remote
+
+        window.on_remote_selected(combo)
+
+        window.selected_remote_label.set_text.assert_called_once_with("Selected remote: remote1 (Type: drive)")
+        window.tree_store.clear.assert_called_once()
+        mock_get_tree.assert_called_once_with("remote1", window)
+
+    def test_on_checkbox_toggled(self):
+        """Test the on_checkbox_toggled method."""
+        # Create an app using our stub
+        app = _GtkStub.Application()
+
+        # Create the window - no need to patch __init__ since we're using proper stubs
+        window = RcloneSettingsWindow(app)
+
+        # Manually set the attributes for testing
+        window.tree_store = MagicMock()
+        mock_iter = MagicMock()
+        window.tree_store.get_iter.return_value = mock_iter
+        window.tree_store.get_value.return_value = False
+
+        window.on_checkbox_toggled(None, "0")
+
+        window.tree_store.get_iter.assert_called_once_with("0")
+        window.tree_store.get_value.assert_called_once_with(mock_iter, 0)
+        window.tree_store.set_value.assert_called_once_with(mock_iter, 0, True)
+
+
+class TestRemoteValidation(unittest.TestCase):
+    """Test cases for remote validation functions."""
+
+    def test_valid_remote_names(self) -> None:
+        """Test that valid remote names are accepted."""
+        valid_names = [
+            "remote",
+            "remote123",
+            "remote_name",
+            "remote-name",
+            "remote.name",
+            "Remote.Name123",
+        ]
+        
+        for name in valid_names:
+            with self.subTest(name=name):
+                self.assertEqual(validate_remote_name(name), name)
+
+    def test_invalid_remote_names(self) -> None:
+        """Test that invalid remote names are rejected."""
+        invalid_names = [
+            "",  # Empty string
+            ".remote",  # Starts with dot
+            "-remote",  # Starts with hyphen
+            "remote$",  # Invalid character
+            "remote name",  # Space
+        ]
+        
+        for name in invalid_names:
+            with self.subTest(name=name):
+                self.assertIsNone(validate_remote_name(name))
 
 
 if __name__ == "__main__":

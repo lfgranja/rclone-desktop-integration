@@ -40,4 +40,4 @@ After installing these system dependencies, you can proceed with the standard Po
 poetry install
 ```
 
-For more detailed information about GTK dependencies, see the documentation at `.qwen/gui/development/dependencies.md`.
+For more detailed information about GTK dependencies, see the documentation at `devDOCS/gui/development/dependencies.md`.

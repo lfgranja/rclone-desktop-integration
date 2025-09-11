@@ -2,20 +2,59 @@
 """Main module for the Rclone Settings GUI application.
 
 This module provides a graphical interface for selecting rclone remotes
-and browsing their directory structure.
+and browsing their directory structure. It uses GTK4 for the GUI,
+and interacts with the rclone command-line tool to fetch information.
+User selections are stored in a local SQLite database.
 """
 
+# Import necessary standard libraries
+import json  # To parse JSON output from rclone
+import os  # To handle file paths, like the database path
+import sqlite3  # To manage the local database for settings
+import subprocess  # To run the rclone command-line tool
+import sys  # For system-specific parameters and functions
+from typing import Any, Callable, Optional, TypedDict, cast  # For type hinting
+
+# Import the GTK library
 import gi
+from gi.repository import Gtk, GLib
 
-gi.require_version("Gtk", "4.0")  # noqa: E402
-import json  # noqa: E402
-import os  # noqa: E402
-import sqlite3  # noqa: E402
-import subprocess  # noqa: E402
-import sys  # noqa: E402
-from typing import Any, cast  # noqa: E402
+# Specify that we want to use GTK version 4.0
+gi.require_version("Gtk", "4.0")
 
-from gi.repository import Gtk  # noqa: E402
+# Add the parent directory to the path so we can import from gui
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from gui.remote_validation import sanitize_remote_path, validate_remote_name  # noqa: E402
+
+# Import threading for async operations
+import threading  # noqa: E402
+from concurrent.futures import ThreadPoolExecutor  # noqa: E402
+
+
+# Define a TypedDict for type-safe access to rclone remote data.
+# This helps prevent typos and makes the code easier to understand.
+class RemoteDict(TypedDict):
+    """TypedDict for a remote's configuration details from rclone.
+
+    Attributes:
+        type: The type of the remote (e.g., 'drive', 's3').
+    """
+
+    type: str
+
+
+# Define a TypedDict for items listed by `rclone lsjson`.
+# This ensures that we access the dictionary keys correctly.
+class LsJsonItem(TypedDict):
+    """TypedDict for an item returned by `rclone lsjson`.
+
+    Attributes:
+        Name: The name of the file or directory.
+        Path: The full path of the file or directory within the remote.
+    """
+
+    Name: str
+    Path: str
 
 
 def show_error_dialog(window: Gtk.Window, message: str) -> None:
@@ -47,7 +86,17 @@ def get_rclone_remotes(window: Gtk.Window = None) -> dict[str, Any]:
     """
     try:
         result = subprocess.run(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
-        return cast(dict[str, Any], json.loads(result.stdout))
+        remotes = cast(dict[str, Any], json.loads(result.stdout))
+        
+        # Validate all remote names
+        validated_remotes = {}
+        for remote_name, remote_config in remotes.items():
+            if validate_remote_name(remote_name) is not None:
+                validated_remotes[remote_name] = remote_config
+            else:
+                print(f"Warning: Skipping invalid remote name: {remote_name}")
+        
+        return validated_remotes
     except subprocess.CalledProcessError as e:
         error_msg = f"Error calling rclone config dump: {e}"
         print(error_msg)
@@ -72,9 +121,20 @@ def get_remote_directory_tree(remote_name: str, window: Gtk.Window = None) -> li
     Returns:
         list: A list of dictionaries representing the directory tree.
     """
+    # Validate the remote name before using it
+    validated_name = validate_remote_name(remote_name)
+    if validated_name is None:
+        error_msg = f"Invalid remote name: {remote_name}"
+        print(error_msg)
+        if window:
+            show_error_dialog(window, error_msg)
+        return []
+    
     try:
+        # Use the sanitized remote path
+        remote_path = sanitize_remote_path(remote_name)
         result = subprocess.run(
-            ["rclone", "lsjson", f"{remote_name}:", "--dirs-only"], capture_output=True, text=True, check=True
+            ["rclone", "lsjson", remote_path, "--dirs-only"], capture_output=True, text=True, check=True
         )
         return cast(list[dict[str, Any]], json.loads(result.stdout))
     except subprocess.CalledProcessError as e:
@@ -94,7 +154,7 @@ def get_remote_directory_tree(remote_name: str, window: Gtk.Window = None) -> li
 class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
     """Main window for the Rclone Settings GUI application."""
 
-    def __init__(self, app: Gtk.Application, get_remotes_func: Any | None = None) -> None:
+    def __init__(self, app: Gtk.Application, get_remotes_func: Optional[Callable[[], dict[str, RemoteDict]]] = None) -> None:
         """Initialize the RcloneSettingsWindow.
 
         Args:
@@ -207,22 +267,53 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
         if selected_index >= 0:
             remote_name = combo.get_active_text()
             if remote_name and remote_name in self.remotes:
+                # Validate the remote name
+                validated_name = validate_remote_name(remote_name)
+                if validated_name is None:
+                    self.selected_remote_label.set_text(f"Invalid remote name: {remote_name}")
+                    return
+                
                 remote_type = self.remotes[remote_name]
                 self.selected_remote_label.set_text(f"Selected remote: {remote_name} (Type: {remote_type})")
 
                 # Clear the tree store
                 self.tree_store.clear()
 
-                # Get the directory tree for the selected remote
-                directory_tree = get_remote_directory_tree(remote_name, self)
-
-                # Populate the tree store with the directory tree
-                for item in directory_tree:
-                    self.tree_store.append(None, [False, item["Name"], item["Path"]])
+                # Show a loading message while fetching directory tree
+                loading_iter = self.tree_store.append(None, [False, "Loading...", ""])
+                
+                # Get the directory tree for the selected remote asynchronously
+                self._fetch_directory_tree_async(remote_name)
             else:
                 self.selected_remote_label.set_text("No remote selected")
         else:
             self.selected_remote_label.set_text("No remote selected")
+
+    def _fetch_directory_tree_async(self, remote_name: str) -> None:
+        """Fetch directory tree asynchronously and update the UI when complete."""
+        def fetch_and_update() -> None:
+            # Get the directory tree for the selected remote
+            directory_tree = get_remote_directory_tree(remote_name, self)
+            
+            # Update the UI in the main thread
+            GLib.idle_add(self._update_tree_view, directory_tree)
+        
+        # Run the fetch operation in a separate thread
+        thread = threading.Thread(target=fetch_and_update)
+        thread.daemon = True
+        thread.start()
+
+    def _update_tree_view(self, directory_tree: list[dict[str, Any]]) -> None:
+        """Update the tree view with the directory tree data.
+        
+        This method should only be called from the main thread.
+        """
+        # Clear the tree store (removing the loading message)
+        self.tree_store.clear()
+        
+        # Populate the tree store with the directory tree
+        for item in directory_tree:
+            self.tree_store.append(None, [False, item["Name"], item["Path"]])
 
     def on_checkbox_toggled(self, widget: Gtk.CellRendererToggle, path: str) -> None:
         """Callback function when a checkbox is toggled."""
