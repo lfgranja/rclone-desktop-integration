@@ -14,7 +14,6 @@ import subprocess  # Used to run external commands, like rclone
 import sys  # Used to manipulate Python's runtime environment, like sys.path
 import tempfile  # Used to create temporary files and directories for testing
 import unittest  # The standard Python unit testing framework
-from typing import Any, Optional  # Used for type hinting
 from unittest.mock import MagicMock, patch  # Used for mocking objects during tests
 
 # --- Path Setup ---
@@ -34,6 +33,7 @@ from gui.remote_validation import validate_remote_name, sanitize_remote_path
 # Stubs are placeholder implementations of classes that are used for testing.
 # They allow us to test the application logic without needing the actual GTK
 # libraries installed or a graphical environment, which is crucial for automated testing.
+
 
 # Create a more robust stub for the gi module
 class _GiStub:
@@ -414,7 +414,7 @@ class TestRemoteValidation(unittest.TestCase):
             "remote.name",
             "Remote.Name123",
         ]
-        
+
         for name in valid_names:
             with self.subTest(name=name):
                 self.assertEqual(validate_remote_name(name), name)
@@ -428,7 +428,7 @@ class TestRemoteValidation(unittest.TestCase):
             "remote$",  # Invalid character
             "remote name",  # Space
         ]
-        
+
         for name in invalid_names:
             with self.subTest(name=name):
                 self.assertIsNone(validate_remote_name(name))

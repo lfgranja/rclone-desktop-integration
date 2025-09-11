@@ -62,17 +62,17 @@ class Presenter:
     def __init__(self, view, model):
         self.view = view
         self.model = model
-        
+
     def on_remote_selected(self, remote_name):
         # Business logic here
         directories = self.model.get_directories(remote_name)
         self.view.update_directory_tree(directories)
-        
+
 class Model:
     def get_directories(self, remote_name):
         # Data retrieval logic
         return fetch_remote_directories(remote_name)
-        
+
 class View:
     def update_directory_tree(self, directories):
         # UI update logic
@@ -110,7 +110,7 @@ def test_directory_tree_population(mock_gtk_tree_store):
         {'name': 'dir1', 'path': 'dir1'},
         {'name': 'dir2', 'path': 'dir2'}
     ])
-    
+
     # Verify complex interactions
     assert mock_gtk_tree_store.return_value.append.call_count == 2
 ```
@@ -129,11 +129,11 @@ def test_database_operations():
         db_path = os.path.join(temp_dir, 'test.db')
         window = RcloneSettingsWindow(app)
         window.db_path = db_path
-        
+
         # Test database operations
         window.init_database()
         # ... additional tests
-        
+
         # Database file is automatically cleaned up
 ```
 
@@ -153,10 +153,10 @@ async def test_async_directory_fetch():
             {'Name': 'dir1', 'Path': 'dir1'},
             {'Name': 'dir2', 'Path': 'dir2'}
         ]
-        
+
         window = RcloneSettingsWindow(app)
         await window.fetch_directories_async('test_remote')
-        
+
         mock_fetch.assert_called_once_with('test_remote')
 ```
 
