@@ -35,6 +35,7 @@ We have implemented Xvfb (X Virtual Framebuffer) in our CI environment to run in
 - name: Install system dependencies for GTK
   run: |
     sudo apt-get update
+    sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev gir1.2-gtk-4.0 libglib2.0-dev xvfb
 
 - name: Run quality checks
   run: |
