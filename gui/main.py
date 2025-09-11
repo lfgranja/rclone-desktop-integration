@@ -19,6 +19,7 @@ from typing import Any, Callable, Optional, TypedDict, cast  # For type hinting
 
 # Import the GTK library
 import gi
+
 # Specify that we want to use GTK version 4.0
 gi.require_version("Gtk", "4.0")
 from gi.repository import GLib, Gtk  # Import GTK library
@@ -83,7 +84,7 @@ def get_rclone_remotes(window: Optional[Gtk.Window] = None) -> dict[str, Any]:
     try:
         result = subprocess.run(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
         remotes = cast(dict[str, Any], json.loads(result.stdout))
-        
+
         # Validate all remote names
         validated_remotes = {}
         for remote_name, remote_config in remotes.items():
@@ -91,7 +92,7 @@ def get_rclone_remotes(window: Optional[Gtk.Window] = None) -> dict[str, Any]:
                 validated_remotes[remote_name] = remote_config
             else:
                 print(f"Warning: Skipping invalid remote name: {remote_name}")
-        
+
         return validated_remotes
     except subprocess.CalledProcessError as e:
         error_msg = f"Error calling rclone config dump: {e}"
@@ -125,7 +126,7 @@ def get_remote_directory_tree(remote_name: str, window: Optional[Gtk.Window] = N
         if window:
             show_error_dialog(window, error_msg)
         return []
-    
+
     try:
         # Use the sanitized remote path
         remote_path = sanitize_remote_path(remote_name)

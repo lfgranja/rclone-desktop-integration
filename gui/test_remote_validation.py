@@ -19,7 +19,7 @@ class TestRemoteValidation(unittest.TestCase):
             "a",  # Single character
             "a" * 100,  # Maximum length
         ]
-        
+
         for name in valid_names:
             with self.subTest(name=name):
                 self.assertEqual(validate_remote_name(name), name)
@@ -35,7 +35,7 @@ class TestRemoteValidation(unittest.TestCase):
             "remote/name",  # Slash
             "a" * 101,  # Too long
         ]
-        
+
         for name in invalid_names:
             with self.subTest(name=name):
                 self.assertIsNone(validate_remote_name(name))
@@ -48,7 +48,7 @@ class TestRemoteValidation(unittest.TestCase):
             ("remote", "/path", "remote:/path"),
             ("Remote.Name", "sub/path", "Remote.Name:/sub/path"),
         ]
-        
+
         for remote_name, path, expected in test_cases:
             with self.subTest(remote_name=remote_name, path=path):
                 self.assertEqual(sanitize_remote_path(remote_name, path), expected)

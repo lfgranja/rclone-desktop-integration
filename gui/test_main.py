@@ -293,7 +293,9 @@ class TestRcloneFunctions(unittest.TestCase):
         """Test get_rclone_remotes with invalid remote names."""
         # Mock the subprocess result with invalid remote names
         mock_result = MagicMock()
-        mock_result.stdout = '{"remote1": {"type": "drive"}, ".invalid": {"type": "s3"}, "valid_remote": {"type": "local"}}'
+        mock_result.stdout = (
+            '{"remote1": {"type": "drive"}, ".invalid": {"type": "s3"}, "valid_remote": {"type": "local"}}'
+        )
         mock_result.returncode = 0
         mock_run.return_value = mock_result
 
