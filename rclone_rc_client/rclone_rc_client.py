@@ -6,7 +6,15 @@ from typing import Any, Optional
 import httpx
 
 from rclone_rc_client.cache import TTLCache
-from rclone_rc_client.models import CoreStats, ListOperationsResponse, RcloneVersion, VfsDirStatus, VfsFileStatus
+from rclone_rc_client.models import (
+    CoreStats,
+    ListOperationsResponse,
+    RcloneVersion,
+    VfsDirStatus,
+    VfsEvictResponse,
+    VfsFileStatus,
+    VfsPinResponse,
+)
 
 
 class RcloneApiError(Exception):
@@ -42,12 +50,15 @@ class RcloneRcClient:
         self.client = httpx.AsyncClient()
         self.cache = TTLCache(ttl_seconds=cache_ttl)
 
-    async def _post(self, command: str, payload: Optional[dict[str, Any]] = None) -> dict[str, Any]:
+    async def _post(
+        self, command: str, payload: Optional[dict[str, Any]] = None, no_cache: bool = False
+    ) -> dict[str, Any]:
         """Send a POST request to the Rclone RC API.
 
         Args:
             command: The Rclone RC command (e.g., "core/version").
             payload: The JSON payload for the command.
+            no_cache: If True, bypass the cache and don't store the response. Defaults to False.
 
         Returns:
             The JSON response from the Rclone RC API.
@@ -64,10 +75,11 @@ class RcloneRcClient:
         # Create cache key
         cache_key = f"{command}:{json.dumps(payload, sort_keys=True)}"
 
-        # Try to get from cache first
-        cached_response = await self.cache.get(cache_key)
-        if cached_response is not None:
-            return cached_response  # type: ignore[no-any-return]
+        # Try to get from cache first (if caching is enabled)
+        if not no_cache:
+            cached_response = await self.cache.get(cache_key)
+            if cached_response is not None:
+                return cached_response  # type: ignore[no-any-return]
 
         url = f"{self.base_url}/{command}"
         try:
@@ -75,8 +87,9 @@ class RcloneRcClient:
             response.raise_for_status()
             result: dict[str, Any] = response.json()
 
-            # Cache the response
-            await self.cache.set(cache_key, result)
+            # Cache the response (if caching is enabled)
+            if not no_cache:
+                await self.cache.set(cache_key, result)
 
             return result
         except httpx.ConnectError as e:
@@ -172,6 +185,46 @@ class RcloneRcClient:
         payload = {"fs": remote, "remote": path}
         response = await self._post("vfs/file-status", payload)
         return VfsFileStatus.from_dict(response)
+
+    async def vfs_pin(self, remote: str, path: str) -> VfsPinResponse:
+        """Pin a file or directory in the VFS cache.
+
+        Args:
+            remote: The name of the rclone remote.
+            path: The path within the remote to pin.
+
+        Returns:
+            A VfsPinResponse containing the response from the Rclone RC API.
+
+        Raises:
+            RcloneConnectionError: If connection to the Rclone RC API fails.
+            RcloneCommandError: If the Rclone RC command fails.
+
+        """
+        payload = {"fs": remote, "remote": path}
+        response = await self._post("vfs/pin", payload, no_cache=True)
+        await self.clear_cache()
+        return VfsPinResponse.from_dict(response)
+
+    async def vfs_evict(self, remote: str, path: str) -> VfsEvictResponse:
+        """Evict a file or directory from the VFS cache.
+
+        Args:
+            remote: The name of the rclone remote.
+            path: The path within the remote to evict.
+
+        Returns:
+            A VfsEvictResponse containing the response from the Rclone RC API.
+
+        Raises:
+            RcloneConnectionError: If connection to the Rclone RC API fails.
+            RcloneCommandError: If the Rclone RC command fails.
+
+        """
+        payload = {"fs": remote, "remote": path}
+        response = await self._post("vfs/evict", payload, no_cache=True)
+        await self.clear_cache()
+        return VfsEvictResponse.from_dict(response)
 
     async def clear_cache(self) -> None:
         """Clear the API response cache."""

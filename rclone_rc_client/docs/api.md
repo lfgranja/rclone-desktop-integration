@@ -10,6 +10,8 @@ This document provides detailed information about the available methods in the R
 - [VFS Methods](#vfs-methods)
   - [vfs_dir_status](#vfs_dir_status)
   - [vfs_file_status](#vfs_file_status)
+  - [vfs_pin](#vfs_pin)
+  - [vfs_evict](#vfs_evict)
 - [Operations Methods](#operations-methods)
   - [list_operations](#list_operations)
 - [Cache Methods](#cache-methods)
@@ -140,6 +142,54 @@ print(f"File: {file_status.name}, MIME type: {file_status.mime_type}")
   - `mod_time` (str): The modification time in RFC3339 format
   - `is_dir` (bool): Always False for file status
   - `mime_type` (Optional[str]): The MIME type of the file
+
+### vfs_pin
+
+Pin a file or directory in the VFS cache to prevent it from being evicted.
+
+```python
+from rclone_rc_client import RcloneRcClient, VfsPinResponse
+
+client = RcloneRcClient()
+response: VfsPinResponse = await client.vfs_pin("myremote", "myfile.txt")
+print(f"Pin result: {response.result}")
+```
+
+#### Parameters
+- `remote` (str): The name of the rclone remote.
+- `path` (str): The path within the remote to pin.
+
+#### Returns
+- `VfsPinResponse`: An object containing the response from the Rclone RC API. The response may include:
+  - `result` (Optional[str]): The result of the pin operation (e.g., "pinned")
+  - `message` (Optional[str]): Additional message about the operation
+  - `path` (Optional[str]): The path that was pinned
+  - `pinned` (Optional[bool]): Whether the item was successfully pinned
+  - `additional_data` (Optional[dict[str, Any]]): Any additional fields returned by the API
+
+### vfs_evict
+
+Evict a file or directory from the VFS cache.
+
+```python
+from rclone_rc_client import RcloneRcClient, VfsEvictResponse
+
+client = RcloneRcClient()
+response: VfsEvictResponse = await client.vfs_evict("myremote", "myfile.txt")
+print(f"Evict result: {response.result}")
+```
+
+#### Parameters
+- `remote` (str): The name of the rclone remote.
+- `path` (str): The path within the remote to evict.
+
+#### Returns
+- `VfsEvictResponse`: An object containing the response from the Rclone RC API. The response may include:
+  - `result` (Optional[str]): The result of the evict operation (e.g., "evicted")
+  - `message` (Optional[str]): Additional message about the operation
+  - `path` (Optional[str]): The path that was evicted
+  - `evicted` (Optional[bool]): Whether the item was successfully evicted
+  - `additional_data` (Optional[dict[str, Any]]): Any additional fields returned by the API
 
 ## Operations Methods
 
