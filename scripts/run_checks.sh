@@ -45,7 +45,7 @@ pushd rclone-vfs-native-library > /dev/null
   uv sync
 
   echo "--- Running tests for rclone-vfs-native-library ---"
-  python -m pytest --ignore-glob='*test*.py' || ([ $? -eq 5 ] && echo "No tests found in rclone-vfs-native-library. Continuing..." || exit 1)
+  python -m pytest -o addopts="" || ([ $? -eq 5 ] && echo "No tests found in rclone-vfs-native-library. Continuing..." || exit 1)
 
 popd > /dev/null
 
