@@ -7,6 +7,10 @@ echo "--- Setting up virtual environment with uv ---"
 uv sync --all-extras --dev
 source .venv/bin/activate
 
+# Ensure ruff is available in the PATH
+echo "--- Ensuring ruff is available ---"
+export PATH="$PATH:.venv/bin"
+
 SKIP_MYPY=false
 if [[ "$*" == *"--skip-mypy"* ]]; then
   SKIP_MYPY=true
