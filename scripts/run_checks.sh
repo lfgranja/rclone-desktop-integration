@@ -34,7 +34,7 @@ else
 fi
 
 echo "--- Running tests (root) ---"
-python -m pytest || ([ $? -eq 5 ] && echo "No tests found in root. Continuing..." || exit 1)
+python -m pytest --ignore=gui/ || ([ $? -eq 5 ] && echo "No tests found in root. Continuing..." || exit 1)
 
 
 # --- Run checks for the rclone-vfs-native-library component ---
