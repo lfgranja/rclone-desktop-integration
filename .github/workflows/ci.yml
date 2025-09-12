@@ -26,8 +26,9 @@ jobs:
         sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3.12-dev gir1.2-gtk-4.0 libglib2.0-dev xvfb
 
     - name: Install uv
-      run: |
-        pip install uv
+      uses: astral-sh/setup-uv@v2
+      with:
+        version: "latest"
 
     - name: Load cached venv
       id: cached-uv-dependencies
@@ -38,10 +39,9 @@ jobs:
 
     - name: Install dependencies
       if: steps.cached-uv-dependencies.outputs.cache-hit != 'true'
-      run: uv sync --all-extras --dev
+      run: uv sync --dev
 
     - name: Run quality checks
       run: |
-        source .venv/bin/activate
         # Run tests with Xvfb for GUI components
         xvfb-run -a -- bash scripts/run_checks.sh

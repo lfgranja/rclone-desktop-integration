@@ -25,8 +25,7 @@ from unittest.mock import MagicMock, patch  # Used for mocking objects during te
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 # Import the validation functions for testing
-from gui.remote_validation import validate_remote_name, sanitize_remote_path
-
+from gui.remote_validation import validate_remote_name
 
 # --- GTK Stubbing ---
 # The following classes are stubs for the GTK library (via PyGObject).

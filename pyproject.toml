@@ -2,8 +2,10 @@
 name = "rclone-desktop-integration"
 version = "0.1.0"
 description = "Replicate the seamless, integrated user experience of cloud storage clients using rclone."
-authors = [{name = "Luis Felipe Mesquita Granja", email = "lfgranjaead@gmail.com"}]
-license = "AGPL-3.0"
+authors = [
+    {name = "Luis Felipe Mesquita Granja", email = "lfgranjaead@gmail.com"}
+]
+license = {text = "AGPL-3.0"}
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
@@ -15,31 +17,45 @@ dependencies = [
     "PyGObject>=3.54.0"
 ]
 
-[tool.poetry.dependencies]
-python = "^3.11"
-rclone-vfs-native-library = {path = "rclone-vfs-native-library", develop = true}
-rclone-rc-client = {path = "rclone_rc_client", develop = true}
-pyscan-rs = "^0.1.8"
-requests = "^2.32.5"
-pytest-mock = "^3.14.1"
-pygobject = "^3.54.0"
-
-
-[tool.poetry.group.dev.dependencies]
-mypy = "^1.17.1"
-pytest = "^8.4.1"
-pytest-mock = "^3.14.1"
-pytest-cov = "^5.0.0"
-pytest-asyncio = "^1.1.0"
-
-ruff = "^0.12.11"
-typos = "^1.35.6"
-pytest-picked = "^0.5.1"
-pygobject-stubs = "^2.13.0"
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.17.1",
+    "pytest>=8.4.1",
+    "pytest-mock>=3.14.1",
+    "pytest-cov>=5.0.0",
+    "pytest-asyncio>=1.1.0",
+    "ruff>=0.12.11",
+    "typos>=1.35.6",
+    "pytest-picked>=0.5.1",
+    "pygobject-stubs>=2.13.0",
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv]
+dev-dependencies = [
+    "mypy>=1.17.1",
+    "pytest>=8.4.1",
+    "pytest-mock>=3.14.1",
+    "pytest-cov>=5.0.0",
+    "pytest-asyncio>=1.1.0",
+    "ruff>=0.12.11",
+    "typos>=1.35.6",
+    "pytest-picked>=0.5.1",
+    "pygobject-stubs>=2.13.0",
+    "rclone-vfs-native-library @ file:///home/luis/rclone-desktop-integration/rclone-vfs-native-library",
+    "rclone-rc-client @ file:///home/luis/rclone-desktop-integration/rclone_rc_client",
+]
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["gui"]
+
+
 
 [tool.ruff]
 # Set the maximum line length

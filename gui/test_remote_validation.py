@@ -1,7 +1,8 @@
 """Tests for the remote validation module."""
 
 import unittest
-from gui.remote_validation import validate_remote_name, sanitize_remote_path
+
+from gui.remote_validation import sanitize_remote_path, validate_remote_name
 
 
 class TestRemoteValidation(unittest.TestCase):

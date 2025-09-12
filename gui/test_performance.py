@@ -1,18 +1,14 @@
 #!/usr/bin/env python3
-"""
-Performance test script for the GUI with large remote lists or deep directory trees.
-"""
+"""Performance test script for the GUI with large remote lists or deep directory trees."""
 
-import sys
 import os
+import sys
 import time
-import json
 
 # Add the parent directory to the path so we can import from gui
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from gui.main import get_rclone_remotes, get_remote_directory_tree
-from gui.remote_validation import validate_remote_name, sanitize_remote_path
+from gui.remote_validation import sanitize_remote_path, validate_remote_name
 
 
 def create_large_remote_list(size=1000):
@@ -102,7 +98,7 @@ def test_remote_path_sanitization_performance():
 
     start_time = time.time()
     for i in range(len(remote_names)):
-        sanitized = sanitize_remote_path(remote_names[i], paths[i])
+        sanitize_remote_path(remote_names[i], paths[i])
     end_time = time.time()
 
     print(f"Sanitized {len(remote_names)} remote paths in {end_time - start_time:.4f} seconds")
