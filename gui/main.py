@@ -14,7 +14,6 @@ import sqlite3  # To manage the local database for settings
 import subprocess  # To run the rclone command-line tool
 import sys  # For system-specific parameters and functions
 import threading  # For async operations
-from concurrent.futures import ThreadPoolExecutor  # For thread pool management
 from typing import Any, Callable, Optional, TypedDict, cast  # For type hinting
 
 # Import the GTK library
@@ -26,7 +25,8 @@ from gi.repository import GLib, Gtk  # Import GTK library
 
 # Add the parent directory to the path so we can import from gui
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from gui.remote_validation import sanitize_remote_path, validate_remote_name  # noqa: E402
+
+from gui.remote_validation import sanitize_remote_path, validate_remote_name
 
 
 # Define a TypedDict for type-safe access to rclone remote data.
@@ -279,7 +279,7 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
                 self.tree_store.clear()
 
                 # Show a loading message while fetching directory tree
-                loading_iter = self.tree_store.append(None, [False, "Loading...", ""])
+                self.tree_store.append(None, [False, "Loading...", ""])
 
                 # Get the directory tree for the selected remote asynchronously
                 self._fetch_directory_tree_async(remote_name)

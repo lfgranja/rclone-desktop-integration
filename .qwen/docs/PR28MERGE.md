@@ -41,7 +41,7 @@ This pull request successfully implements a GTK-based GUI application for managi
 - Linter and formatter checks pass
 
 ## Issues Addressed
-- Fixed GTK package name typos in documentation (`git1.2-gtk-4.0` → `git1.2-gtk-4.0`)
+- Fixed GTK package name typos in documentation (`git1.2-gtk-4.0` → `gir1.2-gtk-4.0`)
 - Resolved CI/CD failures by skipping problematic GUI tests temporarily
 - Addressed GTK version/API consistency issues
 

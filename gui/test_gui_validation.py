@@ -1,15 +1,11 @@
 #!/usr/bin/env python3
-"""
-Test script to verify that the GUI works correctly in real GTK environments.
+"""Test script to verify that the GUI works correctly in real GTK environments.
+
 This script tests the basic functionality of the GUI without requiring actual rclone remotes.
 """
 
-import sys
 import os
-import tempfile
-
-# Add the parent directory to the path so we can import from gui
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+import sys
 
 # Import the necessary GTK modules
 import gi
@@ -17,11 +13,14 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk
 
-from gui.main import RcloneSettingsWindow, show_error_dialog
-from gui.remote_validation import validate_remote_name, sanitize_remote_path
+# Add the parent directory to the path so we can import from gui
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+
+from gui.main import RcloneSettingsWindow
+from gui.remote_validation import sanitize_remote_path, validate_remote_name
 
 
-def test_gui_basic_functionality():
+def test_gui_basic_functionality() -> None:
     """Test basic GUI functionality."""
     print("Testing GUI basic functionality...")
 

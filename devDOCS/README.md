@@ -9,6 +9,7 @@ This folder contains the complete development documentation for the rclone-deskt
   - `pr-27/` - Documentation for PR #27
   - `pr-28/` - Documentation for PR #28
   - `pr-29/` - Documentation for PR #29
+  - `pr-41/` - Documentation for PR #41 (GUI Application Integration)
 
 - `gui/` - Documentation related to the Graphical User Interface (GUI)
   - `testing/` - GUI testing strategies and limitations
@@ -57,3 +58,4 @@ This structure was created to facilitate navigation and location of relevant doc
 - `prs/pr-27/` - Documentation for PR #27
 - `prs/pr-28/` - Documentation for PR #28
 - `prs/pr-29/` - Documentation for PR #29
+- `prs/pr-41/` - Documentation for PR #41 (GUI Application Integration and Documentation Reorganization)
