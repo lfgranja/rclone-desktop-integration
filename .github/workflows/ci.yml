@@ -31,7 +31,12 @@ jobs:
         version: "latest"
 
     - name: Install dependencies
-      run: uv sync --dev
+      run: |
+        # Build local packages first
+        cd rclone-vfs-native-library && uv build
+        cd ../rclone_rc_client && uv build
+        cd ..
+        uv sync --dev
 
     - name: Run quality checks
       run: |
