@@ -53,7 +53,7 @@ pushd gui > /dev/null
   echo "--- Running unit tests for GUI component ---"
   python -m pytest test_main.py || ([ $? -eq 5 ] && echo "No unit tests found in GUI component. Continuing..." || exit 1)
 
-  echo "--- Running integration tests for GUI component ---"
+  echo "--- Running Running integration tests for GUI component ---"
   # Run integration tests with timeout to prevent hanging
   timeout 30 python -m pytest test_integration.py || ([ $? -eq 5 ] && echo "No integration tests found in GUI component. Continuing..." || exit 1)
 

@@ -23,25 +23,18 @@ jobs:
     - name: Install system dependencies for GTK
       run: |
         sudo apt-get update
-        sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev git1.2-gtk-4.0 libglib2.0-dev xvfb
+        sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev gir1.2-gtk-4.0 libglib2.0-dev xvfb libgirepository-2.0-dev
 
     - name: Install uv
-      run: |
-        pip install uv
-
-    - name: Load cached venv
-      id: cached-uv-dependencies
-      uses: actions/cache@v4
+      uses: astral-sh/setup-uv@v2
       with:
-        path: .venv
-        key: venv-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('**/uv.lock') }}
+        version: "latest"
 
     - name: Install dependencies
-      if: steps.cached-uv-dependencies.outputs.cache-hit != 'true'
-      run: uv sync --all-extras --dev
+      run: |
+        uv sync --all-extras --dev
 
     - name: Run quality checks
       run: |
-        source .venv/bin/activate
         # Run tests with Xvfb for GUI components
         xvfb-run -a -- bash scripts/run_checks.sh
