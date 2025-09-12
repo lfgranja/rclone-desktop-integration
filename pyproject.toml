@@ -9,8 +9,8 @@ license = {text = "AGPL-3.0"}
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
-    "rclone-vfs-native-library",
-    "rclone-rc-client",
+    "rclone-vfs-native-library @ file:///home/luis/rclone-desktop-integration/rclone-vfs-native-library",
+    "rclone-rc-client @ file:///home/luis/rclone-desktop-integration/rclone_rc_client",
     "pyscan-rs>=0.1.8",
     "requests>=2.32.5",
     "pytest-mock>=3.14.1",
@@ -45,8 +45,8 @@ dev-dependencies = [
     "typos>=1.35.6",
     "pytest-picked>=0.5.1",
     "pygobject-stubs>=2.13.0",
-    "rclone-vfs-native-library",
-    "rclone-rc-client",
+    "rclone-vfs-native-library @ file:///home/luis/rclone-desktop-integration/rclone-vfs-native-library",
+    "rclone-rc-client @ file:///home/luis/rclone-desktop-integration/rclone_rc_client",
 ]
 
 [tool.hatch.metadata]
