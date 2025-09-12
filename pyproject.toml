@@ -47,7 +47,7 @@ src = ["rclone-vfs-native-library", "rclone_rc_client", "gui"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "C4", "D"]
-extend-ignore = ["D203", "D213"]
+extend-ignore = ["D203", "D213", "E402"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["rclone-vfs-native-library", "rclone-rc-client"]
