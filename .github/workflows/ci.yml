@@ -36,6 +36,8 @@ jobs:
         cd rclone-vfs-native-library && uv build
         cd ../rclone_rc_client && uv build
         cd ..
+        # Install built wheels directly
+        pip install rclone-vfs-native-library/dist/*.whl rclone_rc_client/dist/*.whl
         uv sync --dev
 
     - name: Run quality checks
