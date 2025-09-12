@@ -4,7 +4,18 @@ set -euo pipefail # Exit on error, unset variable, or pipe failure.
 
 # Create and activate virtual environment
 echo "--- Setting up virtual environment with uv ---"
+# Build local packages first
+cd rclone-vfs-native-library && uv build
+cd ../rclone_rc_client && uv build
+cd ..
+# Install built wheels directly
+pip install rclone-vfs-native-library/dist/*.whl rclone_rc_client/dist/*.whl
+# Create temporary pyproject.toml without local dependencies for CI
+cp pyproject.toml pyproject.toml.backup
+sed -i '/rclone-vfs-native-library/d' pyproject.toml
+sed -i '/rclone-rc-client/d' pyproject.toml
 uv sync --all-extras --dev
+mv pyproject.toml.backup pyproject.toml
 source .venv/bin/activate
 
 SKIP_MYPY=false
