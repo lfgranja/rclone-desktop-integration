@@ -59,8 +59,9 @@ class ListOperationsResponse:
             A ListOperationsResponse instance.
 
         """
-        file_list = data.get("list", [])
-        files = [FileInfo.from_dict(item) for item in file_list]
+        raw = data.get("list", [])
+        file_list = raw if isinstance(raw, list) else []
+        files = [FileInfo.from_dict(item) for item in file_list if isinstance(item, dict)]
         return cls(list=files)
 
 

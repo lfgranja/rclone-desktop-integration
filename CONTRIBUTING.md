@@ -1,6 +1,3 @@
-
-
-```markdown
 # Contributing to Rclone VFS Native Integration
 
 First off, thank you for considering contributing. It's people like you that make open source such a great community.
@@ -38,9 +35,9 @@ sudo apt-get update
 sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev gir1.2-gtk-4.0 libglib2.0-dev
 ```
 
-After installing these system dependencies, you can proceed with the standard Poetry installation:
+After installing these system dependencies, you can proceed with the standard uv installation:
 ```bash
-poetry install
+uv sync --all-extras --dev
 ```
 
-For more detailed information about GTK dependencies, see the documentation at `.qwen/gtk_dependencies.md`.
+For more detailed information about GTK dependencies, see the documentation at `devDOCS/gui/development/dependencies.md`.

@@ -1,0 +1,12 @@
+# Configuration for the typos tool
+# See https://github.com/crate-ci/typos for more information
+
+[default]
+# Extend the default dictionary with project specific terms
+extend-ignore-identifiers-re = [
+    "gir1.2-gtk-4.0",
+]
+
+[files]
+# Exclude specific files from typo checking if needed
+# extend-exclude = []
