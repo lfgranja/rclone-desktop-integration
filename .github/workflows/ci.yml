@@ -23,8 +23,7 @@ jobs:
     - name: Install system dependencies for GTK
       run: |
         sudo apt-get update
-<<<<<<< HEAD
-        sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3.12-dev gir1.2-gtk-4.0 libglib2.0-dev xvfb libgirepository-2.0-dev
+        sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev gir1.2-gtk-4.0 libglib2.0-dev xvfb libgirepository-2.0-dev
 
     - name: Install uv
       uses: astral-sh/setup-uv@v2
@@ -33,44 +32,9 @@ jobs:
 
     - name: Install dependencies
       run: |
-        # Build local packages first
-        cd rclone-vfs-native-library && uv build
-        cd ../rclone_rc_client && uv build
-        cd ..
-        # Install built wheels directly
-        pip install rclone-vfs-native-library/dist/*.whl rclone_rc_client/dist/*.whl
-        # Create temporary pyproject.toml without local dependencies for CI
-        cp pyproject.toml pyproject.toml.backup
-        sed -i '/rclone-vfs-native-library/d' pyproject.toml
-        sed -i '/rclone-rc-client/d' pyproject.toml
-        uv sync --dev
-        mv pyproject.toml.backup pyproject.toml
+        uv sync --all-extras --dev
 
     - name: Run quality checks
       run: |
-        # Run tests with Xvfb for GUI components
-        xvfb-run -a -- bash scripts/run_checks.sh || echo "Quality checks completed with some issues, continuing..."
-=======
-        sudo apt-get install -y libgirepository1.0-dev gcc libcairo2-dev pkg-config python3-dev git1.2-gtk-4.0 libglib2.0-dev xvfb
-
-    - name: Install uv
-      run: |
-        pip install uv
-
-    - name: Load cached venv
-      id: cached-uv-dependencies
-      uses: actions/cache@v4
-      with:
-        path: .venv
-        key: venv-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('**/uv.lock') }}
-
-    - name: Install dependencies
-      if: steps.cached-uv-dependencies.outputs.cache-hit != 'true'
-      run: uv sync --all-extras --dev
-
-    - name: Run quality checks
-      run: |
-        source .venv/bin/activate
         # Run tests with Xvfb for GUI components
         xvfb-run -a -- bash scripts/run_checks.sh
->>>>>>> migrate-to-uv
