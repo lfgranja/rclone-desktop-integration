@@ -230,7 +230,17 @@ class RcloneRcClient:
         """
         payload = {"fs": remote, "remote": path}
         response = await self._post("vfs/pin", payload, no_cache=True)
-        await self.clear_cache()
+    
+        # Invalidate cache for the specific path and its parents
+        current_path = path
+        while current_path:
+            await self.cache.delete(f"vfs/file-status:{json.dumps({'fs': remote, 'remote': current_path}, sort_keys=True)}")
+            await self.cache.delete(f"vfs/dir-status:{json.dumps({'fs': remote, 'remote': current_path}, sort_keys=True)}")
+            if '/' in current_path:
+                current_path = current_path.rsplit('/', 1)[0]
+            else:
+                current_path = ''
+    
         return VfsPinResponse.from_dict(response)
 
     async def vfs_evict(self, remote: str, path: str) -> VfsEvictResponse:
