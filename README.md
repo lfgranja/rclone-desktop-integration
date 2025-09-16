@@ -1,40 +1,98 @@
 # Rclone VFS Native Integration for Linux
 
-A collection of file manager extensions (Nemo, Dolphin, Nautilus) that provide a native "Files On-Demand" experience for rclone mounts, similar to OneDrive on Windows.
+This project provides a collection of tools and libraries to enhance the experience of using rclone VFS mounts on Linux, aiming to create a "files on-demand" feature similar to OneDrive on Windows or Dropbox on macOS. It includes file manager extensions for native integration and a GUI for easy configuration.
 
 ---
 
-## Features
+## 🌟 Features
 
-- ✅ **Real-time status icons:** See which files are offline, online-only, or syncing.
-- ⬇️ **On-demand downloading:** Files are downloaded only when you access them.
-- 🗑️ **Free up local disk space:** Automatically offload files to the cloud, freeing up local disk space.
-- ⚙️ **Selective Sync GUI:** Easily configure which folders to sync for each rclone remote.
+- ✅ **Real-time Status Icons:** Instantly see the status of your files and folders (offline, online-only, or syncing) directly in your file manager.
+- ⬇️ **On-Demand Downloading:** Files are downloaded only when you need them, saving local disk space and bandwidth.
+- 🗑️ **Free Up Local Disk Space:** Offload files to the cloud with a single click, keeping your local drive clean.
+- ⚙️ **Selective Sync GUI:** A user-friendly graphical interface to manage your rclone remotes and choose which directories to sync.
 
-## Installation
+---
 
-[WIP]
+## 🔧 Installation
 
-## Usage
+### Prerequisites
 
-### GUI Application
-The project now includes a standalone GUI application for configuring rclone remotes and selecting directories for synchronization. To run the GUI:
+- **Python 3.8+**
+- **rclone** (must be installed and configured)
+- **GTK4** libraries for the GUI application.
+
+### Setup
+
+1. **Clone the repository:**
+   ```bash
+   git clone https://github.com/your-username/rclone-vfs-native-integration.git
+   cd rclone-vfs-native-integration
+   ```
+
+2. **Install Python dependencies:**
+   It is recommended to use a virtual environment:
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   ```
+
+---
+
+## 🚀 Usage
+
+### 1. Running the Rclone Mount
+
+For the extensions and GUI to work, you must run your `rclone mount` with the Remote Control (`--rc`) flag enabled and set the VFS cache mode to `full`.
 
 ```bash
-python gui/main.py
+rclone mount myremote: /path/to/mount \
+  --vfs-cache-mode full \
+  --rc
 ```
 
-For the file manager extensions to work, you must run your `rclone mount` command with the remote control (`--rc`) flag enabled:
+- `myremote:`: The name of your configured rclone remote.
+- `/path/to/mount`: The local directory where the remote will be mounted.
 
+### 2. GUI Application
+
+The GUI application allows you to configure your rclone remotes and select which directories to sync.
+
+To run the GUI:
 ```bash
-rclone mount myremote: /path/to/mount --vfs-cache-mode full --rc
+python3 gui/main.py
 ```
+
+From the GUI, you can:
+- Select a configured rclone remote.
+- View the directory tree of the selected remote.
+- Choose which folders to keep synced locally.
+
+### 3. File Manager Extensions
+
+This project is designed to be extended with file manager integrations (e.g., for Nautilus, Dolphin, or Nemo). These extensions provide context menu options and status emblems directly in your file manager.
+
+**(Note: The file manager extensions are currently under development.)**
+
 ---
 
-## Contributing
-We welcome contributions! Please read our CONTRIBUTING file for details on our code of conduct and the process for submitting pull requests.
+## 🏗️ Project Structure
+
+This repository is organized into several key components:
+
+- **`gui/`**: Contains the source code for the GTK4-based GUI application for managing rclone remotes and sync settings.
+- **`rclone-vfs-native-library/`**: A library for interacting with rclone VFS mounts via the rclone RC API. This is used by the file manager extensions to get file status and trigger actions.
+- **`rclone_rc_client/`**: A low-level asynchronous client for the Rclone RC API, which provides a foundation for the other components.
+- **`scripts/`**: Includes utility scripts for development and maintenance.
 
 ---
 
-## License
-This project is licensed under the AGPL v3.0 License - see the [LICENSE](LICENSE) file for details.
+## 🤝 Contributing
+
+We welcome contributions! Please see our `CONTRIBUTING.md` file for details on our code of conduct and the process for submitting pull requests.
+
+---
+
+## 📄 License
+
+This project is licensed under the AGPL v3.0 License. See the [LICENSE](LICENSE) file for more details.

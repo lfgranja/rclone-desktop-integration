@@ -1,4 +1,9 @@
-"""Data models for Rclone RC API responses."""
+"""Data models for Rclone RC API responses.
+
+This module defines `dataclass`-based models for parsing and representing
+the JSON responses from various Rclone RC API endpoints. Each model includes
+a `from_dict` class method for easy instantiation from a raw API response.
+"""
 
 from dataclasses import dataclass
 from typing import Any, Optional
@@ -6,7 +11,19 @@ from typing import Any, Optional
 
 @dataclass
 class FileInfo:
-    """Model for individual file or directory information in operations/list response."""
+    """Represents a file or directory in an `operations/list` response.
+
+    Attributes:
+        path: The full path of the file or directory.
+        name: The name of the file or directory.
+        size: The size of the file in bytes.
+        mime_type: The MIME type of the file.
+        mod_time: The modification time of the file.
+        is_dir: `True` if the item is a directory, `False` otherwise.
+        hashes: A dictionary of file hashes.
+        id: The ID of the file or directory.
+        metadata: A dictionary of metadata.
+    """
 
     path: str
     name: str
@@ -44,7 +61,11 @@ class FileInfo:
 
 @dataclass
 class ListOperationsResponse:
-    """Model for operations/list API response."""
+    """Represents the response from an `operations/list` API call.
+
+    Attributes:
+        list: A list of `FileInfo` objects.
+    """
 
     list: list[FileInfo]
 
@@ -67,7 +88,14 @@ class ListOperationsResponse:
 
 @dataclass
 class VfsDirStatus:
-    """Model for VFS directory status information."""
+    """Represents the status of a directory in the VFS cache.
+
+    Attributes:
+        name: The name of the directory.
+        size: The size of the directory in bytes.
+        mod_time: The modification time of the directory.
+        is_dir: `True` if the item is a directory.
+    """
 
     name: str
     size: int
@@ -95,7 +123,15 @@ class VfsDirStatus:
 
 @dataclass
 class VfsFileStatus:
-    """Model for VFS file status information."""
+    """Represents the status of a file in the VFS cache.
+
+    Attributes:
+        name: The name of the file.
+        size: The size of the file in bytes.
+        mod_time: The modification time of the file.
+        is_dir: `False` if the item is a file.
+        mime_type: The MIME type of the file.
+    """
 
     name: str
     size: int
@@ -125,7 +161,13 @@ class VfsFileStatus:
 
 @dataclass
 class RcloneVersion:
-    """Model for Rclone version information."""
+    """Represents the rclone version information.
+
+    Attributes:
+        version: The rclone version string.
+        arch: The architecture rclone was compiled for.
+        os: The operating system rclone was compiled for.
+    """
 
     version: str
     arch: str
@@ -151,7 +193,17 @@ class RcloneVersion:
 
 @dataclass
 class TransferStats:
-    """Model for individual transfer statistics."""
+    """Represents statistics for an individual file transfer.
+
+    Attributes:
+        name: The name of the file being transferred.
+        size: The size of the file in bytes.
+        bytes: The number of bytes transferred so far.
+        checked: `True` if the file has been checked.
+        mod_time: The modification time of the file.
+        completed: `True` if the transfer is complete.
+        group: The transfer group ID.
+    """
 
     name: str
     size: int
@@ -185,7 +237,24 @@ class TransferStats:
 
 @dataclass
 class CoreStats:
-    """Model for core/stats API response."""
+    """Represents the response from a `core/stats` API call.
+
+    Attributes:
+        bytes: The total number of bytes transferred.
+        checked_files: The number of files checked.
+        deletes: The number of files deleted.
+        elapsed_time: The total elapsed time for transfers.
+        errors: The number of errors encountered.
+        fatal_error: `True` if a fatal error occurred.
+        renames: The number of files renamed.
+        retry_error: `True` if a retryable error occurred.
+        speed: The average transfer speed in bytes per second.
+        total_bytes: The total size of all files to be transferred.
+        total_checks: The total number of files to be checked.
+        total_transfers: The total number of files to be transferred.
+        transfer_time: The total time spent transferring files.
+        transfers: A list of `TransferStats` objects for ongoing transfers.
+    """
 
     bytes: int
     checked_files: int
@@ -236,7 +305,18 @@ class CoreStats:
 
 @dataclass
 class VfsPinResponse:
-    """Model for vfs/pin API response."""
+    """Represents the response from a `vfs/pin` API call.
+
+    The structure of this response is not well-documented, so this model
+    captures common fields and stores any others in `additional_data`.
+
+    Attributes:
+        result: The result of the pin operation.
+        message: A message describing the result.
+        path: The path that was pinned.
+        pinned: `True` if the path was successfully pinned.
+        additional_data: A dictionary of any other data in the response.
+    """
 
     # Since we don't know the exact response format, we'll include common fields
     # that might be present in the response and allow for additional fields
@@ -277,7 +357,18 @@ class VfsPinResponse:
 
 @dataclass
 class VfsEvictResponse:
-    """Model for vfs/evict API response."""
+    """Represents the response from a `vfs/evict` API call.
+
+    The structure of this response is not well-documented, so this model
+    captures common fields and stores any others in `additional_data`.
+
+    Attributes:
+        result: The result of the evict operation.
+        message: A message describing the result.
+        path: The path that was evicted.
+        evicted: `True` if the path was successfully evicted.
+        additional_data: A dictionary of any other data in the response.
+    """
 
     # Since we don't know the exact response format, we'll include common fields
     # that might be present in the response and allow for additional fields

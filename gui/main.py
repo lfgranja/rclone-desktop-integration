@@ -56,11 +56,14 @@ class LsJsonItem(TypedDict):
 
 
 def show_error_dialog(window: Gtk.Window, message: str) -> None:
-    """Show an error dialog to the user.
+    """Displays an error dialog with a specified message.
+
+    This function creates and shows a GTK error dialog. The dialog is modal
+    and must be closed by the user.
 
     Args:
-        window: The parent window for the dialog.
-        message: The error message to display.
+        window: The parent `Gtk.Window` for the dialog.
+        message: The error message to be displayed in the dialog.
     """
     dialog = Gtk.MessageDialog(
         transient_for=window,
@@ -73,13 +76,20 @@ def show_error_dialog(window: Gtk.Window, message: str) -> None:
 
 
 def get_rclone_remotes(window: Optional[Gtk.Window] = None) -> dict[str, Any]:
-    """Call `rclone config dump` to get all configured remotes.
+    """Fetches all configured rclone remotes.
+
+    This function executes the `rclone config dump` command to retrieve a list
+    of all remotes configured in rclone. It then validates each remote name
+    before adding it to the returned dictionary.
 
     Args:
-        window: Optional window to show error dialogs on.
+        window: An optional `Gtk.Window` to parent an error dialog if the
+                command fails.
 
     Returns:
-        dict: A dictionary of remotes and their types.
+        A dictionary where keys are validated remote names and values are their
+        configuration details. Returns an empty dictionary if the command
+        fails or no valid remotes are found.
     """
     try:
         result = subprocess.run(["rclone", "config", "dump"], capture_output=True, text=True, check=True)
@@ -109,14 +119,20 @@ def get_rclone_remotes(window: Optional[Gtk.Window] = None) -> dict[str, Any]:
 
 
 def get_remote_directory_tree(remote_name: str, window: Optional[Gtk.Window] = None) -> list[dict[str, Any]]:
-    """Execute `rclone lsjson selected-remote: --dirs-only` to fetch the directory tree.
+    """Fetches the directory tree for a given rclone remote.
+
+    This function executes `rclone lsjson --dirs-only` for the specified remote
+    to get a listing of all directories. It validates the remote name before
+    executing the command.
 
     Args:
-        remote_name (str): The name of the remote to list directories for.
-        window: Optional window to show error dialogs on.
+        remote_name: The name of the rclone remote to list directories for.
+        window: An optional `Gtk.Window` to parent an error dialog if the
+                command fails.
 
     Returns:
-        list: A list of dictionaries representing the directory tree.
+        A list of dictionaries, where each dictionary represents a directory.
+        Returns an empty list if the command fails or there are no directories.
     """
     # Validate the remote name before using it
     validated_name = validate_remote_name(remote_name)
@@ -149,16 +165,32 @@ def get_remote_directory_tree(remote_name: str, window: Optional[Gtk.Window] = N
 
 
 class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
-    """Main window for the Rclone Settings GUI application."""
+    """Main window for the Rclone Settings GUI application.
+
+    This class builds the main application window, including the remote selector,
+    directory tree view, and all associated event handlers.
+
+    Attributes:
+        db_path (str): The path to the SQLite database file.
+        remotes (dict): A dictionary of available rclone remotes.
+        remote_combo (Gtk.ComboBoxText): The dropdown for selecting a remote.
+        selected_remote_label (Gtk.Label): A label to display the selected remote.
+        tree_store (Gtk.TreeStore): The data store for the directory tree view.
+        tree_view (Gtk.TreeView): The view for displaying the directory tree.
+    """
 
     def __init__(
         self, app: Gtk.Application, get_remotes_func: Optional[Callable[[], dict[str, RemoteDict]]] = None
     ) -> None:
-        """Initialize the RcloneSettingsWindow.
+        """Initializes the RcloneSettingsWindow.
+
+        This method sets up the main window, initializes the database,
+        fetches the rclone remotes, and builds the UI.
 
         Args:
-            app: The Gtk Application instance.
-            get_remotes_func: Function to get rclone remotes. If None, uses get_rclone_remotes.
+            app: The `Gtk.Application` instance.
+            get_remotes_func: An optional function to get rclone remotes. If
+                              not provided, `get_rclone_remotes` is used.
         """
         super().__init__(application=app)
         self.set_title("Rclone Settings")
@@ -238,7 +270,13 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
         main_box.append(scrolled_window)
 
     def init_database(self) -> None:
-        """Initialize the SQLite database for storing user settings."""
+        """Initializes the SQLite database for storing user settings.
+
+        This method connects to the SQLite database file specified by
+        `self.db_path` and creates the `selected_folders` table if it
+        does not already exist. This table is used to persist the user's
+        directory selections.
+        """
         conn = sqlite3.connect(self.db_path)
         cursor = conn.cursor()
 
@@ -257,10 +295,14 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
         conn.close()
 
     def on_remote_selected(self, combo: Gtk.ComboBoxText) -> None:
-        """Callback function when a remote is selected from the dropdown.
+        """Handles the 'changed' event of the remote selection dropdown.
+
+        This method is called when the user selects a new remote from the
+        `remote_combo` dropdown. It updates the UI to reflect the selection
+        and initiates an asynchronous fetch of the remote's directory tree.
 
         Args:
-            combo: The ComboBoxText widget that triggered the event.
+            combo: The `Gtk.ComboBoxText` widget that triggered the event.
         """
         selected_index = combo.get_active()
         if selected_index >= 0:
@@ -289,7 +331,17 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
             self.selected_remote_label.set_text("No remote selected")
 
     def _fetch_directory_tree_async(self, remote_name: str) -> None:
-        """Fetch directory tree asynchronously and update the UI when complete."""
+        """Fetches the directory tree asynchronously.
+
+        This method starts a new thread to call `get_remote_directory_tree`
+        to avoid blocking the GTK main loop. Once the directory tree is
+        fetched, it schedules `_update_tree_view` to be called in the main
+        thread to update the UI.
+
+        Args:
+            remote_name: The name of the remote for which to fetch the
+                         directory tree.
+        """
 
         def fetch_and_update() -> None:
             # Get the directory tree for the selected remote
@@ -304,9 +356,15 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
         thread.start()
 
     def _update_tree_view(self, directory_tree: list[dict[str, Any]]) -> None:
-        """Update the tree view with the directory tree data.
+        """Updates the tree view with the fetched directory tree.
 
-        This method should only be called from the main thread.
+        This method is called from the main GTK thread to safely update the
+        `tree_store` with the new directory data. It clears any existing
+        data before populating the new tree.
+
+        Args:
+            directory_tree: A list of dictionaries representing the directory
+                            tree to be displayed.
         """
         # Clear the tree store (removing the loading message)
         self.tree_store.clear()
@@ -316,7 +374,17 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
             self.tree_store.append(None, [False, item["Name"], item["Path"]])
 
     def on_checkbox_toggled(self, widget: Gtk.CellRendererToggle, path: str) -> None:
-        """Callback function when a checkbox is toggled."""
+        """Handles the 'toggled' event for a checkbox in the tree view.
+
+        This method is called when a user clicks a checkbox in the directory
+        tree. It updates the `tree_store` to reflect the new state of the
+        checkbox.
+
+        Args:
+            widget: The `Gtk.CellRendererToggle` that emitted the signal.
+            path: The string representation of the `Gtk.TreePath` to the
+                  toggled row.
+        """
         # Get the iterator for the row
         row_iter = self.tree_store.get_iter(path)
         if row_iter is None:
@@ -332,17 +400,24 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
 
 
 def on_activate(app: Gtk.Application) -> None:
-    """Activate the application and show the main window.
+    """Activates the application and shows the main window.
+
+    This function is connected to the 'activate' signal of the `Gtk.Application`.
+    It creates an instance of `RcloneSettingsWindow` and presents it.
 
     Args:
-        app: The Gtk Application instance.
+        app: The `Gtk.Application` instance.
     """
     win = RcloneSettingsWindow(application=app)  # type: ignore
     win.present()
 
 
 def main() -> None:
-    """Main entry point for the application."""
+    """The main entry point for the application.
+
+    This function initializes the `Gtk.Application`, connects the 'activate'
+    signal, and runs the application.
+    """
     app = Gtk.Application(application_id="com.example.rclonesettings")
     app.connect("activate", on_activate)
     app.run(sys.argv)
