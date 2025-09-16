@@ -21,7 +21,7 @@ class RcloneMount:
     manager to ensure proper management of the underlying HTTPX client.
 
     Attributes:
-        rc_url (str): The full URL of the rclone Remote Control interface.
+        rc_url: The full URL of the rclone Remote Control interface.
     """
 
     def __init__(self, rc_addr: str, rc_user: Optional[str] = None, rc_pass: Optional[str] = None):
@@ -29,7 +29,7 @@ class RcloneMount:
 
         Args:
             rc_addr: The address of the rclone remote control, in the format
-                     `"hostname:port"`.
+                `"hostname:port"`.
             rc_user: An optional username for RC authentication.
             rc_pass: An optional password for RC authentication.
         """

@@ -19,23 +19,32 @@ This project provides a collection of tools and libraries to enhance the experie
 
 - **Python 3.8+**
 - **rclone** (must be installed and configured)
-- **GTK4** libraries for the GUI application.
+- **GTK4** libraries for the GUI application. On Debian/Ubuntu, you can install them with:
+  ```bash
+  sudo apt-get update
+  sudo apt-get install -y libcairo2-dev libgirepository1.0-dev
+  ```
 
 ### Setup
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/your-username/rclone-vfs-native-integration.git
-   cd rclone-vfs-native-integration
-   ```
+1.  **Clone the repository:**
+    ```bash
+    git clone https://github.com/your-username/rclone-vfs-native-integration.git
+    cd rclone-vfs-native-integration
+    ```
 
-2. **Install Python dependencies:**
-   It is recommended to use a virtual environment:
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
+2.  **Create a virtual environment and install dependencies:**
+    This project uses `uv` for environment management.
+    ```bash
+    # Create the virtual environment
+    uv venv
+
+    # Activate the environment
+    source .venv/bin/activate
+
+    # Install dependencies
+    uv pip install -r requirements-uv.txt
+    ```
 
 ---
 

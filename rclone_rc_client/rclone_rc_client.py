@@ -49,9 +49,9 @@ class RcloneRcClient:
     the underlying HTTP client.
 
     Attributes:
-        base_url (str): The base URL of the Rclone RC API.
-        client (httpx.AsyncClient): The HTTP client for making requests.
-        cache (TTLCache): A cache for storing API responses.
+        base_url: The base URL of the Rclone RC API.
+        client: The HTTP client for making requests.
+        cache: A cache for storing API responses.
     """
 
     def __init__(self, base_url: str = "http://localhost:5572", cache_ttl: int = 60):
@@ -83,7 +83,7 @@ class RcloneRcClient:
 
         Raises:
             RcloneConnectionError: If a connection to the Rclone RC API cannot
-                                   be established.
+                be established.
             RcloneCommandError: If the Rclone RC command returns an error.
             RcloneApiError: For other request-related errors.
         """
@@ -230,17 +230,7 @@ class RcloneRcClient:
         """
         payload = {"fs": remote, "remote": path}
         response = await self._post("vfs/pin", payload, no_cache=True)
-    
-        # Invalidate cache for the specific path and its parents
-        current_path = path
-        while current_path:
-            await self.cache.delete(f"vfs/file-status:{json.dumps({'fs': remote, 'remote': current_path}, sort_keys=True)}")
-            await self.cache.delete(f"vfs/dir-status:{json.dumps({'fs': remote, 'remote': current_path}, sort_keys=True)}")
-            if '/' in current_path:
-                current_path = current_path.rsplit('/', 1)[0]
-            else:
-                current_path = ''
-    
+        await self.clear_cache()
         return VfsPinResponse.from_dict(response)
 
     async def vfs_evict(self, remote: str, path: str) -> VfsEvictResponse:
@@ -281,7 +271,7 @@ class RcloneRcClient:
         """
         return self
 
-    async def __aexit__(self, exc_type, exc_val, exc_tb) -> None:  # type: ignore[no-untyped-def]
+    async def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
         """Exits the asynchronous context manager and closes the client.
 
         Args:

@@ -18,7 +18,7 @@ class TTLCache:
     All operations are asynchronous and thread-safe.
 
     Attributes:
-        ttl_seconds (int): The time-to-live for cached items, in seconds.
+        ttl_seconds: The time-to-live for cached items, in seconds.
     """
 
     def __init__(self, ttl_seconds: int = 60):

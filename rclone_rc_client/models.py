@@ -37,14 +37,13 @@ class FileInfo:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "FileInfo":
-        """Create a FileInfo instance from a dictionary.
+        """Creates a FileInfo instance from a dictionary.
 
         Args:
-            data: Dictionary containing file or directory information.
+            data: A dictionary containing file or directory information.
 
         Returns:
-            A FileInfo instance.
-
+            A `FileInfo` instance.
         """
         return cls(
             path=data.get("Path", ""),
@@ -71,14 +70,13 @@ class ListOperationsResponse:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "ListOperationsResponse":
-        """Create a ListOperationsResponse instance from a dictionary.
+        """Creates a ListOperationsResponse instance from a dictionary.
 
         Args:
-            data: Dictionary containing operations/list API response.
+            data: A dictionary containing an `operations/list` API response.
 
         Returns:
-            A ListOperationsResponse instance.
-
+            A `ListOperationsResponse` instance.
         """
         raw = data.get("list", [])
         file_list = raw if isinstance(raw, list) else []
@@ -104,14 +102,13 @@ class VfsDirStatus:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "VfsDirStatus":
-        """Create a VfsDirStatus instance from a dictionary.
+        """Creates a VfsDirStatus instance from a dictionary.
 
         Args:
-            data: Dictionary containing VFS directory status information.
+            data: A dictionary containing VFS directory status information.
 
         Returns:
-            A VfsDirStatus instance.
-
+            A `VfsDirStatus` instance.
         """
         return cls(
             name=data.get("Name", ""),
@@ -141,14 +138,13 @@ class VfsFileStatus:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "VfsFileStatus":
-        """Create a VfsFileStatus instance from a dictionary.
+        """Creates a VfsFileStatus instance from a dictionary.
 
         Args:
-            data: Dictionary containing VFS file status information.
+            data: A dictionary containing VFS file status information.
 
         Returns:
-            A VfsFileStatus instance.
-
+            A `VfsFileStatus` instance.
         """
         return cls(
             name=data.get("Name", ""),
@@ -175,14 +171,13 @@ class RcloneVersion:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "RcloneVersion":
-        """Create a RcloneVersion instance from a dictionary.
+        """Creates an RcloneVersion instance from a dictionary.
 
         Args:
-            data: Dictionary containing Rclone version information.
+            data: A dictionary containing rclone version information.
 
         Returns:
-            A RcloneVersion instance.
-
+            An `RcloneVersion` instance.
         """
         return cls(
             version=data.get("version", ""),
@@ -215,14 +210,13 @@ class TransferStats:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "TransferStats":
-        """Create a TransferStats instance from a dictionary.
+        """Creates a TransferStats instance from a dictionary.
 
         Args:
-            data: Dictionary containing transfer statistics.
+            data: A dictionary containing transfer statistics.
 
         Returns:
-            A TransferStats instance.
-
+            A `TransferStats` instance.
         """
         return cls(
             name=data.get("name", ""),
@@ -273,14 +267,13 @@ class CoreStats:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "CoreStats":
-        """Create a CoreStats instance from a dictionary.
+        """Creates a CoreStats instance from a dictionary.
 
         Args:
-            data: Dictionary containing core/stats API response.
+            data: A dictionary containing a `core/stats` API response.
 
         Returns:
-            A CoreStats instance.
-
+            A `CoreStats` instance.
         """
         transfers_data = data.get("transfers", [])
         transfers = [TransferStats.from_dict(item) for item in transfers_data]
@@ -318,8 +311,6 @@ class VfsPinResponse:
         additional_data: A dictionary of any other data in the response.
     """
 
-    # Since we don't know the exact response format, we'll include common fields
-    # that might be present in the response and allow for additional fields
     result: Optional[str] = None
     message: Optional[str] = None
     path: Optional[str] = None
@@ -328,14 +319,13 @@ class VfsPinResponse:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "VfsPinResponse":
-        """Create a VfsPinResponse instance from a dictionary.
+        """Creates a VfsPinResponse instance from a dictionary.
 
         Args:
-            data: Dictionary containing vfs/pin API response.
+            data: A dictionary containing a `vfs/pin` API response.
 
         Returns:
-            A VfsPinResponse instance.
-
+            A `VfsPinResponse` instance.
         """
         # Extract known fields
         result = data.get("result")
@@ -370,8 +360,6 @@ class VfsEvictResponse:
         additional_data: A dictionary of any other data in the response.
     """
 
-    # Since we don't know the exact response format, we'll include common fields
-    # that might be present in the response and allow for additional fields
     result: Optional[str] = None
     message: Optional[str] = None
     path: Optional[str] = None
@@ -380,14 +368,13 @@ class VfsEvictResponse:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "VfsEvictResponse":
-        """Create a VfsEvictResponse instance from a dictionary.
+        """Creates a VfsEvictResponse instance from a dictionary.
 
         Args:
-            data: Dictionary containing vfs/evict API response.
+            data: A dictionary containing a `vfs/evict` API response.
 
         Returns:
-            A VfsEvictResponse instance.
-
+            A `VfsEvictResponse` instance.
         """
         # Extract known fields
         result = data.get("result")

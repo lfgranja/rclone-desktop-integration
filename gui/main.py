@@ -84,7 +84,7 @@ def get_rclone_remotes(window: Optional[Gtk.Window] = None) -> dict[str, Any]:
 
     Args:
         window: An optional `Gtk.Window` to parent an error dialog if the
-                command fails.
+            command fails.
 
     Returns:
         A dictionary where keys are validated remote names and values are their
@@ -128,7 +128,7 @@ def get_remote_directory_tree(remote_name: str, window: Optional[Gtk.Window] = N
     Args:
         remote_name: The name of the rclone remote to list directories for.
         window: An optional `Gtk.Window` to parent an error dialog if the
-                command fails.
+            command fails.
 
     Returns:
         A list of dictionaries, where each dictionary represents a directory.
@@ -171,12 +171,12 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
     directory tree view, and all associated event handlers.
 
     Attributes:
-        db_path (str): The path to the SQLite database file.
-        remotes (dict): A dictionary of available rclone remotes.
-        remote_combo (Gtk.ComboBoxText): The dropdown for selecting a remote.
-        selected_remote_label (Gtk.Label): A label to display the selected remote.
-        tree_store (Gtk.TreeStore): The data store for the directory tree view.
-        tree_view (Gtk.TreeView): The view for displaying the directory tree.
+        db_path: The path to the SQLite database file.
+        remotes: A dictionary of available rclone remotes.
+        remote_combo: The dropdown for selecting a remote.
+        selected_remote_label: A label to display the selected remote.
+        tree_store: The data store for the directory tree view.
+        tree_view: The view for displaying the directory tree.
     """
 
     def __init__(
@@ -190,7 +190,7 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
         Args:
             app: The `Gtk.Application` instance.
             get_remotes_func: An optional function to get rclone remotes. If
-                              not provided, `get_rclone_remotes` is used.
+                not provided, `get_rclone_remotes` is used.
         """
         super().__init__(application=app)
         self.set_title("Rclone Settings")
@@ -340,7 +340,7 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
 
         Args:
             remote_name: The name of the remote for which to fetch the
-                         directory tree.
+                directory tree.
         """
 
         def fetch_and_update() -> None:
@@ -364,7 +364,7 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
 
         Args:
             directory_tree: A list of dictionaries representing the directory
-                            tree to be displayed.
+                tree to be displayed.
         """
         # Clear the tree store (removing the loading message)
         self.tree_store.clear()
@@ -383,7 +383,7 @@ class RcloneSettingsWindow(Gtk.ApplicationWindow):  # type: ignore
         Args:
             widget: The `Gtk.CellRendererToggle` that emitted the signal.
             path: The string representation of the `Gtk.TreePath` to the
-                  toggled row.
+                toggled row.
         """
         # Get the iterator for the row
         row_iter = self.tree_store.get_iter(path)
