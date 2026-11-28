@@ -216,3 +216,7 @@ __marimo__/
 .gemini/
 .qwen/
 *.whl
+
+# MDMV satellite generated artifacts
+apps/desktop/node_modules/
+apps/desktop/.svelte-kit/
