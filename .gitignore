@@ -216,3 +216,11 @@ __marimo__/
 .gemini/
 .qwen/
 *.whl
+
+# MDMV satellite generated artifacts
+apps/desktop/node_modules/
+apps/desktop/.svelte-kit/
+
+# The legacy Python ignore rule `lib/` must not hide Svelte frontend sources.
+!apps/desktop/src/lib/
+!apps/desktop/src/lib/**

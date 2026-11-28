@@ -1,0 +1,118 @@
+# Roteiro de testes — rclone-desktop-integration
+
+**Slug**: `rclone-desktop-integration` · **Data**: 2026-11-28
+**Superfícies**: CLI/Rust, HTTP/RC em loopback, UI (Tauri v2 + Svelte 5 Runes e painel egui), SO (Windows shell, Finder Sync, Nemo/Nautilus/Dolphin e Android SAF).
+**Escopo**: FR-001..FR-022 e SC-001..SC-008 de `specs/001-rclone-desktop-integration/spec.md`; T001..T039 de `tasks.md`.
+
+**Executor**: orquestrador, na fase de implementação/validação. Este arquivo é um **plano**: nenhum passo abaixo foi executado para produzi-lo. Este é um projeto de **especificação** — não há código de produto, build, teste, lint, formatação, gate de implementação nem publicação executados nesta wave. Todo resultado de execução futura permanece **[NV]** até captura real em `evidence.md` e `validate.md`. Nenhuma captura é preenchida por inferência.
+
+## Pré-condições
+
+1. Artefatos do ciclo presentes e não vazios: `spec.md`, `plan.md`, `tasks.md`, `analyze.md`, `converge.md`, `clarify.md`, `checklists/requirements.md`, assessment `decision.md` e ADRs `0001`–`0003`. Gate R1 com `Veredito: go` e R3 com três clarificações resolvidas (CL001–CL003), zero perguntas abertas.
+2. Resultados documentais já obtidos pelo orquestrador são **distintos** de execução de teste: `[EV]` 22 FRs, 8 SCs, 39 tarefas, DAG PASS (`files=1 tasks=39 edges=61 cycles=0`), unicidade PASS, checklist 26 `[x]`, `analyze.md` = `APROVADO COM RESSALVAS`. Qualquer reexecução futura precisa de nova captura.
+3. Implementação entregue nos paths ratificados (`libs/domain/`, `libs/infra/`, `apps/desktop/`, `apps/status-bar/`, `apps/android/provider/`, `tests/`, `scripts/ci/`). Nenhum gate, CI, ADR, política, segredo ou repositório externo é alterado por este roteiro.
+4. Ambiente de execução disponível: toolchain fixada em `rust-toolchain.toml`, Node/Vitest/Playwright, rclone com API RC em loopback, mounts FUSE simulados e reais, sessão gráfica por gerenciador de arquivos e emulador/dispositivo Android. Não disponível ⇒ registrar `[NV]`, nunca simular aprovação.
+5. Testes `EXPECT RED` são escritos e executados **antes** da implementação correspondente; o `green` só é reivindicado com saída observada na tarefa seguinte. `proptest` cobre invariantes e `tempfile` isola todo I/O; symlink e path traversal são casos obrigatórios sempre que há fronteira de mount, URI ou arquivo de preferências.
+6. ADAPT (issue #8779 / @ncw): o formato do fork (`paths`/`statuses`, `local`, `upload`, `bytes`) não é contrato final; a proposta upstream (`status`, `percentage`, `vfs/dir-status`) é o segundo adaptador. A resposta do mantenedor está `[NV]` e não é pré-condição. Nenhuma tarefa depende do desfecho.
+7. R6 (`tasks-toissues`) e R4 (aprovação) permanecem pendentes; nenhum ID externo é fabricado e nenhuma aprovação é inferida deste documento.
+
+## Passos
+
+1. **Ação**: conferir o estado documental do ciclo e os gates já executados pelo orquestrador (`decision.md`, contagens de spec, checklist e tasks, resultados de `check_task_id_uniqueness.py` e `check_work_order_dag.py`, `analyze.md`/`converge.md`).
+   **Esperado**: coerência entre artefatos; `Veredito: go`, 22 FRs, 8 SCs, 3 clarificações, 26 itens `[x]`, 39 tarefas sem duplicata/ciclo; nenhum path fora do escopo da wave alterado. Reexecuções não realizadas ficam `[NV]`.
+   **Superfície**: CLI/leitura · **automatizável?**: sim · **ID**: T001, T002, T003, T004, FR-012, SC-005, SC-006.
+
+2. **Ação (EXPECT RED — Foundational)**: escrever e executar antes da implementação os testes `tests/contract/{cases.json,status_fork.json,status_upstream.json}`, `libs/domain/tests/path_status_proptest.rs`, `status_source_contract.rs`, `batch_coalescer_proptest.rs` e `tests/security/{path_validator_proptest.rs,secure_file_permissions.rs}`; usar `tempfile` para mounts simulados e incluir symlink/path traversal.
+   **Esperado**: falha esperada por API/adaptador ausente, com saída RED capturada antes de qualquer GREEN. Sem captura do RED, registrar `[NV]`; não reconstruir a saída depois.
+   **Superfície**: CLI/`cargo nextest` · **automatizável?**: sim · **ID**: T005, T006, T007, T008, T010; FR-001, FR-002, FR-006, FR-008, FR-012–FR-015; SC-004, SC-007.
+
+3. **Ação (ADAPT — contrato ncw #8779)**: executar `tests/contract/run_conformance.rs` com os dois formatos selecionados por configuração externa (`fork` e `upstream`), alternando os payloads sem tocar em apresentação; acompanhar a resposta pendente da issue #8779 (`[NV]`).
+   **Esperado**: 20/20 casos aprovados em **cada** formato, nenhuma diferença observável para usuário/painel/overlays/SAF e nenhum formato congelado como final. Se a resposta upstream chegar, absorvê-la apenas na camada de acesso; até lá, `[NV]`.
+   **Superfície**: CLI/HTTP (fixture) · **automatizável?**: sim · **ID**: T005, T012, T013; FR-008, FR-009; SC-004.
+
+4. **Ação (persistência segura e limites de path)**: executar proptests de preferências e de `PathValidator` com `tempfile`; criar symlinks dentro e fora de mount, paths com `..`, e inspecionar permissões com `stat -c %a` no arquivo de preferências e no diretório `.tokens/`.
+   **Esperado**: somente `Preference` persistida, escrita atômica com `0o600` (`0o700` em diretórios), nenhum remote/cache/upload duplicado, nenhum segredo em erro; symlink para fora do mount e traversal classificados como `Unmanaged`, sem consulta e sem overlay.
+   **Superfície**: CLI/SO/filesystem · **automatizável?**: sim · **ID**: T011, T028; FR-012, FR-013, FR-014, FR-015.
+
+5. **Ação (RC loopback/auth e segredos)**: executar `tests/security/rc_bind_auth_matrix.rs`, `tests/security/secret_redaction.rs` e `scripts/ci/check_secrets.sh`, incluindo credencial inválida, bind não loopback sem autenticação e tentativa de acesso não autorizado.
+   **Esperado**: 100% das conexões em loopback, autenticação quando exigida, recusa de bind inseguro **antes** de conectar, sessão encerrada sem loop de repetição, zero segredos em log/erro/relatório/repositório.
+   **Superfície**: HTTP/CLI · **automatizável?**: sim · **ID**: T012, T013, T027, T037; FR-011, FR-012; SC-006.
+
+6. **Ação (invariantes de domínio e agrupamento)**: executar `path_status_proptest.rs`, `status_source_contract.rs` e `batch_coalescer_proptest.rs` com geradores de 10.000 entradas/200 visíveis; instrumentar contagem de requisições por ciclo.
+   **Esperado**: totalidade dos dez estados canônicos, percentual em `0..=100`, `stale` explícito, `generation` monotônica, imutabilidade de `Unmanaged`; no máximo uma consulta por 50 entradas visíveis, nenhuma por arquivo em diretórios > 1.000 entradas.
+   **Superfície**: CLI/Rust (`proptest`) · **automatizável?**: sim · **ID**: T006, T008, T009, T015; FR-001, FR-002, FR-006, FR-022; SC-007.
+
+7. **Ação (US1 — painel e diagnóstico)**: executar Vitest/Playwright do painel com `StatusSource` controlado — arquivo em upload a 40%, pendente sem percentual, erro com ação de nova tentativa — e verificar o painel egui confinado a `apps/status-bar/`.
+   **Esperado**: estado e percentual corretos, atualização em até 5 s (p95), UI responsiva sem chamada síncrona à origem no caminho de interação; em falha, "indisponível" sem reaproveitar valor antigo; egui não substitui a GUI principal nem configura remotes.
+   **Superfície**: UI/HTTP · **automatizável?**: sim · **ID**: T014, T017, T018, T019; FR-001, FR-003, FR-004, FR-019; SC-001.
+
+8. **Ação (degradação, FUSE e mount)**: executar `degradation_flow.rs` e `retry_backoff.rs` com mounts simulados por `tempfile` e, quando disponível, mount FUSE real por kernel/distribuição; desligar mount, iniciar reset de cache, simular falha/time-out do RC e testar symlink para fora do mount.
+   **Esperado**: `Unavailable` com última observação marcada como antiga e backoff exponencial limitado sem encerrar a aplicação; `CacheRestarting` invalida dados pré-reset e mostra o estado real em até 5 s; nenhuma consulta/emblema para path não gerenciado. A matriz exata de versões do rclone/distribuições FUSE fica `[NV]` até execução.
+   **Superfície**: SO/FUSE/CLI · **automatizável?**: parcial (depende de kernel, FUSE e privilégios) · **ID**: T016, T019; FR-014, FR-015, FR-016, FR-017, FR-019.
+
+9. **Ação (US2 — overlays por gerenciador)**: executar os cinco contratos de overlay (100 cenários por plataforma) em Windows Explorer, Finder, Nemo, Nautilus e Dolphin, mais o proptest de `OverlayDecision` e o teste de symlink/path traversal; desinstalar o gerenciador para testar `capability.rs`.
+   **Esperado**: ≥ 95/100 emblemas corretos por plataforma, convergência p95 ≤ 5 s, decisões idempotentes por `generation`, zero emblema fora do mount e nenhuma consulta por arquivo; sem mecanismo disponível, aviso ao usuário com painel e gestão de remotes operacionais.
+   **Superfície**: SO/UI · **automatizável?**: parcial (instaladores e sessão gráfica por SO) · **ID**: T020, T021, T022, T023, T024, T025, T026; FR-001, FR-005, FR-006, FR-007, FR-014, FR-015; SC-002, SC-003.
+
+10. **Ação (US3 — ciclo de vida de remotes)**: em instalação limpa, executar `remote_management_flow.rs`, Vitest de `RemoteManager.svelte` e Playwright `remote_lifecycle.spec.ts`: listar/adicionar/editar/remover/conectar/desconectar, credencial inválida e reconexão.
+    **Esperado**: reflexo no painel em até 5 s; desconexão mostra "desconectado" sem reaproveitar estados antigos; erro explicado sem exibir segredo e sem conexão não autorizada.
+    **Superfície**: UI/HTTP/CLI · **automatizável?**: sim · **ID**: T027, T029, T030, T031, T032; FR-010, FR-011, FR-012, FR-018; SC-005, SC-006.
+
+11. **Ação (instalação limpa — SC-005)**: executar `scripts/ci/clean_install_benchmark.sh` em cinco instalações limpas por plataforma, do início da instalação até o primeiro estado real de arquivo.
+    **Esperado**: mediana ≤ 10 min e ≥ 90% das instalações sem intervenção externa; cada execução com log capturado. Sem execução, `[NV]`.
+    **Superfície**: CLI/SO · **automatizável?**: parcial (depende de máquina limpa por plataforma) · **ID**: T037, T039; SC-005.
+
+12. **Ação (US4 — Android/SAF)**: executar os spikes RED T033/T034 **antes** de T035, depois `RcloneDocumentsProviderTest.kt`, `NoProviderFallbackTest.kt`, o proptest de mapeamento SAF, o teste de URI/symlink traversal com `tempfile` e a instrumentação `NoProviderFallbackInstrumentedTest.kt` em emulador/dispositivo.
+    **Esperado**: navegação e abertura de arquivo em cache sem rede via `DocumentsProvider`, estado/percentual idênticos ao painel em até 5 s, nenhum mount nativo/root/elevação; URI e documentId fora da raiz não acessam arquivos; sem provedor compatível, aviso específico com remotes e preferências funcionais. A capacidade real do SAF de representar estado VFS é `[NV]` até o spike.
+    **Superfície**: SO/Android/UI · **automatizável?**: parcial (emulador/dispositivo) · **ID**: T033, T034, T035, T036; FR-001, FR-002, FR-014, FR-015, FR-020, FR-021; SC-002.
+
+13. **Ação (desempenho p95 e lote de 10.000)**: executar `tests/performance/latency_p95.rs` (100 arquivos, ≥ 3 repetições, mudança no VFS → painel e overlay) e `batch_10k_proptest.rs` (10.000 entradas/200 visíveis), registrando latências e contagem de consultas.
+    **Esperado**: p95 ≤ 5 s no painel e no overlay e no máximo quatro consultas agrupadas por ciclo; nenhuma consulta por arquivo acima de 1.000 entradas.
+    **Superfície**: CLI/UI · **automatizável?**: sim · **ID**: T014, T015, T019; FR-006, FR-022; SC-001, SC-007.
+
+14. **Ação (matriz multiplataforma)**: consolidar a execução do fluxo "consultar estado de um arquivo" nas quatro plataformas-alvo, com os três gerenciadores Linux cobertos por contrato e Android com e sem provedor SAF.
+    **Esperado**: cobertura 4/4 plataformas e 3/3 gerenciadores Linux, cada combinação com saída observada; nenhuma plataforma marcada como aprovada por inferência a partir de outra.
+    **Superfície**: SO/UI · **automatizável?**: parcial · **ID**: T020, T026, T033, T036; FR-005, FR-007, FR-020, FR-021; SC-002, SC-003.
+
+15. **Ação (regressão tripla — SC-008)**: executar `scripts/ci/regression_runs.sh` e `tests/integration/regression_suite.rs` com as stories P1–P4 em três execuções consecutivas após cada entrega.
+    **Esperado**: três execuções sem regressão funcional; saídas das três registradas em `evidence.md`. Qualquer divergência bloqueia R4.
+    **Superfície**: CLI/UI/SO · **automatizável?**: sim · **ID**: T038, T039; FR-001–FR-022; SC-008.
+
+16. **Ação (gates finais, R6 e R4)**: executar `./verify.sh` (fmt → clippy pedantic → `cargo nextest run` → Vitest → Playwright → varredura de segredos), gates de supply-chain, converter T001–T039 em issues rastreáveis **após** `analyze.md` (R6) e preencher `evidence.md`/`validate.md` somente com capturas observadas; conferir diff restrito aos paths da feature.
+    **Esperado**: cada gate com saída e código de retorno capturados, nenhum ID externo fabricado, nenhuma issue/PR/publicação assumida. Sem captura, o item permanece `[NV]` e R4 continua pendente.
+    **Superfície**: CLI/CI/Forgejo · **automatizável?**: parcial (revisão/autoridade externa) · **ID**: T001, T013, T037, T038, T039; FR-012; SC-005, SC-006, SC-008.
+
+## Plano de capturas
+
+| Captura | Onde registrar | Conteúdo exigido | Estado |
+|---|---|---|---|
+| Documental/gates já executados (1) | `evidence.md` linha 0; `validate.md` Contexto R1/R3 | `Veredito: go`, contagens 22/8/39/26/3, saída `PASS` dos dois gate scripts e rc=0, com referência a `analyze.md` | `[EV]` (orquestrador) |
+| RED do Foundational (2) | `evidence.md` passo 2 | Comando `cargo nextest run ...`, saída exata de falha **antes** da implementação; ausência = `[NV]` | `[NV]` |
+| Proptest/`tempfile`/symlink/traversal (2, 4, 6, 8, 12) | `evidence.md` passos 2, 4, 6, 8, 12 | Nomes dos testes, número de casos executados, sementes quando aplicável, paths temporários **não** absolutos na saída publicada | `[NV]` |
+| ADAPT nos dois contratos (3) | `evidence.md` passo 3; `validate.md` cobertura SC-004 | 20/20 por formato, `--contract fork` e `--contract upstream`, ausência de diff observável; issue #8779 segue `[NV]` | `[NV]` |
+| RC loopback/auth e varredura de segredos (5) | `evidence.md` passo 5 | Matriz de bind/auth com 100% loopback, recusa observada, saída do `check_secrets.sh` com zero segredos | `[NV]` |
+| Painel Svelte/egui e E2E (7) | `evidence.md` passo 7 | Saída Vitest/Playwright, estados 40%/pendente/indisponível, medição de ≤ 5 s e checagem de não bloqueio | `[NV]` |
+| Overlays por SO (9, 14) | `evidence.md` passos 9, 14 | 100 cenários por gerenciador, 95/100 emblemas corretos, latência p95, aviso de capacidade; capturas de tela **nomeadas, nunca inventadas** | `[NV]` |
+| FUSE/mount e degradação (8) | `evidence.md` passo 8 | Kernel/distribuição/versão do rclone, saída do backoff e dos estados `Unavailable`/`CacheRestarting` | `[NV]` |
+| Android SAF (12, 14) | `evidence.md` passos 12, 14 | Resultado do spike RED, instrumentação em emulador/dispositivo, estado SAF × painel, fallback sem provedor | `[NV]` |
+| Desempenho e lote 10.000 (13) | `evidence.md` passo 13 | Distribuição de latências, p95, contagem de consultas por ciclo, 3 repetições | `[NV]` |
+| Instalação limpa (11) | `evidence.md` passo 11 | Cinco instalações por plataforma, mediana e percentual sem intervenção | `[NV]` |
+| Regressão tripla e gates/R4 (15, 16) | `evidence.md` passos 15, 16; `validate.md` Regressão e Bloqueios | Três saídas consecutivas, log integral do `verify.sh`, supply-chain, mapeamento R6 observado; R4 **pendente** até captura | `[NV]` |
+
+## Rollback
+
+1. Se qualquer passo 2–15 falhar, não promover R4, não publicar release, não abrir PR e não marcar tarefa `[x]` com base em inferência; corrigir apenas os paths da feature e repetir o passo com captura real.
+2. Se uma captura estiver ausente ou duvidosa, mantê-la `[NV]` e refazer o passo — nunca preencher `evidence.md` com saída presumida, screenshot inventado ou status de gate remoto não observado.
+3. Reverter artefatos de teste e configuração local criados para a execução (mounts FUSE, diretórios `tempfile`, endpoint RC, integrações de gerenciador instaladas, emulador/SAF) sem apagar trabalho alheio; nenhuma alteração em gates, CI, CODEOWNERS, proteções, baselines, ADRs, segredos ou `converge.md` (append-only).
+4. Este roteiro e `evidence.md`/`validate.md` são os únicos paths escritos nesta wave: se a escrita precisar ser desfeita, remover **somente** esses três arquivos enquanto não mesclados. Depois de mesclado, rollback é novo commit de revert decidido pelo orquestrador — nunca reescrita de histórico alheio `[NV]`.
+5. Operações remotas (issues, PR, checks, merge, publicação) dependem de autorização e observação ao vivo; nenhuma é executada por este roteiro e nenhuma é dada como concluída.
+
+## 2026-11-28 — ciclo de adoção MDMV (gate local e CI GitHub Actions)
+
+Escopo desta seção: adoção da governança MDMV neste repositório (gate `verify.sh`, CI GitHub Actions, ADR 0004, `AGENTS.md` e `STATE.md`). Esta seção é **append-only** e não substitui os passos 1–16 acima. Nenhum comando abaixo foi executado para produzi-la; todo resultado permanece **[NV]** até captura real em `evidence.md`.
+
+1. **Gate local — `bash verify.sh`**: executar o gate na raiz do checkout e capturar saída integral, código de retorno e data em `evidence.md`. **Esperado**: todas as etapas do script concluídas sem relaxamento nem fallback silencioso; nenhum gate desabilitado para obter verde. **Estado**: **[NV]** — não executado nesta wave de edição; nenhuma saída foi observada. **Superfície**: CLI/gate local · **automatizável?**: sim · **ID**: T001, T004, T037–T039.
+2. **CI remoto — check verde no head do PR**: conferir no GitHub o job `verify` de `.github/workflows/ci.yml` no SHA exato do head do PR com alvo `dev`/`main`, incluindo Python 3.12, toolchain lida de `rust-toolchain.toml`, cargo-nextest, Node 22 com cache npm e `bash verify.sh`. **Esperado**: check verde no head publicado, com log observado; nenhum resultado inferido do gate local. **Estado**: **[NV]** — nenhum check remoto foi observado nesta wave. **Superfície**: GitHub Actions · **automatizável?**: sim (requer observação ao vivo) · **ID**: gate de CI (fora de T001–T039).
+3. **ACR (revisão automática de código do MDMV)**: executar/observar a revisão automática sobre o diff da adoção antes de qualquer aprovação de merge. **Esperado**: achados triados e corrigidos em código/artefatos, sem suprimir gate determinístico. **Estado**: **[NV]** — nenhuma ferramenta de ACR está configurada neste satélite até esta data e nenhuma execução foi observada; não presumir aprovação. **Superfície**: revisão automatizada · **automatizável?**: parcial · **ID**: fora de T001–T039.
+4. **Merge do PR em `dev`**: somente após os passos 1–3 com captura observada e revisão autorizada; registrar SHA do merge e o check final no head de `dev`. **Esperado**: merge sem auto-merge, sem force-push e sem aprovação simulada; nenhuma proteção de branch alterada. **Estado**: **[NV]** — nenhum PR, aprovação ou merge foi executado ou observado nesta wave. **Superfície**: GitHub/PR · **automatizável?**: parcial (autorização externa) · **ID**: R4/R7 (fora de T001–T039).
+5. **Passos de produto (1–16 acima, FR-001–FR-022 e SC-001–SC-008)**: permanecem **[NV]** neste ciclo. **Razão**: a wave é de adoção documental e de CI; não há código de produto implementado, suítes executadas, manifests/lockfiles de produto, mounts FUSE, sessão gráfica de gerenciador de arquivos, emulador/dispositivo Android ou endpoint RC ao vivo observado; o scaffold de `apps/desktop/` não foi validado e nenhuma captura de UI, contrato, segurança ou desempenho foi produzida. Nenhum limiar SC é reivindicado por inferência a partir de contagens documentais, do `Veredito: go` (R1) ou da existência do CI.
