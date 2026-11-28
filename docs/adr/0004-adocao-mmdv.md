@@ -17,7 +17,7 @@ Adotar este repositório como **satélite MDMV** com os seguintes termos:
 - **CI:** manter o **GitHub Actions como provedor**; substituir o conteúdo do workflow legado em `.github/workflows/ci.yml` pelo gate MDMV — trigger em push e pull_request para `dev`/`main`; `actions/checkout@v4`; `actions/setup-python@v5` com Python 3.12; toolchain instalada a partir de `rust-toolchain.toml`; `cargo-nextest`; `actions/setup-node@v4` com Node 22 e cache npm; comando final `bash verify.sh`. Sem `continue-on-error`, checks desabilitados, auto-merge ou aprovação simulada.
 - **Gate autoritativo:** `bash verify.sh` localmente e no CI. Ordem normativa: fmt → clippy pedantic → `cargo nextest run` → Vitest → Playwright → varredura de segredos; gates determinísticos da factory seguem externos, com `--root` apontando para este repositório. Nenhum gate é relaxado para obter verde.
 - **Exceção egui:** limitada à **tarefa de sistema T018**, o painel de diagnóstico do desenvolvedor em `apps/status-bar/` (ADR 0003), atrás das mesmas portas. Egui não substitui a GUI principal Tauri v2 + Svelte 5 (ADR 0001), não configura remotes e não implementa overlays.
-- **Escopo:** esta ADR cobre adoção de governança, CI e documentação; não implementa produto, não conclui T001–T039, não aprova R4/R7 e não autoriza merge remoto. Resultados de check, ACR, PR e merge permanecem `[NV]` até observação ao vivo.
+- **Escopo:** esta ADR cobre adoção de governança, CI e documentação; não implementa produto, não conclui T001–T039, não aprova R4/R7 e não autoriza merge remoto. Resultados de check remoto, ACR, PR e merge permanecem `[NV]` até observação ao vivo; a execução local do gate está registrada como `[EV]` em `evidence.md` A3.
 
 ## Consequências
 
@@ -53,7 +53,7 @@ Adotar este repositório como **satélite MDMV** com os seguintes termos:
 - `[EV]` Leitura de `.specify/memory/constitution.md` (v1.3.0, rascunho com ratificação pendente), `docs/adr/0001-stack-tecnologica.md`, `0002-persistencia-e-identidade.md`, `0003-status-bar-egui.md`, `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md`.
 - `[EV]` Presença no checkout de `verify.sh` (gate `bash verify.sh`) e `rust-toolchain.toml` (`channel = "1.100.0"`), `apps/desktop/package.json` (scaffold Svelte/Vitest).
 - `[EV]` Arquivos de governança alterados nesta wave: `.github/workflows/ci.yml`, `AGENTS.md`, `.specify/memory/STATE.md`, `.specify/validations/rclone-desktop-integration/test-roadmap.md` e esta ADR.
-- `[NV]` Resultado da execução local de `verify.sh`, check remoto do GitHub Actions no head do PR, ACR, aprovação, merge em `dev`, proteções de branch e publicação: nenhum foi observado nesta wave; nenhum é afirmado como verde.
+- Local `verify.sh`: executado nesta wave com `PASS [EV]` — ver `.specify/validations/rclone-desktop-integration/evidence.md`, secção A3 (fmt, clippy pedantic, 7 testes `nextest`, quatro gates documentais, `svelte-check`, `vitest`, varredura de segredos). `[NV]` permanece para check remoto do GitHub Actions no head do PR, ACR, aprovação, merge em `dev`, proteções de branch e publicação: nenhum foi observado nesta wave; nenhum é afirmado como verde.
 
 ## Data/Status
 

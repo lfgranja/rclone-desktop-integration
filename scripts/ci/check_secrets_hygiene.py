@@ -14,7 +14,7 @@ PATTERNS = [
 ]
 SKIP_PARTS = {".git","node_modules","target",".venv","__pycache__"}
 SKIP_SUFFIXES = {".png",".jpg",".jpeg",".gif",".pdf",".zip",".gz",".woff",".woff2",".lockb"}
-ALLOWLIST = {".tokens/", "secrets_hygiene.py"}  # scanner self + explicit local token dir names only in paths
+ALLOWLIST = {"secrets_hygiene.py"}  # scanner self only; credential paths (.tokens/) are scanned, never exempt
 errors=[]; scanned=0
 for p in ROOT.rglob("*"):
     if not p.is_file(): continue

@@ -45,10 +45,14 @@ pub enum CanonicalState {
     LocalAvailable,
     /// The file only exists in the remote.
     RemoteOnly,
+    /// Only part of the file is cached locally.
+    Partial,
     /// The file is queued for upload.
     PendingUpload,
     /// The file is currently being uploaded.
     Uploading,
+    /// A transfer or status query failed; no progress is reported.
+    Error,
     /// The status source could not be queried.
     Unavailable,
     /// The remote connection is down.
@@ -60,12 +64,14 @@ pub enum CanonicalState {
 }
 
 impl CanonicalState {
-    /// Every canonical state, in stable declaration order.
-    pub const ALL: [Self; 8] = [
+    /// Every canonical state, in stable declaration order (FR-002).
+    pub const ALL: [Self; 10] = [
         Self::LocalAvailable,
         Self::RemoteOnly,
+        Self::Partial,
         Self::PendingUpload,
         Self::Uploading,
+        Self::Error,
         Self::Unavailable,
         Self::Disconnected,
         Self::CacheRestarting,
@@ -83,18 +89,40 @@ impl CanonicalState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PathStatus {
     path: ManagedPath,
+    mount_id: String,
     state: CanonicalState,
     percentage: Option<u8>,
+    /// Adapter-defined observation tick; larger means newer. Never reads a clock.
+    observed_at: u64,
+    /// When true, this observation must never be presented as current.
+    stale: bool,
     generation: u64,
 }
 
 impl PathStatus {
-    /// Builds a status, keeping progress only for upload states and within `0..=100`.
+    /// Builds a status with no mount id, tick `0` and not stale.
+    ///
+    /// Kept for callers that do not track observation metadata; use
+    /// [`Self::with_observation`] when a mount, tick or staleness is known.
     #[must_use]
     pub fn new(
         path: ManagedPath,
         state: CanonicalState,
         percentage: Option<u8>,
+        generation: u64,
+    ) -> Self {
+        Self::with_observation(path, "", state, percentage, 0, false, generation)
+    }
+
+    /// Builds a status carrying the full observation metadata from an adapter.
+    #[must_use]
+    pub fn with_observation(
+        path: ManagedPath,
+        mount_id: impl Into<String>,
+        state: CanonicalState,
+        percentage: Option<u8>,
+        observed_at: u64,
+        is_stale: bool,
         generation: u64,
     ) -> Self {
         let percentage = if state.is_upload() {
@@ -104,8 +132,11 @@ impl PathStatus {
         };
         Self {
             path,
+            mount_id: mount_id.into(),
             state,
             percentage,
+            observed_at,
+            stale: is_stale,
             generation,
         }
     }
@@ -116,7 +147,13 @@ impl PathStatus {
         &self.path
     }
 
-    /// Returns the canonical state.
+    /// Identifier of the mount the path belongs to; empty when unknown.
+    #[must_use]
+    pub fn mount_id(&self) -> &str {
+        &self.mount_id
+    }
+
+    /// Raw canonical state of this observation; present with `current_state_as_of`.
     #[must_use]
     pub const fn state(&self) -> CanonicalState {
         self.state
@@ -126,6 +163,24 @@ impl PathStatus {
     #[must_use]
     pub const fn percentage(&self) -> Option<u8> {
         self.percentage
+    }
+
+    /// Returns the adapter-defined tick at which this state was observed.
+    #[must_use]
+    pub const fn observed_at(&self) -> u64 {
+        self.observed_at
+    }
+
+    /// Whether this observation is explicitly marked stale.
+    #[must_use]
+    pub const fn stale(&self) -> bool {
+        self.stale
+    }
+
+    /// Whether this observation is explicitly marked stale.
+    #[must_use]
+    pub const fn is_stale(&self) -> bool {
+        self.stale
     }
 
     /// Returns the generation that produced this observation.
@@ -141,6 +196,53 @@ impl PathStatus {
             Some(value) => value <= 100,
             None => true,
         }
+    }
+
+    /// Whether this observation may be presented as current at tick `now`.
+    #[must_use]
+    pub const fn is_current_as_of(&self, now: u64) -> bool {
+        !self.stale && self.observed_at <= now
+    }
+
+    /// State safe to present at tick `now`; `None` for stale or future observations.
+    #[must_use]
+    pub const fn current_state_as_of(&self, now: u64) -> Option<CanonicalState> {
+        if self.is_current_as_of(now) {
+            Some(self.state)
+        } else {
+            None
+        }
+    }
+
+    /// Progress safe to present at tick `now`; `None` for stale or future observations.
+    #[must_use]
+    pub const fn current_percentage_as_of(&self, now: u64) -> Option<u8> {
+        if self.is_current_as_of(now) {
+            self.percentage
+        } else {
+            None
+        }
+    }
+
+    /// Replaces the mount id.
+    #[must_use]
+    pub fn with_mount_id(mut self, mount_id: impl Into<String>) -> Self {
+        self.mount_id = mount_id.into();
+        self
+    }
+
+    /// Replaces the observation tick.
+    #[must_use]
+    pub const fn with_observed_at(mut self, observed_at: u64) -> Self {
+        self.observed_at = observed_at;
+        self
+    }
+
+    /// Marks this observation stale (`true`) or current (`false`).
+    #[must_use]
+    pub const fn with_stale(mut self, stale: bool) -> Self {
+        self.stale = stale;
+        self
     }
 }
 
@@ -196,5 +298,72 @@ mod tests {
             assert_eq!(absent.percentage(), None);
             assert_eq!(absent.state(), state);
         }
+    }
+
+    #[test]
+    fn all_ten_fr_002_states_are_canonical() {
+        const FR_002: [CanonicalState; 10] = [
+            CanonicalState::LocalAvailable,
+            CanonicalState::RemoteOnly,
+            CanonicalState::Partial,
+            CanonicalState::PendingUpload,
+            CanonicalState::Uploading,
+            CanonicalState::Error,
+            CanonicalState::Unavailable,
+            CanonicalState::Disconnected,
+            CanonicalState::CacheRestarting,
+            CanonicalState::Unmanaged,
+        ];
+        assert_eq!(CanonicalState::ALL.len(), 10);
+        assert_eq!(CanonicalState::ALL, FR_002);
+        for (index, state) in CanonicalState::ALL.into_iter().enumerate() {
+            assert_eq!(state as usize, index, "ALL must match declaration order");
+            let uploads = matches!(
+                state,
+                CanonicalState::PendingUpload | CanonicalState::Uploading
+            );
+            assert_eq!(state.is_upload(), uploads, "state={state:?}");
+        }
+        for state in [CanonicalState::Partial, CanonicalState::Error] {
+            let status = PathStatus::new(sample_path(), state, Some(50), 1);
+            assert!(!state.is_upload());
+            assert_eq!(status.percentage(), None);
+        }
+    }
+
+    #[test]
+    fn stale_observation_is_never_presented_as_current() {
+        let stale = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Uploading,
+            Some(40),
+            7,
+            true,
+            3,
+        );
+        assert!(stale.stale());
+        assert!(stale.is_stale());
+        assert_eq!(stale.state(), CanonicalState::Uploading);
+        assert_eq!(stale.percentage(), Some(40));
+        assert_eq!(stale.mount_id(), "fake-mount");
+        assert_eq!(stale.observed_at(), 7);
+        assert!(!stale.is_current_as_of(7));
+        assert!(!stale.is_current_as_of(u64::MAX));
+        assert_eq!(stale.current_state_as_of(7), None);
+        assert_eq!(stale.current_state_as_of(u64::MAX), None);
+        assert_eq!(stale.current_percentage_as_of(u64::MAX), None);
+
+        let fresh = PathStatus::new(sample_path(), CanonicalState::Uploading, Some(40), 3)
+            .with_mount_id("fake-mount")
+            .with_observed_at(7)
+            .with_stale(false);
+        assert!(fresh.is_current_as_of(7));
+        assert_eq!(
+            fresh.current_state_as_of(7),
+            Some(CanonicalState::Uploading)
+        );
+        assert_eq!(fresh.current_percentage_as_of(7), Some(40));
+        assert!(!fresh.is_current_as_of(6), "future tick is not current");
     }
 }

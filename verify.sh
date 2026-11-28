@@ -19,4 +19,4 @@ npm --prefix apps/desktop run test:unit
 
 bash scripts/ci/check_secrets.sh
 
-echo "verify: PASS"
+echo "verify: PASS (partial: Playwright, cargo deny and cargo audit pending until T004)"

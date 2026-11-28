@@ -1,5 +1,7 @@
 //! Ports implemented by adapters outside the domain.
 
+use std::future::Future;
+
 use crate::error::StatusError;
 use crate::model::{ManagedPath, PathStatus};
 
@@ -7,11 +9,16 @@ use crate::model::{ManagedPath, PathStatus};
 pub trait StatusSource: Send + Sync {
     /// Queries the given paths, returning one canonical [`PathStatus`] per path.
     ///
+    /// Each answer carries the mount id, observation tick and staleness flag
+    /// known to the adapter. A stale answer may be kept for diagnostics but
+    /// callers MUST NOT present it as current (see
+    /// [`PathStatus::current_state_as_of`]).
+    ///
     /// # Errors
     ///
     /// Returns [`StatusError`] when the source cannot answer the query.
     fn query(
         &self,
         paths: &[ManagedPath],
-    ) -> impl std::future::Future<Output = Result<Vec<PathStatus>, StatusError>> + Send;
+    ) -> impl Future<Output = Result<Vec<PathStatus>, StatusError>> + Send;
 }

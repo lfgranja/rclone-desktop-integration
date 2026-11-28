@@ -6,6 +6,9 @@ on:
   pull_request:
     branches: ["dev", "main"]
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     name: verify.sh (MDMV satellite gate)
@@ -13,6 +16,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Set up Python 3.12
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -32,7 +37,7 @@ jobs:
       - name: Install cargo-nextest
         uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
         with:
-          tool: nextest
+          tool: nextest@0.9.149
 
       - name: Set up Node.js 22 with npm cache
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
