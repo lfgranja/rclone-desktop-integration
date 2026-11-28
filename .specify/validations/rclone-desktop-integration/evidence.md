@@ -39,9 +39,9 @@
 |---|---|---|---|---|
 | A1 — preservação | `tar` + `sha256sum` dos 89 artefatos antes de `git init` | 89 arquivos preservados e checksums conferidos | PASS `[EV]` | manifesto temporário `/tmp/rclone-sdd-hold-20261128T224317Z/MANIFEST.sha256` |
 | A2 — backup do legado | `git push -u origin legacy/python-2026-11-28` a partir de `origin/dev` `bc9995d` | `[new branch] legacy/python-2026-11-28 -> legacy/python-2026-11-28` | PASS `[EV]` | https://github.com/lfgranja/rclone-desktop-integration/tree/legacy/python-2026-11-28 |
-| A3 — gate local | `bash verify.sh` | fmt, clippy pedantic com `-D warnings`, 7 testes `nextest`, quatro gates documentais, `svelte-check`, `vitest` e varredura de segredos; saída final `verify: PASS` | PASS `[EV]` | saída colada no terminal desta sessão |
-| A4 — gate remoto | checks do GitHub Actions no head do PR | não executado até a abertura do PR | `[NV]` | — |
-| A5 — revisão agêntica | ACR independente com contexto limpo | não executada | `[NV]` | — |
+| A3 — gate local | `bash verify.sh` no head `313140d` | fmt, clippy pedantic com `-D warnings`, 10 testes `nextest`, quatro gates documentais, `svelte-check`, `vitest` e varredura de segredos; saída final `verify: PASS (partial: Playwright, cargo deny and cargo audit pending until T004)` | PASS `[EV]` | saída colada no terminal desta sessão |
+| A4 — gate remoto | GitHub Actions `verify.sh (MDMV satellite gate)` no head exato `313140dc453312de270229ca8bd36ca3cfb5cb47` | `completed / success` observado via `gh api repos/lfgranja/rclone-desktop-integration/commits/<sha>/check-runs` | PASS `[EV]` | https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46199553297/job/141148437060 |
+| A5 — revisão agêntica | ACR independente, contexto limpo, rodada 1, publicada no PR #95 | nenhum blocker crítico; H1 alto e seis achados médios/baixos corrigidos no commit `313140d` | PASS `[EV]` | https://github.com/lfgranja/rclone-desktop-integration/pull/95#issuecomment-7247149875 |
 | A6 — produto SC-001–SC-008 | overlays, SAF, FUSE, p95, instalação limpa e regressão tripla | não executados; a feature permanece em estágio de especificação | `[NV]` | `evidence.md` passos 1–16 acima |
 
-Os passos A4 e A6 não são aprovados por inferência. O gate local A3 cobre apenas o incremento de adoção (workspace, portas de domínio, adaptador determinístico, CI e artefatos SDD), não os critérios de sucesso do produto.
+O passo A6 não é aprovado por inferência. O gate local A3 e o gate remoto A4 cobrem apenas o incremento de adoção (workspace, modelo canônico FR-002, adaptador determinístico, CI e artefatos SDD), não os critérios de sucesso do produto. A3 declara partial: Playwright, `cargo deny` e `cargo audit` permanecem pendentes até T004.
