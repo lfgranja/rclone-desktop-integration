@@ -1,0 +1,30 @@
+{
+  "cycle_id": "PREENCHER: NNN-slug-do-ciclo",
+  "schema": "context-budget-v1",
+  "max_subagents": 0,
+  "subagents_used": 0,
+  "lanes": ["PREENCHER: lanes declaradas"],
+  "lanes_used": [],
+  "max_tokens_estimate": 0,
+  "tokens_estimate": 0,
+  "estimate_source": "PREENCHER: origem da estimativa (ex.: orchestrator-declared)",
+  "pointer_policy": "markdown-pointers",
+  "output_handles": [
+    {
+      "path": "PREENCHER: caminho relativo versionado",
+      "sha256": "PREENCHER: sha256 dos bytes do arquivo",
+      "bytes": 0,
+      "pointer": "PREENCHER: mesmo caminho relativo",
+      "cycle_id": "PREENCHER: NNN-slug-do-ciclo",
+      "seq": 0
+    }
+  ],
+  "_instrucoes": [
+    "Declarativo e opt-in: não autoriza merge, release nem autonomia.",
+    "max_tokens_estimate é obrigatório quando max_subagents > 0.",
+    "tokens_estimate é rótulo (estimate), nunca economia auditada; exija estimate_source.",
+    "Gere handles com scripts/telemetry/context_handles.py; timestamp fora do digest.",
+    "Valide com scripts/ci/check_context_budget.py <este-arquivo>.",
+    "Documentação: docs/governance/context-budget-manifest.md"
+  ]
+}
