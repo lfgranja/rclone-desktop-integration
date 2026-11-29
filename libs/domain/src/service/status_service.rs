@@ -113,6 +113,16 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
                 }
             }
         }
+
+        // FR-014: a path outside every mount is classified, never queried.
+        for path in visible
+            .iter()
+            .filter(|path| !self.classifier.is_managed(path.as_path()))
+        {
+            report
+                .statuses
+                .push(synthetic_status(path, CanonicalState::Unmanaged, now));
+        }
         report
     }
 }
@@ -257,6 +267,27 @@ mod tests {
             status.current_state_as_of(NOW) == Some(CanonicalState::Unavailable)
                 && status.percentage().is_none()
         }));
+    }
+
+    #[test]
+    fn outside_mount_path_is_reported_as_unmanaged_without_query() {
+        const NOW: u64 = 7;
+        let source = CountingSource::new(Behavior::Replies(Vec::new()));
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let outside = ManagedPath::new("/etc/passwd");
+
+        let report = block_on(service.query(std::slice::from_ref(&outside), NOW));
+
+        assert_eq!(source.calls(), 0);
+        assert_eq!(report.statuses().len(), 1);
+        assert_eq!(report.statuses()[0].path().as_path(), outside.as_path());
+        assert_eq!(report.statuses()[0].state(), CanonicalState::Unmanaged);
+        assert_eq!(
+            report.statuses()[0].current_state_as_of(NOW),
+            Some(CanonicalState::Unmanaged)
+        );
     }
 
     #[test]
