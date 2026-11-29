@@ -10,7 +10,7 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 
-use rclone_domain::{ManagedPath, PathStatus, RcClient, RcConfig, StatusError};
+use rclone_domain::{ManagedPath, PathStatus, RcClient, RcConfig, StatusError, StatusSource};
 use serde_json::Value;
 
 use super::contract::invalid_config;
@@ -131,6 +131,12 @@ impl RcClient for HttpRcClient {
         let body = response_body(&response)?;
         let value = serde_json::from_slice::<Value>(body).map_err(|_| StatusError::Unavailable)?;
         parse_contract(&self.contract, &value).map_err(|_| StatusError::Unavailable)
+    }
+}
+
+impl StatusSource for HttpRcClient {
+    async fn query(&self, paths: &[ManagedPath]) -> Result<Vec<PathStatus>, StatusError> {
+        self.query_status(paths).await
     }
 }
 
