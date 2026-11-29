@@ -1,3 +1,11 @@
+## 2026-11-29 — ciclo 003: invariantes de domínio e degradação (decisão 80/20)
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **Âncora**: `dev` @ `56aea22`; `main` @ `39a9da0`, promovida por merge humano de PR #137 às `2026-11-29T00:58:18Z` [EV]. Nenhuma PR aberta; worktree limpa.
+- **Critério**: `impacto × confiança × fechamento × esforço⁻¹ × risco⁻¹`, denominador **3125**. Candidato A (invariantes + degradação) = `5×4×4×3×4 = 960/3125 = 0,3072`; painel US1 = 160/3125; supply-chain = 96/3125. Filtro eliminatório passado: comportamento observável e consumidor externo nomeado.
+- **DoD**: passo 6 — 10.000 entradas com 200 visíveis, no máximo quatro consultas agrupadas, nenhuma consulta por arquivo, dez estados canônicos, percentual `0..=100`, `stale` explícito e `Unmanaged` imutável. Passo 8 — degradação para `Unavailable`/`Disconnected` com backoff limitado, nenhuma observação antiga apresentada como atual e nenhuma consulta fora do mount. Consumidores: painel Svelte 5, overlays de Explorer/Finder/Nemo/Nautilus/Dolphin e ponte SAF via `StatusSource`. Comando de prova: `cargo nextest run` com relatório capturado nos passos 6 e 8 de `evidence.md`. Fecha os itens de backlog de invariantes e degradação simulada; a matriz FUSE real permanece `[NV]`.
+- **Limites**: `EXPECT RED` continua `[NV]`; Playwright, `cargo deny`, `cargo audit`, RC ao vivo, FUSE real, overlays/SAF, p95 de UI e R4 não são promovidos por inferência.
+
 ## 2026-11-29 — escalação `dev → main` (ciclo 002)
 
 - **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.

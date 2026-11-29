@@ -163,4 +163,55 @@ mod tests {
         assert_eq!(plan.batches().first(), None);
         assert_eq!(plan.deferred().len(), 1);
     }
+
+    #[test]
+    fn ten_thousand_entries_stay_within_four_queries() {
+        let paths: Vec<ManagedPath> = (0..10_000)
+            .map(|i| ManagedPath::new(format!("/mnt/drive/file-{i:05}.txt")))
+            .collect();
+
+        let plan = BatchCoalescer::default().plan_cycle(&paths);
+
+        // SC-007 scale: 10,000 entries cost four batched queries, never one per file.
+        assert_eq!(plan.query_count(), 4);
+        assert!(plan.query_count() < paths.len());
+        for batch in plan.batches() {
+            assert_eq!(batch.len(), 50);
+        }
+        assert_eq!(plan.deferred().len(), 9_800);
+    }
+
+    #[test]
+    fn two_hundred_visible_entries_match_sc_007() {
+        let paths: Vec<ManagedPath> = (0..200)
+            .map(|i| ManagedPath::new(format!("/mnt/drive/file-{i:03}.txt")))
+            .collect();
+
+        let plan = BatchCoalescer::default().plan_cycle(&paths);
+
+        assert_eq!(plan.query_count(), 4);
+        assert_eq!(plan.batches().len(), 4);
+        for batch in plan.batches() {
+            assert_eq!(batch.len(), 50);
+        }
+        assert_eq!(plan.deferred().first(), None);
+    }
+
+    #[test]
+    fn repeated_paths_are_deduplicated_at_sc_007_scale() {
+        let paths: Vec<ManagedPath> = (0..10_000)
+            .flat_map(|i| {
+                let path = ManagedPath::new(format!("/mnt/drive/file-{i:05}.txt"));
+                [path.clone(), path]
+            })
+            .collect();
+
+        let plan = BatchCoalescer::default().plan_cycle(&paths);
+
+        assert_eq!(plan.query_count(), 4);
+        for batch in plan.batches() {
+            assert_eq!(batch.len(), 50);
+        }
+        assert_eq!(plan.deferred().len(), 9_800);
+    }
 }

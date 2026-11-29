@@ -139,15 +139,218 @@ fn synthetic_status(path: &ManagedPath, state: CanonicalState, now: u64) -> Path
 
 #[cfg(test)]
 mod tests {
+    use std::future::Future;
     use std::path::PathBuf;
+    use std::pin::Pin;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::task::{Context, Poll, Waker};
 
+    use crate::error::StatusError;
     use crate::model::{CanonicalState, ManagedPath, PathStatus};
+    use crate::ports::StatusSource;
+    use crate::service::batch_coalescer::BatchCoalescer;
+    use crate::service::degradation::RetryPolicy;
     use crate::service::path_classifier::PathClassifier;
 
-    use super::{present_current, synthetic_status};
+    use super::{present_current, synthetic_status, StatusService};
+
+    /// Minimal executor: every fake answers without pending.
+    fn block_on<F: Future>(future: F) -> F::Output {
+        let mut context = Context::from_waker(Waker::noop());
+        let mut future: Pin<Box<F>> = Box::pin(future);
+        match future.as_mut().poll(&mut context) {
+            Poll::Ready(output) => output,
+            Poll::Pending => panic!("fake status source must answer without pending"),
+        }
+    }
 
     fn classifier() -> PathClassifier {
         PathClassifier::new(vec![(PathBuf::from("/mnt/drive"), "drive".to_string())])
+    }
+
+    /// `StatusError` is not `Clone`, so fakes store only the constructible kinds.
+    enum Failure {
+        Unavailable,
+        Timeout,
+    }
+
+    impl Failure {
+        fn error(&self) -> StatusError {
+            match self {
+                Self::Unavailable => StatusError::Unavailable,
+                Self::Timeout => StatusError::Timeout,
+            }
+        }
+    }
+
+    enum Behavior {
+        AlwaysErr(Failure),
+        /// Zero-based call indices that fail before the source answers with paths.
+        FailThenOk {
+            failures: &'static [usize],
+            error: Failure,
+        },
+        Replies(Vec<PathStatus>),
+    }
+
+    struct CountingSource {
+        behavior: Behavior,
+        calls: AtomicUsize,
+    }
+
+    impl CountingSource {
+        fn new(behavior: Behavior) -> Self {
+            Self {
+                behavior,
+                calls: AtomicUsize::new(0),
+            }
+        }
+
+        fn calls(&self) -> usize {
+            self.calls.load(Ordering::SeqCst)
+        }
+    }
+
+    impl StatusSource for CountingSource {
+        async fn query(&self, paths: &[ManagedPath]) -> Result<Vec<PathStatus>, StatusError> {
+            let call = self.calls.fetch_add(1, Ordering::SeqCst);
+            std::future::ready(match &self.behavior {
+                Behavior::AlwaysErr(error) => Err(error.error()),
+                Behavior::FailThenOk { failures, error } if failures.contains(&call) => {
+                    Err(error.error())
+                }
+                Behavior::FailThenOk { .. } => Ok(paths
+                    .iter()
+                    .map(|path| {
+                        PathStatus::new(path.clone(), CanonicalState::LocalAvailable, None, 1)
+                    })
+                    .collect()),
+                Behavior::Replies(replies) => Ok(replies.clone()),
+            })
+            .await
+        }
+    }
+
+    #[test]
+    fn query_emits_degraded_status_after_exhausted_retries() {
+        const NOW: u64 = 7;
+        let source = CountingSource::new(Behavior::AlwaysErr(Failure::Unavailable));
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let first = ManagedPath::new("/mnt/drive/a.txt");
+        let second = ManagedPath::new("/mnt/drive/b.txt");
+
+        let report = block_on(service.query(&[first.clone(), second.clone()], NOW));
+
+        // One batch, three attempts, two scheduled retries: the budget is bounded.
+        assert_eq!(source.calls(), 3);
+        assert_eq!(report.retry_delays_ms().len(), 2);
+        assert!(report
+            .retry_delays_ms()
+            .iter()
+            .all(|delay| *delay <= policy.delay_for_attempt(3)));
+        assert_eq!(report.statuses().len(), 2);
+        assert!(report.statuses().iter().all(|status| {
+            status.current_state_as_of(NOW) == Some(CanonicalState::Unavailable)
+                && status.percentage().is_none()
+        }));
+    }
+
+    #[test]
+    fn query_maps_timeout_to_disconnected() {
+        const NOW: u64 = 3;
+        let source = CountingSource::new(Behavior::AlwaysErr(Failure::Timeout));
+        let c = classifier();
+        let policy = RetryPolicy::new(2, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let path = ManagedPath::new("/mnt/drive/file.txt");
+
+        let report = block_on(service.query(std::slice::from_ref(&path), NOW));
+
+        assert_eq!(source.calls(), 2);
+        assert_eq!(report.retry_delays_ms().len(), 1);
+        assert_eq!(report.statuses().len(), 1);
+        assert_eq!(
+            report.statuses()[0].current_state_as_of(NOW),
+            Some(CanonicalState::Disconnected)
+        );
+        assert_eq!(report.statuses()[0].percentage(), None);
+    }
+
+    #[test]
+    fn query_resets_retry_streak_after_success() {
+        const NOW: u64 = 10;
+        // Two single-path batches: each fails once, then succeeds.
+        let source = CountingSource::new(Behavior::FailThenOk {
+            failures: &[0, 2],
+            error: Failure::Unavailable,
+        });
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::new(1, 4), policy);
+        let first = ManagedPath::new("/mnt/drive/a.txt");
+        let second = ManagedPath::new("/mnt/drive/b.txt");
+
+        let report = block_on(service.query(&[first.clone(), second.clone()], NOW));
+
+        assert_eq!(source.calls(), 4);
+        assert_eq!(report.statuses().len(), 2);
+        assert!(report
+            .statuses()
+            .iter()
+            .all(|status| status.state() == CanonicalState::LocalAvailable));
+        // Each batch starts a fresh streak: the later batch pays the same
+        // first-retry delay instead of re-paying a compounded backoff.
+        assert_eq!(report.retry_delays_ms().len(), 2);
+        assert_eq!(report.retry_delays_ms()[0], report.retry_delays_ms()[1]);
+    }
+
+    #[test]
+    fn query_suppresses_stale_and_future_observations() {
+        const NOW: u64 = 10;
+        let path = ManagedPath::new("/mnt/drive/file.txt");
+        let current = PathStatus::with_observation(
+            path.clone(),
+            "drive",
+            CanonicalState::Uploading,
+            Some(40),
+            NOW,
+            false,
+            3,
+        );
+        let stale = PathStatus::with_observation(
+            path.clone(),
+            "drive",
+            CanonicalState::Uploading,
+            Some(90),
+            NOW,
+            true,
+            3,
+        );
+        let future = PathStatus::with_observation(
+            path.clone(),
+            "drive",
+            CanonicalState::LocalAvailable,
+            None,
+            NOW + 1,
+            false,
+            4,
+        );
+        let source = CountingSource::new(Behavior::Replies(vec![stale, future, current.clone()]));
+        let c = classifier();
+        let service = StatusService::new(
+            &source,
+            &c,
+            BatchCoalescer::default(),
+            RetryPolicy::default(),
+        );
+
+        let report = block_on(service.query(std::slice::from_ref(&path), NOW));
+
+        assert_eq!(source.calls(), 1);
+        assert_eq!(report.statuses(), std::slice::from_ref(&current));
+        assert_eq!(report.retry_delays_ms().first(), None);
     }
 
     #[test]
