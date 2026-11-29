@@ -6,7 +6,7 @@
 
 [licenses]
 # subtle 2.6.1 is BSD-3-Clause (OSI/FSF approved) and is required by the
-# constitution (:74) for ConstantTimeEq credential comparison. Authorized by
+# constitution (:63, Requisitos de Segurança, Persistência e Desempenho) for ConstantTimeEq credential comparison. Authorized by
 # the SWE in cycle 012; this is a policy allow, not a project relicensing.
 allow = ["MIT", "Apache-2.0", "Unicode-3.0", "BSD-3-Clause"]
 unused-allowed-license = "warn"
