@@ -6,7 +6,7 @@
 - **Status**: **planejado / pendente de execução**
 - **Resultado da validação de entrega (R4)**: não emitido — R4 está **pendente**; nenhuma aprovação é inferida neste documento.
 
-Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Todo resultado de execução futura de produto (Rust/`nextest`, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF e gates de implementação) está **[NV]** — não executado; a portaria R6 foi executada e registrada como **PASS `[EV]`** em `evidence.md` A8 e em `.specify/validations/rclone-desktop-integration/r6-mapping.md`. A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
+Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Os passos de produção ainda não executados — 1, 2, 4, 5, 7 e 9–16 (Rust/`nextest` de EXPECT RED, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF e gates de implementação) — estão `[NV]`; os passos 0, 3, 6 e 8 e as portarias R1/R3/R6 têm captura `[EV]` em `evidence.md` (R6 em A8 e em `.specify/validations/rclone-desktop-integration/r6-mapping.md`). A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
 
 ## Contexto / Pré-requisitos (R1 e R3)
 
@@ -22,7 +22,7 @@ Este artefato descreve o que será validado e o que já foi observado no ciclo d
 
 ## Cobertura da solicitação — FRs e SCs
 
-Cada linha abaixo é uma verificação **planejada**; nenhuma foi executada nesta wave.
+Cada linha abaixo descreve uma verificação **planejada**; as marcadas `[NV]` não foram executadas (passos 1, 2, 4, 5, 7 e 9–16 do roteiro), enquanto os passos 0, 3, 6 e 8 têm captura `[EV]` em `evidence.md`.
 
 | Requisito | Tarefas (`tasks.md`) | Passo do roteiro | Verificação planejada | Status |
 |---|---|---|---|---|
@@ -31,7 +31,7 @@ Cada linha abaixo é uma verificação **planejada**; nenhuma foi executada nest
 | FR-003 | T014, T017, T018, T019 | 7, 13 | Painel exibe estado por arquivo com p95 ≤ 5 s | `[NV]` não executado |
 | FR-004 | T014, T017, T018, T019 | 7 | Nenhuma chamada síncrona à origem no caminho de interação | `[NV]` não executado |
 | FR-005 | T020–T026 | 9, 14 | Mesmo estado canônico em Explorer, Finder, Nemo, Nautilus e Dolphin | `[NV]` não executado |
-| FR-006 | T008, T009, T015, T019–T025 | 2, 6, 9, 13 | Somente entradas mudadas; ≤ 1 consulta por 50 visíveis; sem varredura por arquivo | `[NV]` não executado |
+| FR-006 | T008, T009, T015, T019–T025 | 2, 6, 9, 13 | Somente entradas mudadas; ≤ 1 consulta por 50 visíveis; sem varredura por arquivo | PASS `[EV]` — `evidence.md` A16: 4 chamadas `source.query` em 10.000 entradas; overlays reais `[NV]` |
 | FR-007 | T026 | 9, 14 | Sem mecanismo de overlay: painel/remotes operacionais e aviso ao usuário | `[NV]` não executado |
 | FR-008 | T005, T008, T012, T013 | 2, 3 | Dois contratos convertidos ao modelo canônico (ADAPT, #8779 `[NV]`) | PASS `[EV]` — `evidence.md` passo 3/A10; contrato upstream pendente `[NV]` |
 | FR-009 | T005, T012, T013 | 3 | Escolha por configuração externa; troca sem diferença observável | PASS `[EV]` — `evidence.md` passo 3/A10 (`RcContractConfig::from_env`) |
@@ -39,12 +39,12 @@ Cada linha abaixo é uma verificação **planejada**; nenhuma foi executada nest
 | FR-011 | T012, T013, T027, T037 | 5, 10 | RC em loopback; bind não loopback sem auth recusado | `[NV]` não executado |
 | FR-012 | T010–T013, T027, T028, T030, T037, T039 | 1, 4, 5, 10, 16 | Zero segredos em log/erro/relatório/repositório | `[NV]` não executado |
 | FR-013 | T010, T011, T028 | 4 | Preferências atômicas `0o600`, sem estado operacional duplicado | `[NV]` não executado |
-| FR-014 | T009, T010, T011, T014, T016, T019–T022, T034 | 2, 4, 8, 9, 12 | Fora do mount: `Unmanaged`, sem consulta e sem emblema | `[NV]` não executado |
-| FR-015 | T009, T010, T011, T016, T020–T022, T028, T034 | 2, 4, 8, 9, 12 | Symlink resolvido; destino fora do mount nunca seguido | `[NV]` não executado |
-| FR-016 | T016, T019 | 8 | Mount ausente: `Unavailable`, marcação de antigo e backoff limitado | `[NV]` não executado |
+| FR-014 | T009, T010, T011, T014, T016, T019–T022, T034 | 2, 4, 6, 8, 9, 12 | Fora do mount: `Unmanaged`, sem consulta e sem emblema | PASS `[EV]` — `evidence.md` passo 6/A15 (classificação e nenhuma consulta agendada, via `query_suppresses_stale_and_future_observations`); emblema real `[NV]` |
+| FR-015 | T009, T010, T011, T016, T020–T022, T028, T034 | 2, 4, 8, 9, 12 | Symlink resolvido; destino fora do mount nunca seguido | PASS `[EV]` apenas na camada de caminho resolvido/classificador — `evidence.md` passo 6/A15 (`symlink_escaping`/`absolute_symlink`); link textual não resolvido através de adaptador de produção permanece `[NV]` |
+| FR-016 | T016, T019 | 8 | Mount ausente: `Unavailable`, marcação de antigo e backoff limitado | PASS `[EV]` simulado — `evidence.md` passo 8/A15; mount FUSE real `[NV]` |
 | FR-017 | T016, T019 | 8 | Reset de cache: `CacheRestarting`, invalidação e estado real em ≤ 5 s | `[NV]` não executado |
 | FR-018 | T016, T019, T027, T029–T032 | 8, 10 | Desconectado sem reaproveitar estados; atualização em ≤ 5 s | `[NV]` não executado |
-| FR-019 | T014, T016, T017, T019 | 7, 8 | Erro/time-out: "indisponível" com nova tentativa, sem bloquear UI | `[NV]` não executado |
+| FR-019 | T014, T016, T017, T019 | 7, 8 | Erro/time-out: "indisponível" com nova tentativa, sem bloquear UI | PASS `[EV]` simulado — `evidence.md` passo 8/A15; UI `[NV]` |
 | FR-020 | T033–T036 | 12, 14 | Documentos SAF, sem mount nativo/root, estado de cache/upload | `[NV]` não executado |
 | FR-021 | T033, T035, T036 | 12, 14 | Sem provedor: aviso, demais funções operacionais, sem montagem nativa | `[NV]` não executado |
 | FR-022 | T008, T009, T015, T019 | 6, 13 | 10.000 entradas com lotes e p95 ≤ 5 s; sem consulta por arquivo | `[NV]` não executado |
@@ -54,7 +54,7 @@ Cada linha abaixo é uma verificação **planejada**; nenhuma foi executada nest
 | SC-004 | T005, T012, T013 | 3 | 20/20 casos nos dois formatos de contrato | PASS `[EV]` — `evidence.md` passo 3/A10 |
 | SC-005 | T037, T039 | 11, 16 | Mediana ≤ 10 min em 5 instalações limpas, ≥ 90% sem intervenção | `[NV]` não executado |
 | SC-006 | T012, T013, T037, T039 | 5, 10, 16 | 100% loopback/auth e zero segredos na varredura | `[NV]` não executado |
-| SC-007 | T008, T015, T019 | 6, 13 | 10.000 entradas/200 visíveis: p95 ≤ 5 s e ≤ 4 consultas agrupadas | `[NV]` não executado |
+| SC-007 | T008, T015, T019 | 6, 13 | 10.000 entradas/200 visíveis: p95 ≤ 5 s e ≤ 4 consultas agrupadas | PARCIAL `[EV]`/`[NV]` — 4 consultas agrupadas PASS em `evidence.md` A16; p95 `[NV]` |
 | SC-008 | T038, T039 | 15, 16 | Três execuções consecutivas das stories P1–P4 sem regressão | `[NV]` não executado |
 
 ## Cobertura da solicitação — T001–T039
@@ -91,7 +91,7 @@ Superfícies cobertas pelo roteiro: CLI/Rust (`nextest`, `proptest`, `tempfile`,
 | Âncora | Verificação | Status |
 |---|---|---|
 | Constituição I (determinístico primeiro) | Contratos, fixtures e DAG definidos antes de código; gate `check_work_order_dag.py` | `[EV]` artefatos/documentação; execução futura `[NV]` |
-| Constituição II (PBT) | `proptest` de `PathStatus`, classificação/symlink, simetria ADAPT e lotes (T006/T008/T015/T021/T028/T034) | `[NV]` não executado |
+| Constituição II (PBT) | `proptest` de `PathStatus`, classificação/symlink, simetria ADAPT e lotes (T006/T008/T015/T021/T028/T034) | PARCIAL — testes determinísticos exaustivos PASS `[EV]` (A15); biblioteca `proptest` permanece `[NV]` |
 | Constituição III (lint estrito) | `clippy::pedantic = deny`, `-D warnings`, `fmt max_width 100`, `verify.sh` | PASS `[EV]` — `evidence.md` A3 (fmt/clippy no gate local); Playwright/`deny`/`audit` `[NV]` |
 | Constituição IV/V (roteamento e portarias) | Ordem SDD respeitada; R1 `[EV]`, R3 `[EV]`, R6 `[EV]` | `[EV]` R1/R3/R6 (A8); R4 `[NV]` |
 | Constituição VI (adaptadores) | Domínio sem rclone/RC/SO/persistência/log/auth; cinco portas em `libs/domain`, adaptadores em `libs/infra` | `[NV]` não executado |
@@ -104,17 +104,17 @@ Nenhuma violação nova de princípio MUST ou ADR foi introduzida no planejament
 
 ## Bloqueios para R4
 
-1. **Execução parcial**: na wave de especificação nada foi executado; no ciclo 002, `verify.sh` local e a conformidade ADAPT passaram (`evidence.md` A3/A10), mas `EXPECT RED`, proptest, Playwright, supply-chain, instalação limpa, matriz de SO/FUSE e instrumentação SAF seguem `[NV]` nos passos 1, 2 e 4–16.
+1. **Execução parcial**: na wave de especificação nada foi executado; nos ciclos 002 e 003, `verify.sh`, conformidade ADAPT, invariantes de domínio e degradação simulada passaram (`evidence.md` A3/A10/A15), mas `EXPECT RED`, `proptest`, Playwright, supply-chain, FUSE real, instalação limpa, matriz de SO/FUSE e instrumentação SAF seguem `[NV]` nos passos 1, 2, 4, 5, 7 e 9–16.
 2. **EXPECT RED não capturado**: sem as saídas RED anteriores à implementação (T005/T006/T008/T010/T014/T015/T016/T020/T021/T027/T028/T031/T033/T034), não há Base para reivindicar GREEN.
 3. **ADAPT executado, upstream pendente**: 20/20 nos dois formatos PASS `[EV]` (`evidence.md` A10); a resposta do @ncw na issue #8779 permanece `[NV]`. A troca de contrato é suportada por configuração externa, sem diferença observável no relatório de conformidade.
 4. **R6 concluído (deixou de ser bloqueio)**: **PASS `[EV]`** — 39 issues `#97`–`#135` e mapeamento `T001..T039` em `.specify/validations/rclone-desktop-integration/r6-mapping.md` (`evidence.md` A8). R4 continua pendente e depende de execução real.
 5. **Ambiente multiplataforma não validado**: overlays reais, FUSE/kernel, capacidade SAF e instalações limpas dependem de observação em cada alvo; nenhuma plataforma é dada como aprovada por inferência.
 6. **Segurança e regressão não observadas**: matriz RC loopback/auth, varredura de segredos e três execuções consecutivas P1–P4 são pré-condições de R4 (SC-006/SC-008).
-7. **Evidência parcial**: `evidence.md` registra 2 itens `[EV]` (pré-voo e ADAPT) e 15 `[NV]`; A8–A12 documentam portarias, promoção e merge, sem promover critérios de produto por inferência.
+7. **Evidência parcial**: `evidence.md` registra 4 itens `[EV]` (pré-voo, conformidade ADAPT, invariantes de domínio e degradação simulada) e 13 `[NV]` (passos 1, 2, 4, 5, 7 e 9–16); A8–A15 documentam portarias, promoção, merge, invariantes e degradação, sem promover critérios de produto por inferência.
 
 **Encerramento**: R4 permanece **pendente**. Este `validate.md` é um plano de validação, não um atestado de aprovação; a mudança de status depende de execução real, capturas observadas e decisão do orquestrador.
 
 ## Notas
 
-- Nenhum `git add`/`commit`/`push`, issue, PR, check remoto, publicação externa, build, lint, teste ou formatador foi executado para produzir este documento; os únicos paths escritos são os três artefatos de validação da feature.
+- Nenhum `git add`/`commit`/`push`, issue, PR, check remoto, publicação externa, build, lint, teste ou formatador foi executado **para produzir este documento**; os paths escritos nesta edição são `evidence.md` e `validate.md`. As execuções `[EV]` citadas (A3, A10, A15 e passos 0/3/6/8) são de waves anteriores, não desta edição; os passos de produção 1, 2, 4, 5, 7 e 9–16 seguem `[NV]`.
 - Nenhum `screenshot`, log de terminal, hash, contagem de teste ou número de issue/PR foi inventado; toda captura futura deve ser referenciada em `evidence.md` com comando e saída observada.
