@@ -1,3 +1,11 @@
+## 2026-11-29 — ciclo 004 encerrado e promoção escalada
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **Merge em `dev`**: PR #140 mesclado às `2026-11-29T01:37:21Z`, merge commit `cb78b99`, com CI `completed / success` no head `a841ee788edf492f7e59f7cc89ffcd5016e88f4c`: https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46211937293/job/141187370046. URL: https://github.com/lfgranja/rclone-desktop-integration/pull/140.
+- **Resultado verificado**: 12 testes de storage aprovados e gate local com 54 testes; T011 (#107) verificado, T010 (#104) e T028 (#124) parciais `[NV]` por exigirem EXPECT RED com `proptest`/`tempfile`. ACR corrigiu F1–F5 antes do merge: https://github.com/lfgranja/rclone-desktop-integration/pull/140#issuecomment-7248885485.
+- **Promoção**: novo PR `dev → main` aberto para decisão humana; #139 permanece aberto na fila do SWE. Nenhum agente mesclou `main`, executou deploy ou alterou proteção.
+- **Permanece `[NV]`**: EXPECT RED, `proptest`/`tempfile`, T010/T028 completos, Windows ACL, FUSE real, overlays/SAF, p95, instalação limpa, regressão tripla, R4, deploy e ratificação da constituição v1.3.0.
+
 ## 2026-11-29 — ciclo 004: persistência segura e limites de path (decisão 80/20)
 
 - **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
