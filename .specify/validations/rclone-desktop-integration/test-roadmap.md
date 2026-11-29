@@ -128,3 +128,16 @@ Escopo: T005, T012 e T013; FR-008, FR-009 e SC-004. Esta seção não substitui 
 5. **ACR e merge em `dev`**: revisão independente com achados advisory; mesclar somente com CI verde, roteiro executado e achados críticos resolvidos. Estado: `[NV]` até a execução. Superfície: GitHub/PR · automatizável: parcial · ID: R4/R7 (fora de T001–T039).
 
 Rollback: reverter o merge do ciclo 002 em `dev` ou recriar a branch a partir de `10216a0`; nenhum gate, baseline, ADR ou `converge.md` é alterado para obter verde.
+
+## 2026-11-29 — ciclo 003: invariantes de domínio e degradação (append-only)
+
+Escopo: T006, T008, T009, T015 e T016; passos 6 e 8; FR-001/002/006/014/015/016/019/022 e SC-007 (parcial). Esta seção não substitui os passos 1–16.
+
+1. **Pré-condição de decisão**: candidato A ranqueado em `STATE.md` com `960/3125`, DoD escrita antes da implementação. Superfície: artefato de governança · automatizável: não · ID: fora de T001–T039.
+2. **Lote 10.000/200 visíveis**: `cargo nextest run -E 'test(/ten_thousand|two_hundred|repeated_paths/)' --nocapture`. Esperado: 4 consultas de 50, nenhuma por arquivo. Observado: 3 testes aprovados, incluindo deduplicação em 20.000 entradas. Superfície: CLI/Rust · automatizável: sim · ID: T008, T015 · Estado: PASS `[EV]` em `evidence.md` A15.
+3. **Degradação e retry via `StatusService::query`**: `cargo nextest run -E 'test(/query_emits|query_maps|query_resets/)' --nocapture`. Esperado: `Unavailable`/`Disconnected`, backoff limitado, reset após sucesso. Observado: 3 testes aprovados. Superfície: CLI/Rust · automatizável: sim · ID: T016, T019 · Estado: PASS `[EV]` simulado em `evidence.md` A15; FUSE real `[NV]`.
+4. **Symlink fora do mount e stale/future**: `cargo nextest run -E 'test(/symlink_escaping|absolute_symlink|query_suppresses/)' --nocapture`. Observado: 3 testes aprovados; nenhuma consulta agendada para paths fora do mount; apenas observação atual chega ao `QueryReport`. Superfície: CLI/Rust · automatizável: sim · ID: T009, T015, T016 · Estado: PASS `[EV]` em `evidence.md` A15.
+5. **Gate local e CI remoto**: `bash verify.sh` e check do GitHub Actions no head exato do PR. Gate local PASS `[EV]` parcial com 38 testes; CI remoto `[NV]` até o push. Superfície: CLI/GitHub Actions · automatizável: sim · ID: T001/T004.
+6. **ACR e merge em `dev`**: revisão independente com achados advisory e mesclagem após verde. Estado: `[NV]` até a execução. Superfície: GitHub/PR · automatizável: parcial · ID: R4/R7 (fora de T001–T039).
+
+Rollback: reverter o merge do ciclo 003 em `dev` ou recriar a branch a partir de `56aea22`; nenhum gate, baseline, ADR ou `converge.md` é alterado para obter verde.

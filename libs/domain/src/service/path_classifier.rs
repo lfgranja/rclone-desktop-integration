@@ -151,9 +151,15 @@ fn is_inside(root: &Path, path: &Path) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::future::Future;
     use std::path::{Path, PathBuf};
 
+    use crate::error::StatusError;
     use crate::model::{CanonicalState, ManagedPath, PathStatus};
+    use crate::ports::StatusSource;
+    use crate::service::batch_coalescer::BatchCoalescer;
+    use crate::service::degradation::RetryPolicy;
+    use crate::service::status_service::StatusService;
 
     use super::PathClassifier;
 
@@ -204,5 +210,76 @@ mod tests {
         assert_eq!(classified.generation(), 7);
         assert_eq!(classified.percentage(), None);
         assert_eq!(PathClassifier::unmanaged_state(), CanonicalState::Unmanaged);
+    }
+
+    /// Stub source: the plan for a rejected path must contain no batch, so
+    /// `query` is never called and no external call can occur.
+    struct NeverQueried;
+
+    impl StatusSource for NeverQueried {
+        fn query(
+            &self,
+            _paths: &[ManagedPath],
+        ) -> impl Future<Output = Result<Vec<PathStatus>, StatusError>> + Send {
+            std::future::ready(Ok(Vec::new()))
+        }
+    }
+
+    #[test]
+    fn symlink_escaping_mount_is_classified_unmanaged() {
+        let c = classifier();
+        let link = Path::new("/mnt/drive/shortcut");
+
+        // Resolve the textual target first, then classify the resolved path:
+        // this is the chain used before any state source is consulted.
+        let resolved = PathClassifier::resolve_target(link, Path::new("../../etc/passwd"));
+        assert_eq!(resolved, PathBuf::from("/etc/passwd"));
+
+        let classified = c.classify(PathStatus::new(
+            ManagedPath::new(resolved.clone()),
+            CanonicalState::Uploading,
+            Some(42),
+            11,
+        ));
+        assert_eq!(classified.path().as_path(), resolved.as_path());
+        assert_eq!(classified.state(), CanonicalState::Unmanaged);
+        assert_eq!(classified.percentage(), None);
+        assert_eq!(classified.generation(), 11);
+
+        // No mount scope means StatusService::plan emits no batch, so no
+        // StatusSource::query is scheduled; classify itself is pure (no IO).
+        assert!(c.mount_scope_for(&resolved).is_none());
+        let service = StatusService::new(
+            &NeverQueried,
+            &c,
+            BatchCoalescer::default(),
+            RetryPolicy::default(),
+        );
+        assert_eq!(
+            service
+                .plan(&[ManagedPath::new(resolved)])
+                .into_batches()
+                .first(),
+            None
+        );
+    }
+
+    #[test]
+    fn absolute_symlink_target_outside_mount_is_classified_unmanaged() {
+        let c = classifier();
+        let resolved = PathClassifier::resolve_target(
+            Path::new("/mnt/drive/shortcut"),
+            Path::new("/etc/shadow"),
+        );
+        assert_eq!(resolved, PathBuf::from("/etc/shadow"));
+
+        let classified = c.classify(PathStatus::new(
+            ManagedPath::new(resolved.clone()),
+            CanonicalState::LocalAvailable,
+            None,
+            3,
+        ));
+        assert_eq!(classified.state(), CanonicalState::Unmanaged);
+        assert!(c.mount_scope_for(&resolved).is_none());
     }
 }
