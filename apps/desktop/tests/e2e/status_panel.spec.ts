@@ -1,0 +1,119 @@
+import { expect, test, type Page } from '@playwright/test';
+
+type PanelState =
+  | 'LocalAvailable'
+  | 'RemoteOnly'
+  | 'Partial'
+  | 'PendingUpload'
+  | 'Uploading'
+  | 'Error'
+  | 'Unavailable'
+  | 'Disconnected'
+  | 'CacheRestarting'
+  | 'Unmanaged';
+
+interface PanelStatus {
+  path: string;
+  state: PanelState;
+  percentage?: number;
+  stale?: boolean;
+  generation: number;
+}
+
+interface StatusPanelMock {
+  setStatuses(statuses: PanelStatus[]): void;
+  setDelay(ms: number): void;
+  refresh(): Promise<void>;
+}
+
+async function applyStatuses(page: Page, statuses: PanelStatus[]): Promise<void> {
+  // In the RED scaffold the mock client does not exist yet; the DOM assertions
+  // below are the ones that report the missing behaviour.
+  await page.evaluate(async (next: PanelStatus[]) => {
+    const panel = (window as Window & { __statusPanel?: StatusPanelMock }).__statusPanel;
+    if (!panel) return;
+    panel.setStatuses(next);
+    await panel.refresh();
+  }, statuses);
+}
+
+async function openMockPanel(page: Page): Promise<void> {
+  await page.goto('/?mock=1');
+  await page.waitForFunction(() =>
+    Boolean((window as Window & { __statusPanel?: unknown }).__statusPanel),
+  );
+}
+
+test.describe('status panel (mock client)', () => {
+  test('renders the upload percentage when a file is uploading', async ({ page }) => {
+    await openMockPanel(page);
+    await applyStatuses(page, [
+      { path: '/mnt/photos/IMG_0001.jpg', state: 'Uploading', percentage: 40, generation: 1 },
+    ]);
+
+    const panel = page.getByTestId('status-panel');
+    await expect(panel.getByTestId('status-state')).toHaveText('Uploading', { timeout: 5000 });
+    await expect(panel.getByTestId('status-percentage')).toHaveText('40%', { timeout: 5000 });
+  });
+
+  test('renders the pending upload state without a percentage', async ({ page }) => {
+    await openMockPanel(page);
+    await applyStatuses(page, [
+      { path: '/mnt/photos/pending.jpg', state: 'PendingUpload', generation: 2 },
+    ]);
+
+    const panel = page.getByTestId('status-panel');
+    await expect(panel.getByTestId('status-state')).toHaveText('PendingUpload', { timeout: 5000 });
+    await expect(panel.getByTestId('status-percentage')).toHaveCount(0);
+  });
+
+  test('offers a retry action for an unavailable file', async ({ page }) => {
+    await openMockPanel(page);
+    await applyStatuses(page, [
+      { path: '/mnt/photos/offline.jpg', state: 'Unavailable', generation: 3 },
+    ]);
+
+    const panel = page.getByTestId('status-panel');
+    await expect(panel.getByTestId('status-state')).toHaveText('Unavailable', { timeout: 5000 });
+    await expect(panel.getByTestId('status-retry')).toHaveText('Atualizar', { timeout: 5000 });
+  });
+
+  test('reflects a status change within 5000 ms of setStatuses and refresh', async ({ page }) => {
+    await openMockPanel(page);
+    const status = { path: '/mnt/photos/sync.jpg', state: 'LocalAvailable' as const, generation: 4 };
+    await applyStatuses(page, [status]);
+    const state = page.getByTestId('status-panel').getByTestId('status-state');
+    await expect(state).toHaveText('LocalAvailable', { timeout: 5000 });
+
+    await applyStatuses(page, [{ ...status, state: 'RemoteOnly', generation: 5 }]);
+    await expect(state).toHaveText('RemoteOnly', { timeout: 5000 });
+  });
+
+  test('keeps ping clickable while a delayed refresh is in flight', async ({ page }) => {
+    await openMockPanel(page);
+    await applyStatuses(page, [
+      { path: '/mnt/photos/offline.jpg', state: 'Unavailable', generation: 6 },
+    ]);
+
+    // Deliberately do not await the refresh: the ping interaction must happen
+    // while the 5000 ms delay is still pending.
+    const startedAt = Date.now();
+    const refresh = page.evaluate(async (delayMs: number) => {
+      const panel = (window as Window & { __statusPanel?: StatusPanelMock }).__statusPanel;
+      if (!panel) return;
+      panel.setDelay(delayMs);
+      await panel.refresh();
+    }, 5000);
+
+    const busy = page.getByTestId('status-busy');
+    await expect(busy).toBeVisible({ timeout: 1000 });
+    await expect(busy).toHaveText('Atualizando…', { timeout: 1000 });
+    const ping = page.getByTestId('ping');
+    await ping.click();
+    await expect(page.getByTestId('ping-count')).toHaveText('1', { timeout: 1000 });
+    await expect(page.getByTestId('status-busy')).toBeVisible();
+    expect(Date.now() - startedAt).toBeLessThan(5000);
+    await refresh;
+    await expect(page.getByTestId('status-busy')).toBeHidden();
+  });
+});

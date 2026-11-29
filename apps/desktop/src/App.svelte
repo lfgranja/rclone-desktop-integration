@@ -1,11 +1,29 @@
 <script lang="ts">
-  // Canonical states follow CanonicalState in the feature plan (FR-002).
-  // This scaffold tile uses one canonical label; no RC/network access here.
-  let state = $state('Unavailable');
+  import { onMount } from 'svelte';
+  import StatusBar from './lib/components/StatusBar.svelte';
+  import {
+    MockStatusClient,
+    createStatusStore,
+    type StatusClient,
+    type StatusPanelMock,
+  } from './lib/stores/status.svelte';
+
+  const mockClient = new MockStatusClient();
+  const client: StatusClient = mockClient;
+  const store = createStatusStore(client);
+
+  // `window` exists only in the browser; onMount runs after hydration, when
+  // the client-side store is the one the E2E test can actually control.
+  onMount(() => {
+    if (new URLSearchParams(window.location.search).get('mock') !== '1') return;
+
+    const panel: StatusPanelMock = {
+      setStatuses: (statuses) => mockClient.setStatuses(statuses),
+      setDelay: (ms) => mockClient.setDelay(ms),
+      refresh: () => store.refresh(),
+    };
+    window.__statusPanel = panel;
+  });
 </script>
 
-<main>
-  <article data-testid="status-tile">
-    <span class="canonical-state">{state}</span>
-  </article>
-</main>
+<StatusBar {store} />

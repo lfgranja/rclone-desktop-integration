@@ -7,9 +7,11 @@
     "check": "svelte-check --tsconfig ./tsconfig.json",
     "test:unit": "vitest run",
     "build": "vite build",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "dev": "vite dev"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@sveltejs/adapter-auto": "^3",
     "@sveltejs/kit": "^2",
     "@sveltejs/vite-plugin-svelte": "^5",

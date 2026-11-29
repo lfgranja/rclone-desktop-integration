@@ -220,6 +220,8 @@ __marimo__/
 # MDMV satellite generated artifacts
 apps/desktop/node_modules/
 apps/desktop/.svelte-kit/
+apps/desktop/test-results/
+apps/desktop/playwright-report/
 
 # The legacy Python ignore rule `lib/` must not hide Svelte frontend sources.
 !apps/desktop/src/lib/

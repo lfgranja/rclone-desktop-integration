@@ -3,9 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import App from '../../../App.svelte';
 
-// E2E (apps/desktop/tests/e2e/, `npm run test:e2e`) is [NV] until T004 adds
-// and configures Playwright; no Playwright dependency is declared this cycle.
-// This unit test is deterministic and isolated: SSR render, no network or FS.
+// E2E lives in apps/desktop/tests/e2e/ (`npm run test:e2e`) with Playwright
+// 1.65.1; this unit test stays deterministic, isolated and SSR-only.
 describe('status panel', () => {
   it('renders the canonical Unavailable state label', () => {
     const { body } = render(App);
