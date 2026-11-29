@@ -5,6 +5,7 @@
 //! [`crate::ports::StatusSource`] and presents only current observations.
 
 use std::collections::HashSet;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use crate::model::{CanonicalState, ManagedPath, PathCandidate, PathStatus};
 use crate::ports::StatusSource;
@@ -19,6 +20,7 @@ pub struct StatusService<'a, S> {
     classifier: &'a PathClassifier,
     coalescer: BatchCoalescer,
     policy: RetryPolicy,
+    last_generation: AtomicU64,
 }
 
 /// Outcome of one query cycle: safe-to-present statuses and retry delays.
@@ -62,6 +64,7 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
             classifier,
             coalescer,
             policy,
+            last_generation: AtomicU64::new(0),
         }
     }
 
@@ -111,6 +114,12 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
             loop {
                 match self.source.query(&batch).await {
                     Ok(statuses) => {
+                        let observed = statuses
+                            .iter()
+                            .map(PathStatus::generation)
+                            .max()
+                            .unwrap_or(0);
+                        self.last_generation.fetch_max(observed, Ordering::Relaxed);
                         retry.reset();
                         report.statuses.extend(self.present(statuses, now));
                         break;
@@ -119,8 +128,11 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
                         retry.record_failure();
                         if retry.exhausted(self.policy) {
                             let state = degradation::failure_state(&error);
+                            let generation = self.allocate_generation();
                             for path in &batch {
-                                report.statuses.push(synthetic_status(path, state, now));
+                                report
+                                    .statuses
+                                    .push(synthetic_status(path, state, now, generation));
                             }
                             break;
                         }
@@ -133,6 +145,7 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
         }
 
         // FR-014/FR-015: an unmanaged candidate is classified once, never queried.
+        let unmanaged_generation = self.allocate_generation();
         let mut seen: HashSet<ManagedPath> = HashSet::new();
         for candidate in visible
             .iter()
@@ -140,12 +153,34 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
         {
             let path = candidate.path();
             if seen.insert(path.clone()) {
-                report
-                    .statuses
-                    .push(synthetic_status(path, CanonicalState::Unmanaged, now));
+                report.statuses.push(synthetic_status(
+                    path,
+                    CanonicalState::Unmanaged,
+                    now,
+                    unmanaged_generation,
+                ));
             }
         }
         report
+    }
+
+    /// Allocates a generation strictly greater than every generation recorded
+    /// so far. The compare-exchange loop keeps concurrent allocations distinct;
+    /// saturating math makes `u64::MAX` a safe terminal value.
+    fn allocate_generation(&self) -> u64 {
+        let mut last = self.last_generation.load(Ordering::Relaxed);
+        loop {
+            let next = last.saturating_add(1);
+            match self.last_generation.compare_exchange_weak(
+                last,
+                next,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => return next,
+                Err(observed) => last = observed,
+            }
+        }
     }
 }
 
@@ -167,8 +202,13 @@ pub fn present_current(
 }
 
 /// Builds a current, percentage-free status for a degraded path.
-fn synthetic_status(path: &ManagedPath, state: CanonicalState, now: u64) -> PathStatus {
-    PathStatus::with_observation(path.clone(), "", state, None, now, false, 0)
+fn synthetic_status(
+    path: &ManagedPath,
+    state: CanonicalState,
+    now: u64,
+    generation: u64,
+) -> PathStatus {
+    PathStatus::with_observation(path.clone(), "", state, None, now, false, generation)
 }
 
 #[cfg(test)]
@@ -224,6 +264,11 @@ mod tests {
             failures: &'static [usize],
             error: Failure,
         },
+        /// Answers with `replies` on the first call, then always fails.
+        RepliesThenErr {
+            replies: Vec<PathStatus>,
+            error: Failure,
+        },
         Replies(Vec<PathStatus>),
     }
 
@@ -249,7 +294,10 @@ mod tests {
         async fn query(&self, paths: &[ManagedPath]) -> Result<Vec<PathStatus>, StatusError> {
             let call = self.calls.fetch_add(1, Ordering::SeqCst);
             std::future::ready(match &self.behavior {
-                Behavior::AlwaysErr(error) => Err(error.error()),
+                Behavior::RepliesThenErr { replies, .. } if call == 0 => Ok(replies.clone()),
+                Behavior::AlwaysErr(error) | Behavior::RepliesThenErr { error, .. } => {
+                    Err(error.error())
+                }
                 Behavior::FailThenOk { failures, error } if failures.contains(&call) => {
                     Err(error.error())
                 }
@@ -554,6 +602,7 @@ mod tests {
             &ManagedPath::new("/mnt/drive/a.txt"),
             CanonicalState::Unavailable,
             5,
+            0,
         );
         assert_eq!(
             status.current_state_as_of(5),
@@ -561,5 +610,36 @@ mod tests {
         );
         assert_eq!(status.percentage(), None);
         assert!(!status.stale());
+    }
+
+    #[test]
+    fn degraded_generation_advances_past_last_successful_observation() {
+        const NOW: u64 = 7;
+        const GENERATION: u64 = 42;
+        let path = ManagedPath::new("/mnt/drive/a.txt");
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+
+        let source = CountingSource::new(Behavior::RepliesThenErr {
+            replies: vec![PathStatus::new(
+                path.clone(),
+                CanonicalState::LocalAvailable,
+                None,
+                GENERATION,
+            )],
+            error: Failure::Unavailable,
+        });
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let observed = block_on(service.query(std::slice::from_ref(&path), NOW));
+        assert_eq!(observed.statuses().len(), 1);
+        assert_eq!(observed.statuses()[0].generation(), GENERATION);
+
+        let degraded = block_on(service.query(std::slice::from_ref(&path), NOW));
+        assert_eq!(degraded.statuses().len(), 1);
+        let generation = degraded.statuses()[0].generation();
+        assert!(
+            generation > GENERATION,
+            "degraded generation {generation} must exceed the last successful generation {GENERATION}"
+        );
     }
 }
