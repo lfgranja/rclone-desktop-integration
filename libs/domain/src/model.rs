@@ -38,6 +38,57 @@ impl From<&Path> for ManagedPath {
     }
 }
 
+/// A visible path plus the raw textual target of a symlink, when known.
+///
+/// The adapter reads the filesystem and passes the text verbatim; the domain
+/// only compares normalised paths, so this type performs no IO.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PathCandidate {
+    path: ManagedPath,
+    symlink_target: Option<PathBuf>,
+}
+
+impl PathCandidate {
+    /// Wraps a path with no symlink information.
+    #[must_use]
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self {
+            path: ManagedPath::new(path),
+            symlink_target: None,
+        }
+    }
+
+    /// Copies a managed path without symlink information.
+    #[must_use]
+    pub fn from_managed(path: &ManagedPath) -> Self {
+        Self {
+            path: path.clone(),
+            symlink_target: None,
+        }
+    }
+
+    /// Wraps a path with the raw text produced by a link read.
+    #[must_use]
+    pub fn with_symlink_target(path: impl Into<PathBuf>, target: impl Into<PathBuf>) -> Self {
+        Self {
+            path: ManagedPath::new(path),
+            symlink_target: Some(target.into()),
+        }
+    }
+
+    /// Borrows the visible path.
+    #[must_use]
+    pub fn path(&self) -> &ManagedPath {
+        &self.path
+    }
+
+    /// Borrows the raw target text, when the adapter supplied one.
+    #[must_use]
+    pub fn symlink_target(&self) -> Option<&Path> {
+        self.symlink_target.as_deref()
+    }
+}
+
 /// Status of one managed path, normalized across every upstream contract.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CanonicalState {
