@@ -22,6 +22,26 @@ pub enum StatusError {
     },
 }
 
+/// Failures produced while resolving or verifying credential material.
+///
+/// Variants carry no payload: error values never contain a path to, or bytes
+/// of, a secret.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum AuthError {
+    /// The credential reference was malformed or escaped its root.
+    #[error("credential reference is invalid")]
+    InvalidReference,
+    /// The credential material could not be read.
+    #[error("credential material is unavailable")]
+    Unavailable,
+    /// The supplied bytes did not match the stored credential.
+    #[error("credential verification failed")]
+    Unauthorized,
+    /// The credential file had permissions weaker than the required mode.
+    #[error("unsafe credential permissions")]
+    Permission,
+}
+
 /// Failures produced while applying overlay decisions to a platform shell.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum OverlayError {
