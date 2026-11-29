@@ -1,3 +1,11 @@
+## 2026-11-29 — ciclo 003 encerrado e promoção escalada
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **Merge em `dev`**: PR #138 mesclado às `2026-11-29T01:15:14Z`, merge commit `96f0ccd`, com CI `completed / success` no head exato `d8925724ac832942a7c96ba2f41f7fcdb0652325`: https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46210214997/job/141182026063. URL do PR: https://github.com/lfgranja/rclone-desktop-integration/pull/138.
+- **DoD provada**: quatro chamadas `source.query` em 10.000 entradas, nenhuma consulta por arquivo, symlink fora do mount sem consulta, degradação limitada e reset de retry entre lotes; 40 testes no gate local. Registros em `evidence.md` A15/A16 e comentário https://github.com/lfgranja/rclone-desktop-integration/pull/138#issuecomment-7248649455.
+- **Promoção**: PR `dev → main` aberto para decisão humana; nenhum agente mesclou `main`, executou deploy, alterou proteção ou concedeu check. Configuração de deploy não observada — `[NV]`.
+- **Permanece `[NV]`**: `EXPECT RED`, `proptest`, Playwright, `cargo deny`, `cargo audit`, RC ao vivo, FUSE real, overlays, SAF, p95, instalação limpa, regressão tripla, R4 e ratificação da constituição v1.3.0.
+
 ## 2026-11-29 — ciclo 003: invariantes de domínio e degradação (decisão 80/20)
 
 - **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
