@@ -9,10 +9,10 @@ pub mod model;
 pub mod ports;
 pub mod service;
 
-pub use error::{OverlayError, StatusError};
+pub use error::{OverlayError, StatusError, StoreError};
 pub use model::{
-    BadgeKind, CanonicalState, ManagedPath, OverlayCapabilities, OverlayDecision, PathCandidate,
-    PathStatus, Preference,
+    verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CredentialRef,
+    ManagedPath, OverlayCapabilities, OverlayDecision, PathCandidate, PathStatus, Preference,
 };
-pub use ports::{OverlayAdapter, StatusSource};
+pub use ports::{OverlayAdapter, StateStore, StatusSource};
 pub use service::{OverlayDecisionService, PathClassifier};

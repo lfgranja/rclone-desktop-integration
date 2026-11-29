@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 thiserror = "2"
+subtle = "2.6.1"
 
 [lints]
 workspace = true

@@ -2,8 +2,8 @@
 
 use std::future::Future;
 
-use crate::error::{OverlayError, StatusError};
-use crate::model::{ManagedPath, OverlayCapabilities, OverlayDecision, PathStatus};
+use crate::error::{OverlayError, StatusError, StoreError};
+use crate::model::{ManagedPath, OverlayCapabilities, OverlayDecision, PathStatus, Preference};
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
 pub trait StatusSource: Send + Sync {
@@ -38,4 +38,21 @@ pub trait OverlayAdapter: Send + Sync {
         &self,
         decisions: &[OverlayDecision],
     ) -> impl Future<Output = Result<(), OverlayError>> + Send;
+}
+
+/// Persistent store for user preferences; implemented outside the domain.
+pub trait StateStore: Send + Sync {
+    /// Loads the persisted preference document.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when the document cannot be read or parsed.
+    fn load_preferences(&self) -> Result<Preference, StoreError>;
+
+    /// Persists the preference document.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when the document cannot be written safely.
+    fn save_preferences(&self, preferences: &Preference) -> Result<(), StoreError>;
 }

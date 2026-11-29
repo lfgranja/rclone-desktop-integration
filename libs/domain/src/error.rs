@@ -38,3 +38,23 @@ pub enum OverlayError {
         detail: String,
     },
 }
+
+/// Failures produced while validating or writing local state.
+///
+/// Detail strings are limited to paths and parser messages: no secret is ever
+/// included in a variant payload.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum StoreError {
+    /// The path escaped its configured root or traversed an unsafe symlink.
+    #[error("invalid state path: {0}")]
+    InvalidPath(String),
+    /// A filesystem operation failed.
+    #[error("state filesystem error: {0}")]
+    Io(String),
+    /// A directory or file had permissions weaker than the required mode.
+    #[error("unsafe state permissions: {0}")]
+    Permission(String),
+    /// The stored payload was not a valid preference document.
+    #[error("invalid preference document: {0}")]
+    Serialization(String),
+}
