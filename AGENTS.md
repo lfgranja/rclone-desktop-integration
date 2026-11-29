@@ -31,7 +31,7 @@ FR-014/FR-015 são implementados no domínio: paths fora do mount viram `Unmanag
 
 ## Development Commands
 
-Gate autoritativo, da raiz: `bash verify.sh`. Ordem: fmt → clippy pedantic → nextest → `cargo deny`/`audit` → quatro gates SDD → `npm ci`/`check`/`test:unit` → segredos. Playwright **não** está no gate; ligá-lo é mudança de policy Tier 4.
+Gate autoritativo, da raiz: `bash verify.sh`. Ordem: fmt → clippy pedantic → nextest → `cargo deny`/`audit` → quatro gates SDD → `npm ci`/`check`/`test:unit` → Playwright E2E → segredos. Banner corrente: `verify: PASS`; a inclusão de Playwright foi autorizada explicitamente no ciclo 019.
 
 ```sh
 bash verify.sh
@@ -45,7 +45,7 @@ cargo nextest run -E 'binary(remote_service)' --nocapture
 npm --prefix apps/desktop ci
 npm --prefix apps/desktop run check
 npm --prefix apps/desktop run test:unit
-npm --prefix apps/desktop run test:e2e          # fora do verify.sh
+npm --prefix apps/desktop run test:e2e          # incluído no verify.sh desde o ciclo 019
 bash scripts/ci/check_secrets.sh
 .specify/scripts/bash/check-prerequisites.sh --json
 .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks
@@ -69,7 +69,7 @@ Gates documentais: `python3 scripts/ci/check_sdd_completeness.py --root .`, `che
 |---|---|
 | `.specify/memory/constitution.md`, `CHANGELOG.md` | Autoridade v1.3.0, princípios MUST e portarias R1–R7. |
 | `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` | 22 FRs/8 SCs, blueprint de portas e T001–T039. |
-| `.specify/validations/rclone-desktop-integration/evidence.md` | Ledger A1–A60; distingue RED `[EV]` real de `[NV]`; A7 ausente. |
+| `.specify/validations/rclone-desktop-integration/evidence.md` | Ledger A1–A63; distingue RED `[EV]` real de `[NV]`; A7 ausente; A62 registra o gate corrente. |
 | `.specify/memory/STATE.md` | Notas de decisão/execução; somente o topo é corrente. |
 | `libs/domain/src/ports.rs`, `model.rs` | Contratos de IO-free, modelos canônicos e redaction. |
 | `libs/infra/src/rc/http_client.rs` | Transporte RC: status, `config/*`, loopback/auth e redaction. |
