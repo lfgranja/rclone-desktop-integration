@@ -1,6 +1,8 @@
 //! Canonical, IO-free state model shared by adapters and presentation.
 
+use std::fmt;
 use std::path::{Path, PathBuf};
+use subtle::ConstantTimeEq;
 
 /// A path managed by the application; wrapping it never touches the filesystem.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -311,6 +313,148 @@ pub struct Preference {
     pub last_remote_id: Option<String>,
     pub contract: String,
     pub credential_ref: Option<String>,
+}
+
+/// How the RC endpoint is exposed to the local machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BindMode {
+    /// Bound to loopback without authentication.
+    Loopback,
+    /// Bound to loopback and requiring credentials.
+    AuthenticatedLoopback,
+}
+
+/// Opaque reference to credential material stored outside the domain.
+///
+/// Only the location is held here; the secret itself never enters the domain.
+/// [`fmt::Debug`] deliberately redacts the path so it cannot leak into logs.
+#[derive(Clone, PartialEq, Eq)]
+pub struct CredentialRef(PathBuf);
+
+impl CredentialRef {
+    /// Wraps a credential path without touching the filesystem.
+    #[must_use]
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self(path.into())
+    }
+
+    /// Borrows the referenced path.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl fmt::Debug for CredentialRef {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("<credential-ref>")
+    }
+}
+
+/// An authenticated RC session holding only a reference to its credentials.
+///
+/// The credential reference is never rendered by [`fmt::Debug`], and this type has
+/// no `Display` implementation, so the secret location cannot reach a log or
+/// an error message through formatting.
+pub struct AuthSession {
+    endpoint: String,
+    user: String,
+    credential_ref: CredentialRef,
+    established_at: u64,
+    expires_at: Option<u64>,
+    bind: BindMode,
+}
+
+impl AuthSession {
+    /// Builds a session from values supplied by the auth adapter.
+    #[must_use]
+    pub fn new(
+        endpoint: impl Into<String>,
+        user: impl Into<String>,
+        credential_ref: CredentialRef,
+        established_at: u64,
+        expires_at: Option<u64>,
+        bind: BindMode,
+    ) -> Self {
+        Self {
+            endpoint: endpoint.into(),
+            user: user.into(),
+            credential_ref,
+            established_at,
+            expires_at,
+            bind,
+        }
+    }
+
+    /// Borrows the RC endpoint (host and port).
+    #[must_use]
+    pub fn endpoint(&self) -> &str {
+        &self.endpoint
+    }
+
+    /// Borrows the authenticated user name.
+    #[must_use]
+    pub fn user(&self) -> &str {
+        &self.user
+    }
+
+    /// Borrows the opaque credential reference.
+    #[must_use]
+    pub fn credential_ref(&self) -> &CredentialRef {
+        &self.credential_ref
+    }
+
+    /// Tick at which the session was established.
+    #[must_use]
+    pub const fn established_at(&self) -> u64 {
+        self.established_at
+    }
+
+    /// Tick at which the session expires, when bounded.
+    #[must_use]
+    pub const fn expires_at(&self) -> Option<u64> {
+        self.expires_at
+    }
+
+    /// How the RC endpoint is bound.
+    #[must_use]
+    pub const fn bind(&self) -> BindMode {
+        self.bind
+    }
+
+    /// Whether the session is expired at tick `now`.
+    ///
+    /// A session with no expiry never expires. A bounded session is expired as
+    /// soon as `now` reaches its expiry tick.
+    #[must_use]
+    pub const fn is_expired(&self, now: u64) -> bool {
+        match self.expires_at {
+            Some(expires_at) => now >= expires_at,
+            None => false,
+        }
+    }
+}
+
+impl fmt::Debug for AuthSession {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AuthSession")
+            .field("endpoint", &self.endpoint)
+            .field("user", &self.user)
+            .field("established_at", &self.established_at)
+            .field("expires_at", &self.expires_at)
+            .field("bind", &self.bind)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Compares candidate credential bytes with the expected ones.
+///
+/// The comparison is constant-time with respect to the byte contents so it
+/// cannot leak the expected credential through timing.
+#[must_use]
+pub fn verify_credentials(candidate: &[u8], expected: &[u8]) -> bool {
+    bool::from(candidate.ct_eq(expected))
 }
 
 /// Rendered overlay emblem for a managed path.
