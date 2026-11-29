@@ -40,7 +40,7 @@ ADAPT: o contrato upstream de status por arquivo (issue rclone #8779) segue pend
 Gate autoritativo do satélite — executar da raiz:
 
 ```sh
-bash verify.sh                                  # fmt → clippy → nextest → 4 gates SDD → npm ci/check/unit → segredos
+bash verify.sh                                  # fmt → clippy → nextest → deny/audit → 4 gates SDD → npm ci/check/unit → segredos
 npm --prefix apps/desktop run check              # svelte-check
 npm --prefix apps/desktop run test:unit          # vitest run
 bash scripts/ci/check_secrets.sh
@@ -52,7 +52,7 @@ bash scripts/ci/check_secrets.sh
 
 Gates documentais (em `scripts/ci/`): `python3 scripts/ci/check_sdd_completeness.py --root .`, `check_work_order_dag.py --root . specs/001-rclone-desktop-integration/tasks.md`, `check_task_id_uniqueness.py --root .`, `check_converge_append_only.py --root .`. R6 usa `python3 scripts/runner/sync_tasks_to_forgejo_issues.py --tasks <tasks.md> --repo <OWNER/REPO> --json --mapping-out <mapping.json>` (dry-run, depois `--apply`) ou `/speckit.github.taskstoissues`. Legado (não é gate do satélite): `bash scripts/run_checks.sh [--skip-mypy]` exige `uv`, `pyscan`, `ruff`, `mypy`, `pytest`.
 
-`verify.sh` também roda no GitHub Actions. Estão **pendentes até T004** e fora do gate atual: Playwright, `cargo deny check`, `cargo audit`, build de release e dev server. O banner real é `verify: PASS (partial: Playwright, cargo deny and cargo audit pending until T004)` — não reivindica cobertura total da MDMV.
+`verify.sh` também roda no GitHub Actions, que instala `nextest`, `cargo-deny` e `cargo-audit` com versões fixadas. Supply-chain está **dentro** do gate: `deny.toml` permite `MIT`, `Apache-2.0` e `Unicode-3.0` e usa `licenses.private.ignore = true` para os crates privados (`publish = false`), sem decidir a licença do projeto. Ainda pendente até T004: Playwright. O banner real é `verify: PASS (partial: Playwright pending until T004)`.
 
 ## Code Conventions & Common Patterns
 
@@ -81,7 +81,7 @@ Gates documentais (em `scripts/ci/`): `python3 scripts/ci/check_sdd_completeness
 
 ## Runtime/Tooling Preferences
 
-- **Rust:** edition 2021, toolchain fixada em `1.100.0` com `rustfmt`/`clippy` (`rust-toolchain.toml`, lido pela CI); workspace em `libs/domain` + `libs/infra`. `cargo fmt`/`clippy`/`nextest` executáveis via `verify.sh`.
+- **Rust:** edition 2021, toolchain fixada em `1.100.0` com `rustfmt`/`clippy` (`rust-toolchain.toml`, lido pela CI); workspace em `libs/domain` + `libs/infra`. `cargo fmt`/`clippy`/`nextest`/`deny`/`audit` executáveis via `verify.sh`, com `deny.toml` como política de supply-chain.
 - **Node:** CI fixa Node 22 com cache npm sobre `apps/desktop/package-lock.json` (lockfile v3); npm é o gerenciador usado. Sem versão local fixada por ADR, sem `engines` e sem regra "nunca `npm install`".
 - **Python:** CI usa 3.12; scripts Spec Kit exigem `python3` com `import yaml` (`SPECKIT_PYTHON_EXECUTABLE` é o override canônico; `SPECKIT_PYTHON` é deprecado). Outros overrides: `SPECIFY_INIT_DIR`, `SPECIFY_FEATURE`, `SPECIFY_FEATURE_DIRECTORY`, `SPECIFY_FEATURE_NO_PERSIST`. Parsers: `jq → python3 → grep/sed`. Sem pin para os scripts Spec Kit.
 - **Spec Kit:** inicializado em 1.4.5 (`.specify/init-options.json`), mas `.specify/workflows/speckit/workflow.yml` declara `speckit_version: ">=0.15.1"` — divergência registrada, não resolvida. Extensões: `github` 1.0.6, `bug` 1.0.2, `assess` 1.0.2.
@@ -91,7 +91,7 @@ Gates documentais (em `scripts/ci/`): `python3 scripts/ci/check_sdd_completeness
 
 Registrado `[EV]` no ledger: gate local `bash verify.sh` com 10 testes (A3), 29 (A10/A11), 40 (A15), 54 (A19) e 55 (A22); ciclos 005/006 capturaram REDs reais e datados — A21 (FR-014 `Unmanaged`), A24 (FR-015 symlink) e A25 (dedup) — com GREEN focal e gate completo em A22/A26 (`verify_rc=0`, quatro gates documentais PASS, `svelte-check` 196 arquivos/0 erros, Vitest 1/1, `secrets-hygiene: PASS`, 58 testes no run de A29); A29 fechou o P3 de variantes textuais como **não reproduzível**, sem mudança de produção. Conformidade ADAPT 20/20 nos dois contratos (A10), R6 com 39 issues (A8), promoções e merges humanos em `dev`/`main` (A9/A14/A18/A20/A27). Os REDs A21/A24/A25 são trabalho novo: **não** substituem o RED original de T005/T006/T008/T010/T028, que segue `[NV]` (`tasks.md:7`, `test-roadmap.md:26`, constituição:87 — não reconstruir saída). R4 ainda não foi emitido.
 
-Existem hoje 65 testes Rust visíveis (A32: `64` no gate do Ciclo 008 e `65` após a regressão ACR; `tests/status_source_contract.rs`, `tests/contract/run_conformance.rs`, testes inline), mais `apps/desktop/src/lib/components/tests/status_panel.spec.ts` (Vitest) e pytest da árvore legada. `proptest` e `tempfile` ainda não estão no workspace; TDD obrigatório, cada story começa com tarefa `EXPECT RED`. Continuam `[NV]`: passos de produção 1, 2, 5, 7 e 9–16, #8779, Playwright, `cargo deny`/`audit`, overlays, SAF, FUSE, p95, instalação limpa e regressão tripla.
+Existem hoje 65 testes Rust visíveis (`tests/status_source_contract.rs`, `tests/contract/run_conformance.rs`, testes inline), mais `apps/desktop/src/lib/components/tests/status_panel.spec.ts` (Vitest) e pytest da árvore legada. `proptest` e `tempfile` ainda não estão no workspace; TDD obrigatório, cada story começa com tarefa `EXPECT RED`. Continuam `[NV]`: passos de produção 1, 2, 5, 7 e 9–16, #8779, Playwright, overlays, SAF, FUSE, p95, instalação limpa e regressão tripla. `cargo deny check` e `cargo audit` passaram a fazer parte do gate (A34/A35).
 
 Limiares normativos (SC-001–SC-008, `[NV]` até execução real do produto): p95 ≤ 5 s entre VFS e painel/overlay (100 arquivos, ≥3 repetições); 4/4 plataformas e 3/3 gerenciadores Linux; ≥95/100 emblemas corretos e zero falso positivo fora do mount; 20/20 casos nos dois contratos sem diferença observável; mediana ≤10 min e ≥90% de instalações limpas; 100% dos binds em loopback/autenticados e zero segredos; 10.000 entradas/200 visíveis, p95 ≤ 5 s e ≤4 consultas agrupadas por ciclo; três execuções consecutivas sem regressão. Não há ferramenta ou percentual de cobertura de código configurado — não inventar.
 

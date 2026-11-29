@@ -1,3 +1,11 @@
+## 2026-11-29 — gates de supply-chain conectados ao `verify.sh`
+
+- **session_title**: `rclone-desktop-integration - gates de supply-chain no verify.sh`. **session_id**: `20261129T121200Z-supply-chain-gate`. Base `dev`/`origin/dev` @ `7f561df`; worktree `feat/010-supply-chain-gate`.
+- **Decisão do SWE `[EV]`**: item 2 da entrevista escolheu `dry_run_then_wire`. No item 2a, o operador questionou a herança AGPL; em vez de decidir relicenciamento sem base legal, a política de gate foi **desacoplada** da licença do projeto: `deny.toml` usa `licenses.private.ignore = true` (os dois crates são `publish = false`) e `allow = ["MIT", "Apache-2.0", "Unicode-3.0"]`. Nenhum `Cargo.toml`, `LICENSE` ou `README.md` de licença foi alterado.
+- **Evidência do dry-run `[EV]`**: `cargo audit` em `12:13:13Z` → 1.571 advisories, 15 crates, `rc=0`; `cargo deny check` em `12:13:11Z`/`12:13:12Z` → `rc=4`, `licenses FAILED` porque o template deixa `allow = []` e os crates privados não têm campo `license`; `advisories/bans/sources ok`. Com a política desacoplada, `cargo deny check` em `12:16:04Z` → `advisories ok, bans ok, licenses ok, sources ok`, `rc=0`, e `cargo audit` → `rc=0`.
+- **Mudanças**: `verify.sh` executa `cargo deny check` e `cargo audit` após `nextest`; o banner passa a `verify: PASS (partial: Playwright pending until T004)`; `.github/workflows/ci.yml` instala `cargo-deny@0.20.2` e `cargo-audit@0.22.2` via `taiki-e/install-action` no hash já usado para `nextest`; `AGENTS.md` sincroniza o gate e a contagem de testes.
+- **Fronteira**: a mudança de gate foi autorizada pelo SWE; relicenciamento é decisão jurídica/de dono e fica como item próprio da entrevista. `gh api repos/rclone/rclone/license` → `MIT` `[EV]`; `documentos/avaliacao-vertical-ancora.md:93` registra que AGPL limita comercialização self-hosted. Nenhum `[NV]` foi promovido por inferência.
+
 ## 2026-11-29 — ratificação da constituição v1.3.0 (decisão do SWE)
 
 - **session_title**: `rclone-desktop-integration - ratificação da constituição v1.3.0`. **session_id**: `20261129T120545Z-ratify-v13`. Base `dev`/`origin/dev` @ `7f561df`.
