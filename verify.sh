@@ -20,7 +20,8 @@ python3 scripts/ci/check_converge_append_only.py --root .
 npm --prefix apps/desktop ci
 npm --prefix apps/desktop run check
 npm --prefix apps/desktop run test:unit
+npm --prefix apps/desktop run test:e2e
 
 bash scripts/ci/check_secrets.sh
 
-echo "verify: PASS (partial: Playwright pending until T004)"
+echo "verify: PASS"
