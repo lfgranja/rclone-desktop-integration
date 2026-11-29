@@ -5,7 +5,7 @@ use std::future::Future;
 use crate::error::{AuthError, OverlayError, StatusError, StoreError};
 use crate::model::{
     AuthSession, CredentialRef, ManagedPath, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference,
+    Preference, RcConfig,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -21,6 +21,38 @@ pub trait StatusSource: Send + Sync {
     ///
     /// Returns [`StatusError`] when the source cannot answer the query.
     fn query(
+        &self,
+        paths: &[ManagedPath],
+    ) -> impl Future<Output = Result<Vec<PathStatus>, StatusError>> + Send;
+}
+
+/// Client of the rclone RC endpoint; implemented by infrastructure adapters.
+///
+/// The domain only holds the endpoint configuration and the port; it never
+/// connects to the endpoint or handles credential material itself.
+pub trait RcClient: Send + Sync {
+    /// The RC endpoint configuration this client was built with.
+    fn config(&self) -> &RcConfig;
+
+    /// Validates the configured endpoint against its exposure policy.
+    ///
+    /// This is a pure check: no network or filesystem access is performed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::InvalidConfig`] when the endpoint is empty or a
+    /// non-loopback bind is configured without authentication.
+    fn validate(&self) -> Result<(), StatusError> {
+        self.config().validate()
+    }
+
+    /// Queries the RC endpoint for the status of the given managed paths.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn query_status(
         &self,
         paths: &[ManagedPath],
     ) -> impl Future<Output = Result<Vec<PathStatus>, StatusError>> + Send;
