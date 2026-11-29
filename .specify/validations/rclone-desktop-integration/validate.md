@@ -92,7 +92,7 @@ Superfícies cobertas pelo roteiro: CLI/Rust (`nextest`, `proptest`, `tempfile`,
 |---|---|---|
 | Constituição I (determinístico primeiro) | Contratos, fixtures e DAG definidos antes de código; gate `check_work_order_dag.py` | `[EV]` artefatos/documentação; execução futura `[NV]` |
 | Constituição II (PBT) | `proptest` de `PathStatus`, classificação/symlink, simetria ADAPT e lotes (T006/T008/T015/T021/T028/T034) | `[NV]` não executado |
-| Constituição III (lint estrito) | `clippy::pedantic = deny`, `-D warnings`, `fmt max_width 100`, `verify.sh` | `[NV]` não executado |
+| Constituição III (lint estrito) | `clippy::pedantic = deny`, `-D warnings`, `fmt max_width 100`, `verify.sh` | PASS `[EV]` — `evidence.md` A3 (fmt/clippy no gate local); Playwright/`deny`/`audit` `[NV]` |
 | Constituição IV/V (roteamento e portarias) | Ordem SDD respeitada; R1 `[EV]`, R3 `[EV]`, R6 `[EV]` | `[EV]` R1/R3/R6 (A8); R4 `[NV]` |
 | Constituição VI (adaptadores) | Domínio sem rclone/RC/SO/persistência/log/auth; cinco portas em `libs/domain`, adaptadores em `libs/infra` | `[NV]` não executado |
 | ADR 0001 — stack | Rust puro no domínio; Tauri v2 + Svelte 5 Runes na GUI; governança Rust; Vitest/Playwright; egui apenas como exceção | `[NV]` não executado |
@@ -110,7 +110,7 @@ Nenhuma violação nova de princípio MUST ou ADR foi introduzida no planejament
 4. **R6 concluído (deixou de ser bloqueio)**: **PASS `[EV]`** — 39 issues `#97`–`#135` e mapeamento `T001..T039` em `.specify/validations/rclone-desktop-integration/r6-mapping.md` (`evidence.md` A8). R4 continua pendente e depende de execução real.
 5. **Ambiente multiplataforma não validado**: overlays reais, FUSE/kernel, capacidade SAF e instalações limpas dependem de observação em cada alvo; nenhuma plataforma é dada como aprovada por inferência.
 6. **Segurança e regressão não observadas**: matriz RC loopback/auth, varredura de segredos e três execuções consecutivas P1–P4 são pré-condições de R4 (SC-006/SC-008).
-7. **Evidência incompleta**: `evidence.md` contém 1 item `[EV]` documental e 16 `[NV]`; nenhuma captura foi preenchida por inferência.
+7. **Evidência parcial**: `evidence.md` registra 2 itens `[EV]` (pré-voo e ADAPT) e 15 `[NV]`; A8–A12 documentam portarias, promoção e merge, sem promover critérios de produto por inferência.
 
 **Encerramento**: R4 permanece **pendente**. Este `validate.md` é um plano de validação, não um atestado de aprovação; a mudança de status depende de execução real, capturas observadas e decisão do orquestrador.
 
