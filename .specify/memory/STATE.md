@@ -1,3 +1,11 @@
+## 2026-11-29 — escalação `dev → main` (ciclo 002)
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **PR**: https://github.com/lfgranja/rclone-desktop-integration/pull/137, base `main`, head `dev`. Aberto para decisão humana; nenhum agente mesclou `main`, configurou deploy ou alterou proteção.
+- **Check observado**: `verify.sh (MDMV satellite gate)` `completed / success` no head `1e2c82d6de37adb5c125cb401351622e2ce8efef`: https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46208509083/job/141176628286. Check é fato da plataforma; nenhum status foi alterado por agente.
+- **ACR de promoção**: https://github.com/lfgranja/rclone-desktop-integration/pull/137#issuecomment-7248417650 — nenhum blocker crítico; cautelas sobre escopo de serviços de domínio com verificação `[NV]` e gate parcial.
+- **Decisões do SWE**: promover ou não em `main`; confirmar deploy automático, proteções e aprovadores; decidir verificação adicional dos serviços de domínio, ratificação da constituição v1.3.0 e os passos `[NV]` restantes até R4. Todos os detalhes estão no corpo do PR #137.
+
 ## 2026-11-29 — ciclo 002 encerrado (merge em `dev`)
 
 - **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
