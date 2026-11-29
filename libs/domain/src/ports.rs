@@ -2,8 +2,11 @@
 
 use std::future::Future;
 
-use crate::error::{OverlayError, StatusError, StoreError};
-use crate::model::{ManagedPath, OverlayCapabilities, OverlayDecision, PathStatus, Preference};
+use crate::error::{AuthError, OverlayError, StatusError, StoreError};
+use crate::model::{
+    AuthSession, CredentialRef, ManagedPath, OverlayCapabilities, OverlayDecision, PathStatus,
+    Preference,
+};
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
 pub trait StatusSource: Send + Sync {
@@ -55,4 +58,37 @@ pub trait StateStore: Send + Sync {
     ///
     /// Returns [`StoreError`] when the document cannot be written safely.
     fn save_preferences(&self, preferences: &Preference) -> Result<(), StoreError>;
+}
+
+/// Resolver and verifier for credential material; implemented outside the domain.
+pub trait AuthProvider: Send + Sync {
+    /// Resolves the raw credential bytes referenced by `reference`.
+    ///
+    /// The returned bytes are secret: callers must not log, display or persist
+    /// them, and adapters must enforce safe file permissions before reading.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AuthError`] when the reference is invalid, the material is
+    /// unavailable or its permissions are unsafe.
+    fn resolve(&self, reference: &CredentialRef) -> Result<Vec<u8>, AuthError>;
+
+    /// Verifies a candidate against the credential named by `session`.
+    ///
+    /// Comparison must be constant-time and must never expose the stored
+    /// secret through the return value or an error.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AuthError`] when the reference is invalid, the material is
+    /// unavailable, its permissions are unsafe or verification fails.
+    fn verify(&self, session: &AuthSession, candidate: &[u8]) -> Result<bool, AuthError>;
+
+    /// Ends the given session and discards any transient authentication state.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AuthError`] when the session's credential reference is
+    /// invalid or its state cannot be released.
+    fn end(&self, session: &AuthSession) -> Result<(), AuthError>;
 }
