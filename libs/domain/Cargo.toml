@@ -8,5 +8,8 @@ publish = false
 thiserror = "2"
 subtle = "2.6.1"
 
+[dev-dependencies]
+proptest = "1"
+
 [lints]
 workspace = true
