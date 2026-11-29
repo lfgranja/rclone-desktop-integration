@@ -124,6 +124,16 @@
     **Captura**: A55 (RED às `18:45:50Z`, `rc=100`), A56 (GREEN 2/2 às `18:47:58Z`, `rc=0`) e A57 (gate às `18:47:58Z`, `verify_rc=0`) em `evidence.md`, todos com saída observada; a falha de compilação às `18:45:12Z` não é A55.
     **Superfície**: CLI/Rust · **automatizável?**: sim · **ID**: T012, T013; FR-001, FR-003 · **Estado**: **A55 RED; A56 GREEN (2/2); A57 gate** · **Rollback**: reverter o commit do ciclo 017 em `dev`, sem tocar em gates, baselines, ADRs, proteções ou `converge.md` (append-only).
 
+25. **Ação (ciclo 018 / `RemoteService` CRUD; executado)**: na worktree `feature/018-remote-service` (`.specify/queue/worktrees/remote-service`), executar em ordem:
+    1. **Pré-condições — stub in place**: com `RemoteConfig`/`RemoteService` e os métodos de CRUD de `RcClient` presentes mas delegando a stubs (`Err(StatusError::Unavailable)` ou listas vazias) na primeira landing deliberadamente incompleta, e os testes focados de domínio (`libs/domain/tests/`) e infra (`libs/infra/tests/`) já no lugar, capturar `date -u` antes de qualquer delegação RC real.
+    2. **RED antes da delegação real** — executar `cargo nextest run -E 'binary(remote_service)' --nocapture` (domínio) e `cargo nextest run -E 'binary(remote_management_flow)' --nocapture` (infra); capturar saída exata, datada e `rc` **antes** da implementação da delegação. **Esperado e observado em A58a/A58b**: falha de asserção em runtime (não de compilação); as falhas de compilação anteriores não são o RED; sem captura, manter `[NV]`.
+    3. **GREEN após a delegação real** — implementar `RemoteService` e os métodos de `RcClient` mapeando para `config/listremotes`, `config/create`, `config/update` e `config/delete`, com loopback/autenticação preservados, `Debug` de `RemoteConfig` redigindo valores de parâmetros e nenhum segredo em log/erro; repetir os mesmos filtros e capturar saída, `rc` e data posteriores ao RED.
+    4. **Gate** — executar `bash verify.sh` e capturar saída integral e código de retorno, sem relaxar lint, gate, baseline ou policy.
+    **Escopo**: FR-010, FR-011; T027, T029; fecha parte de B2. `connect`/`disconnect` permanecem `[NV]` (sem endpoint RC documentado).
+    **Pré-condições**: stub in place nos paths de domínio/infra e testes focados já presentes antes do RED; toolchain fixada em `rust-toolchain.toml`; nenhum gate, baseline, ADR, policy, dependência, segredo ou `converge.md` é alterado.
+    **Captura**: A58a/A58b (RED em `19:22:46Z`/`19:22:50Z`, `rc=100`), A59a/A59b (GREEN em `19:31:26Z`/`19:32:15Z`, 8/8 e 2/2, `rc=0`) e A60 (gate em `19:32:29Z`, `verify_rc=0`) em `evidence.md`, todos com saída observada; as duas tentativas de gate falhas anteriores (`19:30:39Z`, `19:31:32Z`) foram corrigidas por código, sem `#[allow]` ou relaxamento.
+    **Superfície**: CLI/Rust · **automatizável?**: sim · **ID**: T027, T029; FR-010, FR-011 · **Estado**: **A58 RED (domínio e infra); A59 GREEN (8/8 + 2/2); A60 gate** · **Rollback**: reverter o commit do ciclo 018 em `dev`, sem tocar em gates, baselines, ADRs, proteções ou `converge.md` (append-only).
+
 ## Plano de capturas
 
 | Captura | Onde registrar | Conteúdo exigido | Estado |

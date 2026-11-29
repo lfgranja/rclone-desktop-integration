@@ -14,5 +14,5 @@ pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractCon
 pub use rc::FileAuthProvider;
 pub use rc::HttpRcClient;
 pub use rc::InMemoryRcClient;
-pub use rclone_domain::StateStore;
+pub use rclone_domain::{RemoteConfig, StateStore};
 pub use storage::{FileStateStore, PathValidator, SecureFileCreator, StoreError};

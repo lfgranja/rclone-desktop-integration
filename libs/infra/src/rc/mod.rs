@@ -14,3 +14,4 @@ pub use auth::FileAuthProvider;
 pub use client::InMemoryRcClient;
 pub use contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use http_client::HttpRcClient;
+pub use rclone_domain::RemoteConfig;
