@@ -22,6 +22,13 @@
 - **Mudanças**: `verify.sh` executa `cargo deny check` e `cargo audit` após `nextest`; o banner passa a `verify: PASS (partial: Playwright pending until T004)`; `.github/workflows/ci.yml` instala `cargo-deny@0.20.2` e `cargo-audit@0.22.2` via `taiki-e/install-action` no hash já usado para `nextest`; `AGENTS.md` sincroniza o gate e a contagem de testes.
 - **Fronteira**: a mudança de gate foi autorizada pelo SWE; relicenciamento é decisão jurídica/de dono e fica como item próprio da entrevista. `gh api repos/rclone/rclone/license` → `MIT` `[EV]`; `documentos/avaliacao-vertical-ancora.md:93` registra que AGPL limita comercialização self-hosted. Nenhum `[NV]` foi promovido por inferência.
 
+## 2026-11-29 — ratificação da constituição v1.3.0 (decisão do SWE)
+
+- **session_title**: `rclone-desktop-integration - ratificação da constituição v1.3.0`. **session_id**: `20261129T120545Z-ratify-v13`. Base `dev`/`origin/dev` @ `7f561df`.
+- **Decisão do SWE `[EV]`**: na entrevista de destravamento, item 1, o operador escolheu `ratify_as_is`. A emenda é **MINOR** segundo [SemVer 2.0.0](https://semver.org/) regra 7: dois princípios MUST novos (VII e VIII) e seções novas, nenhuma removida, nenhuma quebra de API; `feat`/`docs` coerentes com [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/).
+- **Artefatos da ratificação**: remoção do bloco HTML de rascunho em `.specify/memory/constitution.md:1-11`; `:95` passa a registrar ratificação em 2026-11-29 e a correção factual de que este checkout tem `.git` próprio; `:97` atualiza `Ratified` para 2026-11-29; `CHANGELOG.md` registra a versão 1.3.0; `AGENTS.md` sincroniza autoridade, HEAD e portas implementadas.
+- **Fronteira**: o agente preparou o PR e a evidência; a ratificação em si, a aprovação e o merge são atos humanos (Tier 4). Nenhum gate, baseline, policy de CI ou proteção de branch foi alterado; nenhum `[NV]` foi promovido por inferência.
+
 ## 2026-11-29 — ciclo 008 executado: OverlayDecision e porta OverlayAdapter
 
 - **session_title**: `rclone-desktop-integration - OverlayDecision e porta OverlayAdapter`. **session_id**: `20261129T105431Z-overlay-decision`. Base `dev`/`origin/dev` @ `c9c2678`; worktree `feature/008-overlay-decision`. Esta é a execução do ciclo decidido na nota imediatamente abaixo; fecha B9.
