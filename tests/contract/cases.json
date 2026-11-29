@@ -1,104 +1,105 @@
 {
+  "expected_tick": 100,
   "cases": [
     {
       "id": "case-01",
       "path": "/mnt/rclone/a/local-available.txt",
-      "expected": { "state": "LocalAvailable", "percentage": null, "mount_id": "mount-a" }
+      "expected": { "state": "LocalAvailable", "percentage": null, "mount_id": "mount-a", "stale": false, "observed_at": 11, "generation": 1 }
     },
     {
       "id": "case-02",
       "path": "/mnt/rclone/a/remote-only.txt",
-      "expected": { "state": "RemoteOnly", "percentage": null, "mount_id": "mount-a" }
+      "expected": { "state": "RemoteOnly", "percentage": null, "mount_id": "mount-a", "stale": false, "observed_at": 12, "generation": 2 }
     },
     {
       "id": "case-03",
       "path": "/mnt/rclone/a/partial.txt",
-      "expected": { "state": "Partial", "percentage": null, "mount_id": "mount-a" }
+      "expected": { "state": "Partial", "percentage": null, "mount_id": "mount-a", "stale": false, "observed_at": 13, "generation": 3 }
     },
     {
       "id": "case-04",
       "path": "/mnt/rclone/a/pending-upload.txt",
-      "expected": { "state": "PendingUpload", "percentage": 25, "mount_id": "mount-a" }
+      "expected": { "state": "PendingUpload", "percentage": 25, "mount_id": "mount-a", "stale": false, "observed_at": 14, "generation": 4 }
     },
     {
       "id": "case-05",
       "path": "/mnt/rclone/a/uploading.txt",
-      "expected": { "state": "Uploading", "percentage": 75, "mount_id": "mount-a" }
+      "expected": { "state": "Uploading", "percentage": 75, "mount_id": "mount-a", "stale": false, "observed_at": 7, "generation": 9 }
     },
     {
       "id": "case-06",
       "path": "/mnt/rclone/a/error.txt",
-      "expected": { "state": "Error", "percentage": null, "mount_id": "mount-a" }
+      "expected": { "state": "Error", "percentage": null, "mount_id": "mount-a", "stale": false, "observed_at": 16, "generation": 6 }
     },
     {
       "id": "case-07",
       "path": "/mnt/rclone/a/unavailable.txt",
-      "expected": { "state": "Unavailable", "percentage": null, "mount_id": "mount-a" }
+      "expected": { "state": "Unavailable", "percentage": null, "mount_id": "mount-a", "stale": true, "observed_at": 5, "generation": 7 }
     },
     {
       "id": "case-08",
       "path": "/mnt/rclone/a/disconnected.txt",
-      "expected": { "state": "Disconnected", "percentage": null, "mount_id": "mount-a" }
+      "expected": { "state": "Disconnected", "percentage": null, "mount_id": "mount-a", "stale": false, "observed_at": 18, "generation": 8 }
     },
     {
       "id": "case-09",
       "path": "/mnt/rclone/a/cache-restarting.txt",
-      "expected": { "state": "CacheRestarting", "percentage": null, "mount_id": "mount-a" }
+      "expected": { "state": "CacheRestarting", "percentage": null, "mount_id": "mount-a", "stale": false, "observed_at": 19, "generation": 9 }
     },
     {
       "id": "case-10",
       "path": "/mnt/rclone/a/unmanaged.txt",
-      "expected": { "state": "Unmanaged", "percentage": null, "mount_id": "mount-a" }
+      "expected": { "state": "Unmanaged", "percentage": null, "mount_id": "mount-a", "stale": false, "observed_at": 20, "generation": 10 }
     },
     {
       "id": "case-11",
       "path": "/mnt/rclone/b/local-available.txt",
-      "expected": { "state": "LocalAvailable", "percentage": null, "mount_id": "mount-b" }
+      "expected": { "state": "LocalAvailable", "percentage": null, "mount_id": "mount-b", "stale": false, "observed_at": 21, "generation": 11 }
     },
     {
       "id": "case-12",
       "path": "/mnt/rclone/b/remote-only.txt",
-      "expected": { "state": "RemoteOnly", "percentage": null, "mount_id": "mount-b" }
+      "expected": { "state": "RemoteOnly", "percentage": null, "mount_id": "mount-b", "stale": false, "observed_at": 22, "generation": 12 }
     },
     {
       "id": "case-13",
       "path": "/mnt/rclone/b/partial.txt",
-      "expected": { "state": "Partial", "percentage": null, "mount_id": "mount-b" }
+      "expected": { "state": "Partial", "percentage": null, "mount_id": "mount-b", "stale": false, "observed_at": 23, "generation": 13 }
     },
     {
       "id": "case-14",
       "path": "/mnt/rclone/b/pending-upload.txt",
-      "expected": { "state": "PendingUpload", "percentage": 40, "mount_id": "mount-b" }
+      "expected": { "state": "PendingUpload", "percentage": 40, "mount_id": "mount-b", "stale": false, "observed_at": 24, "generation": 14 }
     },
     {
       "id": "case-15",
       "path": "/mnt/rclone/b/uploading.txt",
-      "expected": { "state": "Uploading", "percentage": 90, "mount_id": "mount-b" }
+      "expected": { "state": "Uploading", "percentage": 90, "mount_id": "mount-b", "stale": false, "observed_at": 25, "generation": 15 }
     },
     {
       "id": "case-16",
       "path": "/mnt/rclone/b/error.txt",
-      "expected": { "state": "Error", "percentage": null, "mount_id": "mount-b" }
+      "expected": { "state": "Error", "percentage": null, "mount_id": "mount-b", "stale": false, "observed_at": 26, "generation": 16 }
     },
     {
       "id": "case-17",
       "path": "/mnt/rclone/b/unavailable.txt",
-      "expected": { "state": "Unavailable", "percentage": null, "mount_id": "mount-b" }
+      "expected": { "state": "Unavailable", "percentage": null, "mount_id": "mount-b", "stale": false, "observed_at": 27, "generation": 17 }
     },
     {
       "id": "case-18",
       "path": "/mnt/rclone/b/disconnected.txt",
-      "expected": { "state": "Disconnected", "percentage": null, "mount_id": "mount-b" }
+      "expected": { "state": "Disconnected", "percentage": null, "mount_id": "mount-b", "stale": false, "observed_at": 28, "generation": 18 }
     },
     {
       "id": "case-19",
       "path": "/mnt/rclone/b/cache-restarting.txt",
-      "expected": { "state": "CacheRestarting", "percentage": null, "mount_id": "mount-b" }
+      "expected": { "state": "CacheRestarting", "percentage": null, "mount_id": "mount-b", "stale": false, "observed_at": 29, "generation": 19 }
     },
     {
       "id": "case-20",
       "path": "/mnt/rclone/b/unmanaged.txt",
-      "expected": { "state": "Unmanaged", "percentage": null, "mount_id": "mount-b" }
+      "expected": { "state": "Unmanaged", "percentage": null, "mount_id": "mount-b", "stale": false, "observed_at": 100, "generation": 20 }
     }
   ]
 }

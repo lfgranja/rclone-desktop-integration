@@ -110,16 +110,19 @@ pub(crate) fn optional_u64(
     }
 }
 
-/// Reads progress, discarding values outside `0..=100` instead of rejecting
-/// the payload. The domain retains progress only for upload-capable states.
-pub(crate) fn percentage(
-    object: &Value,
-    key: &str,
-    context: &str,
-) -> Result<Option<u8>, StatusError> {
-    Ok(optional_u64(object, key, context)?
-        .and_then(|value| u8::try_from(value).ok())
-        .filter(|value| *value <= 100))
+/// Reads progress, discarding invalid values instead of rejecting the payload.
+///
+/// Non-integers, negative numbers and values outside `0..=100` are treated as
+/// "no progress". [`optional_u64`] stays strict for metadata that must be
+/// exact. The domain retains progress only for upload-capable states.
+pub(crate) fn percentage(object: &Value, key: &str) -> Option<u8> {
+    match object.get(key) {
+        Some(Value::Number(number)) => number
+            .as_u64()
+            .and_then(|value| u8::try_from(value).ok())
+            .filter(|value| *value <= 100),
+        _ => None,
+    }
 }
 
 /// Reads a metadata field from the entry, then the nested detail object, then
@@ -163,14 +166,12 @@ fn first_bool(
     key: &str,
     context: &str,
 ) -> Result<Option<bool>, StatusError> {
-    for source in [entry, detail, root] {
-        if source.get(key).is_some() {
-            let context = if std::ptr::eq(source, root) {
-                "payload"
-            } else {
-                context
-            };
-            return flag(source, key, context).map(Some);
+    for (source, source_context) in [(entry, context), (detail, context), (root, "payload")] {
+        // An explicit null is absent, not false: keep looking so a
+        // lower-priority source can supply the observation.
+        match source.get(key) {
+            None | Some(Value::Null) => {}
+            Some(_) => return flag(source, key, source_context).map(Some),
         }
     }
     Ok(None)
@@ -223,5 +224,76 @@ pub fn parse_contract(
     match config {
         RcContractConfig::Fork => parse_fork(value),
         RcContractConfig::Upstream => parse_upstream(value),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn state_keys_declare_exact_priority_order() {
+        assert_eq!(
+            STATE_KEYS,
+            [
+                ("unmanaged", CanonicalState::Unmanaged),
+                ("disconnected", CanonicalState::Disconnected),
+                ("error", CanonicalState::Error),
+                ("cache_restarting", CanonicalState::CacheRestarting),
+                ("upload", CanonicalState::Uploading),
+                ("pending", CanonicalState::PendingUpload),
+                ("partial", CanonicalState::Partial),
+                ("local", CanonicalState::LocalAvailable),
+                ("remote_only", CanonicalState::RemoteOnly),
+            ]
+        );
+    }
+
+    #[test]
+    fn first_bool_treats_null_as_absent() {
+        let entry = json!({ "stale": null });
+        let detail = json!({ "stale": true });
+        let root = json!({ "stale": false });
+        let empty = json!({});
+
+        // A null at entry must not shadow a detail or root observation.
+        assert_eq!(
+            first_bool(&entry, &detail, &root, "stale", "test"),
+            Ok(Some(true))
+        );
+        assert_eq!(
+            first_bool(&entry, &empty, &root, "stale", "test"),
+            Ok(Some(false))
+        );
+        assert_eq!(
+            first_bool(&entry, &empty, &empty, "stale", "test"),
+            Ok(None)
+        );
+    }
+
+    #[test]
+    fn bad_percentage_does_not_reject_payload() -> Result<(), StatusError> {
+        let invalid = [
+            json!("seventy"),
+            json!(-1),
+            json!(101.5),
+            json!(101),
+            json!(null),
+        ];
+        for bad in invalid {
+            let payload = json!({
+                "paths": [{
+                    "path": "/mnt/drive/upload.txt",
+                    "mount_id": "m1",
+                    "statuses": { "upload": true, "percentage": bad }
+                }]
+            });
+            let statuses = parse_fork(&payload)?;
+            assert_eq!(statuses.len(), 1);
+            assert_eq!(statuses[0].state(), CanonicalState::Uploading);
+            assert_eq!(statuses[0].percentage(), None);
+        }
+        Ok(())
     }
 }

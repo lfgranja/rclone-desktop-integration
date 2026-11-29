@@ -3,102 +3,162 @@
     {
       "path": "/mnt/rclone/a/local-available.txt",
       "mount_id": "mount-a",
-      "statuses": { "local": true }
+      "statuses": { "local": true },
+      "stale": false,
+      "observed_at": 11,
+      "generation": 1
     },
     {
       "path": "/mnt/rclone/a/remote-only.txt",
       "mount_id": "mount-a",
-      "statuses": { "bytes": 100 }
+      "statuses": { "bytes": 100 },
+      "stale": false,
+      "observed_at": 12,
+      "generation": 2
     },
     {
       "path": "/mnt/rclone/a/partial.txt",
       "mount_id": "mount-a",
-      "statuses": { "partial": true }
+      "statuses": { "partial": true },
+      "stale": false,
+      "observed_at": 13,
+      "generation": 3
     },
     {
       "path": "/mnt/rclone/a/pending-upload.txt",
       "mount_id": "mount-a",
-      "statuses": { "pending": true, "percentage": 25 }
+      "statuses": { "pending": true, "percentage": 25 },
+      "stale": false,
+      "observed_at": 14,
+      "generation": 4
     },
     {
       "path": "/mnt/rclone/a/uploading.txt",
       "mount_id": "mount-a",
-      "statuses": { "upload": true, "percentage": 75 }
+      "statuses": { "upload": true, "partial": true, "percentage": 75 },
+      "stale": false,
+      "observed_at": 7,
+      "generation": 9
     },
     {
       "path": "/mnt/rclone/a/error.txt",
       "mount_id": "mount-a",
-      "statuses": { "error": true }
+      "statuses": { "error": true, "local": true },
+      "stale": false,
+      "observed_at": 16,
+      "generation": 6
     },
     {
       "path": "/mnt/rclone/a/unavailable.txt",
       "mount_id": "mount-a",
-      "statuses": {}
+      "statuses": {},
+      "stale": true,
+      "observed_at": 5,
+      "generation": 7
     },
     {
       "path": "/mnt/rclone/a/disconnected.txt",
       "mount_id": "mount-a",
-      "statuses": { "disconnected": true }
+      "statuses": { "disconnected": true },
+      "stale": false,
+      "observed_at": 18,
+      "generation": 8
     },
     {
       "path": "/mnt/rclone/a/cache-restarting.txt",
       "mount_id": "mount-a",
-      "statuses": { "cache_restarting": true }
+      "statuses": { "cache_restarting": true },
+      "stale": false,
+      "observed_at": 19,
+      "generation": 9
     },
     {
       "path": "/mnt/rclone/a/unmanaged.txt",
       "mount_id": "mount-a",
-      "statuses": { "unmanaged": true }
+      "statuses": { "unmanaged": true, "local": true },
+      "stale": false,
+      "observed_at": 20,
+      "generation": 10
     },
     {
       "path": "/mnt/rclone/b/local-available.txt",
       "mount_id": "mount-b",
-      "statuses": { "local": true }
+      "statuses": { "local": true },
+      "stale": false,
+      "observed_at": 21,
+      "generation": 11
     },
     {
       "path": "/mnt/rclone/b/remote-only.txt",
       "mount_id": "mount-b",
-      "statuses": { "bytes": 100 }
+      "statuses": { "bytes": 100 },
+      "stale": false,
+      "observed_at": 22,
+      "generation": 12
     },
     {
       "path": "/mnt/rclone/b/partial.txt",
       "mount_id": "mount-b",
-      "statuses": { "partial": true }
+      "statuses": { "partial": true },
+      "stale": false,
+      "observed_at": 23,
+      "generation": 13
     },
     {
       "path": "/mnt/rclone/b/pending-upload.txt",
       "mount_id": "mount-b",
-      "statuses": { "pending": true, "percentage": 40 }
+      "statuses": { "pending": true, "percentage": 40 },
+      "stale": false,
+      "observed_at": 24,
+      "generation": 14
     },
     {
       "path": "/mnt/rclone/b/uploading.txt",
       "mount_id": "mount-b",
-      "statuses": { "upload": true, "percentage": 90 }
+      "statuses": { "upload": true, "partial": true, "percentage": 90 },
+      "stale": false,
+      "observed_at": 25,
+      "generation": 15
     },
     {
       "path": "/mnt/rclone/b/error.txt",
       "mount_id": "mount-b",
-      "statuses": { "error": true }
+      "statuses": { "error": true, "local": true },
+      "stale": false,
+      "observed_at": 26,
+      "generation": 16
     },
     {
       "path": "/mnt/rclone/b/unavailable.txt",
       "mount_id": "mount-b",
-      "statuses": {}
+      "statuses": {},
+      "stale": false,
+      "observed_at": 27,
+      "generation": 17
     },
     {
       "path": "/mnt/rclone/b/disconnected.txt",
       "mount_id": "mount-b",
-      "statuses": { "disconnected": true }
+      "statuses": { "disconnected": true },
+      "stale": false,
+      "observed_at": 28,
+      "generation": 18
     },
     {
       "path": "/mnt/rclone/b/cache-restarting.txt",
       "mount_id": "mount-b",
-      "statuses": { "cache_restarting": true }
+      "statuses": { "cache_restarting": true },
+      "stale": false,
+      "observed_at": 29,
+      "generation": 19
     },
     {
       "path": "/mnt/rclone/b/unmanaged.txt",
       "mount_id": "mount-b",
-      "statuses": { "unmanaged": true }
+      "statuses": { "unmanaged": true, "local": true },
+      "stale": false,
+      "observed_at": 100,
+      "generation": 20
     }
   ]
 }

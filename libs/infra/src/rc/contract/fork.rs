@@ -16,8 +16,8 @@ use super::{
 /// # Errors
 ///
 /// Returns [`StatusError::InvalidConfig`] when `paths` is missing, an entry
-/// is not an object, `path` is not a string, `statuses` is not an object or a
-/// known field has the wrong type.
+/// is not an object, `path` is not a string or `statuses` is not an object.
+/// Invalid `percentage` values are ignored, never rejected.
 pub fn parse_fork(value: &Value) -> Result<Vec<PathStatus>, StatusError> {
     let paths = value
         .get("paths")
@@ -47,11 +47,7 @@ fn parse_entry(root: &Value, entry: &Value, index: usize) -> Result<PathStatus, 
     }
 
     let state = state_from_statuses(statuses, &context)?;
-    let progress = percentage(statuses, "percentage", &context)?.or(percentage(
-        entry,
-        "percentage",
-        &context,
-    )?);
+    let progress = percentage(statuses, "percentage").or(percentage(entry, "percentage"));
 
     build_status(root, entry, Some(statuses), path, state, progress, &context)
 }
@@ -89,5 +85,39 @@ fn bytes_indicate_remote_only(statuses: &Value, context: &str) -> Result<bool, S
         Some(_) => Err(invalid_config(format!(
             "{context}.statuses.bytes must be a boolean or a non-negative integer"
         ))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn competing_flags_resolve_in_state_keys_order() -> Result<(), String> {
+        let mut statuses = json!({
+            "unmanaged": true,
+            "disconnected": true,
+            "error": true,
+            "cache_restarting": true,
+            "upload": true,
+            "pending": true,
+            "partial": true,
+            "local": true,
+            "remote_only": true,
+        });
+
+        for (key, expected) in STATE_KEYS {
+            assert_eq!(state_from_statuses(&statuses, "test"), Ok(expected));
+            let _ = statuses
+                .as_object_mut()
+                .ok_or_else(|| "fixture must be an object".to_owned())?
+                .remove(key);
+        }
+        assert_eq!(
+            state_from_statuses(&statuses, "test"),
+            Ok(CanonicalState::Unavailable)
+        );
+        Ok(())
     }
 }

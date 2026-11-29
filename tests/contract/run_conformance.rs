@@ -28,13 +28,16 @@ fn via_contract(
     parse_contract(&config, value).map_err(|error| format!("{label}: parse failed: {error}"))
 }
 
-/// One expected observation declared in `cases.json`.
+/// One expected observation declared in `cases.json`, including its metadata.
 struct ExpectedCase {
     id: String,
     path: String,
     mount_id: String,
     state: CanonicalState,
     percentage: Option<u8>,
+    stale: bool,
+    observed_at: u64,
+    generation: u64,
 }
 
 /// Maps the canonical state names used in `cases.json` to the domain enum.
@@ -73,6 +76,20 @@ fn string_field(value: &serde_json::Value, key: &str, label: &str) -> Result<Str
         .ok_or_else(|| format!("{label}: field '{key}' must be a string"))
 }
 
+/// Reads a required unsigned integer field without panicking.
+fn u64_field(value: &serde_json::Value, key: &str, label: &str) -> Result<u64, String> {
+    field(value, key, label)?
+        .as_u64()
+        .ok_or_else(|| format!("{label}: field '{key}' must be a non-negative integer"))
+}
+
+/// Reads a required boolean field without panicking.
+fn bool_field(value: &serde_json::Value, key: &str, label: &str) -> Result<bool, String> {
+    field(value, key, label)?
+        .as_bool()
+        .ok_or_else(|| format!("{label}: field '{key}' must be a boolean"))
+}
+
 /// Reads all twenty expected cases from the canonical fixture.
 fn expected_cases(root: &serde_json::Value) -> Result<Vec<ExpectedCase>, String> {
     let cases = field(root, "cases", "cases.json")?
@@ -109,6 +126,9 @@ fn expected_cases(root: &serde_json::Value) -> Result<Vec<ExpectedCase>, String>
                 mount_id,
                 state,
                 percentage,
+                stale: bool_field(expected, "stale", &label)?,
+                observed_at: u64_field(expected, "observed_at", &label)?,
+                generation: u64_field(expected, "generation", &label)?,
             })
         })
         .collect()
@@ -119,6 +139,7 @@ fn check_vector(
     label: &str,
     statuses: &[PathStatus],
     expected: &[ExpectedCase],
+    expected_tick: u64,
 ) -> Result<(), String> {
     if statuses.len() != expected.len() {
         return Err(format!(
@@ -141,6 +162,22 @@ fn check_vector(
         if status.percentage() != case.percentage {
             return Err(format!("{where_}: percentage mismatch"));
         }
+        if status.stale() != case.stale {
+            return Err(format!("{where_}: stale mismatch"));
+        }
+        if status.observed_at() != case.observed_at {
+            return Err(format!("{where_}: observed_at mismatch"));
+        }
+        if status.generation() != case.generation {
+            return Err(format!("{where_}: generation mismatch"));
+        }
+        let presentable = status.is_current_as_of(expected_tick);
+        if presentable == case.stale {
+            return Err(format!(
+                "{where_}: is_current_as_of({expected_tick}) = {presentable}, expected {}",
+                !case.stale
+            ));
+        }
     }
     Ok(())
 }
@@ -148,7 +185,9 @@ fn check_vector(
 /// SC-004: 20 cases, two formats, one canonical result, no observable diff.
 #[test]
 fn both_contracts_converge_on_twenty_canonical_statuses() -> Result<(), String> {
-    let cases = expected_cases(&decode(CASES, "cases.json")?)?;
+    let cases_root = decode(CASES, "cases.json")?;
+    let expected_tick = u64_field(&cases_root, "expected_tick", "cases.json")?;
+    let cases = expected_cases(&cases_root)?;
     if cases.len() != 20 {
         return Err(format!(
             "cases.json: expected 20 cases, got {}",
@@ -170,8 +209,8 @@ fn both_contracts_converge_on_twenty_canonical_statuses() -> Result<(), String> 
         return Err("direct adapter and dispatcher disagree".to_owned());
     }
 
-    check_vector("fork", &fork, &cases)?;
-    check_vector("upstream", &upstream, &cases)?;
+    check_vector("fork", &fork, &cases, expected_tick)?;
+    check_vector("upstream", &upstream, &cases, expected_tick)?;
     if fork != upstream {
         return Err("fork and upstream canonical vectors differ".to_owned());
     }

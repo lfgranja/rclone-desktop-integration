@@ -96,9 +96,6 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
                         break;
                     }
                     Err(error) => {
-                        report
-                            .retry_delays_ms
-                            .push(retry.next_delay_ms(self.policy));
                         retry.record_failure();
                         if retry.exhausted(self.policy) {
                             let state = degradation::failure_state(&error);
@@ -107,6 +104,9 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
                             }
                             break;
                         }
+                        report
+                            .retry_delays_ms
+                            .push(retry.next_delay_ms(self.policy));
                     }
                 }
             }
