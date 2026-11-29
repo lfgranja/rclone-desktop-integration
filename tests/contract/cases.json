@@ -1,0 +1,104 @@
+{
+  "cases": [
+    {
+      "id": "case-01",
+      "path": "/mnt/rclone/a/local-available.txt",
+      "expected": { "state": "LocalAvailable", "percentage": null, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-02",
+      "path": "/mnt/rclone/a/remote-only.txt",
+      "expected": { "state": "RemoteOnly", "percentage": null, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-03",
+      "path": "/mnt/rclone/a/partial.txt",
+      "expected": { "state": "Partial", "percentage": null, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-04",
+      "path": "/mnt/rclone/a/pending-upload.txt",
+      "expected": { "state": "PendingUpload", "percentage": 25, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-05",
+      "path": "/mnt/rclone/a/uploading.txt",
+      "expected": { "state": "Uploading", "percentage": 75, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-06",
+      "path": "/mnt/rclone/a/error.txt",
+      "expected": { "state": "Error", "percentage": null, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-07",
+      "path": "/mnt/rclone/a/unavailable.txt",
+      "expected": { "state": "Unavailable", "percentage": null, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-08",
+      "path": "/mnt/rclone/a/disconnected.txt",
+      "expected": { "state": "Disconnected", "percentage": null, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-09",
+      "path": "/mnt/rclone/a/cache-restarting.txt",
+      "expected": { "state": "CacheRestarting", "percentage": null, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-10",
+      "path": "/mnt/rclone/a/unmanaged.txt",
+      "expected": { "state": "Unmanaged", "percentage": null, "mount_id": "mount-a" }
+    },
+    {
+      "id": "case-11",
+      "path": "/mnt/rclone/b/local-available.txt",
+      "expected": { "state": "LocalAvailable", "percentage": null, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-12",
+      "path": "/mnt/rclone/b/remote-only.txt",
+      "expected": { "state": "RemoteOnly", "percentage": null, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-13",
+      "path": "/mnt/rclone/b/partial.txt",
+      "expected": { "state": "Partial", "percentage": null, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-14",
+      "path": "/mnt/rclone/b/pending-upload.txt",
+      "expected": { "state": "PendingUpload", "percentage": 40, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-15",
+      "path": "/mnt/rclone/b/uploading.txt",
+      "expected": { "state": "Uploading", "percentage": 90, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-16",
+      "path": "/mnt/rclone/b/error.txt",
+      "expected": { "state": "Error", "percentage": null, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-17",
+      "path": "/mnt/rclone/b/unavailable.txt",
+      "expected": { "state": "Unavailable", "percentage": null, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-18",
+      "path": "/mnt/rclone/b/disconnected.txt",
+      "expected": { "state": "Disconnected", "percentage": null, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-19",
+      "path": "/mnt/rclone/b/cache-restarting.txt",
+      "expected": { "state": "CacheRestarting", "percentage": null, "mount_id": "mount-b" }
+    },
+    {
+      "id": "case-20",
+      "path": "/mnt/rclone/b/unmanaged.txt",
+      "expected": { "state": "Unmanaged", "percentage": null, "mount_id": "mount-b" }
+    }
+  ]
+}

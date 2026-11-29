@@ -7,6 +7,7 @@
 pub mod error;
 pub mod model;
 pub mod ports;
+pub mod service;
 
 pub use error::StatusError;
 pub use model::{CanonicalState, ManagedPath, PathStatus};

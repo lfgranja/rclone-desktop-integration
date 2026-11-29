@@ -1,0 +1,104 @@
+{
+  "paths": [
+    {
+      "path": "/mnt/rclone/a/local-available.txt",
+      "mount_id": "mount-a",
+      "statuses": { "local": true }
+    },
+    {
+      "path": "/mnt/rclone/a/remote-only.txt",
+      "mount_id": "mount-a",
+      "statuses": { "bytes": 100 }
+    },
+    {
+      "path": "/mnt/rclone/a/partial.txt",
+      "mount_id": "mount-a",
+      "statuses": { "partial": true }
+    },
+    {
+      "path": "/mnt/rclone/a/pending-upload.txt",
+      "mount_id": "mount-a",
+      "statuses": { "pending": true, "percentage": 25 }
+    },
+    {
+      "path": "/mnt/rclone/a/uploading.txt",
+      "mount_id": "mount-a",
+      "statuses": { "upload": true, "percentage": 75 }
+    },
+    {
+      "path": "/mnt/rclone/a/error.txt",
+      "mount_id": "mount-a",
+      "statuses": { "error": true }
+    },
+    {
+      "path": "/mnt/rclone/a/unavailable.txt",
+      "mount_id": "mount-a",
+      "statuses": {}
+    },
+    {
+      "path": "/mnt/rclone/a/disconnected.txt",
+      "mount_id": "mount-a",
+      "statuses": { "disconnected": true }
+    },
+    {
+      "path": "/mnt/rclone/a/cache-restarting.txt",
+      "mount_id": "mount-a",
+      "statuses": { "cache_restarting": true }
+    },
+    {
+      "path": "/mnt/rclone/a/unmanaged.txt",
+      "mount_id": "mount-a",
+      "statuses": { "unmanaged": true }
+    },
+    {
+      "path": "/mnt/rclone/b/local-available.txt",
+      "mount_id": "mount-b",
+      "statuses": { "local": true }
+    },
+    {
+      "path": "/mnt/rclone/b/remote-only.txt",
+      "mount_id": "mount-b",
+      "statuses": { "bytes": 100 }
+    },
+    {
+      "path": "/mnt/rclone/b/partial.txt",
+      "mount_id": "mount-b",
+      "statuses": { "partial": true }
+    },
+    {
+      "path": "/mnt/rclone/b/pending-upload.txt",
+      "mount_id": "mount-b",
+      "statuses": { "pending": true, "percentage": 40 }
+    },
+    {
+      "path": "/mnt/rclone/b/uploading.txt",
+      "mount_id": "mount-b",
+      "statuses": { "upload": true, "percentage": 90 }
+    },
+    {
+      "path": "/mnt/rclone/b/error.txt",
+      "mount_id": "mount-b",
+      "statuses": { "error": true }
+    },
+    {
+      "path": "/mnt/rclone/b/unavailable.txt",
+      "mount_id": "mount-b",
+      "statuses": {}
+    },
+    {
+      "path": "/mnt/rclone/b/disconnected.txt",
+      "mount_id": "mount-b",
+      "statuses": { "disconnected": true }
+    },
+    {
+      "path": "/mnt/rclone/b/cache-restarting.txt",
+      "mount_id": "mount-b",
+      "statuses": { "cache_restarting": true }
+    },
+    {
+      "path": "/mnt/rclone/b/unmanaged.txt",
+      "mount_id": "mount-b",
+      "statuses": { "unmanaged": true }
+    }
+  ]
+}

@@ -1,0 +1,108 @@
+{
+  "cases": [
+    {
+      "path": "/mnt/rclone/a/local-available.txt",
+      "mount_id": "mount-a",
+      "status": "local_available"
+    },
+    {
+      "path": "/mnt/rclone/a/remote-only.txt",
+      "mount_id": "mount-a",
+      "status": "remote_only"
+    },
+    {
+      "path": "/mnt/rclone/a/partial.txt",
+      "mount_id": "mount-a",
+      "status": "partial"
+    },
+    {
+      "path": "/mnt/rclone/a/pending-upload.txt",
+      "mount_id": "mount-a",
+      "status": "pending_upload",
+      "percentage": 25
+    },
+    {
+      "path": "/mnt/rclone/a/uploading.txt",
+      "mount_id": "mount-a",
+      "status": "uploading",
+      "percentage": 75
+    },
+    {
+      "path": "/mnt/rclone/a/error.txt",
+      "mount_id": "mount-a",
+      "status": "error"
+    },
+    {
+      "path": "/mnt/rclone/a/unavailable.txt",
+      "mount_id": "mount-a",
+      "status": "unavailable"
+    },
+    {
+      "path": "/mnt/rclone/a/disconnected.txt",
+      "mount_id": "mount-a",
+      "status": "disconnected"
+    },
+    {
+      "path": "/mnt/rclone/a/cache-restarting.txt",
+      "mount_id": "mount-a",
+      "status": "cache_restarting"
+    },
+    {
+      "path": "/mnt/rclone/a/unmanaged.txt",
+      "mount_id": "mount-a",
+      "status": "unmanaged"
+    },
+    {
+      "path": "/mnt/rclone/b/local-available.txt",
+      "mount_id": "mount-b",
+      "status": "local_available"
+    },
+    {
+      "path": "/mnt/rclone/b/remote-only.txt",
+      "mount_id": "mount-b",
+      "status": "remote_only"
+    },
+    {
+      "path": "/mnt/rclone/b/partial.txt",
+      "mount_id": "mount-b",
+      "status": "partial"
+    },
+    {
+      "path": "/mnt/rclone/b/pending-upload.txt",
+      "mount_id": "mount-b",
+      "status": "pending_upload",
+      "percentage": 40
+    },
+    {
+      "path": "/mnt/rclone/b/uploading.txt",
+      "mount_id": "mount-b",
+      "status": "uploading",
+      "percentage": 90
+    },
+    {
+      "path": "/mnt/rclone/b/error.txt",
+      "mount_id": "mount-b",
+      "status": "error"
+    },
+    {
+      "path": "/mnt/rclone/b/unavailable.txt",
+      "mount_id": "mount-b",
+      "status": "unavailable"
+    },
+    {
+      "path": "/mnt/rclone/b/disconnected.txt",
+      "mount_id": "mount-b",
+      "status": "disconnected"
+    },
+    {
+      "path": "/mnt/rclone/b/cache-restarting.txt",
+      "mount_id": "mount-b",
+      "status": "cache_restarting"
+    },
+    {
+      "path": "/mnt/rclone/b/unmanaged.txt",
+      "mount_id": "mount-b",
+      "status": "unmanaged"
+    }
+  ]
+}
