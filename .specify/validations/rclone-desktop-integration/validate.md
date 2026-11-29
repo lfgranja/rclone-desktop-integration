@@ -37,10 +37,10 @@ Cada linha abaixo descreve uma verificação **planejada**; as marcadas `[NV]` n
 | FR-009 | T005, T012, T013 | 3 | Escolha por configuração externa; troca sem diferença observável | PASS `[EV]` — `evidence.md` passo 3/A10 (`RcContractConfig::from_env`) |
 | FR-010 | T027, T029–T032 | 10 | CRUD/conexão de remotes pela GUI com reflexo no painel em ≤ 5 s | `[NV]` não executado |
 | FR-011 | T012, T013, T027, T037 | 5, 10 | RC em loopback; bind não loopback sem auth recusado | `[NV]` não executado |
-| FR-012 | T010–T013, T027, T028, T030, T037, T039 | 1, 4, 5, 10, 16 | Zero segredos em log/erro/relatório/repositório | `[NV]` não executado |
-| FR-013 | T010, T011, T028 | 4 | Preferências atômicas `0o600`, sem estado operacional duplicado | `[NV]` não executado |
-| FR-014 | T009, T010, T011, T014, T016, T019–T022, T034 | 2, 4, 6, 8, 9, 12 | Fora do mount: `Unmanaged`, sem consulta e sem emblema | PASS `[EV]` — `evidence.md` passo 6/A15 (classificação e nenhuma consulta agendada, via `query_suppresses_stale_and_future_observations`); emblema real `[NV]` |
-| FR-015 | T009, T010, T011, T016, T020–T022, T028, T034 | 2, 4, 8, 9, 12 | Symlink resolvido; destino fora do mount nunca seguido | PASS `[EV]` apenas na camada de caminho resolvido/classificador — `evidence.md` passo 6/A15 (`symlink_escaping`/`absolute_symlink`); link textual não resolvido através de adaptador de produção permanece `[NV]` |
+| FR-012 | T010–T013, T027, T028, T030, T037, T039 | 1, 4, 5, 10, 16 | Zero segredos em log/erro/relatório/repositório | PARCIAL `[EV]`/`[NV]` — varredura `secrets-hygiene: PASS` e mensagens `InvalidPath` sem segredo em `evidence.md` A19; matriz RC/auth de produto `[NV]` |
+| FR-013 | T010, T011, T028 | 4 | Preferências atômicas `0o600`, sem estado operacional duplicado | PASS `[EV]` — `evidence.md` passo 4/A19: temp+rename, modos assertados, apenas seis campos de `Preference`; permissões Windows `[NV]` |
+| FR-014 | T009, T010, T011, T014, T016, T019–T022, T034 | 2, 4, 6, 8, 9, 12 | Fora do mount: `Unmanaged`, sem consulta e sem emblema | PASS `[EV]` na camada de caminho e arquivo — `evidence.md` passo 4/A19 e passo 6/A15; mount FUSE real e emblema `[NV]` |
+| FR-015 | T009, T010, T011, T016, T020–T022, T028, T034 | 2, 4, 8, 9, 12 | Symlink resolvido; destino fora do mount nunca seguido | PASS `[EV]` — `PathValidator` resolve symlinks via filesystem e rejeita destinos fora da raiz (`evidence.md` A19); mount real `[NV]` |
 | FR-016 | T016, T019 | 8 | Mount ausente: `Unavailable`, marcação de antigo e backoff limitado | PASS `[EV]` simulado — `evidence.md` passo 8/A15; mount FUSE real `[NV]` |
 | FR-017 | T016, T019 | 8 | Reset de cache: `CacheRestarting`, invalidação e estado real em ≤ 5 s | `[NV]` não executado |
 | FR-018 | T016, T019, T027, T029–T032 | 8, 10 | Desconectado sem reaproveitar estados; atualização em ≤ 5 s | `[NV]` não executado |
@@ -104,7 +104,7 @@ Nenhuma violação nova de princípio MUST ou ADR foi introduzida no planejament
 
 ## Bloqueios para R4
 
-1. **Execução parcial**: na wave de especificação nada foi executado; nos ciclos 002 e 003, `verify.sh`, conformidade ADAPT, invariantes de domínio e degradação simulada passaram (`evidence.md` A3/A10/A15), mas `EXPECT RED`, `proptest`, Playwright, supply-chain, FUSE real, instalação limpa, matriz de SO/FUSE e instrumentação SAF seguem `[NV]` nos passos 1, 2, 4, 5, 7 e 9–16.
+1. **Execução parcial**: na wave de especificação nada foi executado; nos ciclos 002, 003 e 004, `verify.sh`, conformidade ADAPT, invariantes, degradação simulada e persistência segura passaram (`evidence.md` A3/A10/A15/A19), mas `EXPECT RED`, `proptest`, Playwright, supply-chain, FUSE real, instalação limpa, matriz de SO/FUSE e instrumentação SAF seguem `[NV]` nos passos 1, 2, 5, 7 e 9–16.
 2. **EXPECT RED não capturado**: sem as saídas RED anteriores à implementação (T005/T006/T008/T010/T014/T015/T016/T020/T021/T027/T028/T031/T033/T034), não há Base para reivindicar GREEN.
 3. **ADAPT executado, upstream pendente**: 20/20 nos dois formatos PASS `[EV]` (`evidence.md` A10); a resposta do @ncw na issue #8779 permanece `[NV]`. A troca de contrato é suportada por configuração externa, sem diferença observável no relatório de conformidade.
 4. **R6 concluído (deixou de ser bloqueio)**: **PASS `[EV]`** — 39 issues `#97`–`#135` e mapeamento `T001..T039` em `.specify/validations/rclone-desktop-integration/r6-mapping.md` (`evidence.md` A8). R4 continua pendente e depende de execução real.

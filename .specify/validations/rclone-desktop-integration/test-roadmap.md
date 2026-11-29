@@ -141,3 +141,15 @@ Escopo: T006, T008, T009, T015 e T016; passos 6 e 8; FR-001/002/006/014/015/016/
 6. **ACR e merge em `dev`**: revisão independente com achados advisory e mesclagem após verde. Estado: `[NV]` até a execução. Superfície: GitHub/PR · automatizável: parcial · ID: R4/R7 (fora de T001–T039).
 
 Rollback: reverter o merge do ciclo 003 em `dev` ou recriar a branch a partir de `56aea22`; nenhum gate, baseline, ADR ou `converge.md` é alterado para obter verde.
+
+## 2026-11-29 — ciclo 004: persistência segura e limites de path (append-only)
+
+Escopo: T010 (#104), T011 (#107), T028 (#124); passo 4; FR-012/013/014/015. Esta seção não substitui os passos 1–16.
+
+1. **Decisão e DoD**: candidato de persistência ranqueado em `STATE.md` com `720/3125`, DoD escrita antes da implementação. Superfície: artefato de governança · automatizável: não · ID: fora de T001–T039.
+2. **Preference-only store**: `cargo nextest run -E 'test(/storage::file_state_store/)' --nocapture`. Esperado: round-trip sem remotes/cache/uploads/credenciais e API pública sem estado operacional. Observado: 3 testes aprovados. Superfície: CLI/Rust · automatizável: sim · ID: T011, T028 · Estado: PASS `[EV]` em `evidence.md` A19.
+3. **Gravação atômica e permissões**: `cargo nextest run -E 'test(/storage::secure_file/)' --nocapture`. Esperado: `0o600`, diretório `0o700`, rename atômico, sem temporário residual. Observado: 4 testes aprovados com assertivas via `PermissionsExt`. Superfície: CLI/Rust · automatizável: sim · ID: T010, T011 · Estado: PASS `[EV]` em A19; `stat -c` não executado por limpeza RAII.
+4. **Fronteira de path**: `cargo nextest run -E 'test(/storage::path_validator/)' --nocapture`. Esperado: rejeição de `..`, absoluto fora da raiz e symlinks relativos/absolutos escapando. Observado: 5 testes aprovados. Superfície: CLI/Rust · automatizável: sim · ID: T010, T028 · Estado: PASS `[EV]` em A19; mount FUSE real `[NV]`.
+5. **Gate local e CI remoto**: `bash verify.sh` com 54 testes aprovados; CI `[NV]` até o push. Superfície: CLI/GitHub Actions · automatizável: sim · ID: T001/T004.
+
+Rollback: reverter o merge do ciclo 004 em `dev` ou recriar a branch a partir de `e4edb3a`; nenhum gate, baseline, ADR ou `converge.md` é alterado para obter verde.
