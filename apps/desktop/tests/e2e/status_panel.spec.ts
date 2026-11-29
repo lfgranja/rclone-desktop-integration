@@ -96,14 +96,14 @@ test.describe('status panel (mock client)', () => {
     ]);
 
     // Deliberately do not await the refresh: the ping interaction must happen
-    // while the 1200 ms delay is still pending.
+    // while the 5000 ms delay is still pending.
     const startedAt = Date.now();
     const refresh = page.evaluate(async (delayMs: number) => {
       const panel = (window as Window & { __statusPanel?: StatusPanelMock }).__statusPanel;
       if (!panel) return;
       panel.setDelay(delayMs);
       await panel.refresh();
-    }, 1200);
+    }, 5000);
 
     const busy = page.getByTestId('status-busy');
     await expect(busy).toBeVisible({ timeout: 1000 });
@@ -111,7 +111,8 @@ test.describe('status panel (mock client)', () => {
     const ping = page.getByTestId('ping');
     await ping.click();
     await expect(page.getByTestId('ping-count')).toHaveText('1', { timeout: 1000 });
-    expect(Date.now() - startedAt).toBeLessThan(1200);
+    await expect(page.getByTestId('status-busy')).toBeVisible();
+    expect(Date.now() - startedAt).toBeLessThan(5000);
     await refresh;
     await expect(page.getByTestId('status-busy')).toBeHidden();
   });
