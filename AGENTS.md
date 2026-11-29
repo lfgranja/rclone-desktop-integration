@@ -87,8 +87,8 @@ Gates documentais: `python3 scripts/ci/check_sdd_completeness.py --root .`, `che
 
 ## Testing & QA
 
-Framework local: `cargo nextest` (Rust, filtros `binary(<nome>)`), Vitest (`npm --prefix apps/desktop run test:unit`) e Playwright isolado (`test:e2e`). Gate: `bash verify.sh`, atualmente `PASS (partial: Playwright pending until T004)`.
+Framework local: `cargo nextest` (Rust, filtros `binary(<nome>)`), Vitest (`npm --prefix apps/desktop run test:unit`) e Playwright (`npm --prefix apps/desktop run test:e2e`, incluído no gate desde o ciclo 019). Gate: `bash verify.sh`, banner corrente `verify: PASS`.
 
-Verificado `[EV]` em `evidence.md`: ADAPT 20/20 nos dois contratos em fixture (A10, não SC-004 de produto); invariantes de domínio e degradação simulada; storage/`0o600`/traversal; auth/session/AuthProvider; `RcConfig`; `RcClient`; `HttpRcClient`; `StatusSource`; `RemoteService`/CRUD; E2E do painel com mock (A36–A38); supply-chain e varredura de segredos. A60 registra `verify_rc=0`, Vitest 1/1, `secrets-hygiene: PASS (363, 0)`.
+Verificado `[EV]` em `evidence.md`: ADAPT 20/20 nos dois contratos em fixture (A10, não SC-004 de produto); invariantes de domínio e degradação simulada; storage/`0o600`/traversal; auth/session/AuthProvider; `RcConfig`; `RcClient`; `HttpRcClient`; `StatusSource`; `RemoteService`/CRUD; E2E do painel com mock (A36–A38); supply-chain e varredura de segredos. A62 registra `verify_rc=0`, Vitest 1/1, Playwright 5 testes e `secrets-hygiene: PASS (364, 0)` com banner `verify: PASS`.
 
 Ainda `[NV]`: RC autenticado real, matriz bind/auth, FUSE/mount ausente, overlays nos cinco gerenciadores, UI real/lifecycle de remotes, SAF Android, p95/10.000 entradas em produto, instalação limpa, 4/4 plataformas e 3/3 gerenciadores, regressão tripla e R4. `proptest`/`tempfile` não estão no workspace; não há cobertura configurada. O RED original de T005/T006/T008/T010/T028 é permanentemente `[NV]` e não pode ser reconstruído. TDD obrigatório: todo incremento captura RED de asserção antes da implementação e GREEN com saída observada; novos testes em `tests/` exigem `[[test]]` wiring para não serem silenciosamente ignorados por `--locked`.
