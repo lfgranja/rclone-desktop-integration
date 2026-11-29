@@ -1,0 +1,17 @@
+#![allow(clippy::module_name_repetitions)]
+//! Pure domain services shared by the status panel and the overlay adapters.
+//!
+//! Every item in this module is IO-free: paths are compared lexically, retry
+//! delays are computed numerically, and observations are filtered by mount
+//! scope and staleness. No filesystem, clock or network access takes place,
+//! and no panicking retrieval of optional values is used.
+
+pub mod batch_coalescer;
+pub mod degradation;
+pub mod path_classifier;
+pub mod status_service;
+
+pub use batch_coalescer::{BatchCoalescer, BatchPlan};
+pub use degradation::{RetryPolicy, RetryState};
+pub use path_classifier::{MountScope, PathClassifier};
+pub use status_service::{present_current, QueryReport, StatusService};

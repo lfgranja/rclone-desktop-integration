@@ -5,5 +5,7 @@
 //! storage and no filesystem writes are performed here.
 
 pub mod fake;
+pub mod rc;
 
 pub use fake::{FakeStatus, FakeStatusSource};
+pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};

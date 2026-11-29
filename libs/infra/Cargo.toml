@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 rclone-domain = { path = "../domain" }
+serde_json = "1"
 
 [lints]
 workspace = true
@@ -15,3 +16,7 @@ workspace = true
 [[test]]
 name = "status_source_contract"
 path = "../../tests/status_source_contract.rs"
+
+[[test]]
+name = "run_conformance"
+path = "../../tests/contract/run_conformance.rs"
