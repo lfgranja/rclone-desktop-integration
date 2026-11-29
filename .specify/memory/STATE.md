@@ -1,3 +1,39 @@
+## 2026-11-29 — escalação `dev → main` (ciclo 002)
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **PR**: https://github.com/lfgranja/rclone-desktop-integration/pull/137, base `main`, head `dev`. Aberto para decisão humana; nenhum agente mesclou `main`, configurou deploy ou alterou proteção.
+- **Check observado**: `verify.sh (MDMV satellite gate)` `completed / success` no head `1e2c82d6de37adb5c125cb401351622e2ce8efef`: https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46208509083/job/141176628286. Check é fato da plataforma; nenhum status foi alterado por agente.
+- **ACR de promoção**: https://github.com/lfgranja/rclone-desktop-integration/pull/137#issuecomment-7248417650 — nenhum blocker crítico; cautelas sobre escopo de serviços de domínio com verificação `[NV]` e gate parcial.
+- **Decisões do SWE**: promover ou não em `main`; confirmar deploy automático, proteções e aprovadores; decidir verificação adicional dos serviços de domínio, ratificação da constituição v1.3.0 e os passos `[NV]` restantes até R4. Todos os detalhes estão no corpo do PR #137.
+
+## 2026-11-29 — ciclo 002 encerrado (merge em `dev`)
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **Merge**: PR #136 (ADAPT) mesclado em `dev` às `2026-11-29T00:49:18Z`, merge commit `de5b18f`, com CI `verify.sh (MDMV satellite gate)` observado `completed / success` no head exato `231263afa7e7bc0b24d8723ffa91d5305008595f`: https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46208143605/job/141175476196.
+- **DoD provada**: 20/20 casos nos formatos `fork` e `upstream`, nenhuma diferença observável, escolha por configuração externa; gate local com 29 testes aprovados; ACR independente corrigiu F1–F6 antes do merge. Registros em `evidence.md` A10/A11 e comentário https://github.com/lfgranja/rclone-desktop-integration/pull/136#issuecomment-7248360789.
+- **Subproduto**: R6 concluído (`#97`–`#135`), fatos de governança e CI sincronizados sem alterar texto de autoridade da constituição v1.3.0.
+- **Permanece `[NV]`**: EXPECT RED, Playwright, `cargo deny`, `cargo audit`, live RC, FUSE, overlays, SAF, p95, instalação limpa, regressão tripla e R4. O merge em `dev` não é aprovação de produto nem autoriza deploy.
+
+## 2026-11-29 — ciclo 002: sincronização pós-R6 (estado verificado)
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **Âncora observada**: branch `dev` @ `10216a0`; `main` @ `bf0c3f9`, promovida por mesclagem humana em `2026-11-29T00:22:52Z` com gate verde `[EV]`; nenhuma PR aberta.
+- **Candidato do ciclo (inalterado)**: ADAPT — T005 + T012 + T013 (conformidade nos contratos `status_fork.json` e `status_upstream.json`); `5×4×4×3×3 = 720/3125 = 0,2304`, após filtro eliminatório de consumidor externo e comportamento observável.
+- **DoD**: 20/20 casos aprovados nos dois payloads (`paths`/`statuses`, `local`, `upload`, `bytes` e `status`, `percentage`, `vfs/dir-status`), escolha por configuração externa à apresentação e nenhuma diferença observável; consumidores nomeados: painel Svelte 5, overlays de Explorer/Finder/Nemo/Nautilus/Dolphin e ponte SAF Android via `StatusSource`; comando de prova `cargo nextest run run_conformance` alternando os payloads; fecha B02, B05 (passo 3) e B10, parcialmente B12.
+- **R6 (portaria imediatamente anterior ao `implement`)**: **PASS `[EV]`** em 2026-11-29 — 39 issues `#97`–`#135` criadas no remoto GitHub por loop POSIX em shell com `gh issue create --repo lfgranja/rclone-desktop-integration`; mapeamento completo `T001..T039` em `.specify/validations/rclone-desktop-integration/r6-mapping.md`, registrado como A8 em `.specify/validations/rclone-desktop-integration/evidence.md`. Nenhum ID externo foi fabricado.
+- **Critérios de produto permanecem `[NV]`**: os 16 passos de `.specify/validations/rclone-desktop-integration/evidence.md`, SC-001–SC-008, EXPECT RED, overlays/SAF/FUSE/p95, instalação limpa, regressão tripla e R4 não foram executados nem observados. R6 não implica verde de produto; nenhum `[NV]` foi promovido por inferência.
+- **Subproduto documental permitido**: sincronização de fatos em `AGENTS.md`, `STATE.md`, `evidence.md` e `validate.md`. O texto de autoridade permanece intocável: constituição v1.3.0 é rascunho com ratificação humana via PR pendente; mudança exige PR, SemVer, changelog e ratificação, não é subproduto deste ciclo.
+
+## 2026-11-29 — ciclo 002: conformidade ADAPT (decisão 80/20)
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **Âncora**: `dev` @ `10216a0`; `main` @ `bf0c3f9`, promovida por mesclagem humana em `2026-11-29T00:22:52Z` com gate verde `[EV]`. `feature.json` aponta para `specs/001-rclone-desktop-integration`; nenhuma PR aberta; nenhuma issue `T###`.
+- **Critério**: `impacto × confiança × fechamento × esforço⁻¹ × risco⁻¹`, escala 1–5, denominador **3125**. Filtro eliminatório aplicado: consumidor externo e comportamento observável obrigatórios.
+- **Candidato escolhido**: T005 + T012 + T013 (conformidade ADAPT) — `5×4×4×3×3 = 720/3125 = 0,2304`. T018 empatou na pontuação, mas ADAPT fecha mais itens do backlog e é pré-condição para painel, overlays e SAF.
+- **DoD**: 20/20 casos aprovados nos payloads `status_fork.json` (`paths`/`statuses`, `local`, `upload`, `bytes`) e `status_upstream.json` (`status`, `percentage`, `vfs/dir-status`), com escolha por configuração externa à apresentação e nenhuma diferença observável. Consumidor nomeado fora dos artefatos do ciclo: painel Svelte 5, overlays de Explorer/Finder/Nemo/Nautilus/Dolphin e ponte SAF Android via `StatusSource`. Comando de prova: `cargo nextest run run_conformance` alternando os dois payloads, com saída capturada no passo 3 de `evidence.md`. Fecha B02, B05 (passo 3) e B10; parcialmente B12.
+- **Pré-condição**: R6 é a portaria imediatamente anterior ao `implement`. Nenhuma issue `T###` existe; a conversão deve ser feita antes de qualquer código e registrada com o mapping exato.
+- **Subproduto documental permitido**: sincronizar fatos de `AGENTS.md`, `STATE.md`, `evidence.md` e `release.md` com a promoção observada. A constituição v1.3.0 permanece minuta: mudança de texto de autoridade exige PR, SemVer, changelog e ratificação, não é subproduto deste ciclo.
+
 ## 2026-11-28 — adoção do repositório
 
 - **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
