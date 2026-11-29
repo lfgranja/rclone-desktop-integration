@@ -51,5 +51,9 @@ jobs:
           cache: "npm"
           cache-dependency-path: apps/desktop/package-lock.json
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+        working-directory: apps/desktop
+
       - name: Run MDMV gate
         run: bash verify.sh

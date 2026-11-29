@@ -133,6 +133,15 @@
     **Pré-condições**: stub in place nos paths de domínio/infra e testes focados já presentes antes do RED; toolchain fixada em `rust-toolchain.toml`; nenhum gate, baseline, ADR, policy, dependência, segredo ou `converge.md` é alterado.
     **Captura**: A58a/A58b (RED em `19:22:46Z`/`19:22:50Z`, `rc=100`), A59a/A59b (GREEN em `19:31:26Z`/`19:32:15Z`, 8/8 e 2/2, `rc=0`) e A60 (gate em `19:32:29Z`, `verify_rc=0`) em `evidence.md`, todos com saída observada; as duas tentativas de gate falhas anteriores (`19:30:39Z`, `19:31:32Z`) foram corrigidas por código, sem `#[allow]` ou relaxamento.
     **Superfície**: CLI/Rust · **automatizável?**: sim · **ID**: T027, T029; FR-010, FR-011 · **Estado**: **A58 RED (domínio e infra); A59 GREEN (8/8 + 2/2); A60 gate** · **Rollback**: reverter o commit do ciclo 018 em `dev`, sem tocar em gates, baselines, ADRs, proteções ou `converge.md` (append-only).
+26. **Ação (ciclo 019 / B6 — Playwright no gate; planejada)**: na worktree `feature/019-playwright-gate` (`.specify/queue/worktrees/playwright-gate`), executar em ordem:
+    1. **Pré-condição — baseline capturada**: com `dev == main == 2f50ab3` e o banner `verify: PASS (partial: Playwright pending until T004)` registrado em `evidence.md` A61 (`2026-11-29T22:06:29Z`), confirmar a autorização explícita do operador para a mudança de policy/gate (Tier 4) antes de qualquer edição; nenhum gate é relaxado para obter verde.
+    2. **Ligar o E2E ao gate**: editar `verify.sh` para executar `npm --prefix apps/desktop run test:e2e` depois de `test:unit` e antes da varredura de segredos, e atualizar o banner para `verify: PASS`; sem etapa desabilitada e sem fallback silencioso.
+    3. **CI**: adicionar `npx playwright install --with-deps chromium` ao job `verify` de `.github/workflows/ci.yml`, preservando Node 22, o cache npm e o restante do job.
+    4. **Captura GREEN e check remoto**: executar `bash verify.sh` e capturar saída integral, `rc` e data (A62); observar `verify.sh (MDMV satellite gate)` no SHA exato do head publicado via `gh` (A63); nenhum resultado remoto inferido do gate local.
+    **Escopo**: T001, T004, T039; fecha B6. Consumidor: check `verify.sh (MDMV satellite gate)` e os testes E2E do painel.
+    **Pré-condições**: baseline parcial capturada em A61; autorização explícita do operador para policy/gate/license/R4/R7/deploy; nenhuma baseline, ADR, `converge.md` ou proteção alterada.
+    **Captura**: A61 registra as duas baselines pré-mudança em `evidence.md` (`22:06:29Z` e `22:07:13Z`); A62 registra o GREEN do gate com Playwright ligado (`2026-11-29T22:09:42Z`, `verify_rc=0`, banner final `verify: PASS` sem `partial`); A63 segue **`[NV]`** até o check remoto ser observado após o push.
+    **Superfície**: CLI/CI (bash, npm/Playwright, Chromium, `gh`) · **automatizável?**: sim · **ID**: T001, T004, T039; B6 · **Estado**: **A61 baselines; A62 gate; A63 CI pendente** · **Rollback**: reverter o commit do ciclo 019 em `dev`, sem tocar em gates, baselines, ADRs, proteções ou `converge.md` (append-only) e sem relaxar lints para obter verde.
 
 ## Plano de capturas
 
