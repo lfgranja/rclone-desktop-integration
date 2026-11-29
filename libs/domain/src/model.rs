@@ -2,6 +2,7 @@
 
 use crate::error::StatusError;
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use subtle::ConstantTimeEq;
@@ -418,6 +419,63 @@ impl RcConfig {
             });
         }
         Ok(())
+    }
+}
+
+/// Configuration of one rclone remote managed through the RC endpoint.
+///
+/// Parameter values can carry credentials, so [`fmt::Debug`] renders only the
+/// parameter keys and never the values. The domain holds this data verbatim
+/// and performs no IO on it.
+#[derive(Clone, PartialEq, Eq)]
+pub struct RemoteConfig {
+    name: String,
+    provider: String,
+    parameters: BTreeMap<String, String>,
+}
+
+impl RemoteConfig {
+    /// Builds a remote configuration from caller-supplied values.
+    #[must_use]
+    pub fn new(
+        name: impl Into<String>,
+        provider: impl Into<String>,
+        parameters: BTreeMap<String, String>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            provider: provider.into(),
+            parameters,
+        }
+    }
+
+    /// Borrows the remote name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Borrows the provider identifier.
+    #[must_use]
+    pub fn provider(&self) -> &str {
+        &self.provider
+    }
+
+    /// Borrows the parameter map; values are opaque to the domain.
+    #[must_use]
+    pub fn parameters(&self) -> &BTreeMap<String, String> {
+        &self.parameters
+    }
+}
+
+impl fmt::Debug for RemoteConfig {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("RemoteConfig")
+            .field("name", &self.name)
+            .field("provider", &self.provider)
+            .field("parameters", &self.parameters.keys().collect::<Vec<_>>())
+            .finish()
     }
 }
 

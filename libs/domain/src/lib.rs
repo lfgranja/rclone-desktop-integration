@@ -13,7 +13,7 @@ pub use error::{AuthError, OverlayError, StatusError, StoreError};
 pub use model::{
     verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CredentialRef,
     ManagedPath, OverlayCapabilities, OverlayDecision, PathCandidate, PathStatus, Preference,
-    RcConfig,
+    RcConfig, RemoteConfig,
 };
 pub use ports::{AuthProvider, OverlayAdapter, RcClient, StateStore, StatusSource};
-pub use service::{OverlayDecisionService, PathClassifier};
+pub use service::{OverlayDecisionService, PathClassifier, RemoteService};

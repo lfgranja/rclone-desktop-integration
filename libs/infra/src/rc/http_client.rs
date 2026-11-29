@@ -10,7 +10,9 @@ use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::time::Duration;
 
-use rclone_domain::{ManagedPath, PathStatus, RcClient, RcConfig, StatusError, StatusSource};
+use rclone_domain::{
+    ManagedPath, PathStatus, RcClient, RcConfig, RemoteConfig, StatusError, StatusSource,
+};
 use serde_json::Value;
 
 use super::contract::invalid_config;
@@ -100,6 +102,30 @@ impl HttpRcClient {
             response.extend_from_slice(&buffer[..read]);
         }
     }
+
+    /// Posts a JSON body to a `/config/...` endpoint and decodes its answer.
+    ///
+    /// Exposure policy and loopback are checked before any socket is opened;
+    /// the shared `exchange` and `response_body` helpers keep the Basic-auth
+    /// header, status mapping and credential redaction unchanged.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::InvalidConfig`] for a rejected endpoint,
+    /// [`StatusError::Unauthorized`] for 401/403 and [`StatusError::Unavailable`]
+    /// for transport, status or JSON failures. No error detail contains the
+    /// endpoint, credential or parameter values.
+    fn config_request(&self, path: &str, body: &[u8]) -> Result<Value, StatusError> {
+        self.validate()?;
+        if !self.config.is_loopback() {
+            return Err(invalid_config("RC endpoint must be on loopback"));
+        }
+        let mut endpoint = parse_endpoint(self.config.endpoint())?;
+        path.clone_into(&mut endpoint.path);
+        let response = self.exchange(&endpoint, body)?;
+        let body = response_body(&response)?;
+        serde_json::from_slice::<Value>(body).map_err(|_| StatusError::Unavailable)
+    }
 }
 
 impl fmt::Debug for HttpRcClient {
@@ -131,6 +157,77 @@ impl RcClient for HttpRcClient {
         let body = response_body(&response)?;
         let value = serde_json::from_slice::<Value>(body).map_err(|_| StatusError::Unavailable)?;
         parse_contract(&self.contract, &value).map_err(|_| StatusError::Unavailable)
+    }
+
+    /// Lists configured remote names from `/config/listremotes`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or the
+    /// `{"remotes": [...]}` answer cannot be decoded.
+    async fn list_remotes(&self) -> Result<Vec<String>, StatusError> {
+        std::future::ready(()).await;
+        let value = self.config_request("/config/listremotes", b"{}")?;
+        value
+            .get("remotes")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?
+            .iter()
+            .map(|name| {
+                name.as_str()
+                    .map(str::to_owned)
+                    .ok_or(StatusError::Unavailable)
+            })
+            .collect::<Result<Vec<String>, StatusError>>()
+    }
+
+    /// Creates a remote via `/config/create`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON.
+    async fn add_remote(&self, remote: &RemoteConfig) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({
+            "name": remote.name(),
+            "type": remote.provider(),
+            "parameters": remote.parameters(),
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/config/create", &body)?;
+        Ok(())
+    }
+
+    /// Updates a remote via `/config/update`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON.
+    async fn update_remote(&self, remote: &RemoteConfig) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({
+            "name": remote.name(),
+            "parameters": remote.parameters(),
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/config/update", &body)?;
+        Ok(())
+    }
+
+    /// Deletes a remote via `/config/delete`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON.
+    async fn remove_remote(&self, name: &str) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "name": name }))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/config/delete", &body)?;
+        Ok(())
     }
 }
 

@@ -5,7 +5,7 @@ use std::future::Future;
 use crate::error::{AuthError, OverlayError, StatusError, StoreError};
 use crate::model::{
     AuthSession, CredentialRef, ManagedPath, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, RcConfig,
+    Preference, RcConfig, RemoteConfig,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -56,6 +56,44 @@ pub trait RcClient: Send + Sync {
         &self,
         paths: &[ManagedPath],
     ) -> impl Future<Output = Result<Vec<PathStatus>, StatusError>> + Send;
+
+    /// Lists the names of all configured remotes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn list_remotes(&self) -> impl Future<Output = Result<Vec<String>, StatusError>> + Send;
+
+    /// Creates a remote from the supplied configuration.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn add_remote(
+        &self,
+        config: &RemoteConfig,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send;
+
+    /// Updates an existing remote from the supplied configuration.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn update_remote(
+        &self,
+        config: &RemoteConfig,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send;
+
+    /// Removes the named remote.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn remove_remote(&self, name: &str) -> impl Future<Output = Result<(), StatusError>> + Send;
 }
 
 /// Platform adapter that renders overlay badges and progress for managed paths.
