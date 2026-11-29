@@ -122,9 +122,49 @@ impl BatchPlan {
 
 #[cfg(test)]
 mod tests {
-    use crate::model::ManagedPath;
+    use std::future::Future;
+    use std::path::PathBuf;
+    use std::pin::Pin;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::task::{Context, Poll, Waker};
+
+    use crate::error::StatusError;
+    use crate::model::{CanonicalState, ManagedPath, PathStatus};
+    use crate::ports::StatusSource;
+    use crate::service::degradation::RetryPolicy;
+    use crate::service::path_classifier::PathClassifier;
+    use crate::service::status_service::StatusService;
 
     use super::BatchCoalescer;
+
+    /// Minimal executor for sources that answer without pending.
+    fn block_on<F: Future>(future: F) -> F::Output {
+        let mut context = Context::from_waker(Waker::noop());
+        let mut future: Pin<Box<F>> = Box::pin(future);
+        match future.as_mut().poll(&mut context) {
+            Poll::Ready(output) => output,
+            Poll::Pending => panic!("fake status source must answer without pending"),
+        }
+    }
+
+    /// Echoes one status per requested path while recording source calls.
+    #[derive(Default)]
+    struct CountingSource {
+        calls: AtomicUsize,
+        largest_batch: AtomicUsize,
+    }
+
+    impl StatusSource for CountingSource {
+        async fn query(&self, paths: &[ManagedPath]) -> Result<Vec<PathStatus>, StatusError> {
+            self.calls.fetch_add(1, Ordering::SeqCst);
+            self.largest_batch.fetch_max(paths.len(), Ordering::SeqCst);
+            std::future::ready(Ok(paths
+                .iter()
+                .map(|path| PathStatus::new(path.clone(), CanonicalState::LocalAvailable, None, 1))
+                .collect()))
+            .await
+        }
+    }
 
     #[test]
     fn no_per_file_query_above_1000_entries() {
@@ -213,5 +253,29 @@ mod tests {
             assert_eq!(batch.len(), 50);
         }
         assert_eq!(plan.deferred().len(), 9_800);
+    }
+
+    #[test]
+    fn query_sc_007_scale_issues_four_source_calls_not_one_per_file() {
+        let paths: Vec<ManagedPath> = (0..10_000)
+            .map(|i| ManagedPath::new(format!("/mnt/drive/file-{i:05}.txt")))
+            .collect();
+        let source = CountingSource::default();
+        let classifier =
+            PathClassifier::new(vec![(PathBuf::from("/mnt/drive"), "drive".to_string())]);
+        let service = StatusService::new(
+            &source,
+            &classifier,
+            BatchCoalescer::default(),
+            RetryPolicy::default(),
+        );
+
+        let report = block_on(service.query(&paths, 1));
+
+        // SC-007 end to end: four batched calls of 50, never one call per file.
+        assert_eq!(source.calls.load(Ordering::SeqCst), 4);
+        assert_eq!(source.largest_batch.load(Ordering::SeqCst), 50);
+        assert_eq!(report.statuses().len(), 4 * 50);
+        assert_eq!(report.retry_delays_ms().first(), None);
     }
 }

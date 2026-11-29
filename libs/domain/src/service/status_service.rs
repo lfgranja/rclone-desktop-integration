@@ -81,13 +81,15 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
     }
 
     /// Queries with bounded retries, mapping exhausted failures to degraded
-    /// states. No panic is possible: retries are counted with saturating math.
+    /// states. One retry streak spans every batch in the cycle: a successful
+    /// batch resets it, so a later failure starts with the first delay again.
+    /// No panic is possible: retries are counted with saturating math.
     pub async fn query(&self, visible: &[ManagedPath], now: u64) -> QueryReport {
         let plan = self.plan(visible);
         let mut report = QueryReport::default();
+        let mut retry = RetryState::default();
 
         for batch in plan.into_batches() {
-            let mut retry = RetryState::default();
             loop {
                 match self.source.query(&batch).await {
                     Ok(statuses) => {
@@ -300,10 +302,39 @@ mod tests {
             .statuses()
             .iter()
             .all(|status| status.state() == CanonicalState::LocalAvailable));
-        // Each batch starts a fresh streak: the later batch pays the same
-        // first-retry delay instead of re-paying a compounded backoff.
-        assert_eq!(report.retry_delays_ms().len(), 2);
-        assert_eq!(report.retry_delays_ms()[0], report.retry_delays_ms()[1]);
+        // The streak is shared across batches; the success in between must
+        // reset it so the later failure pays the first delay again.
+        let first_delay = policy.delay_for_attempt(1);
+        assert_eq!(report.retry_delays_ms(), &[first_delay, first_delay][..]);
+    }
+
+    #[test]
+    fn retry_streak_is_shared_and_reset_across_batches() {
+        const NOW: u64 = 10;
+        // Batch 1 fails twice then succeeds; batch 2 fails once then succeeds.
+        let source = CountingSource::new(Behavior::FailThenOk {
+            failures: &[0, 1, 3],
+            error: Failure::Unavailable,
+        });
+        let c = classifier();
+        let policy = RetryPolicy::new(4, 5, 1_000, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::new(1, 4), policy);
+        let first = ManagedPath::new("/mnt/drive/a.txt");
+        let second = ManagedPath::new("/mnt/drive/b.txt");
+
+        let report = block_on(service.query(&[first.clone(), second.clone()], NOW));
+
+        assert_eq!(source.calls(), 5);
+        assert_eq!(report.statuses().len(), 2);
+        // Without reset the third delay would compound to attempt 3 (40ms).
+        assert_eq!(
+            report.retry_delays_ms(),
+            &[
+                policy.delay_for_attempt(1),
+                policy.delay_for_attempt(2),
+                policy.delay_for_attempt(1),
+            ][..],
+        );
     }
 
     #[test]
