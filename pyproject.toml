@@ -1,62 +1,80 @@
-[tool.poetry]
+[project]
 name = "rclone-desktop-integration"
 version = "0.1.0"
 description = "Replicate the seamless, integrated user experience of cloud storage clients using rclone."
-authors = ["Luis Felipe Mesquita Granja <lfgranjaead@gmail.com>"]
-license = "AGPL-3.0"
+authors = [{name = "Luis Felipe Mesquita Granja", email = "lfgranjaead@gmail.com"}]
+license = {text = "AGPL-3.0"}
 readme = "README.md"
-
-[tool.poetry.dependencies]
-python = "^3.11"
-rclone-vfs-native-library = {path = "rclone-vfs-native-library", develop = true}
-pyscan-rs = "^0.1.8"
-
-
-[tool.poetry.group.dev.dependencies]
-mypy = "^1.17.1"
-pytest = "^8.4.1"
-pytest-mock = "^3.14.1"
-pytest-cov = "^5.0.0"
-pytest-asyncio = "^1.1.0"
-
-ruff = "^0.12.11"
-typos = "^1.35.6"
-pytest-picked = "^0.5.1"
+requires-python = ">=3.11"
+dependencies = [
+    "rclone-vfs-native-library",
+    "rclone-rc-client",
+    "pyscan-rs>=0.1.8",
+    "requests>=2.32.5",
+    "PyGObject>=3.54.0",
+    "ruff>=0.12.12",
+    "mypy>=1.17.1",
+    "pytest>=8.4.2",
+    "pytest-cov>=5.0.0",
+    "pytest-mock>=3.15.0",
+    "pytest-asyncio>=1.1.0",
+    "pytest-picked>=0.5.1",
+    "coverage>=7.10.6",
+    "typos>=1.36.2"
+]
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.uv.workspace]
+members = ["rclone-vfs-native-library", "rclone_rc_client"]
+
+[tool.uv.sources]
+rclone-vfs-native-library = { workspace = true }
+rclone-rc-client = { workspace = true }
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["gui"]
 
 [tool.ruff]
-# Set the maximum line length
 line-length = 120
-# Assume Python 3.9+
 target-version = "py39"
-src = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]
+src = ["rclone-vfs-native-library", "rclone_rc_client", "gui"]
 
 [tool.ruff.lint]
-# E/F: Standard pyflakes/pycodestyle
-# I: isort (import sorting)
-# UP: pyupgrade (modernize code syntax)
-# B: flake8-bugbear (finds likely bugs)
-# C4: flake8-comprehensions
-# D: pydocstyle
 select = ["E", "F", "I", "UP", "B", "C4", "D"]
+extend-ignore = ["D203", "D213", "E402"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["nemo-extension", "nautilus-extension", "dolphin-extension", "rclone-vfs-native-library"]
+known-first-party = ["rclone-vfs-native-library", "rclone-rc-client"]
 
 [tool.ruff.lint.pydocstyle]
 convention = "google"
 
-
 [tool.ruff.format]
-# Use double quotes for strings.
 quote-style = "double"
-# Like Black, use trailing commas for multi-line expressions.
 skip-magic-trailing-comma = false
 
 [tool.mypy]
 python_version = "3.11"
 strict = true
 plugins = []
+files = ["rclone-vfs-native-library", "rclone_rc_client", "gui"]
+
+[[tool.mypy.overrides]]
+module = "gi.*"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+pythonpath = [
+    "rclone-vfs-native-library",
+    "rclone_rc_client",
+    "gui"
+]
+testpaths = ["tests"]
+addopts = "-v --tb=short"
+asyncio_mode = "auto"

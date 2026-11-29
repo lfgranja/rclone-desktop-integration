@@ -1,0 +1,120 @@
+# Validação de Entrega: rclone-desktop-integration
+
+- **Slug**: `rclone-desktop-integration`
+- **Data**: 2026-11-28
+- **Diretório da funcionalidade**: `specs/001-rclone-desktop-integration/`
+- **Status**: **planejado / pendente de execução**
+- **Resultado da validação de entrega (R4)**: não emitido — R4 está **pendente**; nenhuma aprovação é inferida neste documento.
+
+Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Todo resultado de execução futura (Rust/`nextest`, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF, gates e R6) está **[NV]** — não executado. A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
+
+## Contexto / Pré-requisitos (R1 e R3)
+
+| Item | Situação observada | Referência |
+|---|---|---|
+| Gate R1 — assessment | `[EV]` `Veredito: go` em `decision.md`; risco do contrato upstream carregado, não bloqueante | `.specify/assessments/rclone-desktop-integration/decision.md` |
+| Gate R3 — clarificações | `[EV]` três clarificações resolvidas (CL001 contrato/ADAPT, CL002 persistência `0o600`, CL003 Android/SAF), zero perguntas em aberto | `specs/001-rclone-desktop-integration/clarify.md` |
+| Qualidade de requisitos | `[EV]` checklist com 26 itens `[x]`, 0 `[ ]` | `checklists/requirements.md` |
+| Consistência spec → plan → tasks | `[EV]` ANL001–ANL012, `APROVADO COM RESSALVAS`; 4 achados aceitos (F001–F004); `check_task_id_uniqueness.py` e `check_work_order_dag.py` PASS | `analyze.md` linhas 62–69; `converge.md` C001 |
+| Escopo | 22 FRs, 8 SCs, 4 stories, 39 tarefas T001–T039; nenhuma implementação iniciada | `spec.md`, `tasks.md` |
+| R6 (`tasks-toissues`) | **[NV]** — não executado; nenhuma issue criada, rotulada, vinculada ou ID externo fabricado | `tasks.md` Nota R6; `analyze.md` Decisão de Prontidão |
+| R4 (aprovação) | **[NV]** — pendente de execução e captura; não aprovado por inferência | `evidence.md` linha 16 |
+
+## Cobertura da solicitação — FRs e SCs
+
+Cada linha abaixo é uma verificação **planejada**; nenhuma foi executada nesta wave.
+
+| Requisito | Tarefas (`tasks.md`) | Passo do roteiro | Verificação planejada | Status |
+|---|---|---|---|---|
+| FR-001 | T008, T009, T012, T018, T022, T035 | 2, 3, 6, 7, 9, 12 | Toda apresentação pela porta `StatusSource`; nenhum acesso direto à origem | `[NV]` não executado |
+| FR-002 | T006, T007, T014, T034 | 2, 6, 7, 12 | Dez estados canônicos, percentual `0..=100`, timestamp e `stale` | `[NV]` não executado |
+| FR-003 | T014, T017, T018, T019 | 7, 13 | Painel exibe estado por arquivo com p95 ≤ 5 s | `[NV]` não executado |
+| FR-004 | T014, T017, T018, T019 | 7 | Nenhuma chamada síncrona à origem no caminho de interação | `[NV]` não executado |
+| FR-005 | T020–T026 | 9, 14 | Mesmo estado canônico em Explorer, Finder, Nemo, Nautilus e Dolphin | `[NV]` não executado |
+| FR-006 | T008, T009, T015, T019–T025 | 2, 6, 9, 13 | Somente entradas mudadas; ≤ 1 consulta por 50 visíveis; sem varredura por arquivo | `[NV]` não executado |
+| FR-007 | T026 | 9, 14 | Sem mecanismo de overlay: painel/remotes operacionais e aviso ao usuário | `[NV]` não executado |
+| FR-008 | T005, T008, T012, T013 | 2, 3 | Dois contratos convertidos ao modelo canônico (ADAPT, #8779 `[NV]`) | `[NV]` não executado |
+| FR-009 | T005, T012, T013 | 3 | Escolha por configuração externa; troca sem diferença observável | `[NV]` não executado |
+| FR-010 | T027, T029–T032 | 10 | CRUD/conexão de remotes pela GUI com reflexo no painel em ≤ 5 s | `[NV]` não executado |
+| FR-011 | T012, T013, T027, T037 | 5, 10 | RC em loopback; bind não loopback sem auth recusado | `[NV]` não executado |
+| FR-012 | T010–T013, T027, T028, T030, T037, T039 | 1, 4, 5, 10, 16 | Zero segredos em log/erro/relatório/repositório | `[NV]` não executado |
+| FR-013 | T010, T011, T028 | 4 | Preferências atômicas `0o600`, sem estado operacional duplicado | `[NV]` não executado |
+| FR-014 | T009, T010, T011, T014, T016, T019–T022, T034 | 2, 4, 8, 9, 12 | Fora do mount: `Unmanaged`, sem consulta e sem emblema | `[NV]` não executado |
+| FR-015 | T009, T010, T011, T016, T020–T022, T028, T034 | 2, 4, 8, 9, 12 | Symlink resolvido; destino fora do mount nunca seguido | `[NV]` não executado |
+| FR-016 | T016, T019 | 8 | Mount ausente: `Unavailable`, marcação de antigo e backoff limitado | `[NV]` não executado |
+| FR-017 | T016, T019 | 8 | Reset de cache: `CacheRestarting`, invalidação e estado real em ≤ 5 s | `[NV]` não executado |
+| FR-018 | T016, T019, T027, T029–T032 | 8, 10 | Desconectado sem reaproveitar estados; atualização em ≤ 5 s | `[NV]` não executado |
+| FR-019 | T014, T016, T017, T019 | 7, 8 | Erro/time-out: "indisponível" com nova tentativa, sem bloquear UI | `[NV]` não executado |
+| FR-020 | T033–T036 | 12, 14 | Documentos SAF, sem mount nativo/root, estado de cache/upload | `[NV]` não executado |
+| FR-021 | T033, T035, T036 | 12, 14 | Sem provedor: aviso, demais funções operacionais, sem montagem nativa | `[NV]` não executado |
+| FR-022 | T008, T009, T015, T019 | 6, 13 | 10.000 entradas com lotes e p95 ≤ 5 s; sem consulta por arquivo | `[NV]` não executado |
+| SC-001 | T014, T019 | 7, 13 | p95 ≤ 5 s em 100 arquivos e ≥ 3 repetições | `[NV]` não executado |
+| SC-002 | T020, T026, T033, T036 | 9, 12, 14 | 4/4 plataformas e 3/3 gerenciadores Linux | `[NV]` não executado |
+| SC-003 | T020, T023–T026 | 9, 14 | ≥ 95/100 emblemas corretos por plataforma, zero falso positivo | `[NV]` não executado |
+| SC-004 | T005, T012, T013 | 3 | 20/20 casos nos dois formatos de contrato | `[NV]` não executado |
+| SC-005 | T037, T039 | 11, 16 | Mediana ≤ 10 min em 5 instalações limpas, ≥ 90% sem intervenção | `[NV]` não executado |
+| SC-006 | T012, T013, T037, T039 | 5, 10, 16 | 100% loopback/auth e zero segredos na varredura | `[NV]` não executado |
+| SC-007 | T008, T015, T019 | 6, 13 | 10.000 entradas/200 visíveis: p95 ≤ 5 s e ≤ 4 consultas agrupadas | `[NV]` não executado |
+| SC-008 | T038, T039 | 15, 16 | Três execuções consecutivas das stories P1–P4 sem regressão | `[NV]` não executado |
+
+## Cobertura da solicitação — T001–T039
+
+Todas as 39 tarefas do `tasks.md` estão assignadas a passos do `test-roadmap.md`. Nenhum marcador `[x]` foi aplicado nesta wave.
+
+| Tarefa | Passo(s) | Tarefa | Passo(s) | Tarefa | Passo(s) |
+|---|---|---|---|---|---|
+| T001 | 1, 16 | T014 | 7, 13 | T027 | 5, 10 |
+| T002 | 1, 2 | T015 | 6, 13 | T028 | 4 |
+| T003 | 1, 2 | T016 | 8 | T029 | 10 |
+| T004 | 1 | T017 | 7 | T030 | 10 |
+| T005 | 2, 3 | T018 | 7 | T031 | 10 |
+| T006 | 2, 6 | T019 | 7, 8, 13 | T032 | 10 |
+| T007 | 2 | T020 | 9, 14 | T033 | 12, 14 |
+| T008 | 2, 6 | T021 | 9 | T034 | 12 |
+| T009 | 6 | T022 | 9 | T035 | 12 |
+| T010 | 2 | T023 | 9 | T036 | 12, 14 |
+| T011 | 4 | T024 | 9 | T037 | 5, 11, 16 |
+| T012 | 3, 5 | T025 | 9 | T038 | 15, 16 |
+| T013 | 3, 5, 16 | T026 | 9, 14 | T039 | 11, 15, 16 |
+
+Superfícies cobertas pelo roteiro: CLI/Rust (`nextest`, `proptest`, `tempfile`, `verify.sh`), HTTP/RC loopback (contratos fork/upstream, bind/auth), UI (Svelte 5 Runes, Playwright, painel egui confinado) e SO (Windows shell, Finder Sync, Nemo/Nautilus/Dolphin, FUSE/mount, Android SAF).
+
+## Regressão planejada
+
+- `scripts/ci/regression_runs.sh` + `tests/integration/regression_suite.rs`: fluxos P1–P4 em **três execuções consecutivas** após cada entrega (SC-008, T038/T039), com as três saídas registradas em `evidence.md` (passo 15). **[NV]** — não executado.
+- `./verify.sh` na ordem fmt → `clippy pedantic` → `cargo nextest run` → Vitest → Playwright → varredura de segredos, mais `cargo deny`/`cargo audit` (T001/T013/T037/T039). **[NV]** — não executado.
+- A colaboração das suítes é necessária: falha em qualquer repetição, em qualquer gate ou na varredura de segredos bloqueia R4; nenhum gate é relaxado para obter verde.
+- Nenhum resultado de regressão pode ser herdado de `analyze.md`: os PASS documentais ali registrados cobrem consistência de artefatos e DAG, não execução de código.
+
+## Conformidade com a constituição e ADRs
+
+| Âncora | Verificação | Status |
+|---|---|---|
+| Constituição I (determinístico primeiro) | Contratos, fixtures e DAG definidos antes de código; gate `check_work_order_dag.py` | `[EV]` artefatos/documentação; execução futura `[NV]` |
+| Constituição II (PBT) | `proptest` de `PathStatus`, classificação/symlink, simetria ADAPT e lotes (T006/T008/T015/T021/T028/T034) | `[NV]` não executado |
+| Constituição III (lint estrito) | `clippy::pedantic = deny`, `-D warnings`, `fmt max_width 100`, `verify.sh` | `[NV]` não executado |
+| Constituição IV/V (roteamento e portarias) | Ordem SDD respeitada; R1 `[EV]`, R3 `[EV]`, R6 pendente | `[EV]` R1/R3; `[NV]` R6 |
+| Constituição VI (adaptadores) | Domínio sem rclone/RC/SO/persistência/log/auth; cinco portas em `libs/domain`, adaptadores em `libs/infra` | `[NV]` não executado |
+| ADR 0001 — stack | Rust puro no domínio; Tauri v2 + Svelte 5 Runes na GUI; governança Rust; Vitest/Playwright; egui apenas como exceção | `[NV]` não executado |
+| ADR 0002 — persistência/identidade | Estado operacional no rclone; `StateStore` só preferências `0o600`; RC loopback/autenticado; sem Postgres/SQLite/Zitadel no cliente | `[NV]` não executado |
+| ADR 0003 — egui | Painel de diagnóstico confinado a `apps/status-bar/`, atrás das mesmas portas; nunca GUI principal nem configuração de remotes | `[NV]` não executado |
+| Riscos carregados | Contrato #8779 (`[NV]`), FUSE/VFS, SAF Android, APIs de overlay e supply-chain — mitigados por adaptadores, degradação e testes | aceitos no planejamento; verificação `[NV]` |
+
+Nenhuma violação nova de princípio MUST ou ADR foi introduzida no planejamento. Nenhum gate foi relaxado. A conformidade acima é **planejada** onde marcada `[NV]`; não é atestado de execução.
+
+## Bloqueios para R4
+
+1. **Execução inexistente**: nenhum build, `cargo nextest`, proptest, Vitest, Playwright, gate `verify.sh`, supply-chain, instalação limpa, matriz de SO/FUSE ou instrumentação SAF foi executado nesta wave (16 itens `[NV]` em `evidence.md`).
+2. **EXPECT RED não capturado**: sem as saídas RED anteriores à implementação (T005/T006/T008/T010/T014/T015/T016/T020/T021/T027/T028/T031/T033/T034), não há Base para reivindicar GREEN.
+3. **ADAPT pendente**: resposta do @ncw na issue #8779 (`[NV]`); suíte 20/20 nos dois formatos ainda não executada (SC-004).
+4. **R6 não executado**: T001–T039 ainda sem issues rastreáveis; nenhum ID externo é fabricado.
+5. **Ambiente multiplataforma não validado**: overlays reais, FUSE/kernel, capacidade SAF e instalações limpas dependem de observação em cada alvo; nenhuma plataforma é dada como aprovada por inferência.
+6. **Segurança e regressão não observadas**: matriz RC loopback/auth, varredura de segredos e três execuções consecutivas P1–P4 são pré-condições de R4 (SC-006/SC-008).
+7. **Evidência incompleta**: `evidence.md` contém 1 item `[EV]` documental e 16 `[NV]`; nenhuma captura foi preenchida por inferência.
+
+**Encerramento**: R4 permanece **pendente**. Este `validate.md` é um plano de validação, não um atestado de aprovação; a mudança de status depende de execução real, capturas observadas e decisão do orquestrador.
+
+## Notas
+
+- Nenhum `git add`/`commit`/`push`, issue, PR, check remoto, publicação externa, build, lint, teste ou formatador foi executado para produzir este documento; os únicos paths escritos são os três artefatos de validação da feature.
+- Nenhum `screenshot`, log de terminal, hash, contagem de teste ou número de issue/PR foi inventado; toda captura futura deve ser referenciada em `evidence.md` com comando e saída observada.

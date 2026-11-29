@@ -1,0 +1,17 @@
+[package]
+name = "rclone-infra"
+version = "0.1.0"
+edition.workspace = true
+publish = false
+
+[dependencies]
+rclone-domain = { path = "../domain" }
+
+[lints]
+workspace = true
+
+# The cross-crate contract suite lives at the repository root; wire it here so
+# `cargo test -p rclone-infra` runs it without a root package (workspace-only).
+[[test]]
+name = "status_source_contract"
+path = "../../tests/status_source_contract.rs"

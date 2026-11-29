@@ -1,0 +1,3 @@
+# Clippy accepts configuration values here, not lint levels. The workspace
+# enforces clippy::pedantic = "deny" in Cargo.toml under [workspace.lints.clippy].
+msrv = "1.100.0"

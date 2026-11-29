@@ -1,0 +1,35 @@
+# Convergência: Integração desktop multiplataforma para rclone com overlays e painel de status
+
+**Branch**: `001-rclone-desktop-integration` | **Data inicial**: 2026-11-28 | **Spec**: [spec.md](spec.md)
+
+**Input**: Evidências locais do ciclo (spec/plan/tasks/checklists, resultados de verificação, decisões e pendências)
+
+> **APPEND-ONLY (obrigatório)**: este registro é somente de acréscimo.
+> **Nunca renumerar, apagar, reordenar ou reescrever entradas anteriores.**
+> Correções históricas devem ser registradas como uma nova entrada que referencie a entrada anterior.
+
+## Estado Atual
+
+- **Status**: em andamento (ciclo de especificação convergido; implementação não iniciada)
+- **Resumo**: Cadeia SDD de especificação concluída em 2026-11-28 — intake e assessments com `Veredito: go` (R1), `spec.md` (22 FRs, 8 SCs), `clarify.md` (3 decisões, R3), checklist de requisitos (26 itens `[x]`) e `plan.md`/`tasks.md` (39 tarefas, DAG acíclico). `analyze.md` registra `APROVADO COM RESSALVAS`; R6 e a implementação seguem pendentes.
+- **Pendências abertas**: portaria R6 (`tasks-toissues`) não executada; resposta do @ncw na issue #8779 (`[NV]`); validação/release ainda não escritos (`evidence.md`, gates de implementação e README previstos nas tarefas de verificação e em T039).
+
+## Entradas de Convergência
+
+### [2026-11-28] C001 — Fechamento do ciclo de especificação
+
+- **Tipo**: decisão/evidência
+- **Contexto**: Sequência completa do ciclo: `intake.md` e assessments `research.md`/`problem.md`/`concept.md` → `decision.md` com `Veredito: go` (gate R1, contrato do endpoint carregado como risco, não como bloqueio) → `spec.md` (4 user stories P1–P4, 22 FRs, 8 SCs, 9 edge cases, 0 marcadores `NEEDS CLARIFICATION`) → `clarify.md` com três clarificações resolvidas em conformidade com R3 (CL001 modelo canônico com dois adaptadores trocáveis por configuração; CL002 preferências locais `0o600` e estado operacional no rclone, Postgres fora do cliente; CL003 Android via provedor de documentos do sistema, sem mount nativo) → `checklists/requirements.md` (26 itens `[x]`, 0 `[ ]`) → `plan.md` (ADAPT de contrato, Aroeira, 5 portas, 5 entidades, segurança RC em loopback, TDD obrigatório) → `tasks.md` (T001–T039 em 7 phases, matriz de cobertura FR/SC e nota R6) → `analyze.md` (12 verificações `[x]`, decisão `APROVADO COM RESSALVAS`).
+- **Decisão/Registro**: Registrar o fechamento do ciclo de especificação da feature `001-rclone-desktop-integration` com a cadeia de artefatos completa, rastreável e consistente, e declarar a feature pronta para a portaria R6 (`tasks-toissues`) e, em seguida, para `/speckit.implement`. O contrato do endpoint permanece ADAPT — dois adaptadores selecionáveis por configuração externa à apresentação — como risco carregado, não como contrato final; nenhuma pré-condição de início foi introduzida.
+- **Evidência local**:
+  - `[EV]` `check_task_id_uniqueness.py --root <alvo> --baseline <baseline vazio>` → `PASS (tasks_files=1 duplicates=0 baselined=0)`, rc=0.
+  - `[EV]` `check_work_order_dag.py --root <alvo> <tasks.md abs>` → `PASS (files=1 tasks=39 edges=61 cycles=0)`, rc=0.
+  - `[EV]` `spec.md`: 22 FRs (FR-001–FR-022), 8 SCs (SC-001–SC-008), 4 user stories, 9 edge cases, 0 marcadores `NEEDS CLARIFICATION`.
+  - `[EV]` `clarify.md`: 3 clarificações resolvidas (CL001–CL003), 0 em aberto (R3).
+  - `[EV]` `checklists/requirements.md`: 26 itens `[x]`, 0 itens `[ ]`.
+  - `[EV]` `.specify/assessments/rclone-desktop-integration/decision.md`: `Veredito: go` (R1).
+  - `[EV]` `analyze.md`: ANL001–ANL012 verificados, 4 achados (3 riscos carregados aceitos e 1 ressalva documental LOW), decisão `APROVADO COM RESSALVAS`.
+  - `[NV]` Contrato final de `vfs/file-status` pendente da resposta do @ncw em https://github.com/rclone/rclone/issues/8779; tratado como ADAPT em `plan.md`/`tasks.md`, não como contrato final.
+  - `[EV]` Leitura local de todos os artefatos de entrada; nenhum gate, build, lint, teste, formatação ou operação de git executada nesta wave.
+- **Impacto**: Feature pronta para R6 (`tasks-toissues`: T001–T039 devem virar issues rastreáveis sem IDs fabricados) e para a implementação subsequente. Nesta wave, apenas `analyze.md` e `converge.md` foram escritos; `spec.md`, `plan.md`, `tasks.md`, `clarify.md`, checklist, assessments e ADRs permanecem inalterados; nenhuma issue foi criada, rotulada, vinculada ou fechada e nenhum código-fonte foi tocado. Os riscos carregados (contrato do endpoint, FUSE/VFS e SAF Android) seguem mitigados por adaptadores, degradação e testes, sem bloquear a prontidão.
+- **Pendências**: R6 não executado (T001–T039 ainda sem issues vinculadas); resposta do @ncw sobre `status`/`percentage` e `vfs/dir-status` (`[NV]`); validação/release ainda não escritos — matriz de versões do rclone/distribuições, spikes SAF (T033/T034), gates de implementação, `.specify/validations/rclone-desktop-integration/evidence.md` e README (T039).
