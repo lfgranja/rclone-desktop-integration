@@ -1,0 +1,290 @@
+//! HTTP adapter for the rclone remote-control endpoint.
+//!
+//! The transport uses only `std` and `serde_json`: a loopback `TcpStream`, a
+//! Basic-auth header and the externally selected status contract. Credential
+//! bytes are encoded for that single header; they never enter an error or
+//! [`fmt::Debug`] output.
+
+use std::fmt;
+use std::io::{Read, Write};
+use std::net::TcpStream;
+use std::time::Duration;
+
+use rclone_domain::{ManagedPath, PathStatus, RcClient, RcConfig, StatusError};
+use serde_json::Value;
+
+use super::contract::invalid_config;
+use super::{parse_contract, RcContractConfig};
+
+const DEFAULT_PORT: u16 = 5572;
+const DEFAULT_PATH: &str = "/vfs/file-status";
+const IO_TIMEOUT: Duration = Duration::from_secs(5);
+const BASE64_ALPHABET: &[u8; 64] =
+    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/// HTTP client for the rclone RC endpoint.
+///
+/// The Basic-auth credential is stored as `username:password` bytes for the
+/// eventual request header. It is never written to logs or `Debug` output.
+pub struct HttpRcClient {
+    config: RcConfig,
+    credential: Vec<u8>,
+    contract: RcContractConfig,
+}
+
+/// A validated, parsed loopback endpoint.
+struct Endpoint {
+    connect_host: String,
+    host_header: String,
+    port: u16,
+    path: String,
+}
+
+impl HttpRcClient {
+    /// Creates a client, retaining the Basic-auth credential bytes verbatim.
+    #[must_use]
+    pub fn new(
+        config: RcConfig,
+        username: &str,
+        password: &str,
+        contract: RcContractConfig,
+    ) -> Self {
+        let mut credential = username.as_bytes().to_vec();
+        credential.push(b':');
+        credential.extend_from_slice(password.as_bytes());
+        Self {
+            config,
+            credential,
+            contract,
+        }
+    }
+
+    fn exchange(&self, endpoint: &Endpoint, body: &[u8]) -> Result<Vec<u8>, StatusError> {
+        let mut stream = TcpStream::connect((endpoint.connect_host.as_str(), endpoint.port))
+            .map_err(|_| StatusError::Unavailable)?;
+        stream
+            .set_read_timeout(Some(IO_TIMEOUT))
+            .map_err(|_| StatusError::Unavailable)?;
+        stream
+            .set_write_timeout(Some(IO_TIMEOUT))
+            .map_err(|_| StatusError::Unavailable)?;
+
+        let head = format!(
+            "POST {path} HTTP/1.1\r\n\
+             Host: {host}\r\n\
+             Authorization: Basic {authorization}\r\n\
+             Content-Type: application/json\r\n\
+             Content-Length: {length}\r\n\
+             Connection: close\r\n\r\n",
+            path = endpoint.path,
+            host = endpoint.host_header,
+            authorization = base64_encode(&self.credential),
+            length = body.len(),
+        );
+        let mut request = head.into_bytes();
+        request.extend_from_slice(body);
+        stream
+            .write_all(&request)
+            .map_err(|_| StatusError::Unavailable)?;
+        stream.flush().map_err(|_| StatusError::Unavailable)?;
+
+        let mut response = Vec::new();
+        let mut buffer = [0u8; 8192];
+        loop {
+            let read = stream
+                .read(&mut buffer)
+                .map_err(|_| StatusError::Unavailable)?;
+            if read == 0 {
+                return Ok(response);
+            }
+            response.extend_from_slice(&buffer[..read]);
+        }
+    }
+}
+
+impl fmt::Debug for HttpRcClient {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("HttpRcClient")
+            .field("config", &self.config)
+            .field("contract", &self.contract)
+            .field("credential", &"<redacted>")
+            .finish()
+    }
+}
+
+impl RcClient for HttpRcClient {
+    fn config(&self) -> &RcConfig {
+        &self.config
+    }
+
+    async fn query_status(&self, paths: &[ManagedPath]) -> Result<Vec<PathStatus>, StatusError> {
+        std::future::ready(()).await;
+        self.validate()?;
+        if !self.config.is_loopback() {
+            return Err(invalid_config("RC endpoint must be on loopback"));
+        }
+
+        let endpoint = parse_endpoint(self.config.endpoint())?;
+        let body = request_body(paths)?;
+        let response = self.exchange(&endpoint, &body)?;
+        let body = response_body(&response)?;
+        let value = serde_json::from_slice::<Value>(body).map_err(|_| StatusError::Unavailable)?;
+        parse_contract(&self.contract, &value).map_err(|_| StatusError::Unavailable)
+    }
+}
+
+/// Parses a loopback `http://` endpoint into connection details.
+///
+/// # Errors
+///
+/// Returns [`StatusError::InvalidConfig`] for a missing scheme, an invalid
+/// authority, port or userinfo. No detail contains an endpoint or credential.
+fn parse_endpoint(endpoint: &str) -> Result<Endpoint, StatusError> {
+    let rest = endpoint
+        .strip_prefix("http://")
+        .ok_or_else(|| invalid_config("RC endpoint must use http:// on loopback"))?;
+    let (authority, path) = match rest.find('/') {
+        Some(index) => (&rest[..index], &rest[index..]),
+        None => (rest, DEFAULT_PATH),
+    };
+    if authority.is_empty() || authority.contains('@') {
+        return Err(invalid_config("RC endpoint authority is invalid"));
+    }
+
+    let (raw_host, raw_port) = split_authority(authority)?;
+    let host = match raw_host {
+        "localhost" => "127.0.0.1",
+        other => other,
+    };
+    let port = match raw_port {
+        Some("") => return Err(invalid_config("RC endpoint port is empty")),
+        Some(raw) => raw
+            .parse::<u16>()
+            .map_err(|_| invalid_config("RC endpoint port is invalid"))?,
+        None => DEFAULT_PORT,
+    };
+    if port == 0 {
+        return Err(invalid_config("RC endpoint port is invalid"));
+    }
+
+    Ok(Endpoint {
+        connect_host: host.to_owned(),
+        host_header: format!("{host}:{port}"),
+        port,
+        path: path.to_owned(),
+    })
+}
+
+/// Splits an endpoint authority into host and optional port.
+///
+/// # Errors
+///
+/// Returns [`StatusError::InvalidConfig`] when a bracketed IPv6 host is malformed.
+fn split_authority(authority: &str) -> Result<(&str, Option<&str>), StatusError> {
+    if let Some(inner) = authority.strip_prefix('[') {
+        let close = inner
+            .find(']')
+            .ok_or_else(|| invalid_config("RC endpoint IPv6 host is not closed"))?;
+        let host = &inner[..close];
+        if host.is_empty() {
+            return Err(invalid_config("RC endpoint host is empty"));
+        }
+        let rest = &inner[close + 1..];
+        if rest.is_empty() {
+            return Ok((host, None));
+        }
+        let port = rest
+            .strip_prefix(':')
+            .ok_or_else(|| invalid_config("RC endpoint authority is invalid"))?;
+        return Ok((host, Some(port)));
+    }
+    if authority.starts_with("::") {
+        return Ok((authority, None));
+    }
+    Ok(match authority.rsplit_once(':') {
+        Some((host, port)) => (host, Some(port)),
+        None => (authority, None),
+    })
+}
+
+/// Builds the compact JSON request body for the selected paths.
+///
+/// # Errors
+///
+/// Returns [`StatusError::Unavailable`] for non-UTF-8 paths or serialization failures.
+fn request_body(paths: &[ManagedPath]) -> Result<Vec<u8>, StatusError> {
+    let rendered = paths
+        .iter()
+        .map(|path| path.as_path().to_str().ok_or(StatusError::Unavailable))
+        .collect::<Result<Vec<_>, _>>()?;
+    serde_json::to_vec(&serde_json::json!({ "paths": rendered }))
+        .map_err(|_| StatusError::Unavailable)
+}
+
+/// Checks the HTTP status and returns the response body.
+///
+/// # Errors
+///
+/// Returns [`StatusError::Unauthorized`] for 401/403 and
+/// [`StatusError::Unavailable`] for malformed or unsuccessful responses.
+fn response_body(response: &[u8]) -> Result<&[u8], StatusError> {
+    let separator = response
+        .windows(4)
+        .position(|window| window == &b"\r\n\r\n"[..])
+        .ok_or(StatusError::Unavailable)?;
+    let status = status_code(&response[..separator])?;
+    if status == 401 || status == 403 {
+        return Err(StatusError::Unauthorized);
+    }
+    if !(200..300).contains(&status) {
+        return Err(StatusError::Unavailable);
+    }
+    Ok(&response[separator + 4..])
+}
+
+/// Reads the three-digit code from the first HTTP header line.
+///
+/// # Errors
+///
+/// Returns [`StatusError::Unavailable`] when the status line is malformed.
+fn status_code(headers: &[u8]) -> Result<u16, StatusError> {
+    let end = headers
+        .windows(2)
+        .position(|window| window == &b"\r\n"[..])
+        .unwrap_or(headers.len());
+    let line = String::from_utf8_lossy(&headers[..end]);
+    let mut parts = line.split_whitespace();
+    let _version = parts.next().ok_or(StatusError::Unavailable)?;
+    let code = parts.next().ok_or(StatusError::Unavailable)?;
+    code.parse::<u16>().map_err(|_| StatusError::Unavailable)
+}
+
+/// Encodes bytes with the standard padded Base64 alphabet.
+#[must_use]
+fn base64_encode(input: &[u8]) -> String {
+    let mut encoded = String::with_capacity(input.len().div_ceil(3) * 4);
+    for chunk in input.chunks(3) {
+        let first = chunk[0];
+        let second = chunk.get(1).copied().unwrap_or(0);
+        let third = chunk.get(2).copied().unwrap_or(0);
+
+        encoded.push(char::from(BASE64_ALPHABET[usize::from(first >> 2)]));
+        encoded.push(char::from(
+            BASE64_ALPHABET[usize::from(((first & 0b11) << 4) | (second >> 4))],
+        ));
+        if chunk.len() > 1 {
+            encoded.push(char::from(
+                BASE64_ALPHABET[usize::from(((second & 0x0f) << 2) | (third >> 6))],
+            ));
+        } else {
+            encoded.push('=');
+        }
+        if chunk.len() > 2 {
+            encoded.push(char::from(BASE64_ALPHABET[usize::from(third & 0x3f)]));
+        } else {
+            encoded.push('=');
+        }
+    }
+    encoded
+}
