@@ -1,7 +1,8 @@
 //! Behavioural tests for the RC endpoint configuration policy.
 //!
-//! Landing 1 deliberately stubs `RcConfig::validate` to `Ok(())`, so the two
-//! rejection cases below are expected to fail (RED) until the real policy lands.
+//! RED (A46) was captured with `validate` stubbed to `Ok(())`; the two hostile-host
+//! tests were added afterwards as post-implementation regression guards, with no
+//! RED of their own. All eight tests are green in A47.
 
 use rclone_domain::{BindMode, RcConfig, StatusError};
 
