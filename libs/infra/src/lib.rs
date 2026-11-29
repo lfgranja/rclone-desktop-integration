@@ -12,5 +12,6 @@ pub mod storage;
 pub use fake::{FakeStatus, FakeStatusSource};
 pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use rc::FileAuthProvider;
+pub use rc::InMemoryRcClient;
 pub use rclone_domain::StateStore;
 pub use storage::{FileStateStore, PathValidator, SecureFileCreator, StoreError};
