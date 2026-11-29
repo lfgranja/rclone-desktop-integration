@@ -9,7 +9,11 @@ pub mod model;
 pub mod ports;
 pub mod service;
 
-pub use error::StatusError;
-pub use model::{CanonicalState, ManagedPath, PathCandidate, PathStatus, Preference};
-pub use ports::StatusSource;
-pub use service::PathClassifier;
+pub use error::{AuthError, OverlayError, StatusError, StoreError};
+pub use model::{
+    verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CredentialRef,
+    ManagedPath, OverlayCapabilities, OverlayDecision, PathCandidate, PathStatus, Preference,
+    RcConfig,
+};
+pub use ports::{AuthProvider, OverlayAdapter, RcClient, StateStore, StatusSource};
+pub use service::{OverlayDecisionService, PathClassifier};

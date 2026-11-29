@@ -8,10 +8,12 @@
 
 pub mod batch_coalescer;
 pub mod degradation;
+pub mod overlay_decision;
 pub mod path_classifier;
 pub mod status_service;
 
 pub use batch_coalescer::{BatchCoalescer, BatchPlan};
 pub use degradation::{RetryPolicy, RetryState};
+pub use overlay_decision::OverlayDecisionService;
 pub use path_classifier::{MountScope, PathClassifier};
 pub use status_service::{present_current, QueryReport, StatusService};

@@ -1,14 +1,3 @@
-<!-- Sync Impact Report — constituição v1.3.0:
-- Version change: 1.2.0 → 1.3.0
-- Modified principles: nenhum dos seis renomeado; textos reescritos para o objetivo deste satélite
-- Added principles: VII. Estado Operacional Pertence ao rclone; VIII. Contrato de Status Trocável por Configuração
-- Added sections: Requisitos de Segurança, Persistência e Desempenho; Stack, Workspace e Gates de Qualidade
-- Removed sections: nenhuma. O conteúdo de "Normas de Trabalho deste Workspace" e "Processo de Desenvolvimento e Portarias" foi preservado nas seções novas
-- Follow-up TODOs: nenhum placeholder diferido; ratificação humana da emenda via PR pendente
-- Change type: MINOR — dois princípios MUST novos e seções concretas para o satélite, sem remover princípios existentes
-- Base: constituição v1.2.0 da mdmv-dark-factory, adaptada ao objetivo de integração desktop para rclone
-- Status: rascunho para revisão humana; remover este bloco antes de commitar a emenda
--->
 
 # rclone-desktop-integration Constitution
 
@@ -92,6 +81,6 @@ A constituição v1.3.0 é autoridade não negociável deste satélite, com a co
 
 Emendas exigem PR no satélite, versão SemVer, changelog e revisão de conformidade. Violação de princípio MUST exige ajustar os artefatos, nunca diluir a regra. Commits são convencionais em PT-BR com prefixo do repo, por exemplo `docs(rclone-desktop-integration): ratifica constituição v1.3.0`. Nunca usar `git add -A` ou `git add .` na raiz do HQ. Nenhum agente aprova a própria saída.
 
-Ratificação v1.2.0 em 2026-11-23. A emenda v1.3.0 foi redigida em 2026-11-28 e depende de ratificação humana via PR. Este checkout não tem `.git` próprio; operações de PR e issue são externas ao diretório.
+Ratificação v1.2.0 em 2026-11-23. A emenda v1.3.0 foi redigida em 2026-11-28 e ratificada em 2026-11-29 por decisão humana registrada em `.specify/memory/STATE.md` e PR neste satélite. Este checkout tem `.git` próprio; operações de PR e issue são externas ao diretório.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-23 | **Last Amended**: 2026-11-28
+**Version**: 1.3.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-28

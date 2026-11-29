@@ -1,0 +1,15 @@
+# Supply-chain policy for the rclone desktop integration satellite.
+#
+# Workspace members are private (`publish = false`); their license metadata is
+# deliberately untouched here. This is a gate configuration, not a relicensing
+# decision. A separate human/legal decision owns the project license.
+
+[licenses]
+# subtle 2.6.1 is BSD-3-Clause (OSI/FSF approved) and is required by the
+# constitution (:63, Requisitos de Segurança, Persistência e Desempenho) for ConstantTimeEq credential comparison. Authorized by
+# the SWE in cycle 012; this is a policy allow, not a project relicensing.
+allow = ["MIT", "Apache-2.0", "Unicode-3.0", "BSD-3-Clause"]
+unused-allowed-license = "warn"
+# Both crates are publish = false; cargo-deny docs allow skipping private
+# workspace members so this gate does not force a licensing change.
+private = { ignore = true }

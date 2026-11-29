@@ -1,0 +1,24 @@
+# Changelog
+
+## [1.3.0] — 2026-11-29
+
+Ratificação da emenda redigida em 2026-11-28. Base: constituição v1.2.0 da mdmv-dark-factory, ratificada em 2026-11-23.
+
+### Added
+
+- **Princípio VII — Estado Operacional Pertence ao rclone**: remotes, cache VFS, uploads e jobs permanecem apenas na configuração e na API RC; `StateStore` persiste somente `Preference` e configuração de conexão com escrita atômica e `0o600`; sem banco local, SQLite, Postgres, ORM ou IdP neste cliente.
+- **Princípio VIII — Contrato de Status Trocável por Configuração**: dois formatos de status obrigatórios (`paths`/`statuses` do fork e `status`/`percentage`/`vfs/dir-status` da proposta upstream), escolha por configuração externa à apresentação, suíte de 20 casos aprovada nos dois formatos; issue #8779 permanece `[NV]` e é risco carregado, não bloqueio.
+- **Requisitos de Segurança, Persistência e Desempenho**: bind RC em loopback com autenticação, segredos em `.tokens/` com `0o600`, `PathValidator` antes de I/O, degradação limitada, p95 de 5 s, no máximo quatro consultas agrupadas por ciclo e cobertura das quatro plataformas.
+- **Stack, Workspace e Gates de Qualidade**: Aroeira adaptada, Rust edition 2021 com toolchain fixada, Svelte 5 Runes, TDD obrigatório e `verify.sh` como gate autoritativo.
+
+### Changed
+
+- Textos dos princípios I–VI reescritos para o objetivo do satélite; nenhum princípio renomeado, removido ou enfraquecido.
+- `Ratified` passa de `2026-11-23` (v1.2.0) para `2026-11-29` (v1.3.0); `Last Amended` permanece `2026-11-28`.
+- Bloco HTML de rascunho removido do topo da constituição; frase sobre a ausência de `.git` corrigida para refletir o worktree git próprio do satélite.
+- `AGENTS.md` e `.specify/memory/STATE.md` sincronizados com a autoridade ratificada, o HEAD `7f561df` e as portas implementadas no Ciclo 008.
+
+### Versioning
+
+- SemVer 2.0.0: **MINOR** (`1.2.0 → 1.3.0`), pois adiciona funcionalidade compatível e não remove seções nem quebra API. Fonte: https://semver.org/ (regras 3, 7 e 8).
+- Commits seguem Conventional Commits 1.0.0 com prefixo do repositório em PT-BR; `docs` para ratificação documental, sem `BREAKING CHANGE`. Fonte: https://www.conventionalcommits.org/en/v1.0.0/.

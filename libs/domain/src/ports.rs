@@ -2,8 +2,11 @@
 
 use std::future::Future;
 
-use crate::error::StatusError;
-use crate::model::{ManagedPath, PathStatus};
+use crate::error::{AuthError, OverlayError, StatusError, StoreError};
+use crate::model::{
+    AuthSession, CredentialRef, ManagedPath, OverlayCapabilities, OverlayDecision, PathStatus,
+    Preference, RcConfig,
+};
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
 pub trait StatusSource: Send + Sync {
@@ -21,4 +24,103 @@ pub trait StatusSource: Send + Sync {
         &self,
         paths: &[ManagedPath],
     ) -> impl Future<Output = Result<Vec<PathStatus>, StatusError>> + Send;
+}
+
+/// Client of the rclone RC endpoint; implemented by infrastructure adapters.
+///
+/// The domain only holds the endpoint configuration and the port; it never
+/// connects to the endpoint or handles credential material itself.
+pub trait RcClient: Send + Sync {
+    /// The RC endpoint configuration this client was built with.
+    fn config(&self) -> &RcConfig;
+
+    /// Validates the configured endpoint against its exposure policy.
+    ///
+    /// This is a pure check: no network or filesystem access is performed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::InvalidConfig`] when the endpoint is empty or a
+    /// non-loopback bind is configured without authentication.
+    fn validate(&self) -> Result<(), StatusError> {
+        self.config().validate()
+    }
+
+    /// Queries the RC endpoint for the status of the given managed paths.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn query_status(
+        &self,
+        paths: &[ManagedPath],
+    ) -> impl Future<Output = Result<Vec<PathStatus>, StatusError>> + Send;
+}
+
+/// Platform adapter that renders overlay badges and progress for managed paths.
+pub trait OverlayAdapter: Send + Sync {
+    /// Capabilities this adapter can render; unsupported ones are never requested.
+    fn capabilities(&self) -> OverlayCapabilities;
+
+    /// Applies one batch of decisions to the platform shell.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayError`] when a capability is missing or the update
+    /// fails. Detail strings must never carry credentials.
+    fn apply(
+        &self,
+        decisions: &[OverlayDecision],
+    ) -> impl Future<Output = Result<(), OverlayError>> + Send;
+}
+
+/// Persistent store for user preferences; implemented outside the domain.
+pub trait StateStore: Send + Sync {
+    /// Loads the persisted preference document.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when the document cannot be read or parsed.
+    fn load_preferences(&self) -> Result<Preference, StoreError>;
+
+    /// Persists the preference document.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when the document cannot be written safely.
+    fn save_preferences(&self, preferences: &Preference) -> Result<(), StoreError>;
+}
+
+/// Resolver and verifier for credential material; implemented outside the domain.
+pub trait AuthProvider: Send + Sync {
+    /// Resolves the raw credential bytes referenced by `reference`.
+    ///
+    /// The returned bytes are secret: callers must not log, display or persist
+    /// them, and adapters must enforce safe file permissions before reading.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AuthError`] when the reference is invalid, the material is
+    /// unavailable or its permissions are unsafe.
+    fn resolve(&self, reference: &CredentialRef) -> Result<Vec<u8>, AuthError>;
+
+    /// Verifies a candidate against the credential named by `session`.
+    ///
+    /// Comparison must be constant-time and must never expose the stored
+    /// secret through the return value or an error.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AuthError`] when the reference is invalid, the material is
+    /// unavailable, its permissions are unsafe or verification fails.
+    fn verify(&self, session: &AuthSession, candidate: &[u8]) -> Result<bool, AuthError>;
+
+    /// Ends the given session and discards any transient authentication state.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`AuthError`] when the session's credential reference is
+    /// invalid or its state cannot be released.
+    fn end(&self, session: &AuthSession) -> Result<(), AuthError>;
 }

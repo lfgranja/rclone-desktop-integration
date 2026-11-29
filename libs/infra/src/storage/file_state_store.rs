@@ -7,7 +7,7 @@
 
 use std::path::PathBuf;
 
-use rclone_domain::Preference;
+use rclone_domain::{Preference, StateStore};
 use serde_json::{json, Map, Value};
 
 use super::{PathValidator, SecureFileCreator, StoreError};
@@ -77,6 +77,16 @@ impl FileStateStore {
         let bytes = serde_json::to_vec(&preference_value(preferences))
             .map_err(|err| serialization_error(&err))?;
         SecureFileCreator::write_atomic(&validated, &bytes)
+    }
+}
+
+impl StateStore for FileStateStore {
+    fn load_preferences(&self) -> Result<Preference, StoreError> {
+        FileStateStore::load_preferences(self)
+    }
+
+    fn save_preferences(&self, preferences: &Preference) -> Result<(), StoreError> {
+        FileStateStore::save_preferences(self, preferences)
     }
 }
 

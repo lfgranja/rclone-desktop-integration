@@ -1,6 +1,10 @@
 //! Canonical, IO-free state model shared by adapters and presentation.
 
+use crate::error::StatusError;
+
+use std::fmt;
 use std::path::{Path, PathBuf};
+use subtle::ConstantTimeEq;
 
 /// A path managed by the application; wrapping it never touches the filesystem.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -313,6 +317,384 @@ pub struct Preference {
     pub credential_ref: Option<String>,
 }
 
+/// How the RC endpoint is exposed to the local machine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BindMode {
+    /// Bound to loopback without authentication.
+    Loopback,
+    /// Bound to loopback and requiring credentials.
+    AuthenticatedLoopback,
+}
+
+/// Configuration of the rclone RC endpoint and its local exposure policy.
+///
+/// The endpoint is kept verbatim; the domain never connects to it. `bind` and
+/// `auth_required` describe the policy [`Self::validate`] enforces before any
+/// adapter uses the endpoint.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RcConfig {
+    endpoint: String,
+    bind: BindMode,
+    auth_required: bool,
+}
+
+impl RcConfig {
+    /// Creates a configuration from an endpoint string and an exposure policy.
+    pub fn new(endpoint: impl Into<String>, bind: BindMode, auth_required: bool) -> Self {
+        Self {
+            endpoint: endpoint.into(),
+            bind,
+            auth_required,
+        }
+    }
+
+    /// The configured endpoint string, verbatim.
+    #[must_use]
+    pub fn endpoint(&self) -> &str {
+        &self.endpoint
+    }
+
+    /// How the endpoint is exposed to the local machine.
+    #[must_use]
+    pub fn bind(&self) -> BindMode {
+        self.bind
+    }
+
+    /// Whether credentials are required to reach the endpoint.
+    #[must_use]
+    pub fn auth_required(&self) -> bool {
+        self.auth_required
+    }
+
+    /// Reports whether the endpoint names a loopback host.
+    ///
+    /// Only the authority is inspected: schemes, userinfo, ports and paths are
+    /// ignored, and no name resolution or network access is performed.
+    #[must_use]
+    pub fn is_loopback(&self) -> bool {
+        let authority = self
+            .endpoint
+            .strip_prefix("http://")
+            .or_else(|| self.endpoint.strip_prefix("https://"))
+            .unwrap_or(&self.endpoint)
+            .split('/')
+            .next()
+            .unwrap_or("");
+        let authority = authority
+            .rsplit_once('@')
+            .map_or(authority, |(_, host)| host);
+
+        if let Some(inner) = authority.strip_prefix('[') {
+            return inner.split_once(']').is_some_and(|(host, _)| host == "::1");
+        }
+        if authority == "::1" {
+            return true;
+        }
+        let host = authority
+            .split_once(':')
+            .map_or(authority, |(host, _)| host);
+        matches!(host, "localhost" | "127.0.0.1")
+    }
+
+    /// Validates the endpoint against the exposure policy without any IO.
+    ///
+    /// An empty endpoint is always invalid. A non-loopback bind must require
+    /// authentication; error details contain only policy text, never the
+    /// endpoint or any credential material.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::InvalidConfig`] when the endpoint is empty, or
+    /// when a non-loopback bind is configured without `auth_required`.
+    pub fn validate(&self) -> Result<(), StatusError> {
+        if self.endpoint.trim().is_empty() {
+            return Err(StatusError::InvalidConfig {
+                detail: "RC endpoint must not be empty".to_owned(),
+            });
+        }
+        if !self.auth_required && !self.is_loopback() {
+            return Err(StatusError::InvalidConfig {
+                detail: "non-loopback RC bind requires authentication".to_owned(),
+            });
+        }
+        Ok(())
+    }
+}
+
+/// Opaque reference to credential material stored outside the domain.
+///
+/// Only the location is held here; the secret itself never enters the domain.
+/// [`fmt::Debug`] deliberately redacts the path so it cannot leak into logs.
+#[derive(Clone, PartialEq, Eq)]
+pub struct CredentialRef(PathBuf);
+
+impl CredentialRef {
+    /// Wraps a credential path without touching the filesystem.
+    #[must_use]
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self(path.into())
+    }
+
+    /// Borrows the referenced path.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl fmt::Debug for CredentialRef {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("<credential-ref>")
+    }
+}
+
+/// An authenticated RC session holding only a reference to its credentials.
+///
+/// The credential reference is never rendered by [`fmt::Debug`], and this type has
+/// no `Display` implementation, so the secret location cannot reach a log or
+/// an error message through formatting.
+pub struct AuthSession {
+    endpoint: String,
+    user: String,
+    credential_ref: CredentialRef,
+    established_at: u64,
+    expires_at: Option<u64>,
+    bind: BindMode,
+}
+
+impl AuthSession {
+    /// Builds a session from values supplied by the auth adapter.
+    #[must_use]
+    pub fn new(
+        endpoint: impl Into<String>,
+        user: impl Into<String>,
+        credential_ref: CredentialRef,
+        established_at: u64,
+        expires_at: Option<u64>,
+        bind: BindMode,
+    ) -> Self {
+        Self {
+            endpoint: endpoint.into(),
+            user: user.into(),
+            credential_ref,
+            established_at,
+            expires_at,
+            bind,
+        }
+    }
+
+    /// Borrows the RC endpoint (host and port).
+    #[must_use]
+    pub fn endpoint(&self) -> &str {
+        &self.endpoint
+    }
+
+    /// Borrows the authenticated user name.
+    #[must_use]
+    pub fn user(&self) -> &str {
+        &self.user
+    }
+
+    /// Borrows the opaque credential reference.
+    #[must_use]
+    pub fn credential_ref(&self) -> &CredentialRef {
+        &self.credential_ref
+    }
+
+    /// Tick at which the session was established.
+    #[must_use]
+    pub const fn established_at(&self) -> u64 {
+        self.established_at
+    }
+
+    /// Tick at which the session expires, when bounded.
+    #[must_use]
+    pub const fn expires_at(&self) -> Option<u64> {
+        self.expires_at
+    }
+
+    /// How the RC endpoint is bound.
+    #[must_use]
+    pub const fn bind(&self) -> BindMode {
+        self.bind
+    }
+
+    /// Whether the session is expired at tick `now`.
+    ///
+    /// A session with no expiry never expires. A bounded session is expired as
+    /// soon as `now` reaches its expiry tick.
+    #[must_use]
+    pub const fn is_expired(&self, now: u64) -> bool {
+        match self.expires_at {
+            Some(expires_at) => now >= expires_at,
+            None => false,
+        }
+    }
+}
+
+impl fmt::Debug for AuthSession {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("AuthSession")
+            .field("endpoint", &self.endpoint)
+            .field("user", &self.user)
+            .field("established_at", &self.established_at)
+            .field("expires_at", &self.expires_at)
+            .field("bind", &self.bind)
+            .finish_non_exhaustive()
+    }
+}
+
+/// Compares candidate credential bytes with the expected ones.
+///
+/// The comparison is constant-time with respect to the byte contents so it
+/// cannot leak the expected credential through timing.
+#[must_use]
+pub fn verify_credentials(candidate: &[u8], expected: &[u8]) -> bool {
+    bool::from(candidate.ct_eq(expected))
+}
+
+/// Rendered overlay emblem for a managed path.
+///
+/// Mirrors every [`CanonicalState`] except `Unmanaged`, which has no emblem and
+/// is suppressed before a decision is produced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BadgeKind {
+    /// The file is present locally and fully available.
+    LocalAvailable,
+    /// The file only exists in the remote.
+    RemoteOnly,
+    /// Only part of the file is cached locally.
+    Partial,
+    /// The file is queued for upload.
+    PendingUpload,
+    /// The file is currently being uploaded.
+    Uploading,
+    /// A transfer or status query failed.
+    Error,
+    /// The status source could not be queried.
+    Unavailable,
+    /// The remote connection is down.
+    Disconnected,
+    /// The VFS cache restarted; state is being rebuilt.
+    CacheRestarting,
+}
+
+/// Which overlay signals an adapter can actually render.
+///
+/// Presentation consults these flags before promising an emblem or a progress
+/// label; support is a property of the adapter, not of any single path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct OverlayCapabilities {
+    /// Whether the adapter can draw a per-file emblem.
+    pub badge: bool,
+    /// Whether the adapter can show a textual progress label.
+    pub percentage: bool,
+}
+
+/// Immutable, presentation-ready overlay instruction for one [`PathStatus`].
+///
+/// A decision is keyed by `source_generation`: an unchanged generation means
+/// the overlay needs no refresh. Producing one performs no IO, clock read or
+/// adapter call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverlayDecision {
+    path: ManagedPath,
+    mount_id: String,
+    badge: BadgeKind,
+    percentage_label: Option<String>,
+    source_generation: u64,
+    decided_at: u64,
+}
+
+impl OverlayDecision {
+    /// Derives a decision from a status observation made at tick `now`.
+    ///
+    /// Returns `None` when the observation cannot be presented: a stale or
+    /// future observation, or a state with no emblem (`Unmanaged`). On success
+    /// `decided_at` is the supplied tick and `source_generation` is copied from
+    /// the status.
+    #[must_use]
+    pub fn new(status: &PathStatus, now: u64) -> Option<Self> {
+        let state = status.current_state_as_of(now)?;
+        let badge = match state {
+            CanonicalState::LocalAvailable => BadgeKind::LocalAvailable,
+            CanonicalState::RemoteOnly => BadgeKind::RemoteOnly,
+            CanonicalState::Partial => BadgeKind::Partial,
+            CanonicalState::PendingUpload => BadgeKind::PendingUpload,
+            CanonicalState::Uploading => BadgeKind::Uploading,
+            CanonicalState::Error => BadgeKind::Error,
+            CanonicalState::Unavailable => BadgeKind::Unavailable,
+            CanonicalState::Disconnected => BadgeKind::Disconnected,
+            CanonicalState::CacheRestarting => BadgeKind::CacheRestarting,
+            CanonicalState::Unmanaged => return None,
+        };
+        let percentage_label = if state.is_upload() {
+            status
+                .current_percentage_as_of(now)
+                .map(|percentage| format!("{percentage}%"))
+        } else {
+            None
+        };
+        Some(Self {
+            path: status.path().clone(),
+            mount_id: status.mount_id().to_owned(),
+            badge,
+            percentage_label,
+            source_generation: status.generation(),
+            decided_at: now,
+        })
+    }
+
+    /// Borrows the managed path this decision applies to.
+    #[must_use]
+    pub fn path(&self) -> &ManagedPath {
+        &self.path
+    }
+
+    /// Identifier of the mount the path belongs to; empty when unknown.
+    #[must_use]
+    pub fn mount_id(&self) -> &str {
+        &self.mount_id
+    }
+
+    /// Emblem to render for this path.
+    #[must_use]
+    pub const fn badge(&self) -> BadgeKind {
+        self.badge
+    }
+
+    /// Human-readable progress label (for example `"40%"`), when applicable.
+    #[must_use]
+    pub fn percentage_label(&self) -> Option<&str> {
+        self.percentage_label.as_deref()
+    }
+
+    /// Generation of the source observation that produced this decision.
+    #[must_use]
+    pub const fn source_generation(&self) -> u64 {
+        self.source_generation
+    }
+
+    /// Tick at which this decision was made.
+    #[must_use]
+    pub const fn decided_at(&self) -> u64 {
+        self.decided_at
+    }
+
+    /// Whether this decision differs from `previous` for refresh purposes.
+    ///
+    /// Only the source generation matters: a new generation requires a refresh,
+    /// and the absence of a previous decision always does.
+    #[must_use]
+    pub const fn has_change_from(&self, previous: Option<&Self>) -> bool {
+        match previous {
+            None => true,
+            Some(previous) => previous.source_generation != self.source_generation,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -483,5 +865,85 @@ mod tests {
             Some("credential:gdrive")
         );
         assert_eq!(preference.clone(), preference);
+    }
+
+    #[test]
+    fn overlay_decision_from_upload_status() {
+        let status = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Uploading,
+            Some(40),
+            7,
+            false,
+            42,
+        );
+        let decision = OverlayDecision::new(&status, 9)
+            .expect("a current upload status must produce an overlay decision");
+        assert_eq!(decision.path(), &sample_path());
+        assert_eq!(decision.mount_id(), "fake-mount");
+        assert_eq!(decision.badge(), BadgeKind::Uploading);
+        assert_eq!(decision.percentage_label(), Some("40%"));
+        assert_eq!(decision.source_generation(), 42);
+        assert_eq!(decision.decided_at(), 9);
+    }
+
+    #[test]
+    fn overlay_decision_suppresses_unmanaged_and_stale() {
+        let unmanaged = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Unmanaged,
+            None,
+            7,
+            false,
+            1,
+        );
+        assert_eq!(OverlayDecision::new(&unmanaged, 7), None);
+
+        let stale = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Uploading,
+            Some(40),
+            7,
+            true,
+            2,
+        );
+        assert_eq!(OverlayDecision::new(&stale, 7), None);
+
+        let future = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Uploading,
+            Some(40),
+            8,
+            false,
+            3,
+        );
+        assert_eq!(OverlayDecision::new(&future, 7), None);
+    }
+
+    #[test]
+    fn overlay_decision_change_is_generation_only() {
+        let decide = |generation: u64, now: u64| {
+            OverlayDecision::new(
+                &PathStatus::new(
+                    sample_path(),
+                    CanonicalState::Uploading,
+                    Some(40),
+                    generation,
+                ),
+                now,
+            )
+            .expect("a current upload status must produce an overlay decision")
+        };
+        let first = decide(5, 7);
+        let same_generation = decide(5, 11);
+        let next_generation = decide(6, 7);
+
+        assert!(!same_generation.has_change_from(Some(&first)));
+        assert!(next_generation.has_change_from(Some(&first)));
+        assert!(first.has_change_from(None));
     }
 }
