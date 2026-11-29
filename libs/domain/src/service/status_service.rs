@@ -353,6 +353,23 @@ mod tests {
     }
 
     #[test]
+    fn textually_distinct_unmanaged_paths_emit_one_status() {
+        const NOW: u64 = 7;
+        let source = CountingSource::new(Behavior::Replies(Vec::new()));
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let first = ManagedPath::new("/etc/passwd");
+        let second = ManagedPath::new("/etc/./passwd");
+
+        let report = block_on(service.query(&[first, second], NOW));
+
+        assert_eq!(source.calls(), 0);
+        assert_eq!(report.statuses().len(), 1);
+        assert_eq!(report.statuses()[0].state(), CanonicalState::Unmanaged);
+    }
+
+    #[test]
     fn query_maps_timeout_to_disconnected() {
         const NOW: u64 = 3;
         let source = CountingSource::new(Behavior::AlwaysErr(Failure::Timeout));
