@@ -313,6 +313,147 @@ pub struct Preference {
     pub credential_ref: Option<String>,
 }
 
+/// Rendered overlay emblem for a managed path.
+///
+/// Mirrors every [`CanonicalState`] except `Unmanaged`, which has no emblem and
+/// is suppressed before a decision is produced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum BadgeKind {
+    /// The file is present locally and fully available.
+    LocalAvailable,
+    /// The file only exists in the remote.
+    RemoteOnly,
+    /// Only part of the file is cached locally.
+    Partial,
+    /// The file is queued for upload.
+    PendingUpload,
+    /// The file is currently being uploaded.
+    Uploading,
+    /// A transfer or status query failed.
+    Error,
+    /// The status source could not be queried.
+    Unavailable,
+    /// The remote connection is down.
+    Disconnected,
+    /// The VFS cache restarted; state is being rebuilt.
+    CacheRestarting,
+}
+
+/// Which overlay signals an adapter can actually render.
+///
+/// Presentation consults these flags before promising an emblem or a progress
+/// label; support is a property of the adapter, not of any single path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct OverlayCapabilities {
+    /// Whether the adapter can draw a per-file emblem.
+    pub badge: bool,
+    /// Whether the adapter can show a textual progress label.
+    pub percentage: bool,
+}
+
+/// Immutable, presentation-ready overlay instruction for one [`PathStatus`].
+///
+/// A decision is keyed by `source_generation`: an unchanged generation means
+/// the overlay needs no refresh. Producing one performs no IO, clock read or
+/// adapter call.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverlayDecision {
+    path: ManagedPath,
+    mount_id: String,
+    badge: BadgeKind,
+    percentage_label: Option<String>,
+    source_generation: u64,
+    decided_at: u64,
+}
+
+impl OverlayDecision {
+    /// Derives a decision from a status observation made at tick `now`.
+    ///
+    /// Returns `None` when the observation cannot be presented: a stale or
+    /// future observation, or a state with no emblem (`Unmanaged`). On success
+    /// `decided_at` is the supplied tick and `source_generation` is copied from
+    /// the status.
+    #[must_use]
+    pub fn new(status: &PathStatus, now: u64) -> Option<Self> {
+        let state = status.current_state_as_of(now)?;
+        let badge = match state {
+            CanonicalState::LocalAvailable => BadgeKind::LocalAvailable,
+            CanonicalState::RemoteOnly => BadgeKind::RemoteOnly,
+            CanonicalState::Partial => BadgeKind::Partial,
+            CanonicalState::PendingUpload => BadgeKind::PendingUpload,
+            CanonicalState::Uploading => BadgeKind::Uploading,
+            CanonicalState::Error => BadgeKind::Error,
+            CanonicalState::Unavailable => BadgeKind::Unavailable,
+            CanonicalState::Disconnected => BadgeKind::Disconnected,
+            CanonicalState::CacheRestarting => BadgeKind::CacheRestarting,
+            CanonicalState::Unmanaged => return None,
+        };
+        let percentage_label = if state.is_upload() {
+            status
+                .current_percentage_as_of(now)
+                .map(|percentage| format!("{percentage}%"))
+        } else {
+            None
+        };
+        Some(Self {
+            path: status.path().clone(),
+            mount_id: status.mount_id().to_owned(),
+            badge,
+            percentage_label,
+            source_generation: status.generation(),
+            decided_at: now,
+        })
+    }
+
+    /// Borrows the managed path this decision applies to.
+    #[must_use]
+    pub fn path(&self) -> &ManagedPath {
+        &self.path
+    }
+
+    /// Identifier of the mount the path belongs to; empty when unknown.
+    #[must_use]
+    pub fn mount_id(&self) -> &str {
+        &self.mount_id
+    }
+
+    /// Emblem to render for this path.
+    #[must_use]
+    pub const fn badge(&self) -> BadgeKind {
+        self.badge
+    }
+
+    /// Human-readable progress label (for example `"40%"`), when applicable.
+    #[must_use]
+    pub fn percentage_label(&self) -> Option<&str> {
+        self.percentage_label.as_deref()
+    }
+
+    /// Generation of the source observation that produced this decision.
+    #[must_use]
+    pub const fn source_generation(&self) -> u64 {
+        self.source_generation
+    }
+
+    /// Tick at which this decision was made.
+    #[must_use]
+    pub const fn decided_at(&self) -> u64 {
+        self.decided_at
+    }
+
+    /// Whether this decision differs from `previous` for refresh purposes.
+    ///
+    /// Only the source generation matters: a new generation requires a refresh,
+    /// and the absence of a previous decision always does.
+    #[must_use]
+    pub const fn has_change_from(&self, previous: Option<&Self>) -> bool {
+        match previous {
+            None => true,
+            Some(previous) => previous.source_generation != self.source_generation,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -483,5 +624,85 @@ mod tests {
             Some("credential:gdrive")
         );
         assert_eq!(preference.clone(), preference);
+    }
+
+    #[test]
+    fn overlay_decision_from_upload_status() {
+        let status = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Uploading,
+            Some(40),
+            7,
+            false,
+            42,
+        );
+        let decision = OverlayDecision::new(&status, 9)
+            .expect("a current upload status must produce an overlay decision");
+        assert_eq!(decision.path(), &sample_path());
+        assert_eq!(decision.mount_id(), "fake-mount");
+        assert_eq!(decision.badge(), BadgeKind::Uploading);
+        assert_eq!(decision.percentage_label(), Some("40%"));
+        assert_eq!(decision.source_generation(), 42);
+        assert_eq!(decision.decided_at(), 9);
+    }
+
+    #[test]
+    fn overlay_decision_suppresses_unmanaged_and_stale() {
+        let unmanaged = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Unmanaged,
+            None,
+            7,
+            false,
+            1,
+        );
+        assert_eq!(OverlayDecision::new(&unmanaged, 7), None);
+
+        let stale = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Uploading,
+            Some(40),
+            7,
+            true,
+            2,
+        );
+        assert_eq!(OverlayDecision::new(&stale, 7), None);
+
+        let future = PathStatus::with_observation(
+            sample_path(),
+            "fake-mount",
+            CanonicalState::Uploading,
+            Some(40),
+            8,
+            false,
+            3,
+        );
+        assert_eq!(OverlayDecision::new(&future, 7), None);
+    }
+
+    #[test]
+    fn overlay_decision_change_is_generation_only() {
+        let decide = |generation: u64, now: u64| {
+            OverlayDecision::new(
+                &PathStatus::new(
+                    sample_path(),
+                    CanonicalState::Uploading,
+                    Some(40),
+                    generation,
+                ),
+                now,
+            )
+            .expect("a current upload status must produce an overlay decision")
+        };
+        let first = decide(5, 7);
+        let same_generation = decide(5, 11);
+        let next_generation = decide(6, 7);
+
+        assert!(!same_generation.has_change_from(Some(&first)));
+        assert!(next_generation.has_change_from(Some(&first)));
+        assert!(first.has_change_from(None));
     }
 }

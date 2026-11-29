@@ -21,3 +21,20 @@ pub enum StatusError {
         detail: String,
     },
 }
+
+/// Failures produced while applying overlay decisions to a platform shell.
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum OverlayError {
+    /// The platform adapter does not implement the requested capability.
+    #[error("overlay capability not supported: {capability}")]
+    Unsupported {
+        /// Name of the missing capability; never contains a path or a secret.
+        capability: &'static str,
+    },
+    /// The platform adapter could not apply the requested decisions.
+    #[error("overlay update failed: {detail}")]
+    Failed {
+        /// Human-readable reason; never contains a secret.
+        detail: String,
+    },
+}
