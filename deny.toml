@@ -1,0 +1,12 @@
+# Supply-chain policy for the rclone desktop integration satellite.
+#
+# Workspace members are private (`publish = false`); their license metadata is
+# deliberately untouched here. This is a gate configuration, not a relicensing
+# decision. A separate human/legal decision owns the project license.
+
+[licenses]
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+unused-allowed-license = "warn"
+# Both crates are publish = false; cargo-deny docs allow skipping private
+# workspace members so this gate does not force a licensing change.
+private = { ignore = true }

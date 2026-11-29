@@ -39,6 +39,11 @@ jobs:
         with:
           tool: nextest@0.9.149
 
+      - name: Install supply-chain tools
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
+        with:
+          tool: cargo-deny@0.20.2,cargo-audit@0.22.2
+
       - name: Set up Node.js 22 with npm cache
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:

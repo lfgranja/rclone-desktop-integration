@@ -101,3 +101,12 @@ Os REDs A24/A25 são de **trabalho novo** e não tocam no RED original de T005/T
 
 A primeira tentativa de gate às `11:00:18Z` foi **RED** por `cargo fmt --check` e quatro achados clippy (`question_mark`, `default_constructed_unit_structs` ×3, `cloned_ref_to_slice_refs`); corrigida por subagents e reexecutada com `verify_rc=0` em A32. Nenhum gate, baseline ou policy foi relaxado. O RED A30 é de trabalho novo e não substitui o RED original de T005/T006/T008/T010/T028, que segue **`[NV]`**.
 
+
+## 2026-11-29 — ciclo 010 (gates de supply-chain no `verify.sh`)
+
+| Passo | Comando/ação | Saída observada | PASS/FAIL/[NV] | Referência |
+|---|---|---|---|---|
+| A34 — dry-run | `date -u` + `cargo deny check` sem `deny.toml`, `cargo deny init`, `cargo deny check`, `cargo audit` na worktree `feat/010-supply-chain-gate` | `12:13:11Z`: `advisories ok, bans ok, licenses FAILED, sources ok`, `rc=4`; `12:13:12Z`: mesmo resultado com o template gerado; `12:13:13Z`: `cargo audit` carregou 1.571 advisories, varreu 15 crates, `rc=0`. Causa: `allow = []` no template e crates privados sem campo `license` | **PARCIAL `[EV]`** (audit limpo; deny RED por config) | saída colada no terminal; `deny.toml` gerado pelo próprio comando |
+| A35 — política desacoplada e gate | `deny.toml` com `allow = ["MIT","Apache-2.0","Unicode-3.0"]` e `licenses.private.ignore = true`; `cargo deny check`, `cargo audit` e `bash verify.sh` | `12:16:04Z`: `advisories ok, bans ok, licenses ok, sources ok`, `rc=0`; `cargo audit` `rc=0`; `12:16:54Z`: `bash verify.sh` com `verify_rc=0`, 65 testes Rust, quatro gates documentais PASS, `svelte-check` 196/0/0, Vitest 1/1, `secrets-hygiene: PASS (scanned 342, 0 findings)`, banner `verify: PASS (partial: Playwright pending until T004)` | **PASS `[EV]`** | saída colada no terminal; nenhum manifesto de licença, `LICENSE` ou `README.md` alterado |
+
+O RED de A34 foi de configuração de gate, não de vulnerabilidade ou comportamento de produto. A política de licenças do projeto não foi decidida neste ciclo: `licenses.private.ignore = true` é permitido pela documentação do cargo-deny para crates `publish = false` e evita transformar uma herança questionável do legado em decisão jurídica implícita. O relicenciamento segue como item próprio da entrevista com o SWE. Nenhum `[NV]` foi promovido por inferência.
