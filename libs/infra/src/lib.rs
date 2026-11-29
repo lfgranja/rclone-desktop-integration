@@ -1,11 +1,14 @@
 #![forbid(unsafe_code)]
 //! Deterministic infrastructure adapters for tests and local development.
 //!
-//! This crate depends only on `rclone-domain`: no network client, no secret
-//! storage and no filesystem writes are performed here.
+//! This crate depends only on `rclone-domain`: no network client and no secret
+//! storage live here. The `storage` adapter writes only GUI preferences
+//! atomically under `0o600`; operational state stays in rclone.
 
 pub mod fake;
 pub mod rc;
+pub mod storage;
 
 pub use fake::{FakeStatus, FakeStatusSource};
 pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
+pub use storage::{FileStateStore, PathValidator, SecureFileCreator, StoreError};

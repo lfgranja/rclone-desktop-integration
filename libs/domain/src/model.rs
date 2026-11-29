@@ -246,6 +246,22 @@ impl PathStatus {
     }
 }
 
+/// Persisted user preference: pure data, with no IO, credentials or operational state.
+///
+/// `theme`, `rclone_config_path`, `overlay_enabled` and `last_remote_id` describe user
+/// choice; `contract` names the status-contract adapter. `credential_ref` is an opaque
+/// reference to externally held credential material, never the secret itself. Cache and
+/// upload state belong to rclone and are deliberately absent here.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Preference {
+    pub theme: String,
+    pub rclone_config_path: PathBuf,
+    pub overlay_enabled: bool,
+    pub last_remote_id: Option<String>,
+    pub contract: String,
+    pub credential_ref: Option<String>,
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -365,5 +381,56 @@ mod tests {
         );
         assert_eq!(fresh.current_percentage_as_of(7), Some(40));
         assert!(!fresh.is_current_as_of(6), "future tick is not current");
+    }
+
+    #[test]
+    fn preference_default_carries_no_remote_cache_upload_or_secret() {
+        let default = Preference::default();
+        assert_eq!(default.theme, "");
+        assert_eq!(default.rclone_config_path, PathBuf::new());
+        assert!(!default.overlay_enabled);
+        assert_eq!(
+            default.last_remote_id, None,
+            "no remote is selected by default"
+        );
+        assert_eq!(default.contract, "");
+        assert_eq!(
+            default.credential_ref, None,
+            "no credential reference by default"
+        );
+
+        // Cache/upload/status state belongs to rclone, never to Preference.
+        let rendered = format!("{default:?}").to_ascii_lowercase();
+        for banned in ["cache", "upload", "secret", "token", "password"] {
+            assert!(
+                !rendered.contains(banned),
+                "default must not carry {banned}"
+            );
+        }
+    }
+
+    #[test]
+    fn preference_round_trips_every_field() {
+        let preference = Preference {
+            theme: "dark".to_string(),
+            rclone_config_path: PathBuf::from("/home/user/.config/rclone/rclone.conf"),
+            overlay_enabled: true,
+            last_remote_id: Some("gdrive".to_string()),
+            contract: "upstream".to_string(),
+            credential_ref: Some("credential:gdrive".to_string()),
+        };
+        assert_eq!(preference.theme, "dark");
+        assert_eq!(
+            preference.rclone_config_path,
+            PathBuf::from("/home/user/.config/rclone/rclone.conf")
+        );
+        assert!(preference.overlay_enabled);
+        assert_eq!(preference.last_remote_id.as_deref(), Some("gdrive"));
+        assert_eq!(preference.contract, "upstream");
+        assert_eq!(
+            preference.credential_ref.as_deref(),
+            Some("credential:gdrive")
+        );
+        assert_eq!(preference.clone(), preference);
     }
 }
