@@ -32,11 +32,11 @@
 
 4. **Ação (persistência segura e limites de path)**: executar proptests de preferências e de `PathValidator` com `tempfile`; criar symlinks dentro e fora de mount, paths com `..`, e inspecionar permissões com `stat -c %a` no arquivo de preferências e no diretório `.tokens/`.
    **Esperado**: somente `Preference` persistida, escrita atômica com `0o600` (`0o700` em diretórios), nenhum remote/cache/upload duplicado, nenhum segredo em erro; symlink para fora do mount e traversal classificados como `Unmanaged`, sem consulta e sem overlay.
-   **Superfície**: CLI/SO/filesystem · **automatizável?**: sim · **ID**: T011, T028; FR-012, FR-013, FR-014, FR-015.
+   **Superfície**: CLI/SO/filesystem · **automatizável?**: sim · **ID**: T011 (testes inline std-only verificados em A19); T010 (#104) e T028 (#124) **parciais `[NV]`** — exigem `path_validator_proptest.rs`, `secure_file_permissions.rs`, `remote_preference_proptest.rs` e `remote_secret_permissions.rs` com `proptest`/`tempfile` e saída RED capturada antes do GREEN, não observada; FR-012, FR-013, FR-014, FR-015.
 
 5. **Ação (RC loopback/auth e segredos)**: executar `tests/security/rc_bind_auth_matrix.rs`, `tests/security/secret_redaction.rs` e `scripts/ci/check_secrets.sh`, incluindo credencial inválida, bind não loopback sem autenticação e tentativa de acesso não autorizado.
    **Esperado**: 100% das conexões em loopback, autenticação quando exigida, recusa de bind inseguro **antes** de conectar, sessão encerrada sem loop de repetição, zero segredos em log/erro/relatório/repositório.
-   **Superfície**: HTTP/CLI · **automatizável?**: sim · **ID**: T012, T013, T027, T037; FR-011, FR-012; SC-006.
+   **Superfície**: HTTP/CLI · **automatizável?**: sim · **ID**: T012, T013, T027, T037; FR-011, FR-012; SC-006. A matriz RC/auth permanece `[NV]`; a varredura de higiene do repositório por `verify.sh` foi executada e creditada em A19 (`secrets-hygiene: PASS (scanned 340, 0 findings)`) — não é a matriz.
 
 6. **Ação (invariantes de domínio e agrupamento)**: executar `path_status_proptest.rs`, `status_source_contract.rs` e `batch_coalescer_proptest.rs` com geradores de 10.000 entradas/200 visíveis; instrumentar contagem de requisições por ciclo.
    **Esperado**: totalidade dos dez estados canônicos, percentual em `0..=100`, `stale` explícito, `generation` monotônica, imutabilidade de `Unmanaged`; no máximo uma consulta por 50 entradas visíveis, nenhuma por arquivo em diretórios > 1.000 entradas.
@@ -88,9 +88,9 @@
 |---|---|---|---|
 | Documental/gates já executados (1) | `evidence.md` linha 0; `validate.md` Contexto R1/R3 | `Veredito: go`, contagens 22/8/39/26/3, saída `PASS` dos dois gate scripts e rc=0, com referência a `analyze.md` | `[EV]` (orquestrador) |
 | RED do Foundational (2) | `evidence.md` passo 2 | Comando `cargo nextest run ...`, saída exata de falha **antes** da implementação; ausência = `[NV]` | `[NV]` |
-| Proptest/`tempfile`/symlink/traversal (2, 4, 6, 8, 12) | `evidence.md` passos 2, 4, 6, 8, 12 | Nomes dos testes, número de casos executados, sementes quando aplicável, paths temporários **não** absolutos na saída publicada | `[NV]` |
+| Proptest/`tempfile`/symlink/traversal (2, 4, 6, 8, 12) | `evidence.md` passos 2, 4, 6, 8, 12 | Nomes dos testes, número de casos executados, sementes quando aplicável, paths temporários **não** absolutos na saída publicada | `[NV]` para as crates `proptest`/`tempfile` e o RED; testes inline std-only do passo 4 são `[EV]` em A19, creditados apenas a T011 (#107) |
 | ADAPT nos dois contratos (3) | `evidence.md` passo 3; `validate.md` cobertura SC-004 | 20/20 por formato, `--contract fork` e `--contract upstream`, ausência de diff observável; issue #8779 segue `[NV]` | `[NV]` |
-| RC loopback/auth e varredura de segredos (5) | `evidence.md` passo 5 | Matriz de bind/auth com 100% loopback, recusa observada, saída do `check_secrets.sh` com zero segredos | `[NV]` |
+| RC loopback/auth e varredura de segredos (5) | `evidence.md` passo 5 | Matriz de bind/auth com 100% loopback, recusa observada, saída do `check_secrets.sh` com zero segredos | `[NV]` para a matriz; varredura de higiene do repositório `[EV]` em A19 (`secrets-hygiene: PASS (scanned 340, 0 findings)`) |
 | Painel Svelte/egui e E2E (7) | `evidence.md` passo 7 | Saída Vitest/Playwright, estados 40%/pendente/indisponível, medição de ≤ 5 s e checagem de não bloqueio | `[NV]` |
 | Overlays por SO (9, 14) | `evidence.md` passos 9, 14 | 100 cenários por gerenciador, 95/100 emblemas corretos, latência p95, aviso de capacidade; capturas de tela **nomeadas, nunca inventadas** | `[NV]` |
 | FUSE/mount e degradação (8) | `evidence.md` passo 8 | Kernel/distribuição/versão do rclone, saída do backoff e dos estados `Unavailable`/`CacheRestarting` | `[NV]` |
@@ -141,3 +141,15 @@ Escopo: T006, T008, T009, T015 e T016; passos 6 e 8; FR-001/002/006/014/015/016/
 6. **ACR e merge em `dev`**: revisão independente com achados advisory e mesclagem após verde. Estado: `[NV]` até a execução. Superfície: GitHub/PR · automatizável: parcial · ID: R4/R7 (fora de T001–T039).
 
 Rollback: reverter o merge do ciclo 003 em `dev` ou recriar a branch a partir de `56aea22`; nenhum gate, baseline, ADR ou `converge.md` é alterado para obter verde.
+
+## 2026-11-29 — ciclo 004: persistência segura e limites de path (append-only)
+
+Escopo planejado: T010 (#104), T011 (#107), T028 (#124); passo 4; FR-012/013/014/015. Executado e verificado: testes inline std-only creditados apenas a T011 (#107) (A19); T010 (#104) e T028 (#124) permanecem **parciais `[NV]`** — exigem `path_validator_proptest.rs`, `secure_file_permissions.rs`, `remote_preference_proptest.rs` e `remote_secret_permissions.rs` com `proptest`/`tempfile` e saída RED capturada, não observada. Esta seção não substitui os passos 1–16.
+
+1. **Decisão e DoD**: candidato de persistência ranqueado em `STATE.md` com `720/3125`, DoD escrita antes da implementação. Superfície: artefato de governança · automatizável: não · ID: fora de T001–T039.
+2. **Preference-only store**: `cargo nextest run -E 'test(/storage::file_state_store/)' --nocapture`. Esperado: round-trip sem remotes/cache/uploads/credenciais e API pública sem estado operacional. Observado: 3 testes aprovados. Superfície: CLI/Rust · automatizável: sim · ID: T011 (verificado); T028 parcial `[NV]` (faltam `remote_preference_proptest.rs` com `proptest`/`tempfile` e RED capturado) · Estado: PASS `[EV]` em `evidence.md` A19 para T011.
+3. **Gravação atômica e permissões**: `cargo nextest run -E 'test(/storage::secure_file/)' --nocapture`. Esperado: `0o600`, diretório `0o700`, rename atômico, sem temporário residual. Observado: 4 testes aprovados com assertivas via `PermissionsExt`. Superfície: CLI/Rust · automatizável: sim · ID: T011 (verificado); T010 parcial `[NV]` (faltam `secure_file_permissions.rs` com `tempfile` e RED capturado) · Estado: PASS `[EV]` em A19 para T011; `stat -c` não executado por limpeza RAII.
+4. **Fronteira de path**: `cargo nextest run -E 'test(/storage::path_validator/)' --nocapture`. Esperado: rejeição de `..`, absoluto fora da raiz e symlinks relativos/absolutos escapando. Observado: 5 testes aprovados. Superfície: CLI/Rust · automatizável: sim · ID: T011 (verificado); T010 e T028 parciais `[NV]` (faltam `path_validator_proptest.rs` e `remote_preference_proptest.rs` com `proptest`/`tempfile` e RED capturado) · Estado: PASS `[EV]` em A19 para T011; mount FUSE real `[NV]`.
+5. **Gate local e CI remoto**: `bash verify.sh` com 54 testes aprovados; CI `[NV]` até o push. Superfície: CLI/GitHub Actions · automatizável: sim · ID: T001/T004.
+
+Rollback: reverter o merge do ciclo 004 em `dev` ou recriar a branch a partir de `e4edb3a`; nenhum gate, baseline, ADR ou `converge.md` é alterado para obter verde.

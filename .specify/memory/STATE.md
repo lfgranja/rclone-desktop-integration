@@ -1,3 +1,12 @@
+## 2026-11-29 — ciclo 004: persistência segura e limites de path (decisão 80/20)
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **Âncora**: `dev` @ `e4edb3a`; `main` @ `39a9da0`; PR #139 `dev → main` segue **OPEN** e GREEN no head exato — registrado na fila do SWE, sem mesclagem por agente.
+- **Critério**: `impacto × confiança × fechamento × esforço⁻¹ × risco⁻¹`, denominador **3125**. Passo 4 (persistência segura) = `5×4×4×3×3 = 720/3125 = 0,2304`, o maior ainda `[NV]`; RC/auth = 360/3125; painel = 160/3125; supply-chain = 96/3125.
+- **DoD**: arquivo de preferências com permissão `0o600` e diretório `.tokens/` com `0o700`, escrita atômica por temp+rename sem `std::fs::write()` direto, round-trip de `Preference` sem remotes/cache/uploads e sem segredo em claro, e rejeição de `..`/symlink fora da raiz configurada com zero consulta de estado. Consumidores nomeados fora dos artefatos do ciclo: `RemoteService`/`RemoteManager.svelte` via `FileStateStore`, `AuthProvider`/`HttpRcClient` via `.tokens/`, e painel/overlays/SAF via `StatusSource`. Comando de prova: `cargo nextest run` com filtro de testes de storage e `stat -c '%a %n'`. Verificado: testes inline std-only creditados apenas a T011 (#107); T010 (#104) e T028 (#124) permanecem **parciais `[NV]`** — exigem `path_validator_proptest.rs`, `secure_file_permissions.rs`, `remote_preference_proptest.rs` e `remote_secret_permissions.rs` com `proptest`/`tempfile` e saída RED capturada antes do GREEN, não observada; nenhuma saída RED foi fabricada. Passo 4 de `evidence.md` coberto apenas para T011; FUSE real, overlays e Windows ACL `[NV]`.
+- **Escopo legacy**: o README descreve a árvore Python/GTK preservada em `legacy/python-2026-11-28`. Ícones de estado são representados por FR-001/002/005; download sob demanda é observado, não executado pelo cliente; "liberar espaço" e sincronização seletiva por pasta estão fora de escopo (`plan.md:267`). Nenhum requisito normativo novo é introduzido pelo README.
+- **Limites**: `proptest` e `tempfile` como crates permanecem `[NV]`; os testes são std-only e creditados apenas a T011 (#107), não a T010 (#104)/T028 (#124). `EXPECT RED`, Playwright, supply-chain, RC ao vivo, FUSE real, overlays/SAF, p95, R4 e ratificação da constituição seguem `[NV]`.
+
 ## 2026-11-29 — ciclo 003 encerrado e promoção escalada
 
 - **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
