@@ -69,7 +69,7 @@ Gates documentais: `python3 scripts/ci/check_sdd_completeness.py --root .`, `che
 |---|---|
 | `.specify/memory/constitution.md`, `CHANGELOG.md` | Autoridade v1.3.0, princípios MUST e portarias R1–R7. |
 | `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` | 22 FRs/8 SCs, blueprint de portas e T001–T039. |
-| `.specify/validations/rclone-desktop-integration/evidence.md` | Ledger A1–A67 (A64–A67 `[NV]` no ciclo 020); distingue RED `[EV]` real de `[NV]`; A7 ausente; A62 registra o gate corrente. |
+| `.specify/validations/rclone-desktop-integration/evidence.md` | Ledger A1–A67 (A64–A66 `[EV]`; A67 gate local `[EV]`, check remoto `[NV]`); distingue RED `[EV]` real de `[NV]`; A7 ausente; A62 registra o gate corrente. |
 | `.specify/memory/STATE.md` | Notas de decisão/execução; somente o topo é corrente. |
 | `libs/domain/src/ports.rs`, `model.rs` | Contratos de IO-free, modelos canônicos e redaction. |
 | `libs/infra/src/rc/http_client.rs` | Transporte RC: status, `config/*`, loopback/auth e redaction. |
