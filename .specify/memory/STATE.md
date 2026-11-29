@@ -1,3 +1,8 @@
+## 2026-11-29 — ciclo 021 executado: probe de capacidade Tauri
+
+- **Evidência `[EV]`**: três REDs de CI (`03b87a1`, `5e409a8`, `dbd6c7f`) por requisito de `icons/icon.png` em `generate_context!()` e por reload do E2E via `vite-plugin-tauri`, todos registrados com runs reais em `evidence.md:232-236`. Correções: probe isolado em workspace Tauri próprio com lock dedicado, `main.rs` sem macro, plugin Vite removido, root workspace/lock e `deny.toml` restaurados à base. A69 GREEN em `c3068dc`: `verify.sh (MDMV satellite gate)` `completed / success` às `2026-11-29T23:52:40Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46325411059/job/141542936080 . ACR final `SEM BLOQUEIOS`.
+- **Fronteira**: o probe prova apenas compilação do grafo Tauri no runner Linux, sem janela, commands, ponte com `StatusService`, overlays, SAF, SC-001–008, R4/R7 ou deploy. PR #166 permanece aberto em `dev` para decisão humana; worktree e branch local/remota mantidas. Nenhum agente mesclou, deployou, habilitou auto-merge, relaxou gate/policy ou alterou proteção.
+
 ## 2026-11-29 — ciclo 020 decidido: Invariantes PBT e geracao
 
 - **session_title**: `rclone-desktop-integration - Invariantes PBT e geracao`. **session_id**: `20261129T223000Z-pbt-invariants`. Âncora `dev == main @ 1a74d4f` (pós-#163); FONTE factory @ `89059bda`; gate autoritativo `bash verify.sh`; CLI `gh`. Worktree `.specify/queue/worktrees/pbt-invariants`, branch `feature/020-pbt-invariants`. Nota de decisão escrita antes da implementação; nenhuma captura de execução é reivindicada aqui.
