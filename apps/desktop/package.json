@@ -21,7 +21,6 @@
     "svelte-check": "^4",
     "typescript": "^5",
     "vite": "^6",
-    "vite-plugin-tauri": "4.0.1",
     "vitest": "^3"
   }
 }
