@@ -1,3 +1,11 @@
+## 2026-11-29 — ciclo 002 encerrado (merge em `dev`)
+
+- **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
+- **Merge**: PR #136 (ADAPT) mesclado em `dev` às `2026-11-29T00:49:18Z`, merge commit `de5b18f`, com CI `verify.sh (MDMV satellite gate)` observado `completed / success` no head exato `231263afa7e7bc0b24d8723ffa91d5305008595f`: https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46208143605/job/141175476196.
+- **DoD provada**: 20/20 casos nos formatos `fork` e `upstream`, nenhuma diferença observável, escolha por configuração externa; gate local com 29 testes aprovados; ACR independente corrigiu F1–F6 antes do merge. Registros em `evidence.md` A10/A11 e comentário https://github.com/lfgranja/rclone-desktop-integration/pull/136#issuecomment-7248360789.
+- **Subproduto**: R6 concluído (`#97`–`#135`), fatos de governança e CI sincronizados sem alterar texto de autoridade da constituição v1.3.0.
+- **Permanece `[NV]`**: EXPECT RED, Playwright, `cargo deny`, `cargo audit`, live RC, FUSE, overlays, SAF, p95, instalação limpa, regressão tripla e R4. O merge em `dev` não é aprovação de produto nem autoriza deploy.
+
 ## 2026-11-29 — ciclo 002: sincronização pós-R6 (estado verificado)
 
 - **session_title**: `rclone-desktop-integration - integração desktop multiplataforma para rclone`.
