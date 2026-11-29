@@ -4,7 +4,9 @@
 //! adapters. It never touches IO itself: it plans work, delegates queries to a
 //! [`crate::ports::StatusSource`] and presents only current observations.
 
-use crate::model::{CanonicalState, ManagedPath, PathStatus};
+use std::collections::HashSet;
+
+use crate::model::{CanonicalState, ManagedPath, PathCandidate, PathStatus};
 use crate::ports::StatusSource;
 
 use super::batch_coalescer::{BatchCoalescer, BatchPlan};
@@ -66,10 +68,18 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
     /// Plans one cycle for the managed subset of `visible`, without IO.
     #[must_use]
     pub fn plan(&self, visible: &[ManagedPath]) -> BatchPlan {
+        let candidates: Vec<PathCandidate> =
+            visible.iter().map(PathCandidate::from_managed).collect();
+        self.plan_candidates(&candidates)
+    }
+
+    /// Plans one cycle for candidate paths, including symlink targets.
+    #[must_use]
+    pub fn plan_candidates(&self, visible: &[PathCandidate]) -> BatchPlan {
         let managed: Vec<ManagedPath> = visible
             .iter()
-            .filter(|path| self.classifier.is_managed(path.as_path()))
-            .cloned()
+            .filter(|candidate| self.classifier.manages_candidate(candidate))
+            .map(|candidate| candidate.path().clone())
             .collect();
         self.coalescer.plan_cycle(&managed)
     }
@@ -85,7 +95,15 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
     /// batch resets it, so a later failure starts with the first delay again.
     /// No panic is possible: retries are counted with saturating math.
     pub async fn query(&self, visible: &[ManagedPath], now: u64) -> QueryReport {
-        let plan = self.plan(visible);
+        let candidates: Vec<PathCandidate> =
+            visible.iter().map(PathCandidate::from_managed).collect();
+        self.query_candidates(&candidates, now).await
+    }
+
+    /// Same cycle as [`Self::query`] for callers that can supply the raw text
+    /// of a symlink target. Resolution stays inside the IO-free domain.
+    pub async fn query_candidates(&self, visible: &[PathCandidate], now: u64) -> QueryReport {
+        let plan = self.plan_candidates(visible);
         let mut report = QueryReport::default();
         let mut retry = RetryState::default();
 
@@ -111,6 +129,20 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
                             .push(retry.next_delay_ms(self.policy));
                     }
                 }
+            }
+        }
+
+        // FR-014/FR-015: an unmanaged candidate is classified once, never queried.
+        let mut seen: HashSet<ManagedPath> = HashSet::new();
+        for candidate in visible
+            .iter()
+            .filter(|candidate| !self.classifier.manages_candidate(candidate))
+        {
+            let path = candidate.path();
+            if seen.insert(path.clone()) {
+                report
+                    .statuses
+                    .push(synthetic_status(path, CanonicalState::Unmanaged, now));
             }
         }
         report
@@ -142,13 +174,13 @@ fn synthetic_status(path: &ManagedPath, state: CanonicalState, now: u64) -> Path
 #[cfg(test)]
 mod tests {
     use std::future::Future;
-    use std::path::PathBuf;
+    use std::path::{Path, PathBuf};
     use std::pin::Pin;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::task::{Context, Poll, Waker};
 
     use crate::error::StatusError;
-    use crate::model::{CanonicalState, ManagedPath, PathStatus};
+    use crate::model::{CanonicalState, ManagedPath, PathCandidate, PathStatus};
     use crate::ports::StatusSource;
     use crate::service::batch_coalescer::BatchCoalescer;
     use crate::service::degradation::RetryPolicy;
@@ -257,6 +289,84 @@ mod tests {
             status.current_state_as_of(NOW) == Some(CanonicalState::Unavailable)
                 && status.percentage().is_none()
         }));
+    }
+
+    #[test]
+    fn outside_mount_path_is_reported_as_unmanaged_without_query() {
+        const NOW: u64 = 7;
+        let source = CountingSource::new(Behavior::Replies(Vec::new()));
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let outside = ManagedPath::new("/etc/passwd");
+
+        let report = block_on(service.query(std::slice::from_ref(&outside), NOW));
+
+        assert_eq!(source.calls(), 0);
+        assert_eq!(report.statuses().len(), 1);
+        assert_eq!(report.statuses()[0].path().as_path(), outside.as_path());
+        assert_eq!(report.statuses()[0].state(), CanonicalState::Unmanaged);
+        assert_eq!(
+            report.statuses()[0].current_state_as_of(NOW),
+            Some(CanonicalState::Unmanaged)
+        );
+    }
+
+    #[test]
+    fn escaping_symlink_is_unmanaged_without_source_query() {
+        const NOW: u64 = 7;
+        let source = CountingSource::new(Behavior::Replies(Vec::new()));
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let link = PathCandidate::with_symlink_target("/mnt/drive/shortcut", "../../etc/passwd");
+
+        let report = block_on(service.query_candidates(std::slice::from_ref(&link), NOW));
+
+        assert_eq!(source.calls(), 0);
+        assert_eq!(report.statuses().len(), 1);
+        assert_eq!(
+            report.statuses()[0].path().as_path(),
+            Path::new("/mnt/drive/shortcut")
+        );
+        assert_eq!(report.statuses()[0].state(), CanonicalState::Unmanaged);
+        assert_eq!(
+            report.statuses()[0].current_state_as_of(NOW),
+            Some(CanonicalState::Unmanaged)
+        );
+    }
+
+    #[test]
+    fn repeated_unmanaged_paths_emit_one_status() {
+        const NOW: u64 = 7;
+        let source = CountingSource::new(Behavior::Replies(Vec::new()));
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let outside = ManagedPath::new("/etc/passwd");
+
+        let report = block_on(service.query(&[outside.clone(), outside], NOW));
+
+        assert_eq!(source.calls(), 0);
+        assert_eq!(report.statuses().len(), 1);
+        assert_eq!(report.statuses()[0].state(), CanonicalState::Unmanaged);
+    }
+
+    #[test]
+    fn textually_distinct_unmanaged_paths_emit_one_status() {
+        const NOW: u64 = 7;
+        let source = CountingSource::new(Behavior::Replies(Vec::new()));
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let service = StatusService::new(&source, &c, BatchCoalescer::default(), policy);
+        let first = ManagedPath::new("/etc/passwd");
+        let second = ManagedPath::new("/etc/./passwd");
+
+        let report = block_on(service.query(&[first, second], NOW));
+
+        assert_eq!(source.calls(), 0);
+        assert_eq!(report.statuses().len(), 1);
+        assert_eq!(report.statuses()[0].state(), CanonicalState::Unmanaged);
     }
 
     #[test]

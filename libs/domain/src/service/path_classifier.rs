@@ -6,7 +6,7 @@
 
 use std::path::{Component, Path, PathBuf};
 
-use crate::model::{CanonicalState, PathStatus};
+use crate::model::{CanonicalState, PathCandidate, PathStatus};
 
 /// A configured mount: a normalised root plus the identifier reported upstream.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -95,6 +95,24 @@ impl PathClassifier {
     #[must_use]
     pub fn is_managed(&self, path: &Path) -> bool {
         self.mount_scope_for(path).is_some()
+    }
+
+    /// Whether a candidate is managed: the link and its resolved target must
+    /// both lie inside a configured mount. The target text is supplied by the
+    /// adapter; resolution here is purely lexical and never touches the OS.
+    #[must_use]
+    pub fn manages_candidate(&self, candidate: &PathCandidate) -> bool {
+        let link = candidate.path().as_path();
+        if !self.is_managed(link) {
+            return false;
+        }
+        match candidate.symlink_target() {
+            Some(target) if !target.as_os_str().is_empty() => {
+                self.is_managed(&Self::resolve_target(link, target))
+            }
+            Some(_) => false,
+            None => true,
+        }
     }
 
     /// The identifier of the mount containing `path`, when managed.
