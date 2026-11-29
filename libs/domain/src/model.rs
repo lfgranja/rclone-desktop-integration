@@ -1,5 +1,7 @@
 //! Canonical, IO-free state model shared by adapters and presentation.
 
+use crate::error::StatusError;
+
 use std::fmt;
 use std::path::{Path, PathBuf};
 use subtle::ConstantTimeEq;
@@ -322,6 +324,101 @@ pub enum BindMode {
     Loopback,
     /// Bound to loopback and requiring credentials.
     AuthenticatedLoopback,
+}
+
+/// Configuration of the rclone RC endpoint and its local exposure policy.
+///
+/// The endpoint is kept verbatim; the domain never connects to it. `bind` and
+/// `auth_required` describe the policy [`Self::validate`] enforces before any
+/// adapter uses the endpoint.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RcConfig {
+    endpoint: String,
+    bind: BindMode,
+    auth_required: bool,
+}
+
+impl RcConfig {
+    /// Creates a configuration from an endpoint string and an exposure policy.
+    pub fn new(endpoint: impl Into<String>, bind: BindMode, auth_required: bool) -> Self {
+        Self {
+            endpoint: endpoint.into(),
+            bind,
+            auth_required,
+        }
+    }
+
+    /// The configured endpoint string, verbatim.
+    #[must_use]
+    pub fn endpoint(&self) -> &str {
+        &self.endpoint
+    }
+
+    /// How the endpoint is exposed to the local machine.
+    #[must_use]
+    pub fn bind(&self) -> BindMode {
+        self.bind
+    }
+
+    /// Whether credentials are required to reach the endpoint.
+    #[must_use]
+    pub fn auth_required(&self) -> bool {
+        self.auth_required
+    }
+
+    /// Reports whether the endpoint names a loopback host.
+    ///
+    /// Only the authority is inspected: schemes, userinfo, ports and paths are
+    /// ignored, and no name resolution or network access is performed.
+    #[must_use]
+    pub fn is_loopback(&self) -> bool {
+        let authority = self
+            .endpoint
+            .strip_prefix("http://")
+            .or_else(|| self.endpoint.strip_prefix("https://"))
+            .unwrap_or(&self.endpoint)
+            .split('/')
+            .next()
+            .unwrap_or("");
+        let authority = authority
+            .rsplit_once('@')
+            .map_or(authority, |(_, host)| host);
+
+        if let Some(inner) = authority.strip_prefix('[') {
+            return inner.split_once(']').is_some_and(|(host, _)| host == "::1");
+        }
+        if authority == "::1" {
+            return true;
+        }
+        let host = authority
+            .split_once(':')
+            .map_or(authority, |(host, _)| host);
+        matches!(host, "localhost" | "127.0.0.1")
+    }
+
+    /// Validates the endpoint against the exposure policy without any IO.
+    ///
+    /// An empty endpoint is always invalid. A non-loopback bind must require
+    /// authentication; error details contain only policy text, never the
+    /// endpoint or any credential material.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::InvalidConfig`] when the endpoint is empty, or
+    /// when a non-loopback bind is configured without `auth_required`.
+    pub fn validate(&self) -> Result<(), StatusError> {
+        if self.endpoint.trim().is_empty() {
+            return Err(StatusError::InvalidConfig {
+                detail: "RC endpoint must not be empty".to_owned(),
+            });
+        }
+        if !self.auth_required && !self.is_loopback() {
+            return Err(StatusError::InvalidConfig {
+                detail: "non-loopback RC bind requires authentication".to_owned(),
+            });
+        }
+        Ok(())
+    }
 }
 
 /// Opaque reference to credential material stored outside the domain.
