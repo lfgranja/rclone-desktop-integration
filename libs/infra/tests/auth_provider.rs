@@ -1,7 +1,8 @@
+#![cfg(unix)]
 //! Contract tests for the filesystem-backed [`AuthProvider`] adapter.
 //!
-//! Landing 1 ships a stubbed adapter, so every behavioural assertion below is
-//! expected to fail (RED) until the real file and permission logic lands.
+//! These are the GREEN assertions after the provider implementation: the
+//! credential, permission and path-containment logic described below is live.
 
 use std::error::Error;
 use std::os::unix::fs::PermissionsExt;

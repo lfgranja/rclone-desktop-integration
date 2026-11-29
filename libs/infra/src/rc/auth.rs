@@ -5,6 +5,7 @@
 //! reading any bytes, the adapter rejects files whose mode grants group or
 //! world access. Errors never carry a path or the secret itself.
 
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 
@@ -50,11 +51,19 @@ impl AuthProvider for FileAuthProvider {
     /// [`AuthError::Unavailable`] when the file cannot be inspected or read.
     fn resolve(&self, reference: &CredentialRef) -> Result<Vec<u8>, AuthError> {
         let path = self.credential_path(reference)?;
-        let metadata = std::fs::metadata(&path).map_err(|_| AuthError::Unavailable)?;
-        if metadata.permissions().mode() & 0o077 != 0 {
+        #[cfg(not(unix))]
+        {
+            let _ = path;
             return Err(AuthError::Permission);
         }
-        std::fs::read(&path).map_err(|_| AuthError::Unavailable)
+        #[cfg(unix)]
+        {
+            let metadata = std::fs::metadata(&path).map_err(|_| AuthError::Unavailable)?;
+            if metadata.permissions().mode() & 0o077 != 0 {
+                return Err(AuthError::Permission);
+            }
+            std::fs::read(&path).map_err(|_| AuthError::Unavailable)
+        }
     }
 
     /// Checks a candidate against the credential material of a session.
