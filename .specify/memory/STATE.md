@@ -1,3 +1,8 @@
+## 2026-11-30 — ciclo 022 executado: ponte Tauri read-only de status
+
+- **Evidência `[EV]`**: A70 RED Rust (`00:08:35Z`, `rc=101`, `unresolved import rclone_desktop`) e A70b RED TS (`00:11:41Z`, `rc=1`, `Cannot find module '../tauri'`). A71 GREEN limitado (`00:25:56Z`): fmt `rc=0`, 2/2 testes do crate Tauri autônomo, clippy sem issues. A72 `bash verify.sh` GREEN (`00:25:56Z`): Vitest 4/4, Playwright 5/5, quatro gates SDD PASS, `secrets-hygiene: PASS (386, 0)`. A73 check remoto GREEN em `598669f` (`00:30:28Z`), run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46328973610/job/141554163203 . ACR `AcrTauriBridge167`: bloqueio de `percentage: null` e risco de monotonicidade corrigidos; recheck `correct`.
+- **Fronteira**: T017/T018 têm implementação e evidência, mas nenhuma marcação `[x]` foi feita fora da autorização B9 com `[EV]` por tarefa. Credenciais permanecem em `FileAuthProvider` (0o600), não em env vars; IPC expõe só DTO sanitizado; CAP/CSP least-privilege. PR #167 permanece aberto em `dev`; nenhum merge em `main`, release/deploy, R4/R7, overlays, SAF, connect/disconnect, build Windows/Android ou alteração de gate/policy/baseline/proteção.
+
 ## 2026-11-30 — ciclo 022 decidido: ponte Tauri read-only de status
 
 - **session_title**: `rclone-desktop-integration - ponte Tauri read-only de status`. **session_id**: `20261130T000000Z-tauri-status-bridge`. Âncora `dev @ 7c864ea`, `origin/main @ 4fb21ba` (PR #166 mergeado em `dev` após check GREEN no head exato; promoção `dev → main` permanece decisão humana); gate autoritativo `bash verify.sh`; CLI `gh`. Nota de decisão escrita antes de nova implementação; nenhuma captura do ciclo 022 é reivindicada aqui.
