@@ -1,10 +1,10 @@
 ## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #168
 
-- **session_title**: `rclone-desktop-integration - ponte Tauri read-only de status`. **session_id**: `20261130T000000Z-tauri-status-bridge`. Esta nota é append-only e escala ao SWE a promoção `dev → main` (PR #168). Nada aqui reivindica merge em `main`, deploy, aprovação de R4/R7 ou marcação de T001–T039 por agente.
+- **session_title**: `rclone-desktop-integration - ponte Tauri read-only de status`. **session_id**: `20261130T000000Z-tauri-status-bridge`. Esta nota é append-only e registra a promoção `dev → main` (PR #168), mesclada por `lfgranja` (humano) às `2026-11-30T01:33:34Z`, merge commit `53f71fe`. Nenhum agente mesclou em `main`, deployou, aprovou R4/R7 ou marcou T001–T039 por agente.
 
 ## Contexto
 
-- Âncora `dev @ 5af656d` (PR #167 mesclado em `dev` após check GREEN no head exato), `main @ 4fb21ba` (inalterado). Gate autoritativo `bash verify.sh`; CLI `gh`. A promoção `dev → main` segue sendo decisão humana — nenhum agente mesclou, deployou, habilitou auto-merge ou alterou proteção de branch.
+- Âncora final observada: `origin/dev @ c041c99`, `origin/main @ 53f71fe` (merge commit do PR #168); base anterior `origin/main @ 4fb21ba`. Gate autoritativo `bash verify.sh`; CLI `gh`. O merge em `main` foi executado por decisão humana; nenhum agente habilitou auto-merge, alterou proteção ou executou deploy. Efeito de produção permanece **`[NV]`**.
 - Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado.
 
 ## Inventario implementado
@@ -16,9 +16,8 @@
 ## Evidencia confirmada
 
 - **Ciclo 021 `[EV]`**: três REDs de CI (`03b87a1`, `5e409a8`, `dbd6c7f`) registrados com runs reais em `evidence.md:232-236`; A69 GREEN no head final `ce97e00` às `2026-11-29T23:58:42Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46325965399/job/141544700760 . ACR final `SEM BLOQUEIOS`.
-- **Ciclo 022 `[EV]`**: A70 RED Rust (`00:08:35Z`, `rc=101`, `unresolved import rclone_desktop`) e A70b RED TS (`00:11:41Z`, `rc=1`, `Cannot find module '../tauri'`); A71 GREEN limitado (`00:25:56Z`, fmt `rc=0`, 2/2 testes do crate Tauri autônomo, clippy sem issues); A72 `bash verify.sh` GREEN (`00:25:56Z`, Vitest 4/4, Playwright 5/5, quatro gates SDD PASS, `secrets-hygiene: PASS (386, 0)`); A73 check remoto GREEN no head `60f64c1` (`01:02:37Z`), run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46332118695/job/141564113079 .
 - **Promoção `[EV]`**: A73 GREEN também no head `5af656d`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46333888998/job/141569666112 ; CI green no head exato `6d6d946` às `2026-11-30T01:25:38Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46334502731/job/141571616318 (push run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46334499149/job/141571604544).
-
+- **Ciclo 022 `[EV]`**: A70 RED Rust (`00:08:35Z`, `rc=101`, `unresolved import rclone_desktop`) e A70b RED TS (`00:11:41Z`, `rc=1`, `Cannot find module '../tauri'`); A71 GREEN limitado (`00:25:56Z`, fmt `rc=0`, 2/2 testes do crate Tauri autônomo, clippy sem issues); A72 `bash verify.sh` GREEN (`00:25:56Z`, Vitest 4/4, Playwright 5/5, quatro gates SDD PASS, `secrets-hygiene: PASS (386, 0)`); A73 check remoto GREEN no head promovido `5af656d`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46333888998/job/141569666112 , e no head final `c041c99` às `01:31:01Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46334957837/job/141573044316 .
 ## Agentic Code Review — idas e vindas
 
 - Autor `20261130T000000Z-tauri-status-bridge` → `AcrTauriBridge167` (holdout `reviewer`): bloqueio de `percentage: null` e risco de monotonicidade da geração corrigidos; recheck `correct`. Nenhuma revisão de LLM substituiu gate determinístico.
@@ -28,11 +27,11 @@
 
 - PR #166 (probe de capacidade): https://github.com/lfgranja/rclone-desktop-integration/pull/166 — mesclado em `dev` após check GREEN no head exato.
 - PR #167 (ponte Tauri read-only): https://github.com/lfgranja/rclone-desktop-integration/pull/167 — mesclado em `dev @ 5af656d`; worktree e branch tratadas após o merge.
-- PR #168 (promoção `dev → main`): https://github.com/lfgranja/rclone-desktop-integration/pull/168 — **aberto** em direção a `main`, CI green no head exato `6d6d946` (runs acima). `main` permanece `4fb21ba`. Logs internos dos jobs além do check `verify.sh (MDMV satellite gate)` permanecem `[NV]`.
+- PR #168 (promoção `dev → main`): https://github.com/lfgranja/rclone-desktop-integration/pull/168 — **MERGED** por `lfgranja` às `2026-11-30T01:33:34Z`, merge commit `53f71fe8233f443fc0e877b120221ff2068b22e6`; CI green no head exato `c041c99` (runs acima). Logs internos dos jobs além do check `verify.sh (MDMV satellite gate)` permanecem **`[NV]`**.
 
 ## O que resta ao SWE
 
-- (1) decidir o merge manual de #168 em `main` quando o check estiver GREEN no head exato — URL acima; (2) configurar/verificar mecanismo de deploy automático no push `main`, hoje sem job versionado em `ci.yml` (**`[NV]`** mecanismo externo); (3) aprovar R4 com capturas reais de SC-001–008; (4) decidir R7 (SemVer + changelog vinculando FR/T + rollback + comunicação); (5) marcar T001–T039 com `[EV]` por tarefa, sem reconstruir o RED original; (6) validar Windows, Android, overlays nos cinco gerenciadores e SAF/`DocumentsProvider` reais. Nenhum agente executará esses passos.
+- (1) configurar/verificar mecanismo de deploy automático no push `main`, hoje sem job versionado em `ci.yml` (**`[NV]`** mecanismo externo); (2) aprovar R4 com capturas reais de SC-001–008; (3) decidir R7 (SemVer + changelog vinculando FR/T + rollback + comunicação); (4) marcar T001–T039 com `[EV]` por tarefa, sem reconstruir o RED original; (5) validar Windows, Android, overlays nos cinco gerenciadores e SAF/`DocumentsProvider` reais. A promoção em `main` já foi decidida e executada por humano; nenhum agente executará os passos restantes.
 
 ## Riscos, limitacoes e rollback
 
