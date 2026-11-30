@@ -9,7 +9,7 @@
 
 ## Inventario implementado
 
-- **Ciclo 025 — wrapper systemd do probe**: `scripts/ci/rc_lab_probe.sh` passou a executar o `rclone rcd` do laboratório via unidade transitória `systemd-run --user` com `KillMode=control-group`, `ExitType=cgroup` e `TimeoutStopSec` limitado, garantindo reaping determinístico do filho sem segredo em argv/log. Nenhuma mudança de `verify.sh`, `ci.yml`, gate, policy, baseline, ADR ou proteção de branch.
+- **Ciclo 025 — wrapper systemd do probe**: novo `scripts/ci/rc_lab_probe_systemd.sh` executa o `rclone rcd` do laboratório via unidade transitória `systemd-run --user` com `KillMode=control-group`, `ExitType=cgroup` e `TimeoutStopSec` limitado, garantindo drenagem/kill determinístico do filho sem segredo em argv/log. O script original `scripts/ci/rc_lab_probe.sh` permanece como probe interno; nenhuma mudança de `verify.sh`, `ci.yml`, gate, policy, baseline, ADR ou proteção de branch.
 - **Evidência de laboratório local**: preflight `[EV]` às `10:20:03Z` confirmou `systemd-run`/cgroup2 utilizáveis apesar do estado `degraded`; capturas A82/A83 `[EV]` documentadas em `.specify/validations/rclone-desktop-integration/evidence.md`.
 - **Docs de clarify do SWE**: decisão de mover a execução do probe para host/runner com reaping determinístico via systemd local (decision brief `Resposta 1`/`Resposta 2`; ledger `swe-clarify-01/02`). Nenhuma autorização para mudar CI provider, webhook, proteção, R4/R7, deploy ou marcação T001–T039.
 
