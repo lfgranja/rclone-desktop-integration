@@ -1,3 +1,8 @@
+## 2026-11-30 — ciclo 025 executado: reaping `rcd` via systemd
+
+- **Evidência `[EV]`**: A82p preflight às `10:20:03Z`; A82 normal às `10:33:29Z` (`rc=0`, `Result=success`, cgroup drained, zero rcd); A83 forçada às `10:33:30Z` (zero rcd antes, filho `rclone` do MainPID provou execução, `systemctl stop`/cgroup, zero rcd depois); A85 check remoto GREEN em `b11387f` às `11:08:14Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46405933441/job/141804157414 . A84 local permanece **BLOQUEADO `[NV]`/ambiente** por timeouts do Playwright em testes não relacionados; o CI remoto é a autoridade.
+- **Fronteira**: PR #171 mesclado em `dev @ 64d79d8`; worktree/branch removidas. Nenhuma mudança de `verify.sh`, `ci.yml`, gate, policy, baseline, ADR ou proteção; nenhum deploy, R4/R7, marcação T001–T039 ou SC completo reivindicado. Rollback: revert não-forçado do PR #171 em `dev`.
+
 ## 2026-11-30 — ciclo 025 decidido: reaping determinístico do `rcd` via systemd
 
 - **session_title**: `rclone-desktop-integration - reaping rcd via systemd`. **session_id**: `20261130T101752Z-systemd-rcd-reaping`. Âncora `dev @ 5717717`, `main @ 97e3160`. Worktree `.specify/queue/worktrees/systemd-rcd-reaping`, branch `feature/025-systemd-rcd-reaping`. Nenhuma captura do ciclo 025 é reivindicada nesta nota.
