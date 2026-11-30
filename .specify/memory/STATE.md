@@ -1,16 +1,16 @@
 ## 2026-11-30 — ciclo 024 encerrado como bloqueado: limpeza `rclone rcd`
 
-- **session_title**: `rclone-desktop-integration - limpeza determinística rcd`. **session_id**: `20261130T030838Z-rcd-cleanup`. Âncora `dev @ d42bc89`, `main @ 97e3160`. A80 reproduziu o órfão `[EV]`; A81 permanece **BLOQUEADO `[NV]`** após verificação normal e `SIGKILL`: órfãos persistiram, foram mortos manualmente, e nenhum GREEN foi reivindicado.
+- **session_title**: `rclone-desktop-integration - limpeza determinística rcd`. **session_id**: `20261130T030838Z-rcd-cleanup`. Âncora `dev @ d42bc89`, `main @ 97e3160` (PR #170 mesclado por humano às `03:06:48Z`). A80 reproduziu o órfão `[EV]` na **saída normal** do probe (`rc=0` em <1 s); A81 permanece **BLOQUEADO `[NV]`** também sob `SIGKILL`: órfãos persistiram, foram mortos manualmente e nenhum GREEN foi reivindicado.
 - **Fronteira**: nenhum incremento foi mesclado em `dev`; `scripts/ci/rc_lab_probe.sh` foi restaurado ao estado do ciclo 023; worktree/branch descartadas; nenhuma policy, gate, baseline, ADR ou proteção alterada; nenhum deploy, R4/R7 ou marcação T001–T039 por agente.
-- **Escalonamento ao SWE**: decidir se a limitação de higiene do runner é aceita como conhecida, se o probe deve ser redesenhado com outro mecanismo de supervisão ou se a execução deve ser movida para um runner/host com reaping determinístico. Nenhum agente deve reabrir o mesmo ciclo sem nova decisão.
+- **Escalonamento ao SWE**: decidir se a limitação de higiene do runner é aceita como conhecida, se o probe deve ser redesenhado com outro mecanismo de supervisão ou se a execução deve ser movida para um runner/host com reaping determinístico. PR #170: https://github.com/lfgranja/rclone-desktop-integration/pull/170 ; CI GREEN: https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46341282095/job/141593304705 ; evidência: `.specify/validations/rclone-desktop-integration/evidence.md:271-278`. Nenhum agente deve reabrir o mesmo ciclo sem nova decisão.
 
 ## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #170
 
-- **session_title**: `rclone-desktop-integration - laboratório SC Linux`. **session_id**: `20261130T014127Z-sc-linux-lab`. Esta nota é append-only e registra a proposta de promoção `dev → main` (PR #170), **aberta e não mesclada**. Nenhum agente mesclou em `main`, deployou, aprovou R4/R7 ou marcou T001–T039. A decisão de merge em `main` e o deploy são exclusivamente humanos; efeito de deploy/produção permanece **`[NV]`**.
+- **session_title**: `rclone-desktop-integration - laboratório SC Linux`. **session_id**: `20261130T014127Z-sc-linux-lab`. Esta nota é append-only e registra a promoção `dev → main` (PR #170), **mesclada por `lfgranja` às `03:06:48Z` no merge commit `97e3160`**, observado via `gh` às `03:08:38Z`. Nenhum agente mesclou em `main`, deployou, aprovou R4/R7 ou marcou T001–T039. Deploy e efeito de produção permanecem **`[NV]`**.
 
 ## Contexto
 
-- Âncora observada: PR #169 mesclado em `dev @ ea1179c` (ciclo 023); PR #170 **ABERTO**, promovendo `dev → main` com `main @ 53f71fe`, em https://github.com/lfgranja/rclone-desktop-integration/pull/170 . Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` depende de decisão humana.
+- Âncora observada: PR #169 mesclado em `dev @ ea1179c` (ciclo 023); PR #170 **MERGED** em `main @ 97e3160`, https://github.com/lfgranja/rclone-desktop-integration/pull/170 . Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` foi executado por humano, sem publicação observada.
 - Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado e nenhum `[NV]` foi promovido a `[EV]` por inferência.
 
 ## Inventario implementado
