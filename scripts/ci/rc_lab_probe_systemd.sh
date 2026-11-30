@@ -55,10 +55,11 @@ trap 'exit 143' TERM
 # Only the bind address appears in rcd argv (never credentials), so printing
 # survivors on failure cannot leak a secret.
 assert_no_rcd() {
+  local label=${1:-remain}
   local survivors
   survivors=$(pgrep -af 'rclone rcd --rc-addr' 2>/dev/null || true)
   [ -z "$survivors" ] || fail "orphan rclone rcd still running: $survivors"
-  log_pass "zero rclone rcd processes remain"
+  log_pass "zero rclone rcd processes $label"
 }
 
 # 50 x 0.5s = 25s upper bound.
@@ -71,6 +72,9 @@ wait_unit_inactive() {
   return 1
 }
 
+# No --collect in the shared options: force mode must keep the unit loaded
+# long enough to read Result/ExecMainStatus/MainPID. A garbage-collected unit
+# can report ExecMainStatus=0 and hide an exec failure (e.g. 127).
 common=(
   --user
   "--unit=$unit"
@@ -79,48 +83,68 @@ common=(
   --property=ExitType=cgroup
   --property=TimeoutStopSec=10
   "--property=WorkingDirectory=${root}"
-  --collect
 )
 
+assert_no_rcd "before launch"
 log_pass "start mode=$mode unit=$unit root=$root"
 unit_started=1
 
 if [ "$mode" = normal ]; then
   # --wait drains the whole cgroup (ExitType=cgroup); bound it at 25s.
   set +e
-  timeout 25s systemd-run "${common[@]}" --wait bash "${root}/scripts/ci/rc_lab_probe.sh"
+  timeout 25s systemd-run "${common[@]}" --collect --wait bash "${root}/scripts/ci/rc_lab_probe.sh"
   rc=$?
   set -e
   [ "$rc" -eq 0 ] || fail "probe unit did not complete cleanly (rc=$rc)"
   log_pass "probe unit completed and cgroup drained"
 else
-  # Start without --wait. Prove the probe actually ran before stopping:
-  # a visible `rclone rcd --rc-addr` process means the script was found and
-  # executed its body (an exit 127 leaves no such process). Bounded: 50x0.1s.
+  # Take one immediate, atomic snapshot of the unit state. A global pgrep is
+  # never evidence here: a stale rcd from an earlier run could satisfy it.
+  # --collect is deliberately absent from ${common[@]} in force mode, so the
+  # unit stays inspectable until these fields are read.
   systemd-run "${common[@]}" bash "${root}/scripts/ci/rc_lab_probe.sh"
+
+  load_state= result= main_status= main_pid=
+  while IFS='=' read -r key value; do
+    case "$key" in
+      LoadState)      load_state=$value ;;
+      Result)         result=$value ;;
+      ExecMainStatus) main_status=$value ;;
+      MainPID)        main_pid=$value ;;
+    esac
+  done < <(systemctl --user show "$unit" \
+    -p LoadState -p Result -p ExecMainStatus -p MainPID 2>/dev/null || true)
+
+  case "$load_state:$result" in
+    *not-found*|*exec-failed*)
+      fail "unit $unit failed to load/exec (LoadState=$load_state Result=$result ExecMainStatus=$main_status); refusing to report success"
+      ;;
+  esac
+  [ "$main_status" != "127" ] || fail "unit $unit exited 127 (probe never ran); refusing to report success"
+  case "$main_pid" in
+    ''|0|*[!0-9]*)
+      fail "unit $unit has no main process (LoadState=$load_state Result=$result ExecMainStatus=$main_status MainPID=${main_pid:-<empty>}); refusing to report success"
+      ;;
+  esac
+
+  # Prove *this* launch ran the probe: only an rclone child of the unit's
+  # MainPID counts. Bounded: 50x0.1s. No argv/password is printed.
   probe_started=0
   for i in {1..50}; do
-    if pgrep -af 'rclone rcd --rc-addr' >/dev/null 2>&1; then
+    if pgrep -P "$main_pid" -af rclone >/dev/null 2>&1; then
       probe_started=1
       break
     fi
     sleep 0.1
   done
-  # ExecMainStatus=127 means the probe script was never found/run: never GREEN.
-  main_status=$(systemctl --user show "$unit" -p ExecMainStatus --value 2>/dev/null || printf 'n/a')
-  if [ "$main_status" = "127" ]; then
-    fail "unit $unit exited 127 (probe never ran); refusing to report success"
-  fi
-  if [ "$probe_started" -ne 1 ]; then
-    fail "probe never started in unit $unit (ExecMainStatus=$main_status); refusing to report success"
-  fi
-  log_pass "probe confirmed started (rcd present); force-stopping unit"
+  [ "$probe_started" -eq 1 ] || fail "probe did not start an rclone child of MainPID=$main_pid (unit=$unit Result=$result ExecMainStatus=$main_status); refusing to report success"
+  log_pass "probe confirmed started (rclone child of MainPID=$main_pid); force-stopping unit"
   systemctl --user stop "$unit" >/dev/null 2>&1 || true
   wait_unit_inactive || fail "unit $unit still active 25s after forced stop"
   log_pass "unit inactive after forced stop"
 fi
 
-assert_no_rcd
+assert_no_rcd "remain"
 
 if [ "$mode" = normal ]; then
   printf '%s PASS A82 rc_lab_probe_systemd mode=normal unit=%s rcd=0\n' "$(ts)" "$unit"
