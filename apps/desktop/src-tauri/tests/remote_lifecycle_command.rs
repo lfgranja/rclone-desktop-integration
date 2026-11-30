@@ -13,9 +13,9 @@ use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
-use rclone_desktop::AppState;
 use rclone_desktop::commands::remotes::remote_lifecycle_impl;
 use rclone_desktop::state::{ErasedRcClient, ErasedStatusSource};
+use rclone_desktop::AppState;
 use rclone_domain::{BindMode, CanonicalState, ManagedPath, RcConfig, StatusError};
 use rclone_infra::FakeStatusSource;
 
@@ -69,8 +69,16 @@ fn make_state(
 ) -> (AppState, Arc<Mutex<BridgeCalls>>) {
     let source = FakeStatusSource::new(
         [
-            (ManagedPath::new(MOUNT_ROOT), CanonicalState::LocalAvailable, None),
-            (ManagedPath::new(VFS_PATH), CanonicalState::LocalAvailable, None),
+            (
+                ManagedPath::new(MOUNT_ROOT),
+                CanonicalState::LocalAvailable,
+                None,
+            ),
+            (
+                ManagedPath::new(VFS_PATH),
+                CanonicalState::LocalAvailable,
+                None,
+            ),
         ],
         1,
     )
@@ -96,7 +104,10 @@ fn make_state(
 
 fn assert_calls(calls: &Mutex<BridgeCalls>, validate: usize, list_remotes: usize) {
     let snapshot = calls.lock().expect("call log must not be poisoned");
-    assert_eq!(snapshot.config, 0, "the command must not read raw endpoint config");
+    assert_eq!(
+        snapshot.config, 0,
+        "the command must not read raw endpoint config"
+    );
     assert_eq!(snapshot.validate, validate);
     assert_eq!(snapshot.list_remotes, list_remotes);
 }
@@ -194,6 +205,9 @@ async fn invalid_endpoint_is_rejected_before_listing_remotes() {
     .expect_err("an invalid endpoint must be rejected before any RC query");
 
     assert_eq!(error, "RC endpoint configuration is invalid");
-    assert!(!error.contains("http"), "endpoint text must never cross IPC");
+    assert!(
+        !error.contains("http"),
+        "endpoint text must never cross IPC"
+    );
     assert_calls(&calls, 1, 0);
 }
