@@ -1,3 +1,9 @@
+## 2026-11-30 — ciclo 024 encerrado como bloqueado: limpeza `rclone rcd`
+
+- **session_title**: `rclone-desktop-integration - limpeza determinística rcd`. **session_id**: `20261130T030838Z-rcd-cleanup`. Âncora `dev @ d42bc89`, `main @ 97e3160`. A80 reproduziu o órfão `[EV]`; A81 permanece **BLOQUEADO `[NV]`** após verificação normal e `SIGKILL`: órfãos persistiram, foram mortos manualmente, e nenhum GREEN foi reivindicado.
+- **Fronteira**: nenhum incremento foi mesclado em `dev`; `scripts/ci/rc_lab_probe.sh` foi restaurado ao estado do ciclo 023; worktree/branch descartadas; nenhuma policy, gate, baseline, ADR ou proteção alterada; nenhum deploy, R4/R7 ou marcação T001–T039 por agente.
+- **Escalonamento ao SWE**: decidir se a limitação de higiene do runner é aceita como conhecida, se o probe deve ser redesenhado com outro mecanismo de supervisão ou se a execução deve ser movida para um runner/host com reaping determinístico. Nenhum agente deve reabrir o mesmo ciclo sem nova decisão.
+
 ## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #170
 
 - **session_title**: `rclone-desktop-integration - laboratório SC Linux`. **session_id**: `20261130T014127Z-sc-linux-lab`. Esta nota é append-only e registra a proposta de promoção `dev → main` (PR #170), **aberta e não mesclada**. Nenhum agente mesclou em `main`, deployou, aprovou R4/R7 ou marcou T001–T039. A decisão de merge em `main` e o deploy são exclusivamente humanos; efeito de deploy/produção permanece **`[NV]`**.
