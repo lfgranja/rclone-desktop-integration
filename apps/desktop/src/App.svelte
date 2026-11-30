@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte';
   import StatusBar from './lib/components/StatusBar.svelte';
+  import { createTauriStatusClient } from './lib/api/tauri';
   import {
     MockStatusClient,
     createStatusStore,
@@ -8,14 +9,22 @@
     type StatusPanelMock,
   } from './lib/stores/status.svelte';
 
+  const params =
+    typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
+  const isMock = params.get('mock') === '1';
+  const paths = (params.get('paths') ?? '')
+    .split(',')
+    .map((path) => path.trim())
+    .filter((path) => path.length > 0);
+
   const mockClient = new MockStatusClient();
-  const client: StatusClient = mockClient;
+  const client: StatusClient = isMock ? mockClient : createTauriStatusClient(undefined, paths);
   const store = createStatusStore(client);
 
-  // `window` exists only in the browser; onMount runs after hydration, when
-  // the client-side store is the one the E2E test can actually control.
+  // The deterministic mock handle exists only for `?mock=1`; production never
+  // silently falls back to it.
   onMount(() => {
-    if (new URLSearchParams(window.location.search).get('mock') !== '1') return;
+    if (!isMock) return;
 
     const panel: StatusPanelMock = {
       setStatuses: (statuses) => mockClient.setStatuses(statuses),

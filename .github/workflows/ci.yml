@@ -74,5 +74,12 @@ jobs:
         timeout-minutes: 15
         run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
 
+      - name: Check Tauri bridge (bounded)
+        timeout-minutes: 20
+        run: |
+          cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml -- --check
+          cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --locked -- -D warnings
+          cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
+
       - name: Run MDMV gate
         run: bash verify.sh

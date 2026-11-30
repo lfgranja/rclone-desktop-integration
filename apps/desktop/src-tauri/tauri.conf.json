@@ -12,17 +12,21 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "rclone-desktop-integration",
         "width": 1024,
         "height": 768
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self' asset: http://asset.localhost",
+        "connect-src": "ipc: http://ipc.localhost"
+      }
     }
   },
   "bundle": {
     "active": false,
-    "icon": []
+    "icon": ["icons/icon.png"]
   }
 }
