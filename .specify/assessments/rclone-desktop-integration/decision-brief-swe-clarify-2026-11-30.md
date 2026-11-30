@@ -51,7 +51,7 @@ Precedência: constituição → `STACK_TECNOLOGICA_MDMV.md` → `spec.md`/`plan
 
 ## Estado observado
 
-`dev @ f5c7c0f`, `main @ 97e3160`; PR #170 mesclado por humano; zero PRs abertos; evidência em `.specify/validations/rclone-desktop-integration/evidence.md`.
+Estado observado no início da entrevista: `dev @ f5c7c0f`, `main @ 97e3160`; PR #170 mesclado por humano; zero PRs abertos **naquele instante**; evidência em `.specify/validations/rclone-desktop-integration/evidence.md`.
 
 ## Resposta 1 — limpeza do `rclone rcd`
 

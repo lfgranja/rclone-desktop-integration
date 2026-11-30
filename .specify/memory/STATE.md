@@ -1,3 +1,48 @@
+## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #172
+
+- **session_title**: `rclone-desktop-integration - reaping rcd via systemd`. **session_id**: `20261130T101752Z-systemd-rcd-reaping`. Esta nota é append-only e registra a promoção `dev → main` (PR #172), com `dev @ e739d39` promovido sobre `main @ 97e3160`, https://github.com/lfgranja/rclone-desktop-integration/pull/172 . O merge em `main` e o deploy são **exclusivamente humanos**; nenhum agente mesclou, deployou, aprovou R4/R7 ou marcou T001–T039. Deploy e efeito de produção permanecem **`[NV]`**.
+
+## Contexto
+
+- Âncora observada: `dev @ e739d39`, `main @ 97e3160` (base anterior, pós PR #170). Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` e o deploy são decisões humanas, sem publicação observada.
+- Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado e nenhum `[NV]` foi promovido a `[EV]` por inferência.
+
+## Inventario implementado
+
+- **Ciclo 025 — wrapper systemd do probe**: `scripts/ci/rc_lab_probe.sh` passou a executar o `rclone rcd` do laboratório via unidade transitória `systemd-run --user` com `KillMode=control-group`, `ExitType=cgroup` e `TimeoutStopSec` limitado, garantindo reaping determinístico do filho sem segredo em argv/log. Nenhuma mudança de `verify.sh`, `ci.yml`, gate, policy, baseline, ADR ou proteção de branch.
+- **Evidência de laboratório local**: preflight `[EV]` às `10:20:03Z` confirmou `systemd-run`/cgroup2 utilizáveis apesar do estado `degraded`; capturas A82/A83 `[EV]` documentadas em `.specify/validations/rclone-desktop-integration/evidence.md`.
+- **Docs de clarify do SWE**: decisão de mover a execução do probe para host/runner com reaping determinístico via systemd local (decision brief `Resposta 1`/`Resposta 2`; ledger `swe-clarify-01/02`). Nenhuma autorização para mudar CI provider, webhook, proteção, R4/R7, deploy ou marcação T001–T039.
+
+## Evidencia confirmada
+
+- **A82 PASS `[EV]`** às `10:33:29Z`: saída normal do probe (`rc=0`, `Result=success`), cgroup drenado, zero `rcd` remanescente.
+- **A83 PASS `[EV]`** às `10:33:30Z`: interrupção forçada via `systemctl stop`/cgroup, com zero `rcd` antes e filho `rclone` do `MainPID` provando a execução, e zero `rcd` depois — prova determinística do reaping sob parada forçada.
+- **A84 BLOQUEADO `[NV]`/ambiente**: verificação local impedida por timeouts do Playwright em testes não relacionados; o CI remoto é a autoridade, sem reivindicação de verde local.
+- **A85 PASS `[EV]`**: check remoto `verify.sh (MDMV satellite gate)` GREEN no head exato `e739d39` às `11:15:11Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46406919371/job/141807550715 . Logs internos dos jobs além do check permanecem `[NV]`.
+
+## Agentic Code Review — idas e vindas
+
+- Autor `20261130T101752Z-systemd-rcd-reaping` → `AcrPromotion172` (`reviewer`): revisão do diff da promoção, recheck `correct`; advisories de redação aplicados ao corpo do PR. Nenhuma revisão de LLM substituiu gate determinístico nem concedeu aprovação de plataforma.
+
+## Evidencia operacional
+
+- PR #172 (promoção `dev → main`): **ABERTO**, https://github.com/lfgranja/rclone-desktop-integration/pull/172 , promovendo `dev @ e739d39` sobre `main @ 97e3160`. Nenhum merge, deploy ou release executado por agente; ambas as ações são humanas e pendentes.
+- PR #171 (reaping via systemd) mesclado em `dev @ 64d79d8`; worktree/branch removidas. Check remoto GREEN no head exato `e739d39` (run acima). Deploy/produção e logs internos permanecem **`[NV]`**.
+
+## O que resta ao SWE
+
+- (1) decidir o merge humano de #172 em `main`; (2) configurar/verificar mecanismo de deploy automático no push `main`, hoje sem job versionado em `ci.yml` (**`[NV]`** mecanismo externo); (3) aprovar R4 com capturas reais de SC-001–SC-008; (4) decidir R7 (SemVer + changelog vinculando FR/T + rollback + comunicação); (5) marcar T001–T039 somente como subproduto com `[EV]` por tarefa ou mediante autorização B9 específica, sem reconstruir o RED original; (6) retomar overlays, SAF e lifecycle do `rclone rcd` após capacidade/decisões. Nenhum agente executou ou executará estes passos.
+
+## Riscos, limitacoes e rollback
+
+- Limitações residuais: A84 local **`[NV]`** por ambiente; verificação local do gate não observada; SC-001–008 completos e R4/R7/deploy **`[NV]`**; sem janela real, FUSE, gerenciadores de arquivos ou dispositivo Android observados. Overlays, SAF e builds Windows permanecem `[NV]`. Nenhum gate foi relaxado para obter verde.
+- Rollback: revert **não-forçado** dos commits do ciclo 025 em `dev` e da promoção em `main`, preservando gates, policy, baseline, ADRs e proteção; nenhum agente relaxou gate, policy, baseline ou proteção.
+
+## Issues relacionadas
+
+- T037/T039 (probe do lab e gates/CI) têm implementação e `[EV]`, mas T001–T039 seguem sem marcação `[x]` fora de autorização B9 com `[EV]` por tarefa; o ledger permanece pendente.
+- Contrato upstream de status por arquivo (issue rclone #8779) segue pendente `[NV]`; os dois formatos (`paths→statuses` fork e `status`/`percentage` upstream) continuam atrás de adaptadores na camada de acesso, sem alterar domínio, painel, overlays ou SAF.
+
 ## 2026-11-30 — ciclo 025 executado: reaping `rcd` via systemd
 
 - **Evidência `[EV]`**: A82p preflight às `10:20:03Z`; A82 normal às `10:33:29Z` (`rc=0`, `Result=success`, cgroup drained, zero rcd); A83 forçada às `10:33:30Z` (zero rcd antes, filho `rclone` do MainPID provou execução, `systemctl stop`/cgroup, zero rcd depois); A85 check remoto GREEN em `b11387f` às `11:08:14Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46405933441/job/141804157414 . A84 local permanece **BLOQUEADO `[NV]`/ambiente** por timeouts do Playwright em testes não relacionados; o CI remoto é a autoridade.
