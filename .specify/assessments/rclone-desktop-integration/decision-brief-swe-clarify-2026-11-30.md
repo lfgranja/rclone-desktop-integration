@@ -9,6 +9,8 @@
 - **Tier 2 — issue/changelog oficial**: rclone #8779, AGP release notes.
 - **Tier 3 — ledger/evidência local**: `evidence.md`, `STATE.md`, `concurrency.jsonl` — observações `[EV]`/`[NV]`; não são norma.
 
+Precedência: constituição → `STACK_TECNOLOGICA_MDMV.md` → `spec.md`/`plan.md` → ADRs → `AGENTS.md`. Documentação externa, mesmo oficial, é apenas evidência técnica; não revoga norma local, gate, portaria ou autorização do ALVO.
+
 ## Achados por frente
 
 ### 1. Limpeza do `rclone rcd` — bloqueio imediato
