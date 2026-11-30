@@ -4,7 +4,7 @@
 
 ## Contexto
 
-- Âncora observada: `dev @ e739d39`, `main @ 97e3160` (base anterior, pós PR #170). Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` e o deploy são decisões humanas, sem publicação observada.
+- Âncora observada: code-bearing head `e739d39`, head verificado por CI `9e4b847`, `main @ 97e3160` (base anterior, pós PR #170). Os commits após `e739d39` são apenas documentação de escalonamento e correção de caminho; nenhum código, gate, CI ou policy mudou. Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` e o deploy são decisões humanas, sem publicação observada.
 - Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado e nenhum `[NV]` foi promovido a `[EV]` por inferência.
 
 ## Inventario implementado
