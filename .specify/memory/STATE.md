@@ -1,3 +1,52 @@
+## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #170
+
+- **session_title**: `rclone-desktop-integration - laboratório SC Linux`. **session_id**: `20261130T014127Z-sc-linux-lab`. Esta nota é append-only e registra a proposta de promoção `dev → main` (PR #170), **aberta e não mesclada**. Nenhum agente mesclou em `main`, deployou, aprovou R4/R7 ou marcou T001–T039. A decisão de merge em `main` e o deploy são exclusivamente humanos; efeito de deploy/produção permanece **`[NV]`**.
+
+## Contexto
+
+- Âncora observada: PR #169 mesclado em `dev @ ea1179c` (ciclo 023); PR #170 **ABERTO**, promovendo `dev → main` com `main @ 53f71fe`, em https://github.com/lfgranja/rclone-desktop-integration/pull/170 . Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` depende de decisão humana.
+- Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado e nenhum `[NV]` foi promovido a `[EV]` por inferência.
+
+## Inventario implementado
+
+- **Ciclo 023 — probe do lab**: `scripts/ci/rc_lab_probe.sh` prova bind RC em loopback autenticado com HTTP 200 vs 401 (não autenticado e credencial errada) e fixture 10.000 arquivos / 200 visíveis, sem segredo em argv, stdout, stderr ou arquivo (auditoria `ScriptSecretAudit023`).
+- **Ciclo 023 — testes Rust de bind/agrupamento**: `libs/infra/tests/rc_bind_auth_matrix.rs` com três testes — política de bind válida em loopback autenticado, endpoint não-loopback rejeitado antes de I/O sob política autenticada, e 10.000 paths respondidos em no máximo quatro lotes limitados.
+- **Roadmap/evidência versionados**: `.specify/validations/rclone-desktop-integration/test-roadmap.md` e `evidence.md` atualizados com as linhas A74–A79 do ciclo 023, vinculadas a T037/T039, FR-011/FR-012 e SC-006 (subconjunto); limitações registradas como `[NV]`, não reivindicadas como GREEN.
+- **Reconciliação documental**: `AGENTS.md`, `STATE.md` e `evidence.md` reconciliados no pré-voo, com separação entre comandos/estrutura existentes e arquitetura planejada; nenhuma policy, baseline ou gate alterado.
+
+## Evidencia confirmada
+
+- **REDs reais `[EV]`** às `2026-11-30T01:46:12Z`: A74 (`bash scripts/ci/rc_lab_probe.sh`, script ausente, `rc=127`) e A75 (`cargo test -p rclone-infra --test rc_bind_auth_matrix`, alvo ausente, `rc=101`).
+- **A76 PASS `[EV]`** às `2026-11-30T02:12:03Z`: `rc=0`, `PASS authenticated rc/noop HTTP 200`, `PASS unauthenticated rc/noop HTTP 401`, `PASS wrong-credential rc/noop HTTP 401`, `PASS fixture files 10000`, `PASS visible fixture files 200`; nenhum segredo em saída. Limpeza determinística do `rclone rcd` sob execução interrompida permanece **`[NV]`**.
+- **A77 PASS `[EV]`** às `2026-11-30T01:51:25Z`: `test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out` nos testes `authenticated_loopback_config_validates`, `non_loopback_endpoint_with_authenticated_loopback_policy_is_rejected_before_io` e `ten_thousand_paths_are_answered_in_at_most_four_bounded_batches`. `bash verify.sh` não executado nessa captura; gate local nela permanece `[NV]`.
+- **A79 PASS `[EV]`** às `2026-11-30T02:13:55Z`: `verify: PASS`, Vitest 4/4, Playwright 5/5, quatro gates SDD PASS, `secrets-hygiene: PASS (383, 0)`.
+- **A78 PASS `[EV]`** às `2026-11-30T02:27:46Z`: check `completed / success` no SHA exato `38df400275af41aeb87713126f34fcc5d7f7baaf`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46340648441/job/141591240976 .
+
+## Agentic Code Review — idas e vindas
+
+- Autor `20261130T014127Z-sc-linux-lab` → `AcrScLab169` (`reviewer`): revisão do ciclo 023, recheck `correct`. Bloqueios apontados foram tratados na implementação; nenhuma revisão de LLM substituiu gate determinístico.
+- Autor `20261130T014127Z-sc-linux-lab` → `AcrPromotion170`: divergência corrigida após A79; recheck `correct`. Nenhuma aprovação de plataforma foi concedida por agente e nenhum merge foi autorizado por revisão.
+
+## Evidencia operacional
+
+- PR #169 (ciclo 023): mesclado em `dev @ ea1179c` por decisão humana; nenhum agente executou o merge.
+- PR #170 (promoção `dev → main`): **ABERTO**, https://github.com/lfgranja/rclone-desktop-integration/pull/170 , com `main @ 53f71fe`. Nenhum merge, deploy ou release executado por agente.
+- Check remoto GREEN no head exato `38df400275af41aeb87713126f34fcc5d7f7baaf` (run acima). Logs internos dos jobs além do check `verify.sh (MDMV satellite gate)` permanecem **`[NV]`**, assim como qualquer efeito de deploy/produção.
+
+## O que resta ao SWE
+
+- (1) decidir a promoção em `main` (merge humano do PR #170); (2) configurar/verificar mecanismo de deploy automático no push `main`, hoje sem job versionado em `ci.yml` (**`[NV]`** mecanismo externo); (3) aprovar R4 com capturas reais de SC-001–SC-008; (4) decidir R7 (SemVer + changelog vinculando FR/T + rollback + comunicação); (5) marcar T001–T039 com `[EV]` por tarefa, sem reconstruir o RED original; (6) validar a matriz completa de SC, SAF/`DocumentsProvider`, overlays nos cinco gerenciadores e Windows. Nenhum agente executou ou executará estes passos.
+
+## Riscos, limitacoes e rollback
+
+- Limitações residuais: limpeza determinística do `rclone rcd` sob interrupção **`[NV]`**, suíte completa de SC **`[NV]`**, R4/R7/deploy **`[NV]`**. Sem janela real, FUSE, gerenciadores de arquivos ou dispositivo Android observados; overlays, SAF e builds Windows permanecem `[NV]`. Nenhum gate foi relaxado para obter verde.
+- Rollback: revert **não-forçado** em `dev` e em `main` dos commits do ciclo 023 e da promoção, preservando gates e baseline; em `main`, retornar a `53f71fe` se a decisão humana de mesclar tiver ocorrido. Nenhum gate, policy, baseline, ADR ou proteção foi relaxado por agente.
+
+## Issues relacionadas
+
+- T037/T039 (probe do lab e gates/CI) têm implementação e `[EV]`, mas T001–T039 seguem sem marcação `[x]` fora de autorização B9 com `[EV]` por tarefa; o ledger permanece pendente.
+- Contrato upstream de status por arquivo (issue rclone #8779) segue pendente `[NV]`; os dois formatos (`paths→statuses` fork e `status`/`percentage` upstream) continuam atrás de adaptadores na camada de acesso, sem alterar domínio, painel, overlays ou SAF.
+
 ## 2026-11-30 — ciclo 023 decidido: laboratório SC Linux (RC/auth + 10k/200)
 
 - **session_title**: `rclone-desktop-integration - laboratório SC Linux`. **session_id**: `20261130T014127Z-sc-linux-lab`. Âncora `origin/dev @ 5fffe0d`, `origin/main @ 53f71fe` (PR #168 mesclado por humano). Worktree `.specify/queue/worktrees/sc-linux-lab`, branch `feature/023-sc-linux-lab`. Nenhuma captura do ciclo 023 é reivindicada nesta nota.
