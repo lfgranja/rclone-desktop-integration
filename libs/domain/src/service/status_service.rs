@@ -6,6 +6,7 @@
 
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
 
 use crate::model::{CanonicalState, ManagedPath, PathCandidate, PathStatus};
 use crate::ports::StatusSource;
@@ -20,7 +21,7 @@ pub struct StatusService<'a, S> {
     classifier: &'a PathClassifier,
     coalescer: BatchCoalescer,
     policy: RetryPolicy,
-    last_generation: AtomicU64,
+    last_generation: Arc<AtomicU64>,
 }
 
 /// Outcome of one query cycle: safe-to-present statuses and retry delays.
@@ -59,12 +60,30 @@ impl<'a, S: StatusSource> StatusService<'a, S> {
         coalescer: BatchCoalescer,
         policy: RetryPolicy,
     ) -> Self {
+        Self::new_with_generation(
+            source,
+            classifier,
+            coalescer,
+            policy,
+            Arc::new(AtomicU64::new(0)),
+        )
+    }
+
+    /// Builds a service whose generation allocator is shared across instances.
+    #[must_use]
+    pub fn new_with_generation(
+        source: &'a S,
+        classifier: &'a PathClassifier,
+        coalescer: BatchCoalescer,
+        policy: RetryPolicy,
+        last_generation: Arc<AtomicU64>,
+    ) -> Self {
         Self {
             source,
             classifier,
             coalescer,
             policy,
-            last_generation: AtomicU64::new(0),
+            last_generation,
         }
     }
 
@@ -216,7 +235,9 @@ mod tests {
     use std::future::Future;
     use std::path::{Path, PathBuf};
     use std::pin::Pin;
+    use std::sync::atomic::AtomicU64;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    use std::sync::Arc;
     use std::task::{Context, Poll, Waker};
 
     use crate::error::StatusError;
@@ -337,6 +358,38 @@ mod tests {
             status.current_state_as_of(NOW) == Some(CanonicalState::Unavailable)
                 && status.percentage().is_none()
         }));
+    }
+
+    #[test]
+    fn shared_generation_allocator_keeps_degraded_states_monotonic() {
+        const NOW: u64 = 7;
+        let source = CountingSource::new(Behavior::AlwaysErr(Failure::Unavailable));
+        let c = classifier();
+        let policy = RetryPolicy::new(3, 5, 20, 2);
+        let generation = Arc::new(AtomicU64::new(0));
+        let path = ManagedPath::new("/mnt/drive/a.txt");
+
+        let first = StatusService::new_with_generation(
+            &source,
+            &c,
+            BatchCoalescer::default(),
+            policy,
+            Arc::clone(&generation),
+        );
+        let second = StatusService::new_with_generation(
+            &source,
+            &c,
+            BatchCoalescer::default(),
+            policy,
+            Arc::clone(&generation),
+        );
+
+        let first_report = block_on(first.query(std::slice::from_ref(&path), NOW));
+        let second_report = block_on(second.query(std::slice::from_ref(&path), NOW));
+
+        let first_generation = first_report.statuses()[0].generation();
+        let second_generation = second_report.statuses()[0].generation();
+        assert!(second_generation > first_generation);
     }
 
     #[test]

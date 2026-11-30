@@ -1,0 +1,24 @@
+[workspace]
+
+[package]
+name = "rclone-desktop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "=2.8.0", features = [] }
+
+[dependencies]
+tauri = { version = "=2.13.0", features = [] }
+rclone-domain = { path = "../../../libs/domain" }
+rclone-infra = { path = "../../../libs/infra" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+rclone-domain = { path = "../../../libs/domain" }
+rclone-infra = { path = "../../../libs/infra" }
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[lints.clippy]
+pedantic = "deny"

@@ -1,3 +1,68 @@
+## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #168
+
+- **session_title**: `rclone-desktop-integration - ponte Tauri read-only de status`. **session_id**: `20261130T000000Z-tauri-status-bridge`. Esta nota é append-only e escala ao SWE a promoção `dev → main` (PR #168). Nada aqui reivindica merge em `main`, deploy, aprovação de R4/R7 ou marcação de T001–T039 por agente.
+
+## Contexto
+
+- Âncora `dev @ 5af656d` (PR #167 mesclado em `dev` após check GREEN no head exato), `main @ 4fb21ba` (inalterado). Gate autoritativo `bash verify.sh`; CLI `gh`. A promoção `dev → main` segue sendo decisão humana — nenhum agente mesclou, deployou, habilitou auto-merge ou alterou proteção de branch.
+- Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado.
+
+## Inventario implementado
+
+- **Ciclo 021 — probe de capacidade Tauri**: comprovação de que o grafo Tauri compila no runner Linux, com workspace/lock isolados, `main.rs` sem macro `generate_context!` e plugin Vite removido; root workspace, lock e `deny.toml` restaurados à base. Sem janela, commands ou ponte com `StatusService`.
+- **Ciclo 022 — ponte Tauri read-only de status**: command `#[tauri::command] async fn query_status` em `apps/desktop/src-tauri`, estado via `Arc<dyn StatusSource>` + `StatusService`, frontend `invoke('query_status')` sem fallback silencioso, capabilities/CSP least-privilege e `AppManifest::commands`.
+- **Inventário acumulado `dev → main`**: `FileAuthProvider` com permissão `0o600` e `PathValidator` (credenciais em arquivo, nunca em env vars); DTO sanitizado no IPC, sem segredo em log/erro; alocador compartilhado de `source_generation` monotônico (inclusive no caminho degradado de `StatusService`); checks de CI limitados ao escopo do workspace; reconciliação de `AGENTS.md`, `STATE.md` e `evidence.md` no pré-voo documental.
+
+## Evidencia confirmada
+
+- **Ciclo 021 `[EV]`**: três REDs de CI (`03b87a1`, `5e409a8`, `dbd6c7f`) registrados com runs reais em `evidence.md:232-236`; A69 GREEN no head final `ce97e00` às `2026-11-29T23:58:42Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46325965399/job/141544700760 . ACR final `SEM BLOQUEIOS`.
+- **Ciclo 022 `[EV]`**: A70 RED Rust (`00:08:35Z`, `rc=101`, `unresolved import rclone_desktop`) e A70b RED TS (`00:11:41Z`, `rc=1`, `Cannot find module '../tauri'`); A71 GREEN limitado (`00:25:56Z`, fmt `rc=0`, 2/2 testes do crate Tauri autônomo, clippy sem issues); A72 `bash verify.sh` GREEN (`00:25:56Z`, Vitest 4/4, Playwright 5/5, quatro gates SDD PASS, `secrets-hygiene: PASS (386, 0)`); A73 check remoto GREEN no head `60f64c1` (`01:02:37Z`), run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46332118695/job/141564113079 .
+- **Promoção `[EV]`**: A73 GREEN também no head `5af656d`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46333888998/job/141569666112 ; CI green no head exato `6d6d946` às `2026-11-30T01:25:38Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46334502731/job/141571616318 (push run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46334499149/job/141571604544).
+
+## Agentic Code Review — idas e vindas
+
+- Autor `20261130T000000Z-tauri-status-bridge` → `AcrTauriBridge167` (holdout `reviewer`): bloqueio de `percentage: null` e risco de monotonicidade da geração corrigidos; recheck `correct`. Nenhuma revisão de LLM substituiu gate determinístico.
+- Autor `20261130T000000Z-tauri-status-bridge` → `AcrPromotion168`: divergência de SHA na evidência da promoção encontrada e reconciliada no corpo do PR. Nenhuma aprovação de plataforma foi concedida por agente.
+
+## Evidencia operacional
+
+- PR #166 (probe de capacidade): https://github.com/lfgranja/rclone-desktop-integration/pull/166 — mesclado em `dev` após check GREEN no head exato.
+- PR #167 (ponte Tauri read-only): https://github.com/lfgranja/rclone-desktop-integration/pull/167 — mesclado em `dev @ 5af656d`; worktree e branch tratadas após o merge.
+- PR #168 (promoção `dev → main`): https://github.com/lfgranja/rclone-desktop-integration/pull/168 — **aberto** em direção a `main`, CI green no head exato `6d6d946` (runs acima). `main` permanece `4fb21ba`. Logs internos dos jobs além do check `verify.sh (MDMV satellite gate)` permanecem `[NV]`.
+
+## O que resta ao SWE
+
+- (1) decidir o merge manual de #168 em `main` quando o check estiver GREEN no head exato — URL acima; (2) configurar/verificar mecanismo de deploy automático no push `main`, hoje sem job versionado em `ci.yml` (**`[NV]`** mecanismo externo); (3) aprovar R4 com capturas reais de SC-001–008; (4) decidir R7 (SemVer + changelog vinculando FR/T + rollback + comunicação); (5) marcar T001–T039 com `[EV]` por tarefa, sem reconstruir o RED original; (6) validar Windows, Android, overlays nos cinco gerenciadores e SAF/`DocumentsProvider` reais. Nenhum agente executará esses passos.
+
+## Riscos, limitacoes e rollback
+
+- Código ainda sem janela real, FUSE, gerenciadores e dispositivo Android; SC-001–008 seguem `[NV]` sem capturas de p95 em produto. Builds Windows/Android e overlays/SAF reais permanecem `[NV]`. Banner do gate segue `partial` onde aplicável; ligar etapas ao `verify.sh` é mudança de policy que exige autorização.
+- Rollback: revert **não-forçado** em `dev` dos commits dos ciclos 021/022 e da promoção, preservando os gates; em `main`, reverter para `4fb21ba` se a decisão humana de mesclar tiver ocorrido. Nenhum gate, policy, baseline, ADR ou proteção foi relaxado por agente.
+
+## Issues relacionadas
+
+- T017/T018 (commands Tauri e painel de status) têm implementação e `[EV]`, mas seguem sem marcação `[x]` fora de autorização B9 com `[EV]` por tarefa. T001–T039 permanecem pendentes no ledger.
+- Contrato upstream de status por arquivo (issue rclone #8779) segue pendente `[NV]`; os dois formatos (`paths→statuses` fork e `status`/`percentage` upstream) continuam atrás de adaptadores na camada de acesso, sem alterar domínio, painel, overlays ou SAF.
+
+## 2026-11-30 — ciclo 022 executado: ponte Tauri read-only de status
+
+- **Evidência `[EV]`**: A70 RED Rust (`00:08:35Z`, `rc=101`, `unresolved import rclone_desktop`) e A70b RED TS (`00:11:41Z`, `rc=1`, `Cannot find module '../tauri'`). A71 GREEN limitado (`00:25:56Z`): fmt `rc=0`, 2/2 testes do crate Tauri autônomo, clippy sem issues. A72 `bash verify.sh` GREEN (`00:25:56Z`): Vitest 4/4, Playwright 5/5, quatro gates SDD PASS, `secrets-hygiene: PASS (386, 0)`. A73 check remoto GREEN no head final `60f64c1` (`01:02:37Z`), run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46332118695/job/141564113079 . ACR `AcrTauriBridge167`: bloqueio de `percentage: null` e risco de monotonicidade corrigidos; recheck `correct`.
+- **Fronteira**: T017/T018 têm implementação e evidência, mas nenhuma marcação `[x]` foi feita fora da autorização B9 com `[EV]` por tarefa. Credenciais permanecem em `FileAuthProvider` (0o600), não em env vars; IPC expõe só DTO sanitizado; CAP/CSP least-privilege. PR #167 permanece aberto em `dev`; nenhum merge em `main`, release/deploy, R4/R7, overlays, SAF, connect/disconnect, build Windows/Android ou alteração de gate/policy/baseline/proteção.
+
+## 2026-11-30 — ciclo 022 decidido: ponte Tauri read-only de status
+
+- **session_title**: `rclone-desktop-integration - ponte Tauri read-only de status`. **session_id**: `20261130T000000Z-tauri-status-bridge`. Âncora `dev @ 7c864ea`, `origin/main @ 4fb21ba` (PR #166 mergeado em `dev` após check GREEN no head exato; promoção `dev → main` permanece decisão humana); gate autoritativo `bash verify.sh`; CLI `gh`. Nota de decisão escrita antes de nova implementação; nenhuma captura do ciclo 022 é reivindicada aqui.
+- **Autorização explícita do operador (2026-11-30)**: cobre todas as frentes da tabela enviada — pesquisa com avaliação comparativa, extensões de file manager in-house, dispositivo Android via `adb`, laptop como laboratório SC, `deploy = release` neste repositório e B9 com `[EV]` por tarefa. Não autoriza promover `[NV]` a `[EV]`, aprovar R4/R7 por inferência, auto-merge, deploy, publicação, relaxamento de gate/policy/baseline ou merge em `main` por agente.
+- **Avaliação comparativa `[EV]`**: oito frentes/opções pontuadas por `impacto × confiança × fechamento × esforço⁻¹ × risco⁻¹ / 3125`, com fontes primárias e filtros de consumidor real/capacidade. Score bruto: connect/disconnect local 2000, Nautilus in-house 2000, B9 crosswalk 1600, SAF 1134, SC lab 960, Tauri bridge 768, R4 72, R7 24. Após filtro de consumidor/capacidade (Nautilus ausente neste laptop; connect/disconnect sem consumidor até a ponte; R4/R7 proibidos), o vencedor é **Tauri/painel real — command read-only de status**, com score ajustado 1600 por ser o consumidor que destrava SC-001/003/008. Documento completo: `.specify/assessments/rclone-desktop-integration/avaliacao-comparativa-desbloqueios-2026-11-30.md`.
+- **DoD (antes do Bloco 6)**: (1) RED de asserção do command e do E2E capturado antes da implementação; (2) `commands/status.rs` com `#[tauri::command] async fn query_status`, estado via `Arc<dyn StatusSource>` + `StatusService`, DTO sanitizado e sem chamada síncrona na UI; (3) frontend usando `invoke('query_status')` sem fallback silencioso; (4) capabilities least-privilege, `AppManifest::commands`, CSP restritivo e nenhum segredo em IPC/log/erro; (5) `bash verify.sh` verde, check remoto GREEN no SHA exato, ACR sem bloqueios e capturas A70+ `[EV]`. Fora de escopo: R4/R7/release, overlays, SAF, connect/disconnect e marcação de T001–T039.
+- **Capturas**: A70/A71/A72 ficam **`[NV]`** nesta nota até execução observada. Nenhuma aprovação de R4/R7, release, task marking ou resultado de SC é reivindicado por esta decisão.
+- **Fronteira**: nenhuma implementação, merge, deploy, release, baseline, ADR, `converge.md` ou proteção alterado por esta nota; builds Windows/Android seguem **`[NV]`**. Rollback: reverter os commits do ciclo 022 em `dev`, preservando os gates.
+
+## 2026-11-29 — ciclo 021 executado: probe de capacidade Tauri
+
+- **Evidência `[EV]`**: três REDs de CI (`03b87a1`, `5e409a8`, `dbd6c7f`) registrados com runs reais em `evidence.md:232-236`: dois por requisito de `icons/icon.png` em `generate_context!()` e um por falha E2E, com reload via `vite-plugin-tauri` como causa plausível **`[INF]`**, não provada. Correções: probe isolado em workspace Tauri próprio com lock dedicado, `main.rs` sem macro, plugin Vite removido, root workspace/lock e `deny.toml` restaurados à base. A69 GREEN no head final `ce97e00`: `verify.sh (MDMV satellite gate)` `completed / success` às `2026-11-29T23:58:42Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46325965399/job/141544700760 . ACR final `SEM BLOQUEIOS`.
+- **Fronteira**: o probe prova apenas compilação do grafo Tauri no runner Linux, sem janela, commands, ponte com `StatusService`, overlays, SAF, SC-001–008, R4/R7 ou deploy. PR #166 permanece aberto em `dev` para decisão humana; worktree e branch local/remota mantidas. Nenhum agente mesclou, deployou, habilitou auto-merge, relaxou gate/policy ou alterou proteção.
+
 ## 2026-11-29 — ciclo 020 decidido: Invariantes PBT e geracao
 
 - **session_title**: `rclone-desktop-integration - Invariantes PBT e geracao`. **session_id**: `20261129T223000Z-pbt-invariants`. Âncora `dev == main @ 1a74d4f` (pós-#163); FONTE factory @ `89059bda`; gate autoritativo `bash verify.sh`; CLI `gh`. Worktree `.specify/queue/worktrees/pbt-invariants`, branch `feature/020-pbt-invariants`. Nota de decisão escrita antes da implementação; nenhuma captura de execução é reivindicada aqui.

@@ -27,7 +27,7 @@ export interface PanelStatus {
 }
 
 export interface StatusClient {
-  query(): Promise<PanelStatus[]>;
+  query(paths?: readonly string[]): Promise<PanelStatus[]>;
 }
 
 /** Handle installed on `window` when the app runs in mock mode. */
@@ -96,7 +96,7 @@ export class MockStatusClient implements StatusClient {
     this.#delayMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
   }
 
-  async query(): Promise<PanelStatus[]> {
+  async query(_paths: readonly string[] = []): Promise<PanelStatus[]> {
     if (this.#delayMs > 0) {
       await new Promise<void>((resolve) => {
         setTimeout(resolve, this.#delayMs);
