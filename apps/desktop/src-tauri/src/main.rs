@@ -11,8 +11,9 @@ mod commands;
 mod dto;
 mod state;
 
+use commands::remotes::remote_lifecycle;
 use commands::status::query_status;
-use state::AppState;
+use state::{AppState, ErasedRcClient, ErasedStatusSource};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let endpoint =
@@ -30,18 +31,26 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (username, password) = material
         .split_once(':')
         .ok_or("credential material must be username:password")?;
-    let client = HttpRcClient::new(config, username, password, RcContractConfig::from_env());
+    let client = Arc::new(HttpRcClient::new(
+        config,
+        username,
+        password,
+        RcContractConfig::from_env(),
+    ));
 
     let mount_root =
         std::env::var("RCLONE_DESKTOP_MOUNT_ROOT").unwrap_or_else(|_| "/mnt/rclone".to_owned());
+    let status_source: Arc<dyn ErasedStatusSource> = client.clone();
+    let rc_client: Arc<dyn ErasedRcClient> = client.clone();
     let state = AppState::new(
-        Arc::new(client),
+        status_source,
         vec![(PathBuf::from(mount_root), "rclone".to_owned())],
-    );
+    )
+    .with_rc_client(rc_client);
 
     tauri::Builder::default()
         .manage(state)
-        .invoke_handler(tauri::generate_handler![query_status])
+        .invoke_handler(tauri::generate_handler![query_status, remote_lifecycle])
         .run(tauri::generate_context!())
         .map_err(Into::into)
 }
