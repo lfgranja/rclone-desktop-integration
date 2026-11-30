@@ -31,6 +31,17 @@ describe('TauriStatusClient', () => {
     ]);
   });
 
+  it('accepts a percentage-less DTO without inventing progress', async () => {
+    const invoke = vi.fn().mockResolvedValue([
+      { path: '/mnt/photos/a.jpg', state: 'Unmanaged', stale: false, generation: 9 },
+    ]);
+    const client = createTauriStatusClient(invoke);
+
+    await expect(client.query(['/mnt/photos/a.jpg'])).resolves.toEqual([
+      { path: '/mnt/photos/a.jpg', state: 'Unmanaged', stale: false, generation: 9 },
+    ]);
+  });
+
   it('rejects unknown states instead of presenting them', async () => {
     const invoke = vi.fn().mockResolvedValue([
       { path: '/mnt/photos/a.jpg', state: 'Bogus', generation: 1 },

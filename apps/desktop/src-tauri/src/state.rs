@@ -1,6 +1,7 @@
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
+use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
@@ -40,6 +41,7 @@ pub struct AppState {
     classifier: rclone_domain::PathClassifier,
     coalescer: BatchCoalescer,
     policy: RetryPolicy,
+    generation: Arc<AtomicU64>,
 }
 
 impl AppState {
@@ -50,12 +52,18 @@ impl AppState {
             classifier: rclone_domain::PathClassifier::new(mounts),
             coalescer: BatchCoalescer::default(),
             policy: RetryPolicy::default(),
+            generation: Arc::new(AtomicU64::new(0)),
         }
     }
 
     pub(crate) async fn query(&self, paths: &[ManagedPath], now: u64) -> Vec<PathStatus> {
-        let service =
-            StatusService::new(&self.source, &self.classifier, self.coalescer, self.policy);
+        let service = StatusService::new_with_generation(
+            &self.source,
+            &self.classifier,
+            self.coalescer,
+            self.policy,
+            Arc::clone(&self.generation),
+        );
         service.query(paths, now).await.into_statuses()
     }
 }

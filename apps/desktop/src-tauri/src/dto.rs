@@ -6,6 +6,7 @@ use serde::Serialize;
 pub struct StatusDto {
     pub path: String,
     pub state: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub percentage: Option<u8>,
     pub stale: bool,
     pub generation: u64,
