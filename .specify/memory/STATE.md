@@ -1,10 +1,75 @@
-## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #170
+## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #172
 
-- **session_title**: `rclone-desktop-integration - laboratório SC Linux`. **session_id**: `20261130T014127Z-sc-linux-lab`. Esta nota é append-only e registra a proposta de promoção `dev → main` (PR #170), **aberta e não mesclada**. Nenhum agente mesclou em `main`, deployou, aprovou R4/R7 ou marcou T001–T039. A decisão de merge em `main` e o deploy são exclusivamente humanos; efeito de deploy/produção permanece **`[NV]`**.
+- **session_title**: `rclone-desktop-integration - reaping rcd via systemd`. **session_id**: `20261130T101752Z-systemd-rcd-reaping`. Esta nota é append-only e registra a promoção `dev → main` (PR #172), com `dev @ e739d39` promovido sobre `main @ 97e3160`, https://github.com/lfgranja/rclone-desktop-integration/pull/172 . O merge em `main` e o deploy são **exclusivamente humanos**; nenhum agente mesclou, deployou, aprovou R4/R7 ou marcou T001–T039. Deploy e efeito de produção permanecem **`[NV]`**.
 
 ## Contexto
 
-- Âncora observada: PR #169 mesclado em `dev @ ea1179c` (ciclo 023); PR #170 **ABERTO**, promovendo `dev → main` com `main @ 53f71fe`, em https://github.com/lfgranja/rclone-desktop-integration/pull/170 . Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` depende de decisão humana.
+- Âncora observada: code-bearing head `e739d39`, head verificado por CI `9e4b847`, `main @ 97e3160` (base anterior, pós PR #170). Os commits após `e739d39` são apenas documentação de escalonamento e correção de caminho; nenhum código, gate, CI ou policy mudou. Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` e o deploy são decisões humanas, sem publicação observada.
+- Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado e nenhum `[NV]` foi promovido a `[EV]` por inferência.
+
+## Inventario implementado
+
+- **Ciclo 025 — wrapper systemd do probe**: novo `scripts/ci/rc_lab_probe_systemd.sh` executa o `rclone rcd` do laboratório via unidade transitória `systemd-run --user` com `KillMode=control-group`, `ExitType=cgroup` e `TimeoutStopSec` limitado, garantindo drenagem/kill determinístico do filho sem segredo em argv/log. O script original `scripts/ci/rc_lab_probe.sh` permanece como probe interno; nenhuma mudança de `verify.sh`, `ci.yml`, gate, policy, baseline, ADR ou proteção de branch.
+- **Evidência de laboratório local**: preflight `[EV]` às `10:20:03Z` confirmou `systemd-run`/cgroup2 utilizáveis apesar do estado `degraded`; capturas A82/A83 `[EV]` documentadas em `.specify/validations/rclone-desktop-integration/evidence.md`.
+- **Docs de clarify do SWE**: decisão de mover a execução do probe para host/runner com reaping determinístico via systemd local (decision brief `Resposta 1`/`Resposta 2`; ledger `swe-clarify-01/02`). Nenhuma autorização para mudar CI provider, webhook, proteção, R4/R7, deploy ou marcação T001–T039.
+
+## Evidencia confirmada
+
+- **A82 PASS `[EV]`** às `10:33:29Z`: saída normal do probe (`rc=0`, `Result=success`), cgroup drenado, zero `rcd` remanescente.
+- **A83 PASS `[EV]`** às `10:33:30Z`: interrupção forçada via `systemctl stop`/cgroup, com zero `rcd` antes e filho `rclone` do `MainPID` provando a execução, e zero `rcd` depois — prova determinística do reaping sob parada forçada.
+- **A84 BLOQUEADO `[NV]`/ambiente**: verificação local impedida por timeouts do Playwright em testes não relacionados; o CI remoto é a autoridade, sem reivindicação de verde local.
+- **A85 PASS `[EV]`**: check remoto `verify.sh (MDMV satellite gate)` GREEN no head exato `e739d39` às `11:15:11Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46406919371/job/141807550715 . Logs internos dos jobs além do check permanecem `[NV]`.
+
+## Agentic Code Review — idas e vindas
+
+- Autor `20261130T101752Z-systemd-rcd-reaping` → `AcrPromotion172` (`reviewer`): revisão do diff da promoção, recheck `correct`; advisories de redação aplicados ao corpo do PR. Nenhuma revisão de LLM substituiu gate determinístico nem concedeu aprovação de plataforma.
+
+## Evidencia operacional
+
+- PR #172 (promoção `dev → main`): **ABERTO**, https://github.com/lfgranja/rclone-desktop-integration/pull/172 , promovendo `dev @ e739d39` sobre `main @ 97e3160`. Nenhum merge, deploy ou release executado por agente; ambas as ações são humanas e pendentes.
+- PR #171 (reaping via systemd) mesclado em `dev @ 64d79d8`; worktree/branch removidas. Check remoto GREEN no head exato `e739d39` (run acima). Deploy/produção e logs internos permanecem **`[NV]`**.
+
+## O que resta ao SWE
+
+- (1) decidir o merge humano de #172 em `main`; (2) configurar/verificar mecanismo de deploy automático no push `main`, hoje sem job versionado em `ci.yml` (**`[NV]`** mecanismo externo); (3) aprovar R4 com capturas reais de SC-001–SC-008; (4) decidir R7 (SemVer + changelog vinculando FR/T + rollback + comunicação); (5) marcar T001–T039 somente como subproduto com `[EV]` por tarefa ou mediante autorização B9 específica, sem reconstruir o RED original; (6) retomar overlays, SAF e lifecycle do `rclone rcd` após capacidade/decisões. Nenhum agente executou ou executará estes passos.
+
+## Riscos, limitacoes e rollback
+
+- Limitações residuais: A84 local **`[NV]`** por ambiente; verificação local do gate não observada; SC-001–008 completos e R4/R7/deploy **`[NV]`**; sem janela real, FUSE, gerenciadores de arquivos ou dispositivo Android observados. Overlays, SAF e builds Windows permanecem `[NV]`. Nenhum gate foi relaxado para obter verde.
+- Rollback: revert **não-forçado** dos commits do ciclo 025 em `dev` e da promoção em `main`, preservando gates, policy, baseline, ADRs e proteção; nenhum agente relaxou gate, policy, baseline ou proteção.
+
+## Issues relacionadas
+
+- T037/T039 (probe do lab e gates/CI) têm implementação e `[EV]`, mas T001–T039 seguem sem marcação `[x]` fora de autorização B9 com `[EV]` por tarefa; o ledger permanece pendente.
+- Contrato upstream de status por arquivo (issue rclone #8779) segue pendente `[NV]`; os dois formatos (`paths→statuses` fork e `status`/`percentage` upstream) continuam atrás de adaptadores na camada de acesso, sem alterar domínio, painel, overlays ou SAF.
+
+## 2026-11-30 — ciclo 025 executado: reaping `rcd` via systemd
+
+- **Evidência `[EV]`**: A82p preflight às `10:20:03Z`; A82 normal às `10:33:29Z` (`rc=0`, `Result=success`, cgroup drained, zero rcd); A83 forçada às `10:33:30Z` (zero rcd antes, filho `rclone` do MainPID provou execução, `systemctl stop`/cgroup, zero rcd depois); A85 check remoto GREEN em `b11387f` às `11:08:14Z`, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46405933441/job/141804157414 . A84 local permanece **BLOQUEADO `[NV]`/ambiente** por timeouts do Playwright em testes não relacionados; o CI remoto é a autoridade.
+- **Fronteira**: PR #171 mesclado em `dev @ 64d79d8`; worktree/branch removidas. Nenhuma mudança de `verify.sh`, `ci.yml`, gate, policy, baseline, ADR ou proteção; nenhum deploy, R4/R7, marcação T001–T039 ou SC completo reivindicado. Rollback: revert não-forçado do PR #171 em `dev`.
+
+## 2026-11-30 — ciclo 025 decidido: reaping determinístico do `rcd` via systemd
+
+- **session_title**: `rclone-desktop-integration - reaping rcd via systemd`. **session_id**: `20261130T101752Z-systemd-rcd-reaping`. Âncora `dev @ 5717717`, `main @ 97e3160`. Worktree `.specify/queue/worktrees/systemd-rcd-reaping`, branch `feature/025-systemd-rcd-reaping`. Nenhuma captura do ciclo 025 é reivindicada nesta nota.
+- **Autoridade do SWE**: mover a execução do probe para host/runner com reaping determinístico e usar **systemd local** com `systemd-run`/cgroup (decision brief `Resposta 1`/`Resposta 2`; ledger `swe-clarify-01/02`). Não há autorização para mudar CI provider, webhook, proteção, R4/R7, deploy ou marcação T001–T039.
+- **Avaliação comparativa**: critério `impacto × confiança × fechamento × esforço⁻¹ × risco⁻¹ / 3125`. Elegíveis: correção A81 via `systemd-run` — tuple `[INF]` (4,4,5,4,4) = **1280/3125** — e subconjunto B7/Linux p95 (4,4,4,2,3) = 384/3125. Lifecycle local tem score bruto maior, mas foi colocado pelo SWE após o reaping; B9 é governança e não é próximo 80/20. Escolhida a correção A81.
+- **Preflight `[EV]` às `10:17:52Z` e `10:20:03Z`**: `systemctl`/`systemd-run` presentes, `XDG_RUNTIME_DIR=/run/user/1000`, `systemctl --user is-system-running` = `degraded`, `/sys/fs/cgroup` = `cgroup2fs`, `rclone v1.75.2`, zero `rcd` órfão. Unidade transitória `rc-probe-preflight.service` iniciou e completou com `run_rc=0`, `Result=success`, `ExecMainStatus=0`; o status posterior não a encontrou porque uma unidade `--collect` é garbage-coletada após sucesso. Isso prova que o mecanismo é utilizável apesar do estado `degraded`, sem ainda provar o reaping do probe.
+- **DoD (antes do Bloco 6)**: (1) RED permanece em `evidence.md:275-276`; (2) wrapper transitório via `systemd-run --user` com `KillMode=control-group`, `ExitType=cgroup` e `TimeoutStopSec` bounded; (3) capturar A82 `[EV]` para saída normal e A83 `[EV]` para interrupção forçada, com zero `rcd` remanescente e sem segredo em argv/log; (4) `bash verify.sh` verde; (5) check remoto GREEN no head exato e ACR sem bloqueios. Fecha o item A81/B7-hygiene; não aprova R4.
+- **Fronteira**: nenhuma mudança de `verify.sh`, `ci.yml`, gate, policy, baseline, ADR ou proteção; nenhum deploy/release; rollback é revert não-forçado em `dev`.
+
+## 2026-11-30 — ciclo 024 encerrado como bloqueado: limpeza `rclone rcd`
+
+- **session_title**: `rclone-desktop-integration - limpeza determinística rcd`. **session_id**: `20261130T030838Z-rcd-cleanup`. Âncora `dev @ d42bc89`, `main @ 97e3160` (PR #170 mesclado por humano às `03:06:48Z`). A80 reproduziu o órfão `[EV]` na **saída normal** do probe (`rc=0` em <1 s); A81 permanece **BLOQUEADO `[NV]`** também sob `SIGKILL`: órfãos persistiram, foram mortos manualmente e nenhum GREEN foi reivindicado.
+- **Fronteira**: nenhum incremento foi mesclado em `dev`; `scripts/ci/rc_lab_probe.sh` foi restaurado ao estado do ciclo 023; worktree/branch descartadas; nenhuma policy, gate, baseline, ADR ou proteção alterada; nenhum deploy, R4/R7 ou marcação T001–T039 por agente.
+- **Escalonamento ao SWE**: decidir se a limitação de higiene do runner é aceita como conhecida, se o probe deve ser redesenhado com outro mecanismo de supervisão ou se a execução deve ser movida para um runner/host com reaping determinístico. PR #170: https://github.com/lfgranja/rclone-desktop-integration/pull/170 ; CI GREEN: https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46341282095/job/141593304705 ; evidência: `.specify/validations/rclone-desktop-integration/evidence.md:271-278`. Nenhum agente deve reabrir o mesmo ciclo sem nova decisão.
+
+## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #170
+
+- **session_title**: `rclone-desktop-integration - laboratório SC Linux`. **session_id**: `20261130T014127Z-sc-linux-lab`. Esta nota é append-only e registra a promoção `dev → main` (PR #170), **mesclada por `lfgranja` às `03:06:48Z` no merge commit `97e3160`**, observado via `gh` às `03:08:38Z`. Nenhum agente mesclou em `main`, deployou, aprovou R4/R7 ou marcou T001–T039. Deploy e efeito de produção permanecem **`[NV]`**.
+
+## Contexto
+
+- Âncora observada: PR #169 mesclado em `dev @ ea1179c` (ciclo 023); PR #170 **MERGED** em `main @ 97e3160`, https://github.com/lfgranja/rclone-desktop-integration/pull/170 . Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` foi executado por humano, sem publicação observada.
 - Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado e nenhum `[NV]` foi promovido a `[EV]` por inferência.
 
 ## Inventario implementado
