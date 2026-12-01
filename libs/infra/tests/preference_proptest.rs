@@ -77,17 +77,13 @@ proptest! {
         let value: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
         let object = value.as_object().expect("object");
 
-        for key in object.keys() {
-            prop_assert!(
-                PREFERENCE_KEYS.contains(&key.as_str()),
-                "unexpected persisted key: {key}"
-            );
-        }
-        for forbidden in ["remotes", "cache", "uploads", "vfs", "vfs_cache"] {
-            prop_assert!(
-                !object.contains_key(forbidden),
-                "operational key persisted: {forbidden}"
-            );
-        }
+        let mut persisted: Vec<&str> = object.keys().map(String::as_str).collect();
+        persisted.sort_unstable();
+        let mut expected = PREFERENCE_KEYS.to_vec();
+        expected.sort_unstable();
+        prop_assert_eq!(
+            persisted, expected,
+            "persisted keys must be exactly the preference keys"
+        );
     }
 }
