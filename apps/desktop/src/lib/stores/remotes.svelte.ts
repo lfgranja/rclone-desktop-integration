@@ -6,18 +6,23 @@
  * No RC, credential, filesystem or Tauri access belongs here.
  */
 
+export type RemoteLifecycle = 'Invalid' | 'Connected' | 'Disconnected';
+
 export interface RemotesClient {
   listRemotes(): Promise<string[]>;
+  remoteLifecycle(name: string, paths: readonly string[]): Promise<RemoteLifecycle>;
 }
 
 export interface RemotesPanelMock {
   setRemotes(remotes: string[]): void;
+  setLifecycles(lifecycles: Record<string, RemoteLifecycle>): void;
   setDelay(ms: number): void;
   refresh(): Promise<void>;
 }
 
 export interface RemotesStore {
   readonly remotes: string[];
+  readonly lifecycles: Record<string, RemoteLifecycle>;
   readonly refreshing: boolean;
   readonly error: string | null;
   refresh(): Promise<void>;
@@ -33,12 +38,23 @@ function cloneRemotes(remotes: readonly string[]): string[] {
   return remotes.map((remote) => remote);
 }
 
+function cloneLifecycles(
+  lifecycles: Readonly<Record<string, RemoteLifecycle>>,
+): Record<string, RemoteLifecycle> {
+  return { ...lifecycles };
+}
+
 export class MockRemotesClient implements RemotesClient {
   #remotes: string[] = [];
+  #lifecycles: Record<string, RemoteLifecycle> = {};
   #delayMs = 0;
 
   setRemotes(remotes: string[]): void {
     this.#remotes = cloneRemotes(remotes);
+  }
+
+  setLifecycles(lifecycles: Record<string, RemoteLifecycle>): void {
+    this.#lifecycles = cloneLifecycles(lifecycles);
   }
 
   setDelay(ms: number): void {
@@ -53,10 +69,18 @@ export class MockRemotesClient implements RemotesClient {
     }
     return cloneRemotes(this.#remotes);
   }
+
+  async remoteLifecycle(name: string, _paths: readonly string[]): Promise<RemoteLifecycle> {
+    return this.#lifecycles[name] ?? 'Invalid';
+  }
 }
 
-export function createRemotesStore(client: RemotesClient): RemotesStore {
+export function createRemotesStore(
+  client: RemotesClient,
+  paths: readonly string[] = [],
+): RemotesStore {
   let remotes = $state<string[]>([]);
+  let lifecycles = $state<Record<string, RemoteLifecycle>>({});
   let refreshing = $state(false);
   let error = $state<string | null>(null);
 
@@ -64,9 +88,18 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     refreshing = true;
     error = null;
     try {
-      remotes = cloneRemotes(await client.listRemotes());
+      const names = cloneRemotes(await client.listRemotes());
+      const entries = await Promise.all(
+        names.map(async (name) => {
+          const state = await client.remoteLifecycle(name, paths);
+          return [name, state] as const;
+        }),
+      );
+      remotes = names;
+      lifecycles = Object.fromEntries(entries);
     } catch (cause) {
       remotes = [];
+      lifecycles = {};
       error = cause instanceof Error ? cause.message : String(cause);
     } finally {
       refreshing = false;
@@ -76,6 +109,9 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
   return {
     get remotes() {
       return remotes;
+    },
+    get lifecycles() {
+      return lifecycles;
     },
     get refreshing() {
       return refreshing;

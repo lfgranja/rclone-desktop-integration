@@ -26,7 +26,12 @@
   {:else}
     <ul data-testid="remotes-list">
       {#each store.remotes as remote (remote)}
-        <li data-testid="remote-item">{remote}</li>
+        <li data-testid="remote-item">
+          <span data-testid="remote-name">{remote}</span>
+          <span data-testid="remote-lifecycle" data-state={store.lifecycles[remote] ?? 'Invalid'}>
+            {store.lifecycles[remote] ?? 'Invalid'}
+          </span>
+        </li>
       {/each}
     </ul>
   {/if}

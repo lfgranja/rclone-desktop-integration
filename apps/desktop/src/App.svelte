@@ -3,7 +3,7 @@
   import StatusBar from './lib/components/StatusBar.svelte';
   import RemoteManager from './lib/components/RemoteManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
-  import { listRemotes } from './lib/api/remotes';
+  import { listRemotes, remoteLifecycle } from './lib/api/remotes';
   import {
     MockStatusClient,
     createStatusStore,
@@ -32,8 +32,10 @@
   const statusStore = createStatusStore(statusClient);
 
   const mockRemotesClient = new MockRemotesClient();
-  const remotesClient: RemotesClient = isMock ? mockRemotesClient : { listRemotes };
-  const remotesStore = createRemotesStore(remotesClient);
+  const remotesClient: RemotesClient = isMock
+    ? mockRemotesClient
+    : { listRemotes, remoteLifecycle };
+  const remotesStore = createRemotesStore(remotesClient, paths);
 
   // The deterministic mock handles exist only for `?mock=1`; production never
   // silently falls back to them.
@@ -49,6 +51,7 @@
 
     const remotesPanel: RemotesPanelMock = {
       setRemotes: (remotes) => mockRemotesClient.setRemotes(remotes),
+      setLifecycles: (lifecycles) => mockRemotesClient.setLifecycles(lifecycles),
       setDelay: (ms) => mockRemotesClient.setDelay(ms),
       refresh: () => remotesStore.refresh(),
     };
