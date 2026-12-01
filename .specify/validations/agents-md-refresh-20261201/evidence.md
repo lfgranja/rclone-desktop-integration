@@ -1,0 +1,10 @@
+# Evidence — agents-md-refresh-20261201
+
+| Passo | Comando/ação | Saída observada | PASS/FAIL | Referência |
+|---|---|---|---|---|
+| 1 | `git diff --stat origin/dev...HEAD -- AGENTS.md` (worktree docs-agents-md, 2026-12-01T05:04:xxZ) | `3 files changed, 104 insertions(+), 51 deletions(-)`; arquivos: `AGENTS.md`, `.specify/validations/agents-md-refresh-20261201/evidence.md`, `.specify/validations/agents-md-refresh-20261201/test-roadmap.md` | PASS | terminal local |
+| 2 | `grep -n "^## " AGENTS.md` (mesmo worktree) | 8 seções: Project Overview, Architecture & Data Flow, Key Directories, Development Commands, Code Conventions & Common Patterns, Important Files, Runtime/Tooling Preferences, Testing & QA | PASS | terminal local |
+| 3 | `bash verify.sh` local (async bg_3, worktree docs-agents-md, 2026-12-01) | Concluído com `verify: PASS` (Vitest 4/4, Playwright 5/5, `secrets-hygiene: PASS (scanned 392, 0 findings)`) | PASS [EV] | bg_3 (local, concluído) |
+| 4 | GitHub Actions `verify.sh (MDMV satellite gate)` | head `d670406f...`: SUCCESS 2026-12-01T05:08:08Z (run 46580304746/job/142412876163). head `68cdad4...`: IN_PROGRESS em 2026-12-01T05:09:05Z (run 46580842463/job/142414703539) no momento desta atualização; reobservar antes de merge. | PASS [EV] para d670406; [NV] para 68cdad4 nesta atualização | https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46580304746/job/142412876163 ; https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46580842463/job/142414703539 |
+| 5 | ACR independente `AcrAgentsMdRefresh175` (reviewer, clean context) | APPROVE_ADVISORY; 0 blockers críticos/high; 1 finding medium: AGENTS.md linha 7 dizia PR #174 "aberto..." mas PR #174 está MERGED por humano 2026-12-01T04:18:14Z (`7fe5b00`); 1 advisory sobre evidência head-stale. | PASS com finding corrigido | https://github.com/lfgranja/rclone-desktop-integration/pull/175#issuecomment-7301509581 |
+| 6 | Correção do finding medium ACR | AGENTS.md linha 7 atualizada para refletir merge humano do PR #174; evidência atualizada; novo push reinicia CI no head novo. | PASS | commit nesta branch |

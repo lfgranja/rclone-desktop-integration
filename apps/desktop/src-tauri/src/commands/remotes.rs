@@ -1,8 +1,8 @@
-//! Lifecycle projection command for one rclone remote.
+//! Remote-management read commands for the Tauri bridge.
 //!
-//! Inputs come from the erased RC bridge and the existing status pipeline on
-//! the same `AppState`. The outcome is computed by the pure domain projection;
-//! no RC mutation, shell-out or persisted operational state is involved.
+//! These commands expose read-only RC operations and pure lifecycle
+//! projection on the same `AppState`. No RC mutation, shell-out, credential
+//! material or persisted operational state crosses the IPC boundary.
 
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -92,4 +92,30 @@ fn now_ms() -> u64 {
         .map_or(0, |elapsed| {
             u64::try_from(elapsed.as_millis()).unwrap_or(u64::MAX)
         })
+}
+
+/// Lists configured rclone remote names through the read-only RC bridge.
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message when the RC endpoint is invalid, the
+/// bridge is unavailable, or remotes cannot be listed.
+#[tauri::command]
+pub async fn list_remotes(state: State<'_, AppState>) -> Result<Vec<String>, String> {
+    list_remotes_impl(&state).await
+}
+
+/// Testable command body for [`list_remotes`].
+///
+/// # Errors
+///
+/// See [`list_remotes`]. Failures carry only fixed, secret-free strings.
+pub async fn list_remotes_impl(state: &AppState) -> Result<Vec<String>, String> {
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+    state
+        .list_remotes()
+        .await
+        .map_err(|_| "unable to list rclone remotes".to_owned())
 }
