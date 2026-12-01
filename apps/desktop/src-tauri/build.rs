@@ -2,7 +2,11 @@ use tauri_build::{AppManifest, Attributes};
 
 fn main() {
     tauri_build::try_build(
-        Attributes::new().app_manifest(AppManifest::new().commands(&["query_status"])),
+        Attributes::new().app_manifest(AppManifest::new().commands(&[
+            "query_status",
+            "remote_lifecycle",
+            "list_remotes",
+        ])),
     )
     .expect("valid Tauri build manifest");
 }
