@@ -1,7 +1,7 @@
 # ROADMAP — rclone-desktop-integration
 
 **Atualizado em:** 2026-12-01.
-**Autoridade:** `OBJETIVO.md`, `.specify/memory/constitution.md`, `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md`, ADRs 0001–0004 e `AGENTS.md`.
+**Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0004 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
 ## 1. Estado verificado
@@ -9,9 +9,9 @@
 | Item | Estado | Evidência |
 |---|---|---|
 | Branch de trabalho | `dev @ a096205` (PR #184) | `git log`/`git rev-parse` em 2026-12-01 |
-| `main` | `7fe5b00` (PR #174) | refs locais; promoção humana |
-| Gate autoritativo | **PASS** | `bash verify.sh` em 2026-12-01: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 erros, Vitest 10/10, Playwright 5/5, secrets 414/0 |
-| Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução registrada em `[EV]` no ciclo 026 (head `da67fd0`); o gate raiz não compila esse crate |
+| `main` | `fd649d6` (PR #183 merge de `dev`) | `origin/main` observado em 2026-12-01; promoção humana |
+| Gate autoritativo | **PASS** | `bash verify.sh` em 2026-12-01: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 erros, Vitest 10/10, Playwright 5/5, secrets 829/0 |
+| Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
 | T001–T039 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
 
@@ -73,7 +73,7 @@ Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vi
 - Sem dispositivo Android/emulador, `adb`/`gradle`/`kotlinc` ausentes na máquina: P4 não é executável agora.
 - Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
 - `verify.sh` não cobre o crate Tauri; o CI cobre. Não confundir gate raiz verde com app instalável.
-- `main` está atrás de `dev`; antes de promoção, reconciliar/verificar ancestralidade e cumprir R4/R7.
+- `main` contém `dev` no estado verificado; qualquer divergência futura exige verificar ancestralidade antes de promoção e cumprir R4/R7.
 
 ## 6. Definição de pronto
 

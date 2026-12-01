@@ -6,9 +6,9 @@ MDMV satellite: cross-platform desktop GUI for rclone in the spirit of OneDrive/
 
 Product contract: `specs/001-rclone-desktop-integration/spec.md` (FR-001–FR-022, SC-001–SC-008, user stories P1–P4). Work order: `tasks.md` (T001–T039; **none marked `[x]`** — marking requires per-task `[EV]` or explicit B9 authorization).
 
-Authority, highest first: `.specify/memory/constitution.md` v1.3.0 → `../STACK_TECNOLOGICA_MDMV.md` → `spec.md`/`plan.md` → ADRs 0001–0004 → this file. On conflict the constitution wins.
+Authority, highest first: `.specify/memory/constitution.md` v1.3.0 → `../../STACK_TECNOLOGICA_MDMV.md` → `spec.md`/`plan.md` → ADRs 0001–0004 → this file. On conflict the constitution wins.
 
-Verified state (2026-12-01): `dev @ a096205`, `main @ 7fe5b00` (PR #174). Promotion `dev → main`, release and deploy are **human-gated**; production effect is `[NV]`. `.specify/memory/STATE.md` is authoritative at its top only; lower entries are dated history.
+Verified state (2026-12-01): `dev @ a096205`, `main @ fd649d6` (PR #183 merged; `main` contains `dev`). Promotion `dev → main`, release and deploy are **human-gated**; production effect is `[NV]`. `.specify/memory/STATE.md` is authoritative at its top only after live revalidation; lower entries are dated history.
 
 ## Architecture & Data Flow
 
