@@ -1,7 +1,11 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Read-only status command; no filesystem, shell or network permissions.",
+  "description": "Read-only status, remote lifecycle and remote listing commands; no filesystem, shell or network permissions.",
   "windows": ["main"],
-  "permissions": []
+  "permissions": [
+    "allow-query-status",
+    "allow-remote-lifecycle",
+    "allow-list-remotes"
+  ]
 }
