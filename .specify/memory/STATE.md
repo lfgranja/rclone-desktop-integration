@@ -1,3 +1,55 @@
+## 2026-12-01 — conclusão do ciclo 026: projeção local de lifecycle (PR #173 mesclado em dev, PR #174 dev→main escalado)
+
+- **session_title**: `rclone-desktop-integration - conclusão da projeção local de lifecycle (ciclo 026 herdado)`. **session_id**: `20261201T035135Z-lifecycle-heranca`. Esta nota é append-only e registra o fim do ciclo 80/20 do ciclo 026: incremento de projeção local de lifecycle (`connect`/`disconnect` sem endpoint RC inventado) mesclado em `dev` via PR #173 e PR `dev → main` #174 aberto e escalado ao SWE. O merge em `main` e o deploy são **exclusivamente humanos**; nenhum agente mesclou `main`, deployou, aprovou R4/R7 ou marcou T001–T039. Deploy e efeito de produção permanecem **`[NV]`**.
+- Âncora observada: `dev @ da67fd0` (merge commit do PR #173, `lfgranja`, 2026-11-30T22:22:38Z), `origin/main @ 608cbcf` (PR #172). Gate autoritativo `bash verify.sh`; CLI `gh`. Nenhum agente habilitou auto-merge, alterou proteção de branch ou executou deploy; o merge em `main` é decisão humana, sem publicação observada.
+- Autoridade, da maior para a menor: `.specify/memory/constitution.md` → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan}.md` → `docs/adr/0001..0003`. Portarias R1–R7 e o gate `./verify.sh` permanecem vigentes; nenhum gate foi relaxado e nenhum `[NV]` foi promovido a `[EV]` por inferência.
+- Ledger: unidade herdada `20261130T120429Z-lifecycle-projection` (órfão, heartbeat >60 min, sem `preserved_reason`) assumida como `20261201T035135Z-lifecycle-heranca` com `status=active`; babysitter do PR #174 registrado `active` (heartbeat 15 min, 3 retries com backoff, TTL 15 min, escalonamento automático); escalation `action: escalation` registrado.
+
+## Contexto
+
+- Ciclo 026 herdado do worktree órfão `.specify/queue/worktrees/lifecycle-projection` (commit `e5d51a7`, baseado em `dev @ d8977fd`, merge a avanço rápido). Decisão SWE (clarify-01/02/03): `connect`/`disconnect` modelados localmente como projeção de config + mount + VFS, sem endpoint RC inventado, sem shell-out com credenciais, sem estado operacional persistido. #8779 permanece contrato de status separado e `[NV]`.
+- Incremento entregue (13 arquivos, +859/−8): `project_lifecycle`/`RemoteLifecycle` puro em `libs/domain/`; command Tauri `remote_lifecycle` + `ErasedRcClient`/`AppState` em `apps/desktop/src-tauri/`; frontend `remotes.ts`; testes de domínio (14/14) e do command (5/5); evidence/test-roadmap/STATE.md atualizados.
+- `dev` promovido sobre `main` via PR #174 (aberto, não mesclado por agente). PR #173 (fonte do incremento em `dev`) tem CI verde mas `reviewDecision` vazio e zero comentários — ACR não formalmente registrado (gap divulgado ao SWE).
+
+## Inventario implementado
+
+- **Ciclo 026 — projeção local de lifecycle**: `libs/domain/src/service/remote_lifecycle.rs` (`project_lifecycle`, precedência `Invalid → Connected → Disconnected`), command Tauri `remote_lifecycle(name, paths)`, `ErasedRcClient` ponte sem rede, frontend `remoteLifecycle`. Sem endpoint RC, shell-out, credenciais em argv/log ou persistência de estado operacional.
+- **Evidência local observada `[EV]`** (2026-11-30 e re-verificada 2026-12-01): `cargo fmt --all -- --check` rc=0; `cargo clippy --all-targets --locked -- -D warnings` rc=0; `cargo nextest run --workspace --locked` → 142 passed, 0 failed (inclui `remote_lifecycle` 14/14); `cargo deny check` + `cargo audit` ok; quatro gates SDD PASS; `check_secrets.sh` → PASS (395, 0); crate Tauri fmt/clippy/test rc=0 (5 testes `remote_lifecycle_command` + 2 `status_command`); `npm ci`/`check`/`test:unit`/`test:e2e` rc=0 (4 unit + 5 E2E); `bash verify.sh` → `verify: PASS`.
+- **CI remoto `[EV]`**: `verify.sh (MDMV satellite gate)` GREEN no head exato `da67fd0` às 2026-11-30T22:26:53Z, run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46526459583/job/142228668410 . Logs internos dos jobs além do check permanecem **`[NV]`**.
+- PR #174 dev→main: https://github.com/lfgranja/rclone-desktop-integration/pull/174 (aberto, head `da67fd0`, base `main @ 608cbcf`).
+
+## Agentic Code Review — idas e vindas
+
+- PR #173 (incremento em `dev`): `reviewDecision` vazio, zero reviews, zero comentários — ACR não formalmente registrado; gap divulgado ao SWE. Nenhuma revisão de LLM substituiu gate determinístico nem concedeu aprovação de plataforma.
+
+## Evidencia operacional
+
+- PR #173 mesclado em `dev @ da67fd0` por `lfgranja` (humano) às 2026-11-30T22:22:38Z; CI verde no head exato (run acima).
+- PR #174 dev→main ABERTO: https://github.com/lfgranja/rclone-desktop-integration/pull/174 , head `da67fd0`, base `main @ 608cbcf`. Nenhum merge, deploy ou release executado por agente.
+- Babysitter ativo no ledger (observação somente leitura de CI/comentários do PR #174); escalation ao SWE registrado.
+
+## O que resta ao SWE
+
+- (1) decidir o merge humano de #174 em `main`; (2) configurar/verificar mecanismo de deploy automático no push `main`, hoje sem job versionado em `ci.yml` (**`[NV]`** mecanismo externo); (3) aprovar R4 com capturas reais de SC-001–SC-008; (4) decidir R7 (SemVer + changelog vinculando FR/T + rollback + comunicação); (5) marcar T001–T039 somente como subproduto com `[EV]` por tarefa ou mediante autorização B9 específica, sem reconstruir o RED original; (6) retomar overlays, SAF e lifecycle do `rclone rcd` após capacidade/decisões. Nenhum agente executou ou executará estes passos.
+
+## Riscos, limitacoes e rollback
+
+- Limitações residuais: ACR não formalmente registrado em PR #173; SC-001–008 completos e R4/R7/deploy **`[NV]`**; sem janela real, FUSE, gerenciadores de arquivos ou dispositivo Android observados. Overlays, SAF e builds Windows permanecem **`[NV]`**. Nenhum gate foi relaxado para obter verde.
+- Rollback: revert **não-forçado** de `da67fd0` em `main` (retornar a `608cbcf`) e de PR #173 em `dev` (retornar a `d8977fd`), preservando gates, policy, baseline, ADRs e proteção; nenhum agente relaxou gate, policy, baseline ou proteção.
+
+## Issues relacionadas
+
+- T037/T039 (probe do lab e gates/CI) têm implementação e `[EV]`, mas T001–T039 seguem sem marcação `[x]` fora de autorização B9 com `[EV]` por tarefa; o ledger permanece pendente.
+- Contrato upstream de status por arquivo (issue rclone #8779) segue pendente **`[NV]`**; os dois formatos (`paths→statuses` fork e `status`/`percentage` upstream) continuam atrás de adaptadores na camada de acesso, sem alterar domínio, painel, overlays ou SAF.
+
+## 2026-11-30 — ciclo 026 decidido: projeção local de lifecycle
+
+- **session_title**: `rclone-desktop-integration - projeção local de lifecycle`. **session_id**: `20261130T120429Z-lifecycle-projection`. Âncora `dev @ d8977fd`, `main @ 608cbcf` (PR #172 mesclado por humano às `12:02:10Z`). Worktree `.specify/queue/worktrees/lifecycle-projection`, branch `feature/026-lifecycle-projection`. Nenhuma captura do ciclo 026 é reivindicada nesta nota.
+- **Autoridade do SWE**: Resposta 3 do decision brief — `connect`/`disconnect` modelados localmente como projeção de config + mount + VFS; sem endpoint RC inventado, shell-out com credenciais ou estado operacional persistido. #8779 permanece contrato de status separado e `[NV]`.
+- **Avaliação comparativa**: critério `impacto × confiança × fechamento × esforço⁻¹ × risco⁻¹ / 3125`, com filtro de consumidor/capacidade. Elegíveis: lifecycle local (5×5×4×4×5 = **2000/3125**) e subconjunto SC Linux/p95 (5×4×3×4×4 = 960/3125). Overlays/SAF reprovados por capacidade; B9/R4/R7/deploy são governança ou autorização humana. Escolhido o lifecycle local.
+- **DoD (antes do Bloco 6)**: (1) RED de asserção capturado antes do código, provando ausência de `RemoteLifecycle`/`project_lifecycle`; (2) função pura em `libs/domain/src/service/remote_lifecycle.rs` com precedência `Invalid → Connected → Disconnected`, usando apenas `RemoteConfig`, `PathStatus` e `now`, sem modificar `RcClient`, sem escrita em `StateStore`; (3) consumidor real via comando Tauri `remote_lifecycle(name, paths)` sobre a mesma `AppState` do `query_status`, derivando config/mount/VFS de `RcClient` + `StatusService` sem novo endpoint; (4) testes determinísticos e `proptest` para totalidade/invariante `Connected ⇒ config válida ∧ mount atual ∧ VFS atual`; (5) `bash verify.sh` verde, check remoto GREEN no head exato e ACR sem bloqueios; capturas A87+ `[EV]`. Fora de escopo: R4/R7/deploy, B9, overlays, SAF e #8779.
+- **Fronteira**: nenhuma mudança de policy, gate, baseline, ADR ou proteção; rollback é revert não-forçado em `dev`.
+
 ## 2026-11-30 — escalonamento ao SWE: promocao dev->main PR #172
 
 - **session_title**: `rclone-desktop-integration - reaping rcd via systemd`. **session_id**: `20261130T101752Z-systemd-rcd-reaping`. Esta nota é append-only e registra a promoção `dev → main` (PR #172), com `dev @ e739d39` promovido sobre `main @ 97e3160`, https://github.com/lfgranja/rclone-desktop-integration/pull/172 . O merge em `main` e o deploy são **exclusivamente humanos**; nenhum agente mesclou, deployou, aprovou R4/R7 ou marcou T001–T039. Deploy e efeito de produção permanecem **`[NV]`**.

@@ -16,4 +16,6 @@ pub use model::{
     RcConfig, RemoteConfig,
 };
 pub use ports::{AuthProvider, OverlayAdapter, RcClient, StateStore, StatusSource};
-pub use service::{OverlayDecisionService, PathClassifier, RemoteService};
+pub use service::{
+    project_lifecycle, OverlayDecisionService, PathClassifier, RemoteLifecycle, RemoteService,
+};

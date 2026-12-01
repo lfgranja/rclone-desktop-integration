@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
-use rclone_domain::{ManagedPath, PathStatus, StatusError, StatusSource};
+use rclone_domain::{ManagedPath, PathStatus, RcClient, StatusError, StatusSource};
 
 /// Object-safe bridge over the RPITIT [`StatusSource`] port.
 ///
@@ -27,6 +27,41 @@ impl<T: StatusSource> ErasedStatusSource for T {
     }
 }
 
+/// Object-safe bridge over the RPITIT [`RcClient`] port.
+///
+/// Only the read operations the desktop needs are erased: pure validation
+/// of the endpoint and remote enumeration. No mutating RC call is exposed, so
+/// a lifecycle projection cannot reach the network or a credential store.
+pub trait ErasedRcClient: Send + Sync {
+    /// Validates the endpoint against its exposure policy without IO.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::InvalidConfig`] for an unusable endpoint.
+    fn validate(&self) -> Result<(), StatusError>;
+
+    /// Lists the names of all configured remotes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn list_remotes<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, StatusError>> + Send + 'a>>;
+}
+
+impl<T: RcClient> ErasedRcClient for T {
+    fn validate(&self) -> Result<(), StatusError> {
+        <T as RcClient>::validate(self)
+    }
+
+    fn list_remotes<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::list_remotes(self))
+    }
+}
+
 struct SharedStatusSource(Arc<dyn ErasedStatusSource>);
 
 impl StatusSource for SharedStatusSource {
@@ -35,9 +70,10 @@ impl StatusSource for SharedStatusSource {
     }
 }
 
-/// Shared state for the read-only status commands.
+/// Shared state for the status and remote-management commands.
 pub struct AppState {
     source: SharedStatusSource,
+    rc: Option<Arc<dyn ErasedRcClient>>,
     classifier: rclone_domain::PathClassifier,
     coalescer: BatchCoalescer,
     policy: RetryPolicy,
@@ -49,11 +85,46 @@ impl AppState {
     pub fn new(source: Arc<dyn ErasedStatusSource>, mounts: Vec<(PathBuf, String)>) -> Self {
         Self {
             source: SharedStatusSource(source),
+            rc: None,
             classifier: rclone_domain::PathClassifier::new(mounts),
             coalescer: BatchCoalescer::default(),
             policy: RetryPolicy::default(),
             generation: Arc::new(AtomicU64::new(0)),
         }
+    }
+
+    /// Attaches the erased RC bridge used by remote-management commands.
+    #[must_use]
+    pub fn with_rc_client(mut self, rc: Arc<dyn ErasedRcClient>) -> Self {
+        self.rc = Some(rc);
+        self
+    }
+
+    /// Validates the RC endpoint before any remote query is performed.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's validation error for a rejected endpoint.
+    pub(crate) fn validate_rc(&self) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .validate()
+    }
+
+    /// Enumerates remote names through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when remotes cannot be listed.
+    pub(crate) async fn list_remotes(&self) -> Result<Vec<String>, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .list_remotes()
+            .await
     }
 
     pub(crate) async fn query(&self, paths: &[ManagedPath], now: u64) -> Vec<PathStatus> {
