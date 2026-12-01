@@ -13,3 +13,12 @@ export async function remoteLifecycle(
   }
   return result;
 }
+
+/** Lists configured remote names through the read-only Tauri bridge. */
+export async function listRemotes(): Promise<string[]> {
+  const result = await invoke<unknown>('list_remotes');
+  if (!Array.isArray(result) || !result.every((item) => typeof item === 'string')) {
+    throw new Error('invalid remote list payload');
+  }
+  return result;
+}
