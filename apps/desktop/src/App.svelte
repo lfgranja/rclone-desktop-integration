@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import BrandMark from './lib/design/BrandMark.svelte';
   import Icon from './lib/design/Icon.svelte';
   import ThemeToggle from './lib/design/ThemeToggle.svelte';
@@ -7,7 +7,7 @@
   import RemoteManager from './lib/components/RemoteManager.svelte';
   import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
-  import { pathsFromSearch, normalizePaths, replacePathsInLocation } from './lib/paths';
+  import { normalizePaths, replacePathsInLocation } from './lib/paths';
   import { listRemotes } from './lib/api/remotes';
   import {
     MockStatusClient,
@@ -22,15 +22,19 @@
     type RemotesPanelMock,
   } from './lib/stores/remotes.svelte';
 
+  interface Props {
+    initialPaths?: string[];
+  }
+
+  let { initialPaths = [] }: Props = $props();
+
   const params =
     typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
   const isMock = params.get('mock') === '1';
-  const initialPaths =
-    typeof window === 'undefined' ? [] : pathsFromSearch(window.location.search);
 
   const mockStatusClient = new MockStatusClient();
   const statusClient: StatusClient = isMock ? mockStatusClient : createTauriStatusClient();
-  const statusStore = createStatusStore(statusClient, initialPaths);
+  const statusStore = createStatusStore(statusClient, untrack(() => initialPaths));
 
   let paths = $derived(statusStore.paths);
 

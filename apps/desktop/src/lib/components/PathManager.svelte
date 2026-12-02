@@ -13,6 +13,10 @@
   function add(): void {
     const path = value.trim();
     if (path.length === 0) return;
+    if (path.includes(',')) {
+      error = 'Use um path por vez, sem vírgula.';
+      return;
+    }
     if (paths.includes(path)) {
       error = 'Este path já está monitorado.';
       return;

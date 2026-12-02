@@ -6,10 +6,10 @@
 
 | Passo | Comando / ação | Saída | Status |
 |---|---|---|---|
-| Check | `npm run check` | 235 arquivos, 0 erros, 0 warnings | PASS `[EV]` |
+| Check | `npm run check` | 237 arquivos, 0 erros, 0 warnings | PASS `[EV]` |
 | Unit | `npm run test:unit` | 9 arquivos / 25 testes | PASS `[EV]` |
 | E2E paths | `npx playwright test tests/e2e/paths.spec.ts` | 2/2 | PASS `[EV]` |
-| E2E completo | `npx playwright test` | 14/14 em porta isolada | PASS `[EV]` |
+| E2E completo | `npx playwright test` | 16/16 em porta isolada | PASS `[EV]` |
 | Mobile 320 | Chromium, `?mock=1` | `scrollWidth=320`, `innerWidth=320` | PASS `[EV]` |
 | Contrato | `lib/paths.ts` + `StatusStore.setPaths` | dedupe/trim, URL sem reload, query com paths atuais | PASS `[EV]` |
 

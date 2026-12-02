@@ -10,7 +10,7 @@
 |---|---|---|
 | Branch de trabalho | `dev @ ae39989` (PRs #185–#193) | `git log`/`git rev-parse` em 2026-12-02 |
 | `main` | `7cb3399` (PR #192 merge de `dev`) | `origin/main` observado em 2026-12-02; promoção humana |
-| Gate autoritativo | **CI PASS em #190–#193; paths #194 em PR** | #190 run 46807136302; #191 46807864855; #192 46808401672/46808423569; #193 46864118353. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 (235 arquivos), Vitest 25/25, Playwright 14/14, secrets 462/0; wrapper local bloqueado por colisão na porta 4173 |
+| Gate autoritativo | **CI PASS em #190–#193; paths #194 em PR** | #190 run 46807136302; #191 46807864855; #192 46808401672/46808423569; #193 46864118353. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 (237 arquivos), Vitest 25/25, Playwright 16/16, secrets 464/0; wrapper local bloqueado por colisão na porta 4173 |
 | Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
 | T001–T040 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
