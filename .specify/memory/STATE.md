@@ -1,7 +1,7 @@
 ## 2026-12-01 — ciclo 027: auto-refresh do painel (P1 parcial)
 
 - **session_title**: `rclone-desktop-integration - auto-refresh do painel (ciclo 027)`. **session_id**: `20261201T233711Z-ciclo-027`. O PR documental #185 foi mesclado em `dev` (`427c0fe`); o incremento de auto-refresh do painel (FR-003/FR-004) está em branch/worktree própria com PR pendente. `dev` contém `main @ fd649d6`; o merge em `main` e o deploy permanecem humanos e `[NV]`.
-- **Evidência local `[EV]`**: `npm run check` 0 erros; Vitest 15/15; Playwright 6/6 (e2e isolado); componentes do `verify.sh` (fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, secrets 419/0) PASS. O wrapper completo não concluiu localmente por colisão na porta 4173 e é executado no CI do PR #186. R4/R7 seguem `[NV]`; T018 não é marcado; nenhum agente mesclou `main` ou executou deploy.
+- **Evidência local `[EV]`**: `npm run check` 0 erros; Vitest 15/15; Playwright 6/6 (e2e isolado); componentes do `verify.sh` (fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, secrets 419/0) PASS; **CI `verify.sh` PASS** no head `5a7b084` (run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46782411194). R4/R7 seguem `[NV]`; T018 não é marcado; nenhum agente mesclou `main` ou executou deploy.
 
 ## 2026-12-01 — reconciliação documental e estado corrente
 
