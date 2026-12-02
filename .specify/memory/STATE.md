@@ -1,3 +1,9 @@
+## 2026-12-02 — ciclo 029 consolidado
+
+- **session_title**: `rclone-desktop-integration - paths monitorados (ciclo 029)`. **session_id**: `20261202T110000Z-ciclo-029`. `dev` = `8d5d618`; `main` = `7cb3399`; #194 mesclado em `39db38b`; #195 reconciliou `main → dev` em `8d5d618`; `main` é ancestral de `dev`.
+- **Higiene**: worktrees `cycle-028-final-fix` e `paths-manager` removidos; branches locais/remotas mergeadas apagadas; checkout principal em `dev @ 8d5d618`.
+- **Evidência `[EV]`**: CI #194 run 46871437502 PASS; #195 run 46872211326 PASS; local check 237/0/0, Vitest 25/25, Playwright 16/16, gates SDD/secrets PASS. Nenhum merge/deploy em `main`; R4/R7/deploy `[NV]`.
+
 ## 2026-12-02 — ciclo 029: paths monitorados
 
 - **session_title**: `rclone-desktop-integration - paths monitorados (ciclo 029)`. **session_id**: `20261202T110000Z-ciclo-029`. `dev` = `ae39989` (PR #193 mesclado); branch `feature/029-paths-manager`; #194 em PR.
