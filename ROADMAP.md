@@ -8,9 +8,9 @@
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Branch de trabalho | `dev @ a5e4cd8` (PRs #185, #186, #187) | `git log`/`git rev-parse` em 2026-12-02 |
-| `main` | `fd649d6` (PR #183 merge de `dev`) | `origin/main` observado em 2026-12-01; promoção humana |
-| Gate autoritativo | **CI PASS em #185, #186 e #187; promoção #188 em verificação** | #185 run 46774515726; #186 run 46791985623 (rerun após timeout de infraestrutura); #187 run 46794664324. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0, Vitest 15/15, Playwright 6/6 (porta isolada), secrets 419/0; wrapper local bloqueado por colisão na porta 4173 |
+| Branch de trabalho | `dev @ 84c0ac9` (PRs #185–#191) | `git log`/`git rev-parse` em 2026-12-02 |
+| `main` | `7cb3399` (PR #192 merge de `dev`) | `origin/main` observado em 2026-12-02; promoção humana |
+| Gate autoritativo | **CI PASS em #190, #191 e #192; correção final em PR** | #190 run 46807136302 (head 422ac60); #191 run 46807864855; #192 runs 46808401672/46808423569. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0, Vitest 21/21, Playwright 12/12 (porta isolada), secrets 456/0; wrapper local bloqueado por colisão na porta 4173 |
 | Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
 | T001–T039 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
@@ -26,7 +26,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | Adaptadores RC | 85% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes | RC real de produto nunca exercitado ponta a ponta |
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
 | P1 — Painel | ~75% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, mocks, e2e | descoberta de arquivos visíveis, p95 com RC real e teste de integração com `rclone rcd` |
-| Design system | 100% | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido/leitor de tela e Tauri real `[NV]` |
+| Design system | implementado; R4/a11y pendente | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido de pares, axe/leitor de tela e Tauri real `[NV]` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
 | P3 — Remotes | ~35% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle projetado | UI de adicionar/editar/remover/conectar/desconectar; lifecycle por remote |
 | P4 — Android | 0% | — | `DocumentsProvider`, projeto Kotlin, testes unitários/instrumentados |
@@ -43,7 +43,7 @@ Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtu
 Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, testes de propriedade e de contrato.
 Falta: p95 medido com RC real; descoberta das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria.
 
-### M1.5 — Design system VFS Observatory (concluído)
+### M1.5 — Design system VFS Observatory (implementado; R4/a11y pendente)
 Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estados canônicos, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Contraste medido, leitor de tela e janela Tauri real seguem `[NV]`.
 
 ### M2 — P2 Overlays (não iniciado)

@@ -1,3 +1,9 @@
+## 2026-12-02 — ciclo 028 promovido; resíduos fechados
+
+- **session_title**: `rclone-desktop-integration - design system VFS Observatory (ciclo 028)`. **session_id**: `20261202T030000Z-ciclo-028`. `main` = `7cb3399` (PR #192 mesclado por humano em 2026-12-02T10:03Z); `dev` = `84c0ac9`; #190 (`9bc61a7`), #191 (`84c0ac9`) e #192 (`7cb3399`).
+- Correção final (`PR fix/cycle-028-final-state`): âncoras de `main`/`dev`, contagem Playwright 12/12, progresso do design system sem "100%", skip link do guia vivo, script pré-paint `apps/desktop/static/theme-init.js` e `ThemeToggle` lendo o DOM (sem corrida com o tema restaurado).
+- **Evidência `[EV]`**: `npm run check` 231 arquivos/0 erros; Vitest 8 arquivos/21 testes; Playwright 12/12; gates SDD/secrets PASS. CI #190 run 46807136302, #191 46807864855, #192 46808401672/46808423569. R4, R7 e deploy seguem `[NV]`; nenhum agente mesclou `main` ou executou deploy.
+
 ## 2026-12-02 — ciclo 028: design system VFS Observatory
 
 - **session_title**: `rclone-desktop-integration - design system VFS Observatory (ciclo 028)`. **session_id**: `20261202T030000Z-ciclo-028`. A feature 002 (`specs/002-design-system`) implementa tokens MDMV, temas, shell, estados, espectro, filtros, remotes e guia vivo `/design-system`, com `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Branch `feature/028-design-system` baseada em `dev @ 5a21627`; PR pendente. A promoção #188 permanece aberta e humana; `main` segue `fd649d6`.

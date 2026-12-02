@@ -171,7 +171,7 @@ bash scripts/ci/check_secrets.sh
 - **Authoritative gate**: `bash verify.sh`. A red gate blocks commit/PR; never edit policy, baseline or timeout to obtain green.
 - **Rust**: nextest workspace currently reports **144 tests**; Tauri crate has **10 integration tests** (2 status, 5 lifecycle, 3 list remotes) plus inline unit tests in domain/infra.
 - **Root contract suite**: `tests/status_source_contract.rs` and `tests/contract/run_conformance.rs` (fork/upstream fixtures) are wired as `[[test]]` entries in `libs/infra/Cargo.toml`.
-- **Frontend**: Vitest discovers `src/**/*.spec.ts` (currently 8 files / 21 tests, including tokens/states, panel/filters and the living guide); Playwright runs `tests/e2e` at `127.0.0.1:4173` using `?mock=1` (currently 11 tests). `vite.config.ts` excludes `tests/e2e` from Vitest.
+- **Frontend**: Vitest discovers `src/**/*.spec.ts` (currently 8 files / 21 tests, including tokens/states, panel/filters and the living guide); Playwright runs `tests/e2e` at `127.0.0.1:4173` using `?mock=1` (currently 12 tests). `vite.config.ts` excludes `tests/e2e` from Vitest.
 - **Coverage**: no tarpaulin/llvm-cov/grcov configuration or threshold exists; coverage is asserted by suite scope, not a numeric gate.
 - **Deterministic gates**: SDD completeness (spec artifacts + evidence, with strict ratchet), work-order DAG (unique `T###`, no cycles/orphans), task-ID uniqueness, converge append-only prefix hash, secrets hygiene.
 - **Known `[NV]`**: real authenticated RC in product, real FUSE/mount, five file-manager overlays, Android SAF, complete SC-001–SC-008/R4 evidence, release/R7, deploy. The original RED state of T005/T006/T008/T010/T028 is permanently `[NV]`.
