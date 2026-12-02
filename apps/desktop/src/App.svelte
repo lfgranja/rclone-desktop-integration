@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onMount } from 'svelte';
+  import BrandMark from './lib/design/BrandMark.svelte';
+  import Icon from './lib/design/Icon.svelte';
+  import ThemeToggle from './lib/design/ThemeToggle.svelte';
   import StatusBar from './lib/components/StatusBar.svelte';
   import RemoteManager from './lib/components/RemoteManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
@@ -35,6 +38,15 @@
   const remotesClient: RemotesClient = isMock ? mockRemotesClient : { listRemotes };
   const remotesStore = createRemotesStore(remotesClient);
 
+  let visible = $derived(statusStore.visibleStatuses);
+  let uploading = $derived(
+    visible.filter((status) => status.state === 'Uploading' || status.state === 'PendingUpload').length,
+  );
+  let failures = $derived(
+    visible.filter((status) => status.state === 'Error' || status.state === 'Disconnected').length,
+  );
+  let stale = $derived(visible.filter((status) => status.stale === true).length);
+
   // The deterministic mock handles exist only for `?mock=1`; production never
   // silently falls back to them.
   onMount(() => {
@@ -59,5 +71,427 @@
   });
 </script>
 
-<StatusBar store={statusStore} />
-<RemoteManager store={remotesStore} />
+<svelte:head>
+  <title>VFS Observatory — rclone</title>
+  <meta
+    name="description"
+    content="Observatório local do estado de cache e upload do rclone: arquivos, remotes e sinais em um só painel."
+  />
+</svelte:head>
+
+<div class="frame">
+  <a class="ds-skip-link" href="#status">Pular para os arquivos</a>
+
+  <aside class="rail" aria-label="Navegação principal">
+    <a class="brand" href="/" aria-label="VFS Observatory, início">
+      <BrandMark />
+      <span class="brand__copy">
+        <span class="brand__name">VFS Observatory</span>
+        <span class="brand__sub">rclone · controle local</span>
+      </span>
+    </a>
+
+    <nav class="rail__nav" aria-label="Seções">
+      <a class="rail__link" href="#status" aria-current="page">
+        <Icon name="pulse" size={17} />
+        <span>Visão geral</span>
+      </a>
+      <a class="rail__link" href="/design-system">
+        <Icon name="grid" size={17} />
+        <span>Design System</span>
+      </a>
+    </nav>
+
+    <div class="rail__spacer"></div>
+
+    <section class="rail__block" aria-label="Ambiente">
+      <span class="rail__label">Ambiente</span>
+      <span class="ds-badge" data-tone="success">
+        <span class="ds-state-dot"></span>
+        RC loopback
+      </span>
+      <span class="rail__hint">Somente leitura · estado no rclone</span>
+    </section>
+
+    <div class="rail__footer">
+      <ThemeToggle />
+      <span class="rail__signature">MDMV · local-first</span>
+    </div>
+  </aside>
+
+  <main class="workspace" id="status">
+    <header class="topbar">
+      <div class="topbar__intro">
+        <h1>Arquivos monitorados</h1>
+        <p>O estado canônico do VFS, sem interpretar respostas cruas do RC.</p>
+      </div>
+      <div class="topbar__telemetry" aria-label="Resumo do ciclo atual">
+        <div class="ds-metric">
+          <span class="ds-metric__value">{visible.length}</span>
+          <span class="ds-metric__label">monitorados</span>
+        </div>
+        <div class="ds-metric">
+          <span class="ds-metric__value">{uploading}</span>
+          <span class="ds-metric__label">em voo</span>
+        </div>
+        <div class="ds-metric">
+          <span class="ds-metric__value">{failures}</span>
+          <span class="ds-metric__label">falhas</span>
+        </div>
+        <div class="ds-metric">
+          <span class="ds-metric__value">{stale}</span>
+          <span class="ds-metric__label">obsoletos</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="cycle" aria-hidden="true">
+      <span class="cycle__dot"></span>
+      <span>polling de 2 s</span>
+      <span class="cycle__line"></span>
+      <span>p95 alvo ≤ 5 s</span>
+    </div>
+
+    <StatusBar store={statusStore} />
+  </main>
+
+  <aside class="aside" aria-label="Configuração e contexto">
+    <RemoteManager store={remotesStore} />
+
+    <section class="ds-panel method" aria-labelledby="method-title">
+      <div class="ds-panel__header">
+        <h2 class="ds-panel__title" id="method-title">
+          <Icon name="link" size={16} />
+          Como funciona
+        </h2>
+      </div>
+      <div class="ds-panel__body method__body">
+        <p>
+          O painel consulta o endpoint RC em loopback e converte o payload para um modelo canônico.
+          Remotes, cache e uploads continuam pertencendo ao rclone.
+        </p>
+        <dl class="method__list">
+          <div>
+            <dt>Fonte</dt>
+            <dd><code>127.0.0.1</code> · Basic auth</dd>
+          </div>
+          <div>
+            <dt>Contrato</dt>
+            <dd>fork ou upstream</dd>
+          </div>
+          <div>
+            <dt>Escrita</dt>
+            <dd>nenhuma</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<style>
+  .frame {
+    display: grid;
+    grid-template-columns: var(--ds-rail-width) minmax(0, 1fr) var(--ds-aside-width);
+    min-height: 100dvh;
+    max-width: var(--ds-content-max);
+    margin: 0 auto;
+  }
+
+  .rail {
+    position: sticky;
+    top: 0;
+    display: flex;
+    height: 100dvh;
+    flex-direction: column;
+    gap: var(--ds-space-6);
+    padding: var(--ds-space-6) var(--ds-space-4) var(--ds-space-4);
+    border-right: 1px solid var(--ds-color-border);
+    background: color-mix(in srgb, var(--ds-color-panel) 32%, transparent);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding: var(--ds-space-2);
+    color: var(--ds-color-text);
+    text-decoration: none;
+  }
+
+  .brand__copy {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+
+  .brand__name {
+    font-size: 0.925rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .brand__sub {
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-text-micro);
+    letter-spacing: 0.02em;
+  }
+
+  .rail__nav {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+  }
+
+  .rail__link {
+    display: flex;
+    min-height: var(--ds-touch-target);
+    align-items: center;
+    gap: var(--ds-space-3);
+    padding: 0 var(--ds-space-3);
+    border-radius: var(--ds-radius-md);
+    color: var(--ds-color-text-secondary);
+    font-size: var(--ds-text-small);
+    font-weight: 600;
+    text-decoration: none;
+    transition:
+      background-color var(--ds-duration-quick) var(--ds-ease-quick),
+      color var(--ds-duration-quick) var(--ds-ease-quick);
+  }
+
+  .rail__link:hover,
+  .rail__link[aria-current="page"] {
+    background: color-mix(in srgb, var(--ds-color-brand) 10%, transparent);
+    color: var(--ds-color-text);
+  }
+
+  .rail__link[aria-current="page"] {
+    box-shadow: inset 2px 0 0 var(--ds-color-brand);
+  }
+
+  .rail__spacer {
+    flex: 1;
+  }
+
+  .rail__block {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-3);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-md);
+    background: color-mix(in srgb, var(--ds-color-inner) 55%, transparent);
+  }
+
+  .rail__label,
+  .rail__hint {
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-text-micro);
+    font-weight: 700;
+    letter-spacing: var(--ds-tracking-micro);
+    text-transform: uppercase;
+  }
+
+  .rail__hint {
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    text-transform: none;
+  }
+
+  .rail__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ds-space-2);
+    padding-top: var(--ds-space-2);
+    border-top: 1px solid var(--ds-color-border);
+  }
+
+  .rail__signature {
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-mono);
+    font-size: 0.625rem;
+    letter-spacing: 0.03em;
+  }
+
+  .workspace {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--ds-space-5);
+    padding: clamp(1.25rem, 3.2vw, 2.75rem);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--ds-space-6);
+    padding-bottom: var(--ds-space-5);
+    border-bottom: 1px solid var(--ds-color-border);
+  }
+
+  .topbar__intro {
+    display: flex;
+    max-width: 46rem;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+  }
+
+  .topbar__intro h1 {
+    font-size: clamp(1.8rem, 3vw, var(--ds-text-h1));
+    font-weight: 700;
+    letter-spacing: var(--ds-tracking-heading);
+    line-height: var(--ds-leading-heading);
+  }
+
+  .topbar__intro p {
+    max-width: 62ch;
+    color: var(--ds-color-text-secondary);
+    font-size: var(--ds-text-small);
+  }
+
+  .topbar__telemetry {
+    display: flex;
+    flex: none;
+    gap: var(--ds-space-5);
+  }
+
+  .cycle {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    color: var(--ds-color-text-muted);
+    font-family: var(--ds-font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.02em;
+  }
+
+  .cycle__dot {
+    width: 0.45rem;
+    height: 0.45rem;
+    border-radius: var(--ds-radius-pill);
+    background: var(--ds-color-success);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ds-color-success) 16%, transparent);
+    animation: ds-pulse 2.4s var(--ds-ease-spring) infinite;
+  }
+
+  .cycle__line {
+    width: 1.5rem;
+    height: 1px;
+    background: var(--ds-color-border-strong);
+  }
+
+  .aside {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-4);
+    padding: var(--ds-space-6) var(--ds-space-4) var(--ds-space-6) var(--ds-space-2);
+    border-left: 1px solid var(--ds-color-border);
+  }
+
+  .method__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-4);
+    color: var(--ds-color-text-secondary);
+    font-size: var(--ds-text-small);
+  }
+
+  .method__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+  }
+
+  .method__list div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--ds-space-3);
+    padding-top: var(--ds-space-2);
+    border-top: 1px solid var(--ds-color-border);
+  }
+
+  .method__list dt {
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-text-micro);
+    font-weight: 700;
+    letter-spacing: var(--ds-tracking-micro);
+    text-transform: uppercase;
+  }
+
+  .method__list dd {
+    margin: 0;
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-mono);
+    font-size: var(--ds-text-code);
+    text-align: right;
+  }
+
+  @media (max-width: 1180px) {
+    .frame {
+      grid-template-columns: var(--ds-rail-width) minmax(0, 1fr);
+    }
+
+    .aside {
+      grid-column: 2;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      padding: 0 clamp(1.25rem, 3.2vw, 2.75rem) var(--ds-space-8);
+      border-left: 0;
+    }
+  }
+
+  @media (max-width: 820px) {
+    .frame {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .rail {
+      position: static;
+      height: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--ds-color-border);
+      padding: var(--ds-space-4);
+    }
+
+    .rail__nav {
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+
+    .rail__spacer,
+    .rail__block {
+      display: none;
+    }
+
+    .rail__footer {
+      margin-top: var(--ds-space-2);
+    }
+
+    .workspace {
+      padding: var(--ds-space-5) var(--ds-space-4) var(--ds-space-8);
+    }
+
+    .topbar {
+      align-items: flex-start;
+      flex-direction: column;
+    }
+
+    .topbar__telemetry {
+      width: 100%;
+      justify-content: space-between;
+      gap: var(--ds-space-2);
+      padding-top: var(--ds-space-3);
+      border-top: 1px solid var(--ds-color-border);
+    }
+
+    .aside {
+      display: flex;
+      padding: 0 var(--ds-space-4) var(--ds-space-8);
+    }
+  }
+</style>

@@ -1,3 +1,8 @@
+## 2026-12-02 — ciclo 028: design system VFS Observatory
+
+- **session_title**: `rclone-desktop-integration - design system VFS Observatory (ciclo 028)`. **session_id**: `20261202T030000Z-ciclo-028`. A feature 002 (`specs/002-design-system`) implementa tokens MDMV, temas, shell, estados, espectro, filtros, remotes e guia vivo `/design-system`, com `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Branch `feature/028-design-system` baseada em `dev @ 5a21627`; PR pendente. A promoção #188 permanece aberta e humana; `main` segue `fd649d6`.
+- **Evidência `[EV]`**: `npm run check` 231 arquivos/0 erros; Vitest 8 arquivos/21 testes; Playwright 10/10; gates SDD + secrets PASS; capturas dark/light/mobile/guide. `verify.sh` completo, R4/R7, contraste medido, leitor de tela e Tauri real seguem `[NV]`; nenhum agente mesclou `main` ou executou deploy.
+
 ## 2026-12-01 — ciclo 027: auto-refresh do painel (P1 parcial)
 
 - **session_title**: `rclone-desktop-integration - auto-refresh do painel (ciclo 027)`. **session_id**: `20261201T233711Z-ciclo-027`. O PR documental #185 foi mesclado em `dev` (`427c0fe`); o auto-refresh foi mesclado via #186 (`0cc186c`); a reconciliação `main→dev` entrou via #187 (`a5e4cd8`), restaurando a ancestralidade. A promoção `dev→main` está no PR #188, aberta e escalada ao SWE; `main` permanece `fd649d6` e o deploy segue humano/`[NV]`.

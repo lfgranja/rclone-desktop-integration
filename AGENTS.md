@@ -61,7 +61,7 @@ Security invariants: RC must be loopback (or authenticated) — validated before
 |---|---|
 | `libs/domain/src/` | `ports.rs`, `model.rs`, `error.rs`, `service/` (status, classifier, batching, degradation, overlay, remotes, lifecycle) |
 | `libs/infra/src/` | `rc/` (`HttpRcClient`, in-memory client, auth, fork/upstream contracts), `storage/` (state store, path validator, secure file), `fake.rs` |
-| `apps/desktop/src/` | `lib/api` (Tauri adapters), `lib/stores` (runes stores + mocks), `lib/components`, `routes` |
+| `apps/desktop/src/` | `lib/api` (Tauri adapters), `lib/stores` (runes stores + mocks), `lib/components`, `lib/design` (icons, brand, theme, state metadata), `lib/styles` (tokens/base/components), `routes` (including the living `/design-system` guide) |
 | `apps/desktop/src-tauri/` | Tauri entry point, `state.rs`, `commands/`, `dto.rs`, capabilities |
 | `apps/desktop/tests/e2e/` | Playwright specs against `?mock=1` |
 | `tests/` | cross-crate contract suite (`status_source_contract.rs`, `contract/` fixtures), wired through `libs/infra/Cargo.toml` |
@@ -127,6 +127,7 @@ bash scripts/ci/check_secrets.sh
 - **Naming**: `snake_case`/`PascalCase`/`SCREAMING_SNAKE_CASE`; tests `*_contract.rs`, `*_proptest.rs`, `*.spec.ts`; specs `NNN-slug/`; tasks `T###`; ADRs `NNNN-slug.md`.
 - **State/DTO**: `Preference` is the only persisted user state; no local DB. `AppState` shares an `Arc<AtomicU64>` generation allocator. `StatusDto` is the only status shape crossing IPC.
 - **Svelte 5**: runes only (`$state`, `$derived`, `$props`, `$effect`), never `export let`. TS is `strict`. Stores expose getters so reactivity survives module boundaries. Mock clients are selected only by `?mock=1`; production never falls back silently. The status store starts a 2 s single-flight auto-refresh from `onMount` and returns its stop function; the manual refresh button remains.
+- **Design system**: `VFS Observatory` extends the ratified MDMV system. Use only `--ds-*` tokens from `lib/styles/tokens.css`; no raw hex, parallel palette, new font dependency or Tailwind in this feature. `lib/styles/components.css` owns the double-bezel, buttons, chips, badges, progress and empty-state vocabulary. Every canonical state carries text + icon + tone (`lib/design/states.ts`); targets are 44 px, focus is visible, and `prefers-reduced-motion` is honored. `/design-system` is the living guide; `PRODUCT.md`/`DESIGN.md` are the product/visual SSOT.
 - **Testing discipline**: TDD (RED before GREEN), `proptest` for invariants (ten canonical states, percentage 0–100, generation monotonicity, `Unmanaged` immutability, contract symmetry, batch limits), `tempfile` for I/O, explicit symlink/path-traversal cases.
 - **Process**: SDD order `constitution → ... → implement → converge → validate → release`; `converge.md` is append-only; R4 validation precedes R7 release; LLM review is advisory, never a gate. Evidence is `[EV]` (command + output + date), `[NV]` (not verified), `[INF]` (inference) — `[NV]` never becomes `[EV]` by inference.
 - **Git**: work on `dev`; keep `main` an ancestor before promoting; no force-push, protection bypass or gate relaxation. Conventional Commits in PT-BR with repo prefix.
@@ -147,6 +148,10 @@ bash scripts/ci/check_secrets.sh
 | `apps/desktop/src-tauri/src/commands/` | `query_status`, `remote_lifecycle`, `list_remotes` |
 | `apps/desktop/src/lib/api/` | Tauri client + payload validation |
 | `apps/desktop/src/lib/stores/` | Runes stores and deterministic mocks |
+| `apps/desktop/src/lib/styles/{tokens,base,components}.css` | Design tokens, base layer and shared component vocabulary |
+| `apps/desktop/src/lib/design/` | `states.ts` canonical metadata; brand mark, icon system, theme toggle |
+| `apps/desktop/src/routes/design-system/+page.svelte` | Living design system guide |
+| `PRODUCT.md`, `DESIGN.md`, `docs/design-system/*.webp` | Product/visual SSOT and observed captures |
 | `verify.sh`, `.github/workflows/ci.yml` | Authoritative local gate and CI |
 | `Cargo.toml`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `deny.toml` | Workspace, toolchain, lint, supply chain |
 | `apps/desktop/package.json`, `vite.config.ts`, `playwright.config.ts` | Frontend scripts and test config |
@@ -166,7 +171,7 @@ bash scripts/ci/check_secrets.sh
 - **Authoritative gate**: `bash verify.sh`. A red gate blocks commit/PR; never edit policy, baseline or timeout to obtain green.
 - **Rust**: nextest workspace currently reports **144 tests**; Tauri crate has **10 integration tests** (2 status, 5 lifecycle, 3 list remotes) plus inline unit tests in domain/infra.
 - **Root contract suite**: `tests/status_source_contract.rs` and `tests/contract/run_conformance.rs` (fork/upstream fixtures) are wired as `[[test]]` entries in `libs/infra/Cargo.toml`.
-- **Frontend**: Vitest discovers `src/**/*.spec.ts` (currently 5 files / 15 tests, including the auto-refresh single-flight and busy-separation cases); Playwright runs `tests/e2e` at `127.0.0.1:4173` using `?mock=1` (currently 6 tests). `vite.config.ts` excludes `tests/e2e` from Vitest.
+- **Frontend**: Vitest discovers `src/**/*.spec.ts` (currently 8 files / 21 tests, including tokens/states, panel/filters and the living guide); Playwright runs `tests/e2e` at `127.0.0.1:4173` using `?mock=1` (currently 10 tests). `vite.config.ts` excludes `tests/e2e` from Vitest.
 - **Coverage**: no tarpaulin/llvm-cov/grcov configuration or threshold exists; coverage is asserted by suite scope, not a numeric gate.
 - **Deterministic gates**: SDD completeness (spec artifacts + evidence, with strict ratchet), work-order DAG (unique `T###`, no cycles/orphans), task-ID uniqueness, converge append-only prefix hash, secrets hygiene.
 - **Known `[NV]`**: real authenticated RC in product, real FUSE/mount, five file-manager overlays, Android SAF, complete SC-001–SC-008/R4 evidence, release/R7, deploy. The original RED state of T005/T006/T008/T010/T028 is permanently `[NV]`.

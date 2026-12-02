@@ -1,0 +1,162 @@
+/* VFS Observatory — design tokens (DTCG-inspired CSS custom properties).
+ * Authority: MDMV DESIGN system (brand colors, Noto Sans, double-bezel,
+ * spring motion) extended for the rclone desktop satellite.
+ * Dark is the default operational scene; light is a first-class theme. */
+
+:root {
+  color-scheme: dark;
+
+  /* Typography */
+  --ds-font-display: "Noto Sans", "DejaVu Sans", sans-serif;
+  --ds-font-body: "Noto Sans", "DejaVu Sans", sans-serif;
+  --ds-font-mono: "Noto Sans Mono", "DejaVu Sans Mono", monospace;
+
+  --ds-text-display: 3rem;
+  --ds-text-h1: 2.25rem;
+  --ds-text-h2: 1.5rem;
+  --ds-text-h3: 1.125rem;
+  --ds-text-body: 1rem;
+  --ds-text-small: 0.875rem;
+  --ds-text-micro: 0.6875rem;
+  --ds-text-code: 0.8125rem;
+
+  --ds-leading-display: 1.05;
+  --ds-leading-heading: 1.2;
+  --ds-leading-body: 1.55;
+  --ds-tracking-display: -0.03em;
+  --ds-tracking-heading: -0.015em;
+  --ds-tracking-micro: 0.09em;
+
+  /* Color — dark sovereign */
+  --ds-color-void: #050505;
+  --ds-color-canvas: #0b0f17;
+  --ds-color-panel: #111827;
+  --ds-color-elevated: #1e293b;
+  --ds-color-inner: #0f172a;
+  --ds-color-text: #f8fafc;
+  --ds-color-text-secondary: #94a3b8;
+  --ds-color-text-muted: #64748b;
+  --ds-color-border: #1e293b;
+  --ds-color-border-strong: rgba(255, 255, 255, 0.14);
+  --ds-color-border-hairline: rgba(255, 255, 255, 0.08);
+
+  --ds-color-brand: #38bdf8;
+  --ds-color-brand-strong: #7dd3fc;
+  --ds-color-brand-ink: #04121d;
+  --ds-color-accent: #f77f00;
+  --ds-color-accent-ink: #1a0d00;
+  --ds-color-success: #10b981;
+  --ds-color-warning: #f59e0b;
+  --ds-color-danger: #ef4444;
+  --ds-color-info: #38bdf8;
+  --ds-color-ai: #a855f7;
+  --ds-color-neutral: #94a3b8;
+  --ds-color-focus: #7dd3fc;
+
+  /* State tones (semantic; always paired with icon + text) */
+  --ds-state-local: var(--ds-color-success);
+  --ds-state-remote: var(--ds-color-info);
+  --ds-state-partial: var(--ds-color-warning);
+  --ds-state-pending: var(--ds-color-accent);
+  --ds-state-uploading: var(--ds-color-brand);
+  --ds-state-error: var(--ds-color-danger);
+  --ds-state-unavailable: var(--ds-color-neutral);
+  --ds-state-disconnected: var(--ds-color-danger);
+  --ds-state-restarting: var(--ds-color-ai);
+  --ds-state-unmanaged: var(--ds-color-text-muted);
+
+  /* Space scale (4px base) */
+  --ds-space-1: 0.25rem;
+  --ds-space-2: 0.5rem;
+  --ds-space-3: 0.75rem;
+  --ds-space-4: 1rem;
+  --ds-space-5: 1.25rem;
+  --ds-space-6: 1.5rem;
+  --ds-space-8: 2rem;
+  --ds-space-10: 2.5rem;
+  --ds-space-12: 3rem;
+  --ds-space-16: 4rem;
+
+  /* Radii — concentric double-bezel */
+  --ds-radius-xs: 0.375rem;
+  --ds-radius-sm: 0.625rem;
+  --ds-radius-md: 0.875rem;
+  --ds-radius-lg: 1.125rem;
+  --ds-radius-xl: 1.5rem;
+  --ds-radius-pill: 999px;
+
+  /* Depth — diffuse, never hard black */
+  --ds-shadow-panel: 0 24px 80px -40px rgba(0, 0, 0, 0.85), 0 2px 12px -6px rgba(0, 0, 0, 0.55);
+  --ds-shadow-float: 0 18px 60px -28px rgba(0, 0, 0, 0.8);
+  --ds-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --ds-shadow-core: inset 0 1px 1px rgba(255, 255, 255, 0.08);
+
+  /* Motion */
+  --ds-ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --ds-ease-quick: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-ease-press: cubic-bezier(0.4, 0, 0.2, 1);
+  --ds-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ds-duration-press: 110ms;
+  --ds-duration-quick: 200ms;
+  --ds-duration-spring: 520ms;
+  --ds-duration-enter: 640ms;
+
+  /* Layout */
+  --ds-rail-width: 15.5rem;
+  --ds-aside-width: 20rem;
+  --ds-content-max: 90rem;
+  --ds-touch-target: 2.75rem;
+  --ds-focus-ring: 0 0 0 2px var(--ds-color-void), 0 0 0 4px var(--ds-color-focus);
+
+  /* Browser surfaces */
+  --ds-selection-bg: color-mix(in srgb, var(--ds-color-brand) 35%, transparent);
+  --ds-scrollbar-thumb: color-mix(in srgb, var(--ds-color-text-muted) 55%, transparent);
+  --ds-scrollbar-track: transparent;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --ds-color-void: #ffffff;
+  --ds-color-canvas: #f8fafc;
+  --ds-color-panel: #f1f5f9;
+  --ds-color-elevated: #ffffff;
+  --ds-color-inner: #ffffff;
+  --ds-color-text: #0f172a;
+  --ds-color-text-secondary: #475569;
+  --ds-color-text-muted: #64748b;
+  --ds-color-border: #e2e8f0;
+  --ds-color-border-strong: #cbd5e1;
+  --ds-color-border-hairline: rgba(15, 23, 42, 0.08);
+
+  --ds-color-brand: #0077b6;
+  --ds-color-brand-strong: #006aa3;
+  --ds-color-brand-ink: #ffffff;
+  --ds-color-accent: #ad5900;
+  --ds-color-accent-ink: #ffffff;
+  --ds-color-success: #059669;
+  --ds-color-warning: #b45309;
+  --ds-color-danger: #dc2626;
+  --ds-color-info: #0284c7;
+  --ds-color-ai: #7e22ce;
+  --ds-color-neutral: #64748b;
+  --ds-color-focus: #0077b6;
+
+  --ds-state-local: var(--ds-color-success);
+  --ds-state-remote: var(--ds-color-info);
+  --ds-state-partial: var(--ds-color-warning);
+  --ds-state-pending: var(--ds-color-accent);
+  --ds-state-uploading: var(--ds-color-brand);
+  --ds-state-error: var(--ds-color-danger);
+  --ds-state-unavailable: var(--ds-color-neutral);
+  --ds-state-disconnected: var(--ds-color-danger);
+  --ds-state-restarting: var(--ds-color-ai);
+  --ds-state-unmanaged: var(--ds-color-text-muted);
+
+  --ds-shadow-panel: 0 24px 80px -48px rgba(15, 23, 42, 0.25), 0 2px 10px -6px rgba(15, 23, 42, 0.12);
+  --ds-shadow-float: 0 18px 60px -32px rgba(15, 23, 42, 0.22);
+  --ds-shadow-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --ds-shadow-core: inset 0 1px 1px rgba(255, 255, 255, 0.9);
+  --ds-focus-ring: 0 0 0 2px var(--ds-color-void), 0 0 0 4px var(--ds-color-focus);
+  --ds-selection-bg: color-mix(in srgb, var(--ds-color-brand) 22%, transparent);
+}
