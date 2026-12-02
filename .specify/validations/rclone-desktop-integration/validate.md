@@ -6,7 +6,7 @@
 - **Status**: **em execução; R4 pendente**
 - **Resultado da validação de entrega (R4)**: não emitido — R4 está **pendente**; nenhuma aprovação é inferida neste documento.
 
-Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Os passos de produção ainda não executados — 1, 2, 5, 7 e 9–16 (Rust/`nextest` de EXPECT RED, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF e gates de implementação) — estão `[NV]`; os passos 0, 3, 4, 6 e 8 e as portarias R1/R3/R6 têm captura `[EV]` em `evidence.md` (R6 em A8 e em `.specify/validations/rclone-desktop-integration/r6-mapping.md`). O `[EV]` do passo 4 cobre apenas os testes inline std-only creditados a T011 (#107); T010 (#104) e T028 (#124) são parciais `[NV]` por faltar `proptest`/`tempfile` e RED capturado. A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
+Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Os passos de produção ainda não executados — 1, 2, 5, 7 e 9–16 (Rust/`nextest` de EXPECT RED, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF e gates de implementação) — estão `[NV]`; os passos 0, 3, 4, 6 e 8 e as portarias R1/R3/R6 têm captura `[EV]` em `evidence.md` (R6 em A8 e em `.specify/validations/rclone-desktop-integration/r6-mapping.md`). **Exceção:** o passo 7 do auto-refresh tem evidência dedicada em `.specify/validations/panel-auto-refresh/evidence.md` (Vitest 15/15 e Playwright 6/6 no ciclo 027); o ledger principal permanece histórico `[NV]` para o ciclo anterior. O `[EV]` do passo 4 cobre apenas os testes inline std-only creditados a T011 (#107); T010 (#104) e T028 (#124) são parciais `[NV]` por faltar `proptest`/`tempfile` e RED capturado. A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
 
 ## Contexto / Pré-requisitos (R1 e R3)
 
@@ -22,7 +22,7 @@ Este artefato descreve o que será validado e o que já foi observado no ciclo d
 
 ## Cobertura da solicitação — FRs e SCs
 
-Cada linha abaixo descreve uma verificação **planejada**; as marcadas `[NV]` não foram executadas (passos 1, 2, 5, 7 e 9–16 do roteiro), enquanto os passos 0, 3, 4, 6 e 8 têm captura `[EV]` em `evidence.md` (o passo 4, apenas para os testes inline de T011).
+Cada linha abaixo descreve uma verificação **planejada**; as marcadas `[NV]` não foram executadas (passos 1, 2, 5, 7 e 9–16 do roteiro), enquanto os passos 0, 3, 4, 6 e 8 têm captura `[EV]` em `evidence.md` (o passo 4, apenas para os testes inline de T011). A exceção é o passo 7 do ciclo 027, coberto por `.specify/validations/panel-auto-refresh/evidence.md`.
 
 | Requisito | Tarefas (`tasks.md`) | Passo do roteiro | Verificação planejada | Status |
 |---|---|---|---|---|

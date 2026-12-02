@@ -42,7 +42,7 @@ export interface StatusStore {
   readonly statuses: PanelStatus[];
   /** Sanitized subset that is safe to present as the current state. */
   readonly visibleStatuses: PanelStatus[];
-  /** True synchronously while a manual `refresh()` is in flight. */
+  /** True while a manual `refresh()` that started the request is in flight; a manual call that joins an existing poll does not toggle it. */
   readonly refreshing: boolean;
   refresh(): Promise<void>;
   /**

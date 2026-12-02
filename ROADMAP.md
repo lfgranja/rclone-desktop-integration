@@ -40,7 +40,7 @@ Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtu
 
 ### M1 — P1 Painel (MVP parcial)
 Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, painel Svelte com auto-refresh de 2 s e refresh manual, estados degradados, testes de propriedade e de contrato.
-Falta: atualização automática/periódica com p95 ≤ 5 s; descoberta das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria; evidência visual real.
+Falta: p95 medido com RC real; descoberta das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria.
 
 ### M2 — P2 Overlays (não iniciado)
 Falta: adaptadores Windows/macOS/Linux, detecção de capacidade e aviso (FR-007), contratos de overlay por gerenciador, atualização incremental por geração (FR-006), testes de contrato e medição p95.
