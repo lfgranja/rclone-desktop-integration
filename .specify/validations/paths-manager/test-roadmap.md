@@ -8,7 +8,7 @@
 
 1. `npm run check` em `apps/desktop`.
 2. `npm run test:unit`; inclui contrato de `lib/paths.ts` e `StatusStore.setPaths`.
-3. `npx playwright test tests/e2e/paths.spec.ts`: adicionar, persistir após reload, remover e rejeitar duplicata.
+3. `npx playwright test tests/e2e/paths.spec.ts`: adicionar, persistir após reload, remover, rejeitar duplicata, rejeitar vírgula e SSR com `?paths=`.
 4. `npx playwright test` completo.
 5. Viewport 320 px: `document.documentElement.scrollWidth <= innerWidth + 1`.
 6. Gates SDD/secrets.
@@ -17,5 +17,5 @@
 
 - Path adicionado aparece como chip, altera `?paths=` e é reconsultado sem reload.
 - Reload restaura os paths da URL; remover limpa chip e parâmetro.
-- Duplicata exibe `role=alert` sem segundo chip.
+- Duplicata e vírgula exibem `role=alert` sem chip; SSR renderiza paths do request.
 - 320 px sem overflow horizontal; nenhuma escrita em rclone/FS.

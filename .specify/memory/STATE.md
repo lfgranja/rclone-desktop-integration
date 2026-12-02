@@ -1,7 +1,7 @@
 ## 2026-12-02 — ciclo 029: paths monitorados
 
 - **session_title**: `rclone-desktop-integration - paths monitorados (ciclo 029)`. **session_id**: `20261202T110000Z-ciclo-029`. `dev` = `ae39989` (PR #193 mesclado); branch `feature/029-paths-manager`; #194 em PR.
-- **Implementação**: `PathManager.svelte` adiciona/remove paths, persiste em `?paths=` sem reload e trata duplicata; `lib/paths.ts` normaliza/deduplica o contrato; `StatusStore` passa a guardar `paths` e `setPaths()` reconsulta com os paths atuais; layout de 320 px não transborda.
+- **Implementação**: `PathManager.svelte` adiciona/remove paths, persiste em `?paths=` sem reload, trata duplicata e rejeita vírgula; o load SSR entrega os paths iniciais; `lib/paths.ts` normaliza/deduplica o contrato; `StatusStore` passa a guardar `paths` e `setPaths()` reconsulta com os paths atuais; layout de 320 px não transborda.
 - **Evidência `[EV]`**: check 237 arquivos/0; Vitest 9 arquivos/25 testes; Playwright 16/16 (4 novos de paths; vírgula e SSR cobertos); mobile `scrollWidth=320` em viewport 320. Sem descoberta automática de filesystem, sem escrita no rclone; CI/R4/R7/deploy `[NV]`.
 
 ## 2026-12-02 — ciclo 028 promovido; resíduos fechados
