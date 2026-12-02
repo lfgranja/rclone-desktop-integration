@@ -14,7 +14,7 @@
 | 1 | `npm --prefix apps/desktop run check` | 0 erros, 0 warnings | sim |
 | 2 | `npm --prefix apps/desktop run test:unit` | 13/13 (3 novos testes de auto-refresh) | sim |
 | 3 | `npm --prefix apps/desktop run test:e2e` | 6/6; novo teste atualiza o painel sem clicar em Atualizar | sim |
-| 4 | `bash verify.sh` | `verify: PASS` (Rust + frontend + gates SDD + secrets) | sim |
+| 4 | `bash verify.sh` | `verify: PASS` (Rust + frontend + gates SDD + secrets) | sim; se a porta 4173 estiver ocupada por outro projeto, executar os componentes e o e2e em porta isolada, registrando a exceção |
 | 5 | Inspeção do painel | estado aparece em até 2 s (intervalo) + latência da consulta, dentro do limite de 5 s | parcial: e2e headless; captura visual da janela Tauri `[NV]` |
 
 ## Evidência
