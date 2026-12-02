@@ -56,6 +56,9 @@ test.describe('design system behaviour', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    // Wait for hydration/onMount: the pre-paint script sets the attribute
+    // before Svelte attaches the click handler.
+    await expect(toggle).toHaveAttribute('aria-label', 'Ativar tema escuro');
     await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });

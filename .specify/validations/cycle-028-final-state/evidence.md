@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Check | `npm run check` | 231 arquivos, 0 erros, 0 warnings | PASS `[EV]` |
 | Unit | `npm run test:unit` | 8 arquivos / 21 testes | PASS `[EV]` |
-| E2E guia | `npx playwright test tests/e2e/design_system.spec.ts` | 7/7, incluindo skip link e tema após reload | PASS `[EV]` |
+| E2E guia | `npx playwright test tests/e2e/design_system.spec.ts` | 6/6, incluindo skip link e tema após reload | PASS `[EV]` |
 | E2E completo | `npx playwright test` | 12/12 em porta isolada | PASS `[EV]` |
 | Tema pré-paint | `apps/desktop/static/theme-init.js` + `<script src="/theme-init.js">` em `app.html` | script same-origin; `ThemeToggle` lê `documentElement.dataset.theme` | PASS `[EV]` |
 | Documentos | inspeção de `STATE`/`ROADMAP`/`validate`/`release`/`converge` | `main 7cb3399`, `dev 84c0ac9`, design system sem 100% | PASS `[EV]` |
