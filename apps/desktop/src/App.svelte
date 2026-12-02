@@ -5,7 +5,9 @@
   import ThemeToggle from './lib/design/ThemeToggle.svelte';
   import StatusBar from './lib/components/StatusBar.svelte';
   import RemoteManager from './lib/components/RemoteManager.svelte';
+  import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
+  import { pathsFromSearch, normalizePaths, replacePathsInLocation } from './lib/paths';
   import { listRemotes } from './lib/api/remotes';
   import {
     MockStatusClient,
@@ -23,16 +25,20 @@
   const params =
     typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
   const isMock = params.get('mock') === '1';
-  const paths = (params.get('paths') ?? '')
-    .split(',')
-    .map((path) => path.trim())
-    .filter((path) => path.length > 0);
+  const initialPaths =
+    typeof window === 'undefined' ? [] : pathsFromSearch(window.location.search);
 
   const mockStatusClient = new MockStatusClient();
-  const statusClient: StatusClient = isMock
-    ? mockStatusClient
-    : createTauriStatusClient(undefined, paths);
-  const statusStore = createStatusStore(statusClient);
+  const statusClient: StatusClient = isMock ? mockStatusClient : createTauriStatusClient();
+  const statusStore = createStatusStore(statusClient, initialPaths);
+
+  let paths = $derived(statusStore.paths);
+
+  function changePaths(next: readonly string[]): void {
+    const normalized = normalizePaths(next);
+    void statusStore.setPaths(normalized);
+    replacePathsInLocation(normalized);
+  }
 
   const mockRemotesClient = new MockRemotesClient();
   const remotesClient: RemotesClient = isMock ? mockRemotesClient : { listRemotes };
@@ -162,6 +168,7 @@
 
   <aside class="aside" aria-label="Configuração e contexto">
     <RemoteManager store={remotesStore} />
+    <PathManager paths={paths} onchange={changePaths} />
 
     <section class="ds-panel method" aria-labelledby="method-title">
       <div class="ds-panel__header">

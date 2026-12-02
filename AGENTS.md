@@ -61,7 +61,7 @@ Security invariants: RC must be loopback (or authenticated) — validated before
 |---|---|
 | `libs/domain/src/` | `ports.rs`, `model.rs`, `error.rs`, `service/` (status, classifier, batching, degradation, overlay, remotes, lifecycle) |
 | `libs/infra/src/` | `rc/` (`HttpRcClient`, in-memory client, auth, fork/upstream contracts), `storage/` (state store, path validator, secure file), `fake.rs` |
-| `apps/desktop/src/` | `lib/api` (Tauri adapters), `lib/stores` (runes stores + mocks), `lib/components`, `lib/design` (icons, brand, theme, state metadata), `lib/styles` (tokens/base/components), `routes` (including the living `/design-system` guide) |
+| `apps/desktop/src/` | `lib/api` (Tauri adapters), `lib/paths.ts` (`?paths=` contract), `lib/stores` (runes stores + mocks), `lib/components` (inclui `PathManager`), `lib/design` (icons, brand, theme, state metadata), `lib/styles` (tokens/base/components), `routes` (including the living `/design-system` guide) |
 | `apps/desktop/src-tauri/` | Tauri entry point, `state.rs`, `commands/`, `dto.rs`, capabilities |
 | `apps/desktop/tests/e2e/` | Playwright specs against `?mock=1` |
 | `tests/` | cross-crate contract suite (`status_source_contract.rs`, `contract/` fixtures), wired through `libs/infra/Cargo.toml` |
@@ -148,6 +148,7 @@ bash scripts/ci/check_secrets.sh
 | `apps/desktop/src-tauri/src/commands/` | `query_status`, `remote_lifecycle`, `list_remotes` |
 | `apps/desktop/src/lib/api/` | Tauri client + payload validation |
 | `apps/desktop/src/lib/stores/` | Runes stores and deterministic mocks |
+| `apps/desktop/src/lib/components/PathManager.svelte` | Editor de paths monitorados, sem descoberta automática |
 | `apps/desktop/src/lib/styles/{tokens,base,components}.css` | Design tokens, base layer and shared component vocabulary |
 | `apps/desktop/src/lib/design/` | `states.ts` canonical metadata; brand mark, icon system, theme toggle |
 | `apps/desktop/src/routes/design-system/+page.svelte` | Living design system guide |
@@ -171,7 +172,7 @@ bash scripts/ci/check_secrets.sh
 - **Authoritative gate**: `bash verify.sh`. A red gate blocks commit/PR; never edit policy, baseline or timeout to obtain green.
 - **Rust**: nextest workspace currently reports **144 tests**; Tauri crate has **10 integration tests** (2 status, 5 lifecycle, 3 list remotes) plus inline unit tests in domain/infra.
 - **Root contract suite**: `tests/status_source_contract.rs` and `tests/contract/run_conformance.rs` (fork/upstream fixtures) are wired as `[[test]]` entries in `libs/infra/Cargo.toml`.
-- **Frontend**: Vitest discovers `src/**/*.spec.ts` (currently 8 files / 21 tests, including tokens/states, panel/filters and the living guide); Playwright runs `tests/e2e` at `127.0.0.1:4173` using `?mock=1` (currently 12 tests). `vite.config.ts` excludes `tests/e2e` from Vitest.
+- **Frontend**: Vitest discovers `src/**/*.spec.ts` (currently 9 files / 25 tests, including tokens/states, panel/filters, paths and the living guide); Playwright runs `tests/e2e` at `127.0.0.1:4173` using `?mock=1` (currently 14 tests). `vite.config.ts` excludes `tests/e2e` from Vitest.
 - **Coverage**: no tarpaulin/llvm-cov/grcov configuration or threshold exists; coverage is asserted by suite scope, not a numeric gate.
 - **Deterministic gates**: SDD completeness (spec artifacts + evidence, with strict ratchet), work-order DAG (unique `T###`, no cycles/orphans), task-ID uniqueness, converge append-only prefix hash, secrets hygiene.
 - **Known `[NV]`**: real authenticated RC in product, real FUSE/mount, five file-manager overlays, Android SAF, complete SC-001–SC-008/R4 evidence, release/R7, deploy. The original RED state of T005/T006/T008/T010/T028 is permanently `[NV]`.

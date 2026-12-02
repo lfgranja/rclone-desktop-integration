@@ -38,6 +38,8 @@ export interface StatusPanelMock {
 }
 
 export interface StatusStore {
+  /** Paths currently queried, in user order. */
+  readonly paths: string[];
   /** Verbatim data, including diagnostics-only entries; never filtered. */
   readonly statuses: PanelStatus[];
   /** Sanitized subset that is safe to present as the current state. */
@@ -45,6 +47,8 @@ export interface StatusStore {
   /** True while a manual `refresh()` that started the request is in flight; a manual call that joins an existing poll does not toggle it. */
   readonly refreshing: boolean;
   refresh(): Promise<void>;
+  /** Replace the monitored paths and refresh immediately. */
+  setPaths(paths: readonly string[]): Promise<void>;
   /**
    * Silently polls the status endpoint every `intervalMs` (default 2000).
    * Background polls never toggle `refreshing`. Returns an idempotent stop
@@ -112,7 +116,11 @@ export class MockStatusClient implements StatusClient {
   }
 }
 
-export function createStatusStore(client: StatusClient): StatusStore {
+export function createStatusStore(
+  client: StatusClient,
+  initialPaths: readonly string[] = [],
+): StatusStore {
+  let paths = $state<string[]>([...initialPaths]);
   let statuses = $state<PanelStatus[]>([]);
   let visibleStatuses = $state<PanelStatus[]>([]);
   let refreshing = $state(false);
@@ -151,7 +159,7 @@ export function createStatusStore(client: StatusClient): StatusStore {
 
     const attempt = (async (): Promise<void> => {
       try {
-        const next = await client.query();
+        const next = await client.query(paths);
         statuses = cloneStatuses(next);
         visibleStatuses = statuses.filter(isPresentable).map(presentationCopy);
       } finally {
@@ -168,9 +176,20 @@ export function createStatusStore(client: StatusClient): StatusStore {
     return runRefresh(true);
   }
 
+  async function setPaths(nextPaths: readonly string[]): Promise<void> {
+    paths = [...nextPaths];
+    if (inFlight !== null) {
+      await inFlight.catch(() => {});
+    }
+    return runRefresh(true);
+  }
+
   // Getters keep reads reactive across the module boundary: returning a
   // primitive `$state` value directly would freeze it at its initial value.
   return {
+    get paths() {
+      return paths;
+    },
     get statuses() {
       return statuses;
     },
@@ -181,6 +200,7 @@ export function createStatusStore(client: StatusClient): StatusStore {
       return refreshing;
     },
     refresh,
+    setPaths,
     startAutoRefresh,
   };
 }

@@ -31,6 +31,7 @@
     external: "M14 3h7v7m0-7L10 14M5 5v14h14",
     spark: "m12 3 1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8L12 3Z",
     grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+    close: "M6 6l12 12M18 6 6 18",
   };
 
   let path = $derived(PATHS[name] ?? PATHS.info);

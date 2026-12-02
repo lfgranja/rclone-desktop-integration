@@ -8,12 +8,12 @@
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Branch de trabalho | `dev @ 84c0ac9` (PRs #185–#191) | `git log`/`git rev-parse` em 2026-12-02 |
+| Branch de trabalho | `dev @ ae39989` (PRs #185–#193) | `git log`/`git rev-parse` em 2026-12-02 |
 | `main` | `7cb3399` (PR #192 merge de `dev`) | `origin/main` observado em 2026-12-02; promoção humana |
-| Gate autoritativo | **CI PASS em #190, #191 e #192; correção final em PR** | #190 run 46807136302 (head 422ac60); #191 run 46807864855; #192 runs 46808401672/46808423569. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0, Vitest 21/21, Playwright 12/12 (porta isolada), secrets 456/0; wrapper local bloqueado por colisão na porta 4173 |
+| Gate autoritativo | **CI PASS em #190–#193; paths #194 em PR** | #190 run 46807136302; #191 46807864855; #192 46808401672/46808423569; #193 46864118353. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 (235 arquivos), Vitest 25/25, Playwright 14/14, secrets 462/0; wrapper local bloqueado por colisão na porta 4173 |
 | Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
-| T001–T039 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
+| T001–T040 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
 
 O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este satélite entre as frentes acompanhadas. Portanto, **0% do caminho deste projeto está mapeado no roadmap do HQ**; o progresso abaixo é derivado do `spec.md`/`tasks.md` deste repositório.
 
@@ -25,7 +25,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração | — |
 | Adaptadores RC | 85% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes | RC real de produto nunca exercitado ponta a ponta |
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
-| P1 — Painel | ~75% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, mocks, e2e | descoberta de arquivos visíveis, p95 com RC real e teste de integração com `rclone rcd` |
+| P1 — Painel | ~80% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, gerenciador de paths, mocks, e2e | descoberta automática de entrada visível, p95 com RC real e teste de integração com `rclone rcd` |
 | Design system | implementado; R4/a11y pendente | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido de pares, axe/leitor de tela e Tauri real `[NV]` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
 | P3 — Remotes | ~35% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle projetado | UI de adicionar/editar/remover/conectar/desconectar; lifecycle por remote |
@@ -40,8 +40,8 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtures de contrato, crates `rclone-domain`/`rclone-infra`.
 
 ### M1 — P1 Painel (MVP parcial)
-Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, testes de propriedade e de contrato.
-Falta: p95 medido com RC real; descoberta das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria.
+Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, gerenciador de paths monitorados persistido em `?paths=`, testes de propriedade e de contrato.
+Falta: p95 medido com RC real; descoberta automática das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria.
 
 ### M1.5 — Design system VFS Observatory (implementado; R4/a11y pendente)
 Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estados canônicos, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Contraste medido, leitor de tela e janela Tauri real seguem `[NV]`.

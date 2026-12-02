@@ -142,6 +142,7 @@
 - [ ] T037 [P] Implementar `tests/security/rc_bind_auth_matrix.rs` (100% loopback, auth quando necessário, recusa de bind inseguro) e `scripts/ci/clean_install_benchmark.sh` (mediana ≤ 10 min, ≥ 90% sem intervenção), integrados à varredura de segredos em `scripts/ci/check_secrets.sh` (FR-011, FR-012; SC-005, SC-006). Bloqueado por: T012, T013, T030, T036.
 - [ ] T038 [P] Implementar `scripts/ci/regression_runs.sh` e `tests/integration/regression_suite.rs` executando os fluxos P1–P4 em três execuções consecutivas após cada entrega, sem regressão funcional (SC-008). Bloqueado por: T019, T026, T032, T036.
 - [ ] T039 Completar `README.md` (instalação, limitações de overlay/Android e seleção ADAPT de contrato), atualizar `verify.sh` com a ordem fmt → clippy pedantic → `nextest` → Vitest → Playwright → segredos e registrar evidência observada em `.specify/validations/rclone-desktop-integration/evidence.md` pelo orquestrador, sem afirmar green remoto (todos os FRs/SCs). Bloqueado por: T013, T037, T038.
+- [ ] T040 [US1] Adicionar gerenciador de paths monitorados em `apps/desktop/src/lib/components/PathManager.svelte`, `apps/desktop/src/lib/paths.ts`, `apps/desktop/src/lib/stores/status.svelte.ts` e `apps/desktop/src/App.svelte`: lista editável persistida em `?paths=`, consulta apenas os paths atuais, sem descoberta automática, sem escrita no rclone e sem quebrar 320 px (FR-003, FR-013, FR-014). Bloqueado por: T018.
 
 **Checkpoint**: feature pronta para `analyze` (read-only) e, depois da portaria R6, para `implement`.
 
@@ -243,7 +244,7 @@ Foundational: T005 (ADAPT, 20 casos nos dois contratos), T006/T008 (proptest), T
 
 ## Nota R6 (tasks-toissues)
 
-Conforme a constituição v1.2.0 (portaria R6), cada `T001`–`T039` deve ser convertido em issue rastreável **após** `11 analyze` (read-only) e **antes** de `12 implement`, via `/speckit.github.taskstoissues` ou `sync_tasks_to_forgejo_issues.py` com mapping registrado no PR. Essa conversão **não acontece neste artefato**: nenhuma issue é criada, rotulada, vinculada ou fechada, nenhum `Closes #N` é fabricado e nenhuma tarefa depende de issue externa.
+Conforme a constituição v1.2.0 (portaria R6), cada `T001`–`T040` deve ser convertido em issue rastreável **após** `11 analyze` (read-only) e **antes** de `12 implement`, via `/speckit.github.taskstoissues` ou `sync_tasks_to_forgejo_issues.py` com mapping registrado no PR. Essa conversão **não acontece neste artefato**: nenhuma issue é criada, rotulada, vinculada ou fechada, nenhum `Closes #N` é fabricado e nenhuma tarefa depende de issue externa.
 
 ## Notes
 
