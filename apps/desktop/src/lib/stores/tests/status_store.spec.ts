@@ -116,6 +116,18 @@ describe('status store auto refresh', () => {
     expect(store.refreshing).toBe(false);
   });
 
+  it('queries the current paths and refreshes when they change', async () => {
+    const query = vi.fn(async (_paths: readonly string[] = []): Promise<PanelStatus[]> => []);
+    const store = createStatusStore({ query }, ['/a']);
+
+    await store.refresh();
+    expect(query).toHaveBeenLastCalledWith(['/a']);
+
+    await store.setPaths(['/b', '/c']);
+    expect(store.paths).toEqual(['/b', '/c']);
+    expect(query).toHaveBeenLastCalledWith(['/b', '/c']);
+  });
+
   it('stops scheduling refreshes after the stop function runs', async () => {
     const query = vi.fn(async (): Promise<PanelStatus[]> => []);
     const store = createStatusStore({ query });
