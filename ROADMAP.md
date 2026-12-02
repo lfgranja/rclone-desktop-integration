@@ -8,9 +8,9 @@
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Branch de trabalho | `dev @ a096205` (PR #184) | `git log`/`git rev-parse` em 2026-12-01 |
+| Branch de trabalho | `dev @ a5e4cd8` (PRs #185, #186, #187) | `git log`/`git rev-parse` em 2026-12-02 |
 | `main` | `fd649d6` (PR #183 merge de `dev`) | `origin/main` observado em 2026-12-01; promoção humana |
-| Gate autoritativo | **CI PASS no head `5a7b084`** | CI run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46782411194 (4m32s). Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0, Vitest 15/15, Playwright 6/6 (porta isolada), secrets 419/0; wrapper local bloqueado por colisão na porta 4173 |
+| Gate autoritativo | **CI PASS em #185, #186 e #187; promoção #188 em verificação** | #185 run 46774515726; #186 run 46791985623 (rerun após timeout de infraestrutura); #187 run 46794664324. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0, Vitest 15/15, Playwright 6/6 (porta isolada), secrets 419/0; wrapper local bloqueado por colisão na porta 4173 |
 | Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
 | T001–T039 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
