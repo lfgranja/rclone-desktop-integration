@@ -38,21 +38,24 @@
   // The deterministic mock handles exist only for `?mock=1`; production never
   // silently falls back to them.
   onMount(() => {
-    if (!isMock) return;
+    if (isMock) {
+      const panel: StatusPanelMock = {
+        setStatuses: (statuses) => mockStatusClient.setStatuses(statuses),
+        setDelay: (ms) => mockStatusClient.setDelay(ms),
+        refresh: () => statusStore.refresh(),
+      };
+      window.__statusPanel = panel;
 
-    const panel: StatusPanelMock = {
-      setStatuses: (statuses) => mockStatusClient.setStatuses(statuses),
-      setDelay: (ms) => mockStatusClient.setDelay(ms),
-      refresh: () => statusStore.refresh(),
-    };
-    window.__statusPanel = panel;
+      const remotesPanel: RemotesPanelMock = {
+        setRemotes: (remotes) => mockRemotesClient.setRemotes(remotes),
+        setDelay: (ms) => mockRemotesClient.setDelay(ms),
+        refresh: () => remotesStore.refresh(),
+      };
+      window.__remotesPanel = remotesPanel;
+    }
 
-    const remotesPanel: RemotesPanelMock = {
-      setRemotes: (remotes) => mockRemotesClient.setRemotes(remotes),
-      setDelay: (ms) => mockRemotesClient.setDelay(ms),
-      refresh: () => remotesStore.refresh(),
-    };
-    window.__remotesPanel = remotesPanel;
+    const stopAutoRefresh = statusStore.startAutoRefresh(2000);
+    return stopAutoRefresh;
   });
 </script>
 

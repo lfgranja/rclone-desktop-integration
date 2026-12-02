@@ -1,0 +1,80 @@
+# ROADMAP — rclone-desktop-integration
+
+**Atualizado em:** 2026-12-01.
+**Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0004 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
+**Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
+
+## 1. Estado verificado
+
+| Item | Estado | Evidência |
+|---|---|---|
+| Branch de trabalho | `dev @ a5e4cd8` (PRs #185, #186, #187) | `git log`/`git rev-parse` em 2026-12-02 |
+| `main` | `fd649d6` (PR #183 merge de `dev`) | `origin/main` observado em 2026-12-01; promoção humana |
+| Gate autoritativo | **CI PASS em #185, #186 e #187; promoção #188 em verificação** | #185 run 46774515726; #186 run 46791985623 (rerun após timeout de infraestrutura); #187 run 46794664324. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0, Vitest 15/15, Playwright 6/6 (porta isolada), secrets 419/0; wrapper local bloqueado por colisão na porta 4173 |
+| Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
+| Release/deploy | não executados | `[NV]` |
+| T001–T039 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
+
+O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este satélite entre as frentes acompanhadas. Portanto, **0% do caminho deste projeto está mapeado no roadmap do HQ**; o progresso abaixo é derivado do `spec.md`/`tasks.md` deste repositório.
+
+## 2. Progresso por trilha
+
+| Trilha | % estimado | O que está pronto | Gap principal |
+|---|---:|---|---|
+| Fundação, workspace e gates | 100% | crates, toolchain, CI, SDD gates, secrets | — |
+| Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração | — |
+| Adaptadores RC | 85% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes | RC real de produto nunca exercitado ponta a ponta |
+| Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
+| P1 — Painel | ~65% | pipeline de status, command `query_status`, painel Svelte com auto-refresh 2 s (single-flight) e refresh manual, mocks, e2e | descoberta de arquivos visíveis, p95 com RC real e teste de integração com `rclone rcd` |
+| P2 — Overlays | ~10% | `OverlayDecisionService` puro | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
+| P3 — Remotes | ~35% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle projetado | UI de adicionar/editar/remover/conectar/desconectar; lifecycle por remote |
+| P4 — Android | 0% | — | `DocumentsProvider`, projeto Kotlin, testes unitários/instrumentados |
+| Validação e release | ~10% | gates locais/CI, ledgers de evidência, R1/R3/R6 | R4, SC-001–SC-008 completos, R7, release, deploy |
+
+**Contagem de tarefas:** 20/39 completas + 5 parciais ≈ **22,5/39 (58%)**. Por superfície de produto (4 plataformas, 5 overlays, SAF), o avanço real é **~30–35%**, porque as tarefas ausentes são as de maior esforço.
+
+## 3. Fases
+
+### M0 — Fundação (concluída)
+Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtures de contrato, crates `rclone-domain`/`rclone-infra`.
+
+### M1 — P1 Painel (MVP parcial)
+Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, painel Svelte com auto-refresh de 2 s e refresh manual, estados degradados, testes de propriedade e de contrato.
+Falta: p95 medido com RC real; descoberta das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria.
+
+### M2 — P2 Overlays (não iniciado)
+Falta: adaptadores Windows/macOS/Linux, detecção de capacidade e aviso (FR-007), contratos de overlay por gerenciador, atualização incremental por geração (FR-006), testes de contrato e medição p95.
+
+### M3 — P3 Remotes (parcial)
+Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`.
+Falta: commands Tauri de mutação, telas de CRUD/conexão, reflexo no painel em ≤ 5 s, fluxo de reconexão (FR-018), lifecycle por remote (hoje há um único mount `"rclone"`; PR #181 foi fechado por badge enganoso).
+
+### M4 — P4 Android (não iniciado)
+Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin.
+
+### M5 — Hardening e validação (parcial)
+Concluído: segurança de path/symlink, 0o600, bind/auth, secrets, supply chain, 10k em 4 lotes.
+Falta: R4 com capturas SC-001–SC-008, matriz FUSE/rclone real, regressão tripla (SC-008), instalação limpa 4/4+3/3, matriz Windows/macOS, performance medida em produto.
+
+### M6 — Release (não iniciado)
+Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vinculando FR/T/bug, rollback, comunicação, bundle/instalador (hoje `bundle.active = false`), decisão humana de `dev → main` e deploy.
+
+## 4. Próximos passos 80/20
+
+1. **Fechar o P1 de verdade:** descoberta de arquivos visíveis e teste de integração com `rclone rcd` real em loopback; medir p95 e capturar evidência visual da janela Tauri.
+2. **Tornar remotes utilizáveis:** commands Tauri de add/update/remove/connect/disconnect + UI; manter credenciais fora do IPC.
+3. **Um overlay Linux primeiro** (Nemo ou Nautilus) como prova de arquitetura, com contrato e medição; replicar depois.
+4. **Android SAF mínimo** somente após P1 estável, com emulador e `DocumentsProvider`.
+5. **R4/R7:** montar a matriz de SCs com capturas reais; release e deploy são decisão humana.
+
+## 5. Riscos e dependências
+
+- Contrato upstream do rclone (issue #8779) segue `[NV]`; o desenho de dois adaptadores é a mitigação, não uma garantia.
+- Sem dispositivo Android/emulador, `adb`/`gradle`/`kotlinc` ausentes na máquina: P4 não é executável agora.
+- Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
+- `verify.sh` não cobre o crate Tauri; o CI cobre. Não confundir gate raiz verde com app instalável.
+- `main` contém `dev` no estado verificado; qualquer divergência futura exige verificar ancestralidade antes de promoção e cumprir R4/R7.
+
+## 6. Definição de pronto
+
+O projeto estará completo quando: P1–P4 funcionarem nas quatro plataformas e três gerenciadores Linux; SC-001–SC-008 tiverem evidência datada; R4 aprovado; R7 com SemVer/changelog/rollback; instalação limpa e regressão tripla verdes; release/deploy aprovados por humano. Até lá, nenhuma marcação de T### ou declaração de "completo" é válida.

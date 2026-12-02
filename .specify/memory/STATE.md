@@ -1,3 +1,13 @@
+## 2026-12-01 — ciclo 027: auto-refresh do painel (P1 parcial)
+
+- **session_title**: `rclone-desktop-integration - auto-refresh do painel (ciclo 027)`. **session_id**: `20261201T233711Z-ciclo-027`. O PR documental #185 foi mesclado em `dev` (`427c0fe`); o auto-refresh foi mesclado via #186 (`0cc186c`); a reconciliação `main→dev` entrou via #187 (`a5e4cd8`), restaurando a ancestralidade. A promoção `dev→main` está no PR #188, aberta e escalada ao SWE; `main` permanece `fd649d6` e o deploy segue humano/`[NV]`.
+- **Evidência local `[EV]`**: `npm run check` 0 erros; Vitest 15/15; Playwright 6/6 (e2e isolado); componentes do `verify.sh` (fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, secrets 419/0) PASS; **CI `verify.sh` PASS** em #185 (46774515726), #186 (46791985623, rerun), #187 (46794664324); promoção #188 em verificação. R4/R7 seguem `[NV]`; T018 não é marcado; nenhum agente mesclou `main` ou executou deploy.
+
+## 2026-12-01 — reconciliação documental e estado corrente
+
+- **session_title**: `rclone-desktop-integration - auto-refresh do painel (ciclo 027)`. **session_id**: `20261201T233711Z-ciclo-027`. Nota corrente: `dev @ a096205`; `origin/main @ fd649d6` (PR #183 mesclado pelo SWE em 2026-12-01T20:52Z); PR documental #185 aberto (`docs/roadmap-objetivo-synthesis-20261201`); implementação de auto-refresh do painel em worktree própria, ainda não mesclada. `STATE.md` não é fonte de SHA remoto sem revalidação ao vivo; as seções abaixo são histórico datado.
+- **Evidência local `[EV]`**: `bash verify.sh` → `verify: PASS` em 2026-12-01T23:44Z (fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0, Vitest 10/10, Playwright 5/5, secrets 829/0). R4/R7/deploy permanecem `[NV]`; nenhum agente mesclou `main` ou executou deploy.
+
 ## 2026-12-01 — conclusão do ciclo 026: projeção local de lifecycle (PR #173 mesclado em dev, PR #174 dev→main escalado)
 
 - **session_title**: `rclone-desktop-integration - conclusão da projeção local de lifecycle (ciclo 026 herdado)`. **session_id**: `20261201T035135Z-lifecycle-heranca`. Esta nota é append-only e registra o fim do ciclo 80/20 do ciclo 026: incremento de projeção local de lifecycle (`connect`/`disconnect` sem endpoint RC inventado) mesclado em `dev` via PR #173 e PR `dev → main` #174 aberto e escalado ao SWE. O merge em `main` e o deploy são **exclusivamente humanos**; nenhum agente mesclou `main`, deployou, aprovou R4/R7 ou marcou T001–T039. Deploy e efeito de produção permanecem **`[NV]`**.
