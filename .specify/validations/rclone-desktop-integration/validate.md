@@ -3,10 +3,10 @@
 - **Slug**: `rclone-desktop-integration`
 - **Data**: 2026-11-28
 - **Diretório da funcionalidade**: `specs/001-rclone-desktop-integration/`
-- **Status**: **planejado / pendente de execução**
+- **Status**: **em execução; R4 pendente**
 - **Resultado da validação de entrega (R4)**: não emitido — R4 está **pendente**; nenhuma aprovação é inferida neste documento.
 
-Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Os passos de produção ainda não executados — 1, 2, 5, 7 e 9–16 (Rust/`nextest` de EXPECT RED, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF e gates de implementação) — estão `[NV]`; os passos 0, 3, 4, 6 e 8 e as portarias R1/R3/R6 têm captura `[EV]` em `evidence.md` (R6 em A8 e em `.specify/validations/rclone-desktop-integration/r6-mapping.md`). O `[EV]` do passo 4 cobre apenas os testes inline std-only creditados a T011 (#107); T010 (#104) e T028 (#124) são parciais `[NV]` por faltar `proptest`/`tempfile` e RED capturado. A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
+Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Os passos de produção ainda não executados — 1, 2, 5, 7 e 9–16 (Rust/`nextest` de EXPECT RED, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF e gates de implementação) — estão `[NV]`; os passos 0, 3, 4, 6 e 8 e as portarias R1/R3/R6 têm captura `[EV]` em `evidence.md` (R6 em A8 e em `.specify/validations/rclone-desktop-integration/r6-mapping.md`). **Exceção:** o passo 7 do auto-refresh tem evidência dedicada em `.specify/validations/panel-auto-refresh/evidence.md` (Vitest 15/15 e Playwright 6/6 no ciclo 027); o ledger principal permanece histórico `[NV]` para o ciclo anterior. O `[EV]` do passo 4 cobre apenas os testes inline std-only creditados a T011 (#107); T010 (#104) e T028 (#124) são parciais `[NV]` por faltar `proptest`/`tempfile` e RED capturado. A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
 
 ## Contexto / Pré-requisitos (R1 e R3)
 
@@ -16,20 +16,20 @@ Este artefato descreve o que será validado e o que já foi observado no ciclo d
 | Gate R3 — clarificações | `[EV]` três clarificações resolvidas (CL001 contrato/ADAPT, CL002 persistência `0o600`, CL003 Android/SAF), zero perguntas em aberto | `specs/001-rclone-desktop-integration/clarify.md` |
 | Qualidade de requisitos | `[EV]` checklist com 26 itens `[x]`, 0 `[ ]` | `checklists/requirements.md` |
 | Consistência spec → plan → tasks | `[EV]` ANL001–ANL012, `APROVADO COM RESSALVAS`; 4 achados aceitos (F001–F004); `check_task_id_uniqueness.py` e `check_work_order_dag.py` PASS | `analyze.md` linhas 62–69; `converge.md` C001 |
-| Escopo | 22 FRs, 8 SCs, 4 stories, 39 tarefas T001–T039; nenhuma implementação iniciada | `spec.md`, `tasks.md` |
+| Escopo | 22 FRs, 8 SCs, 4 stories, 39 tarefas T001–T039; implementação parcial (P1 painel, P3 leitura); nenhuma tarefa marcada | `spec.md`, `tasks.md` |
 | R6 (`tasks-toissues`) | **PASS `[EV]`** — 39 issues `#97`–`#135` criadas em 2026-11-29 por loop POSIX em shell com `gh issue create --repo lfgranja/rclone-desktop-integration`; mapeamento `T001..T039` em `.specify/validations/rclone-desktop-integration/r6-mapping.md` | `evidence.md` A8; `r6-mapping.md` |
 | R4 (aprovação) | **[NV]** — pendente de execução e captura; não aprovado por inferência | `evidence.md` linha 16 |
 
 ## Cobertura da solicitação — FRs e SCs
 
-Cada linha abaixo descreve uma verificação **planejada**; as marcadas `[NV]` não foram executadas (passos 1, 2, 5, 7 e 9–16 do roteiro), enquanto os passos 0, 3, 4, 6 e 8 têm captura `[EV]` em `evidence.md` (o passo 4, apenas para os testes inline de T011).
+Cada linha abaixo descreve uma verificação **planejada**; as marcadas `[NV]` não foram executadas (passos 1, 2, 5, 7 e 9–16 do roteiro), enquanto os passos 0, 3, 4, 6 e 8 têm captura `[EV]` em `evidence.md` (o passo 4, apenas para os testes inline de T011). A exceção é o passo 7 do ciclo 027, coberto por `.specify/validations/panel-auto-refresh/evidence.md`.
 
 | Requisito | Tarefas (`tasks.md`) | Passo do roteiro | Verificação planejada | Status |
 |---|---|---|---|---|
 | FR-001 | T008, T009, T012, T018, T022, T035 | 2, 3, 6, 7, 9, 12 | Toda apresentação pela porta `StatusSource`; nenhum acesso direto à origem | `[NV]` não executado |
 | FR-002 | T006, T007, T014, T034 | 2, 6, 7, 12 | Dez estados canônicos, percentual `0..=100`, timestamp e `stale` | `[NV]` não executado |
-| FR-003 | T014, T017, T018, T019 | 7, 13 | Painel exibe estado por arquivo com p95 ≤ 5 s | `[NV]` não executado |
-| FR-004 | T014, T017, T018, T019 | 7 | Nenhuma chamada síncrona à origem no caminho de interação | `[NV]` não executado |
+| FR-003 | T014, T017, T018, T019 | 7, 13 | Painel exibe estado por arquivo com p95 ≤ 5 s | PARTIAL `[EV]` — auto-refresh de 2 s com single-flight; e2e atualiza sem clique em ≤ 6 s de timeout; evidência dedicada em `.specify/validations/panel-auto-refresh/evidence.md`; o ledger principal permanece histórico (`[NV]` do ciclo anterior); p95 real com RC `[NV]` |
+| FR-004 | T014, T017, T018, T019 | 7 | Nenhuma chamada síncrona à origem no caminho de interação | PARTIAL `[EV]` — consulta assíncrona e teste e2e mantém o botão Ping clicável durante refresh pendente; evidência dedicada em `.specify/validations/panel-auto-refresh/evidence.md`; UI Tauri real `[NV]` |
 | FR-005 | T020–T026 | 9, 14 | Mesmo estado canônico em Explorer, Finder, Nemo, Nautilus e Dolphin | `[NV]` não executado |
 | FR-006 | T008, T009, T015, T019–T025 | 2, 6, 9, 13 | Somente entradas mudadas; ≤ 1 consulta por 50 visíveis; sem varredura por arquivo | PASS `[EV]` — `evidence.md` A16: 4 chamadas `source.query` em 10.000 entradas; overlays reais `[NV]` |
 | FR-007 | T026 | 9, 14 | Sem mecanismo de overlay: painel/remotes operacionais e aviso ao usuário | `[NV]` não executado |
