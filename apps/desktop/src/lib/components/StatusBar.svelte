@@ -133,7 +133,7 @@
         </div>
       </div>
 
-      {#if current.length === 0}
+      {#if current.length === 0 && filter !== 'stale'}
         <div class="ds-empty status-panel__empty">
           <span class="ds-empty__mark" aria-hidden="true"><Icon name="cloud-off" size={24} /></span>
           <span class="ds-badge" data-tone="neutral" data-testid="status-empty">Unavailable</span>

@@ -35,7 +35,7 @@
   --ds-color-inner: #0f172a;
   --ds-color-text: #f8fafc;
   --ds-color-text-secondary: #94a3b8;
-  --ds-color-text-muted: #64748b;
+  --ds-color-text-muted: #7f8ea3;
   --ds-color-border: #1e293b;
   --ds-color-border-strong: rgba(255, 255, 255, 0.14);
   --ds-color-border-hairline: rgba(255, 255, 255, 0.08);
@@ -124,7 +124,7 @@
   --ds-color-inner: #ffffff;
   --ds-color-text: #0f172a;
   --ds-color-text-secondary: #475569;
-  --ds-color-text-muted: #64748b;
+  --ds-color-text-muted: #52627a;
   --ds-color-border: #e2e8f0;
   --ds-color-border-strong: #cbd5e1;
   --ds-color-border-hairline: rgba(15, 23, 42, 0.08);
@@ -134,12 +134,12 @@
   --ds-color-brand-ink: #ffffff;
   --ds-color-accent: #ad5900;
   --ds-color-accent-ink: #ffffff;
-  --ds-color-success: #059669;
-  --ds-color-warning: #b45309;
-  --ds-color-danger: #dc2626;
-  --ds-color-info: #0284c7;
-  --ds-color-ai: #7e22ce;
-  --ds-color-neutral: #64748b;
+  --ds-color-success: #047857;
+  --ds-color-warning: #92400e;
+  --ds-color-danger: #b91c1c;
+  --ds-color-info: #0369a1;
+  --ds-color-ai: #6b21a8;
+  --ds-color-neutral: #475569;
   --ds-color-focus: #0077b6;
 
   --ds-state-local: var(--ds-color-success);

@@ -40,12 +40,17 @@
 
   let visible = $derived(statusStore.visibleStatuses);
   let uploading = $derived(
-    visible.filter((status) => status.state === 'Uploading' || status.state === 'PendingUpload').length,
+    visible.filter(
+      (status) =>
+        status.state === 'Uploading' ||
+        status.state === 'PendingUpload' ||
+        status.state === 'Partial',
+    ).length,
   );
   let failures = $derived(
     visible.filter((status) => status.state === 'Error' || status.state === 'Disconnected').length,
   );
-  let stale = $derived(visible.filter((status) => status.stale === true).length);
+  let stale = $derived(statusStore.statuses.filter((status) => status.stale === true).length);
 
   // The deterministic mock handles exist only for `?mock=1`; production never
   // silently falls back to them.

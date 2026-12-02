@@ -4,6 +4,7 @@ interface PanelStatus {
   path: string;
   state: string;
   percentage?: number;
+  stale?: boolean;
   generation: number;
 }
 
@@ -53,6 +54,8 @@ test.describe('design system behaviour', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
@@ -66,8 +69,26 @@ test.describe('design system behaviour', () => {
     await expect(page.getByText('--ds-color-brand')).toBeVisible();
   });
 
+  test('shows stale observations only under the Obsoletos filter', async ({ page }) => {
+    await openMockPanel(page);
+    await page.evaluate(async () => {
+      const panel = (window as Window & { __statusPanel?: StatusPanelMock }).__statusPanel;
+      if (!panel) throw new Error('mock panel missing');
+      panel.setStatuses([
+        { path: '/mnt/rclone/demo/local.pdf', state: 'LocalAvailable', generation: 2 },
+        { path: '/mnt/rclone/demo/old.bin', state: 'Unavailable', stale: true, generation: 1 },
+      ]);
+      await panel.refresh();
+    });
+
+    await expect(page.getByTestId('filter-stale')).toContainText('1');
+    await page.getByTestId('filter-stale').click();
+    await expect(page.getByTestId('status-list').locator('[data-testid="status-tile"]')).toHaveCount(1);
+    await expect(page.getByText('/mnt/rclone/demo/old.bin')).toBeVisible();
+  });
+
   test('mobile layout has no horizontal overflow', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
+    await page.setViewportSize({ width: 320, height: 844 });
     await openMockPanel(page);
     await seed(page);
 

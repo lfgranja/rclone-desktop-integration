@@ -102,7 +102,7 @@
     border: 1px solid color-mix(in srgb, var(--ds-color-danger) 35%, transparent);
     border-radius: var(--ds-radius-md);
     background: color-mix(in srgb, var(--ds-color-danger) 10%, transparent);
-    color: var(--ds-color-danger);
+    color: color-mix(in srgb, var(--ds-color-danger) 70%, var(--ds-color-text));
     font-family: var(--ds-font-mono);
     font-size: var(--ds-text-code);
   }

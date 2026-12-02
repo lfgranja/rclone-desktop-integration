@@ -15,7 +15,7 @@ colors:
   inner-dark: "#0F172A"
   text-dark: "#F8FAFC"
   text-secondary-dark: "#94A3B8"
-  text-muted-dark: "#64748B"
+  text-muted-dark: "#7F8EA3"
   border-dark: "#1E293B"
   void-light: "#FFFFFF"
   canvas-light: "#F8FAFC"
@@ -24,20 +24,20 @@ colors:
   inner-light: "#FFFFFF"
   text-light: "#0F172A"
   text-secondary-light: "#475569"
-  text-muted-light: "#64748B"
+  text-muted-light: "#52627A"
   border-light: "#E2E8F0"
   success: "#10B981"
-  success-light: "#059669"
+  success-light: "#047857"
   warning: "#F59E0B"
-  warning-light: "#B45309"
+  warning-light: "#92400E"
   danger: "#EF4444"
-  danger-light: "#DC2626"
+  danger-light: "#B91C1C"
   info: "#38BDF8"
-  info-light: "#0284C7"
+  info-light: "#0369A1"
   ai: "#A855F7"
-  ai-light: "#7E22CE"
+  ai-light: "#6B21A8"
   neutral: "#94A3B8"
-  neutral-light: "#64748B"
+  neutral-light: "#475569"
 typography:
   display:
     fontFamily: "Noto Sans, DejaVu Sans, sans-serif"
@@ -155,11 +155,11 @@ O azul MDMV `#0077B6` é a marca canônica no tema claro; `#38BDF8` é sua tradu
 | `--ds-color-elevated` | `#1E293B` | `#FFFFFF` | menus/controles |
 | `--ds-color-inner` | `#0F172A` | `#FFFFFF` | núcleo double-bezel |
 
-Texto: `--ds-color-text` (`#F8FAFC`/`#0F172A`), `--ds-color-text-secondary` (`#94A3B8`/`#475569`), `--ds-color-text-muted` (`#64748B`). Bordas: `--ds-color-border` (`#1E293B`/`#E2E8F0`), `--ds-color-border-strong`, `--ds-color-border-hairline`.
+Texto: `--ds-color-text` (`#F8FAFC`/`#0F172A`), `--ds-color-text-secondary` (`#94A3B8`/`#475569`), `--ds-color-text-muted` (`#7F8EA3`/`#52627A`). Bordas: `--ds-color-border` (`#1E293B`/`#E2E8F0`), `--ds-color-border-strong`, `--ds-color-border-hairline`.
 
 ### Tons e estados
 
-Tons semânticos: `success #10B981` (`#059669` light), `warning #F59E0B` (`#B45309`), `danger #EF4444` (`#DC2626`), `info #38BDF8` (`#0284C7`), `ai #A855F7` (`#7E22CE`), `neutral #94A3B8` (`#64748B`).
+Tons semânticos: `success #10B981` (`#047857` light), `warning #F59E0B` (`#92400E`), `danger #EF4444` (`#B91C1C`), `info #38BDF8` (`#0369A1`), `ai #A855F7` (`#6B21A8`), `neutral #94A3B8` (`#475569`).
 
 Os dez estados canônicos mapeiam para tons (`--ds-state-*`):
 

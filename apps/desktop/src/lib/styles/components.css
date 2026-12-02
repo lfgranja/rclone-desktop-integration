@@ -185,7 +185,7 @@
   border: 1px solid color-mix(in srgb, var(--tone, var(--ds-color-text-muted)) 32%, transparent);
   border-radius: var(--ds-radius-pill);
   background: color-mix(in srgb, var(--tone, var(--ds-color-text-muted)) 12%, transparent);
-  color: var(--tone, var(--ds-color-text-secondary));
+  color: color-mix(in srgb, var(--tone, var(--ds-color-text-secondary)) 70%, var(--ds-color-text));
   font-size: var(--ds-text-micro);
   font-weight: 700;
   letter-spacing: 0.05em;

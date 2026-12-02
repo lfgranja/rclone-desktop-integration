@@ -288,9 +288,11 @@
   }
 
   .swatch code {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    color: var(--ds-color-text-muted);
+    font-size: 0.625rem;
+    line-height: 1.35;
+    white-space: normal;
   }
 
   .type {
