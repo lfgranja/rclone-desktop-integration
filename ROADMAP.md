@@ -25,7 +25,8 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração | — |
 | Adaptadores RC | 85% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes | RC real de produto nunca exercitado ponta a ponta |
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
-| P1 — Painel | ~65% | pipeline de status, command `query_status`, painel Svelte com auto-refresh 2 s (single-flight) e refresh manual, mocks, e2e | descoberta de arquivos visíveis, p95 com RC real e teste de integração com `rclone rcd` |
+| P1 — Painel | ~75% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, mocks, e2e | descoberta de arquivos visíveis, p95 com RC real e teste de integração com `rclone rcd` |
+| Design system | 100% | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido/leitor de tela e Tauri real `[NV]` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
 | P3 — Remotes | ~35% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle projetado | UI de adicionar/editar/remover/conectar/desconectar; lifecycle por remote |
 | P4 — Android | 0% | — | `DocumentsProvider`, projeto Kotlin, testes unitários/instrumentados |
@@ -39,8 +40,11 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtures de contrato, crates `rclone-domain`/`rclone-infra`.
 
 ### M1 — P1 Painel (MVP parcial)
-Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, painel Svelte com auto-refresh de 2 s e refresh manual, estados degradados, testes de propriedade e de contrato.
+Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, testes de propriedade e de contrato.
 Falta: p95 medido com RC real; descoberta das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria.
+
+### M1.5 — Design system VFS Observatory (concluído)
+Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estados canônicos, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Contraste medido, leitor de tela e janela Tauri real seguem `[NV]`.
 
 ### M2 — P2 Overlays (não iniciado)
 Falta: adaptadores Windows/macOS/Linux, detecção de capacidade e aviso (FR-007), contratos de overlay por gerenciador, atualização incremental por geração (FR-006), testes de contrato e medição p95.

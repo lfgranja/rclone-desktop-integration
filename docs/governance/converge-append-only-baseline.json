@@ -4,6 +4,10 @@
     "specs/001-rclone-desktop-integration/converge.md": {
       "bytes": 5055,
       "sha256": "d81baa7c0e5f199efd2c1bd04da06338d675f4d4677e5d284f365332732e102a"
+    },
+    "specs/002-design-system/converge.md": {
+      "bytes": 5820,
+      "sha256": "5fd9ef42ccd562e36f043e60b10c3f86a95a52940d514be37cc323392a4498fe"
     }
   },
   "schema_version": "087.1.0"
