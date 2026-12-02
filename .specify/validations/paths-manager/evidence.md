@@ -3,6 +3,7 @@
 - **Slug**: `paths-manager`
 - **Data**: 2026-12-02
 - **Head**: `feature/029-paths-manager`, base `ae39989` + correção #193.
+- **CI**: #194 run 46871437502 PASS; #195 run 46872211326 PASS; `dev` = `8d5d618`.
 
 | Passo | Comando / ação | Saída | Status |
 |---|---|---|---|
