@@ -2,115 +2,171 @@
 
 ## Project Overview
 
-Satélite da MDMV Dark Factory: GUI multiplataforma para rclone no espírito OneDrive/Google Drive. Objetivo (`specs/001-rclone-desktop-integration/spec.md:9`, stories P1–P4): converter estado do VFS em um **modelo canônico único** e exibi-lo em painel, overlays de gerenciador de arquivos e provedor SAF Android, sem duplicar estado operacional e sem exigir CLI do usuário. Spec: 22 FRs (`FR-001`–`FR-022`) + 8 SCs (`SC-001`–`SC-008`); `tasks.md` com `T001`–`T039` (0/39 marcados `[x]`; marcação exige [EV] por tarefa/autorização B9).
+MDMV satellite: cross-platform desktop GUI for rclone in the spirit of OneDrive/Google Drive. Rust core (`libs/domain`, `libs/infra`) plus a Tauri 2 + Svelte 5 shell (`apps/desktop`). The product presents a canonical view of rclone VFS state; operational state (remotes, cache, uploads) remains owned by rclone.
 
-Estado verificado (2026-12-01, `dev @ 18df0ee`): PR #174 (`dev → main`, `7fe5b00`) foi mesclado por humano (`lfgranja`), **não por agente**. Depois dele, `dev` recebeu PRs #175 (`feca8c1`, docs), #176 (`2e7f366`, reconciliação main→dev), #177 (`d75a5a9`, `list_remotes` read-only), #178 (`416ae95`, síntese AGENTS.md), #179 (`17af035`, ACL/capability Tauri), #180 (`da2154d`, painel read-only de remotes) e #182 (`18df0ee`, proptest de `Preference`); PR #181 foi **fechado sem merge** (badge per-remote enganoso com mount único). A promoção `dev → main` segue via PR #183, escalada ao SWE. Gate autoritativo `bash verify.sh`; CI `MDMV satellite CI` / `verify.sh (MDMV satellite gate)`. Promoção/deploy em `main` permanecem decisão humana; efeito de produção `[NV]`.
+Product contract: `specs/001-rclone-desktop-integration/spec.md` (FR-001–FR-022, SC-001–SC-008, user stories P1–P4). Work order: `tasks.md` (T001–T039; **none marked `[x]`** — marking requires per-task `[EV]` or explicit B9 authorization).
 
-Autoridade (maior → menor): `.specify/memory/constitution.md` v1.3.0 → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `spec.md`/`plan.md` → ADRs `0001`–`0004` → este arquivo. Em conflito, a constituição prevalece.
+Authority, highest first: `.specify/memory/constitution.md` v1.3.0 → `../../STACK_TECNOLOGICA_MDMV.md` → `spec.md`/`plan.md` → ADRs 0001–0004 → this file. On conflict the constitution wins.
+
+Verified state (2026-12-01): `dev @ a096205`, `main @ fd649d6` (PR #183 merged; `main` contains `dev`). Promotion `dev → main`, release and deploy are **human-gated**; production effect is `[NV]`. `.specify/memory/STATE.md` is authoritative at its top only after live revalidation; lower entries are dated history.
 
 ## Architecture & Data Flow
 
-Arquitetura Aroeira adaptada: `libs/domain/` é Rust puro e IO-free (`#![forbid(unsafe_code)]`); `libs/infra/` contém adaptadores concretos; `apps/desktop/` tem Svelte 5 (Vite/Vitest/Playwright) e `src-tauri/` autônomo (Tauri 2.13.0, fora do workspace raiz). Workspace raiz: `libs/domain`, `libs/infra` (`Cargo.toml`).
+Aroeira layout adapted for this project:
 
-O domínio expõe cinco portas em `libs/domain/src/ports.rs`, todas `Send + Sync` com futures RPITIT:
-- `StatusSource`: `query(&[ManagedPath]) -> Result<Vec<PathStatus>>` — 1 `PathStatus` por path; resposta stale nunca apresentada como atual.
-- `RcClient`: `config()`, `validate()`, `query_status()`, `list_remotes()`, `add_remote()`, `update_remote()`, `remove_remote()`.
-- `OverlayAdapter`: `capabilities()`, `apply(&[OverlayDecision])`.
-- `StateStore`: `load_preferences()`, `save_preferences(&Preference)`.
-- `AuthProvider`: `resolve(&CredentialRef)`, `verify(&AuthSession, &[u8])`, `end(&AuthSession)`.
+```
+libs/domain   pure Rust, IO-free (#![forbid(unsafe_code)])
+libs/infra    adapters: RC HTTP, storage, fakes
+apps/desktop  Svelte 5 + Vite/Vitest/Playwright
+apps/desktop/src-tauri   autonomous crate (own Cargo.lock, Tauri 2.13.0)
+```
 
-Fluxo implementado: payload RC → `HttpRcClient` (`libs/infra/src/rc/http_client.rs`; POST loopback, Basic auth, timeout 5 s, `/vfs/file-status` e `/config/*`) → `parse_contract` com `RcContractConfig` externo (`RCLONE_RC_CONTRACT`: `Fork` default / `Upstream`) → `Vec<PathStatus>` canônico → `StatusService`/`OverlayDecisionService` → `OverlayDecision`. Atualizações de overlay são chaveadas por `source_generation`/`has_change_from`, não por comparação de valor (`libs/domain/src/model.rs`). `RemoteService` (`libs/domain/src/service/remote_service.rs`) valida e delega CRUD de remotes ao `RcClient`; não conecta, não persiste estado operacional e não trata credenciais.
+Ports live in `libs/domain/src/ports.rs`; every external dependency enters through one:
 
-Lifecycle local (ciclo 026, [EV]): `project_lifecycle` em `libs/domain/src/service/remote_lifecycle.rs` projeta `RemoteLifecycle` (`Invalid → Connected → Disconnected`) de forma pura a partir de `RemoteConfig` + `PathStatus` mount/VFS + `now`, sem endpoint RC inventado, shell-out com credenciais ou persistência operacional. Command Tauri `remote_lifecycle` deriva config/mount/VFS via `RcClient` + `StatusService` na mesma `AppState`; `list_remotes` expõe nomes read-only via `ErasedRcClient` (PR #177). Frontend consome via `apps/desktop/src/lib/api/remotes.ts`.
+| Port | Purpose |
+|---|---|
+| `StatusSource` | one canonical `PathStatus` per queried path |
+| `RcClient` | config, validate, status query, remote CRUD |
+| `OverlayAdapter` | capabilities + apply overlay decisions |
+| `StateStore` | load/save `Preference` only |
+| `AuthProvider` | resolve, constant-time verify, end session |
 
-FR-014/FR-015 no domínio: paths fora do mount viram `Unmanaged`; symlinks resolvidos lexicalmente pelo texto do adaptador. Estado operacional (remotes, cache VFS, uploads) pertence somente ao rclone; `StateStore` persiste apenas `Preference` com escrita atômica `0o600`. Nenhuma apresentação lê RC/config do rclone diretamente; commands Tauri recebem só paths/nome e devolvem DTOs/strings sanitizados (sem credencial/endpoint/detalhe interno). `AppState` mantém `Arc<AtomicU64>` de geração compartilhada.
+Data flow (read-only presentation):
 
-ACL Tauri (PR #179, [EV]): `apps/desktop/src-tauri/build.rs` registra `query_status`, `remote_lifecycle` e `list_remotes` em `AppManifest::commands`, e `capabilities/default.json` concede `allow-query-status`, `allow-remote-lifecycle`, `allow-list-remotes`. A projeção de lifecycle é **do painel, não de cada remote**: `main.rs` usa um único mount (`RCLONE_DESKTOP_MOUNT_ROOT`, `mount_id` `"rclone"`), então `remote_lifecycle` não correlaciona nome→mount; badge per-remote exigiria um registro local remoto↔mount (backlog; ver PR #181).
+```
+rclone RC JSON -> parse_contract (fork | upstream)
+  -> Vec<PathStatus> (canonical, mount_id, observed_at, stale, generation)
+  -> StatusService: classify -> batch -> bounded retry -> present-current
+  -> OverlayDecisionService (dedupe by generation) | StatusDto -> Svelte UI
+```
+
+- `PathStatus::is_current_as_of(now)` rejects `stale` and future `observed_at`; stale data may be retained for diagnostics but never presented as current.
+- `generation` is monotonic per observation; overlays emit a path only when its generation differs from the previous decision (`libs/domain/src/service/overlay_decision.rs`).
+- `PathClassifier` resolves symlinks **lexically** (adapter supplies target text); paths outside configured mounts become `Unmanaged`.
+- Lifecycle is a pure projection in `service/remote_lifecycle.rs`: `Invalid → Connected → Disconnected`, from config + mount + VFS observations at tick `now`. No RC endpoint, shell-out or persisted operational state.
+- The Tauri app configures a single mount (`RCLONE_DESKTOP_MOUNT_ROOT`, mount id `"rclone"`), so `remote_lifecycle` is panel-level, not per-remote.
+
+Tauri bridge (`apps/desktop/src-tauri`):
+
+- Commands: `query_status`, `remote_lifecycle`, `list_remotes`. Registered in `build.rs` (`AppManifest::commands`) and granted in `capabilities/default.json`.
+- Only read operations are erased into `ErasedRcClient`; no RC mutation command is exposed.
+- IPC payloads are sanitized (`dto.rs`): path, state name, optional percentage, stale, generation. No endpoint, credential or parameter values.
+- Startup env: `RCLONE_CREDENTIAL_ROOT` (**required**), `RCLONE_RC_ENDPOINT` (default `http://127.0.0.1:5572`), `RCLONE_DESKTOP_MOUNT_ROOT` (default `/mnt/rclone`), `RCLONE_RC_CONTRACT` (`fork` default, or `upstream`).
+
+Security invariants: RC must be loopback (or authenticated) — validated before any socket; Basic auth; 5 s read/write timeout; credential bytes never in `Debug`/errors/logs; `StateStore` writes atomically with `0o600` via `SecureFileCreator` + `PathValidator`.
 
 ## Key Directories
 
-| Caminho | Finalidade |
+| Path | Purpose |
 |---|---|
-| `libs/domain/` | Rust puro, IO-free: `ports.rs`, `model.rs`, `error.rs`, `service/` (`status_service`, `path_classifier`, `batch_coalescer`, `degradation`, `overlay_decision`, `remote_service`, `remote_lifecycle`). |
-| `libs/infra/` | Adaptadores: `rc/` (`HttpRcClient`, `InMemoryRcClient`, `FileAuthProvider`, contrato `parse_contract` fork/upstream), `storage/` (`FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600), `fake.rs` (`FakeStatusSource`). |
-| `apps/desktop/` | Frontend Svelte 5/Vite: `src/lib/api` (tauri/remotes), `src/lib/stores`, `src/lib/components`, `src/routes`, `tests/e2e`; `src-tauri/` crate autônomo (Tauri 2.13.0, commands `query_status`, `remote_lifecycle`, `list_remotes`). |
-| `tests/` | Suíte cross-crate raiz: `status_source_contract.rs`, `contract/run_conformance.rs` + fixtures JSON (ADAPT 20/20). Requer `[[test]]` wiring em `libs/infra/Cargo.toml`. |
-| `libs/domain/tests/`, `libs/infra/tests/` | Integração por pacote (auto-descoberta): proptest, contratos RC/storage/auth/status, `remote_service`, `remote_lifecycle`, `rc_bind_auth_matrix`. |
-| `scripts/ci/` | Gates SDD e higiene: `check_sdd_completeness.py`, `check_work_order_dag.py`, `check_task_id_uniqueness.py`, `check_converge_append_only.py`, `check_secrets_hygiene.py`, `check_secrets.sh`, probes RC lab. |
-| `.specify/` | Constituição, `STATE.md` (topo corrente), workflows/templates/scripts, `validations/` (evidência/roadmaps), assessments, releases. |
-| `specs/001-rclone-desktop-integration/` | `spec.md`, `plan.md`, `tasks.md` (T001–T039), `clarify.md`, `analyze.md`, `converge.md` (append-only), `checklists/requirements.md`. |
-| `docs/adr/`, `docs/governance/` | ADRs `0001`–`0004` e baselines de gates SDD. |
-| `gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `devDOCS/` | Legado Python/GTK, fora do escopo do produto Tauri+Svelte. |
+| `libs/domain/src/` | `ports.rs`, `model.rs`, `error.rs`, `service/` (status, classifier, batching, degradation, overlay, remotes, lifecycle) |
+| `libs/infra/src/` | `rc/` (`HttpRcClient`, in-memory client, auth, fork/upstream contracts), `storage/` (state store, path validator, secure file), `fake.rs` |
+| `apps/desktop/src/` | `lib/api` (Tauri adapters), `lib/stores` (runes stores + mocks), `lib/components`, `routes` |
+| `apps/desktop/src-tauri/` | Tauri entry point, `state.rs`, `commands/`, `dto.rs`, capabilities |
+| `apps/desktop/tests/e2e/` | Playwright specs against `?mock=1` |
+| `tests/` | cross-crate contract suite (`status_source_contract.rs`, `contract/` fixtures), wired through `libs/infra/Cargo.toml` |
+| `scripts/ci/` | deterministic SDD and secrets gates |
+| `.specify/` | constitution, STATE, Spec Kit workflows/templates, validations |
+| `specs/001-rclone-desktop-integration/` | spec, plan, tasks, clarify, analyze, converge (append-only) |
+| `docs/adr/`, `docs/governance/` | ADRs and gate baselines |
+| `gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock` | legacy Python/GTK; **out of product scope**, not part of `verify.sh` |
 
 ## Development Commands
 
-Gate autoritativo (raiz): `bash verify.sh`. Ordem: `cargo fmt --all -- --check` → `cargo clippy --all-targets --locked -- -D warnings` → `cargo nextest run --workspace --locked` → `cargo deny check` → `cargo audit` → 4 gates SDD Python → `npm --prefix apps/desktop ci` → `npm --prefix apps/desktop run check` → `npm --prefix apps/desktop run test:unit` → `npm --prefix apps/desktop run test:e2e` → `bash scripts/ci/check_secrets.sh` → `echo "verify: PASS"`.
+Authoritative gate at repo root:
 
-```sh
-# Rust workspace
+```bash
+bash verify.sh
+# fmt -> clippy -> nextest -> deny -> audit -> 4 SDD gates
+# -> npm ci -> svelte-check -> Vitest -> Playwright -> secrets scan
+```
+
+Rust workspace (`libs/domain`, `libs/infra`):
+
+```bash
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo nextest run --workspace --locked
-cargo nextest run -E 'binary(remote_lifecycle)' --nocapture
+cargo deny check && cargo audit
+```
 
-# Tauri crate autônomo (também checado no CI antes do verify)
+Tauri crate is **outside** the root workspace and is checked separately (CI does this before `verify.sh`):
+
+```bash
 cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml -- --check
 cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --locked -- -D warnings
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
+```
 
-# Frontend (apps/desktop)
-npm --prefix apps/desktop ci
+Frontend:
+
+```bash
+npm --prefix apps/desktop ci        # never npm install
 npm --prefix apps/desktop run check
 npm --prefix apps/desktop run test:unit
 npm --prefix apps/desktop run test:e2e
+npm --prefix apps/desktop run dev
+```
 
-# Gates SDD
+SDD gates (stdlib Python 3.12; no network):
+
+```bash
 python3 scripts/ci/check_sdd_completeness.py --root .
 python3 scripts/ci/check_work_order_dag.py --root . specs/001-rclone-desktop-integration/tasks.md
 python3 scripts/ci/check_task_id_uniqueness.py --root .
 python3 scripts/ci/check_converge_append_only.py --root .
+bash scripts/ci/check_secrets.sh
 ```
 
 ## Code Conventions & Common Patterns
 
-- **Formatação/lint:** Rust `max_width = 100` (`rustfmt.toml`), `clippy::pedantic = "deny"` (`Cargo.toml` workspace + crate Tauri), `-D warnings`, MSRV `1.100.0` (`rust-toolchain.toml`, `clippy.toml`), `#![forbid(unsafe_code)]` em crates Rust. Sem `.unwrap()`/`.expect()` em produção; sem segredo em `Debug`/`Display`/erro/log.
-- **Naming:** Rust `snake_case` / `PascalCase` / `SCREAMING_SNAKE_CASE`; testes `*_contract.rs`, `*_proptest.rs`; integração root com `[[test]]` wiring; Svelte `*.spec.ts`; features `specs/NNN-slug/`; tarefas `T###`; ADRs `NNNN-slug.md`.
-- **Erros/async:** `Result<T,E>` + `?`; `thiserror` em libs (`StatusError`, `AuthError`, `OverlayError`, `StoreError`). Portas usam `impl Future + Send`; domínio/infra sem tokio. `HttpRcClient` é síncrono no std, exposto por `async fn`; Tokio só dev-dep Tauri.
-- **DI/segurança:** portas no domínio, adaptadores em infra; `RcConfig::validate` antes de IO; RC HTTP loopback com Basic auth; `CredentialRef`/`RemoteConfig` redigem valores; `verify_credentials` usa `subtle::ConstantTimeEq`; `RCLONE_RC_CONTRACT` seleciona fork/upstream fora da apresentação.
-- **Estado/DTO:** `PathStatus` carrega `observed_at`/`stale`/`generation`; `is_current_as_of` rejeita stale/futuro. `OverlayDecision` ignora stale/futuro/`Unmanaged` e deduplica por geração. `AppState` usa `Arc<AtomicU64>` monotônico compartilhado. DTO Tauri sanitizado (`StatusDto`) não expõe credencial/endpoint/detalhe interno.
-- **Frontend:** Svelte 5 runes (`$state/$derived/$effect/$props`), nunca `export let`; TS estrito; `?mock=1` habilita `MockStatusClient` só para mock; produção não faz fallback silencioso.
-- **Processo:** SDD `constitution → ... → specify → clarify → plan → checklist → tasks → analyze → taskstoissues → implement → converge → validate → release`; `converge` append-only; R4 antes de R7; TDD obrigatório; revisão LLM advisory, nunca gate. `[EV]` requer comando+saída+data; `[NV]` permanece `[NV]`.
+- **Rust**: edition 2021, toolchain pinned `1.100.0`, `max_width = 100`, `clippy::pedantic = "deny"`, `-D warnings`, `#![forbid(unsafe_code)]`. No `.unwrap()`/`.expect()` in production code.
+- **Errors**: `thiserror` enums in domain (`StatusError`, `AuthError`, `OverlayError`, `StoreError`); `Result<T, E>` + `?`. Error payloads never contain secrets.
+- **Async**: ports use `impl Future<Output = ...> + Send` (RPITIT) and are `Send + Sync`. Domain/infra have no async runtime; `HttpRcClient` is synchronous `std` exposed through `async fn`. Tokio exists only as a Tauri dev-dependency.
+- **Dependency injection**: domain defines ports, infra implements adapters, `AppState` receives erased trait objects. Domain must not import rclone, OS, persistence, logging, auth or concrete providers.
+- **Naming**: `snake_case`/`PascalCase`/`SCREAMING_SNAKE_CASE`; tests `*_contract.rs`, `*_proptest.rs`, `*.spec.ts`; specs `NNN-slug/`; tasks `T###`; ADRs `NNNN-slug.md`.
+- **State/DTO**: `Preference` is the only persisted user state; no local DB. `AppState` shares an `Arc<AtomicU64>` generation allocator. `StatusDto` is the only status shape crossing IPC.
+- **Svelte 5**: runes only (`$state`, `$derived`, `$props`, `$effect`), never `export let`. TS is `strict`. Stores expose getters so reactivity survives module boundaries. Mock clients are selected only by `?mock=1`; production never falls back silently.
+- **Testing discipline**: TDD (RED before GREEN), `proptest` for invariants (ten canonical states, percentage 0–100, generation monotonicity, `Unmanaged` immutability, contract symmetry, batch limits), `tempfile` for I/O, explicit symlink/path-traversal cases.
+- **Process**: SDD order `constitution → ... → implement → converge → validate → release`; `converge.md` is append-only; R4 validation precedes R7 release; LLM review is advisory, never a gate. Evidence is `[EV]` (command + output + date), `[NV]` (not verified), `[INF]` (inference) — `[NV]` never becomes `[EV]` by inference.
+- **Git**: work on `dev`; keep `main` an ancestor before promoting; no force-push, protection bypass or gate relaxation. Conventional Commits in PT-BR with repo prefix.
 
 ## Important Files
 
-| Caminho | Por que importa |
+| File | Why |
 |---|---|
-| `.specify/memory/constitution.md`, `CHANGELOG.md` | Autoridade v1.3.0, princípios MUST, portarias R1–R7. |
-| `specs/001-rclone-desktop-integration/{spec,plan,tasks,converge,analyze,clarify}.md` | Contrato de produto/arquitetura/tarefas, DAG, riscos, convergência append-only. |
-| `.specify/validations/rclone-desktop-integration/{evidence,validate,test-roadmap,r6-mapping}.md` | Ledger de evidência, estado R4, roadmap e mapeamento R6. |
-| `.specify/memory/STATE.md` | Estado de decisão/execução; topo corrente. |
-| `libs/domain/src/{ports,model,error}.rs` | Contratos, modelos canônicos, erros com redaction. |
-| `libs/domain/src/service/{status_service,overlay_decision,remote_service,remote_lifecycle}.rs` | Lógica central: consulta/degradação, decisão overlay, CRUD remoto, projeção lifecycle pura. |
-| `libs/infra/src/rc/{http_client,contract,mod}.rs` | Transporte RC, parsing fork/upstream, auth/loopback/timeout. |
-| `libs/infra/src/storage/{file_state_store,path_validator,secure_file}.rs` | Persistência de `Preference` e I/O seguro 0o600. |
-| `apps/desktop/src-tauri/src/{main,lib,state,commands,dto}.rs` | Ponte Tauri read-only e registro de commands. |
-| `apps/desktop/src/lib/api/{tauri,remotes}.ts`, `apps/desktop/src/lib/stores/{status,remotes}.svelte.ts`, `apps/desktop/src/lib/components/RemoteManager.svelte` | Contratos frontend/Tauri, mocks determinísticos, stores de status/remotes, painel read-only de remotes. |
-| `verify.sh`, `.github/workflows/ci.yml` | Gate autoritativo e CI (sem deploy/release). |
-| `Cargo.toml`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `deny.toml` | Workspace, toolchain, lint, supply-chain. |
-| `apps/desktop/package.json`, `vite.config.ts`, `playwright.config.ts` | Scripts/tooling frontend e configuração de testes. |
+| `libs/domain/src/ports.rs` | All five port contracts |
+| `libs/domain/src/model.rs` | `CanonicalState`, `PathStatus`, `Preference`, `RcConfig`, `RemoteConfig`, `OverlayDecision` |
+| `libs/domain/src/service/status_service.rs` | Batch/retry/present orchestration |
+| `libs/domain/src/service/overlay_decision.rs` | Generation-based overlay planning |
+| `libs/domain/src/service/remote_lifecycle.rs` | Pure lifecycle projection |
+| `libs/infra/src/rc/http_client.rs` | Loopback RC transport and remote CRUD endpoints |
+| `libs/infra/src/rc/contract/mod.rs` | Fork/upstream parsing to canonical state |
+| `libs/infra/src/storage/{file_state_store,path_validator,secure_file}.rs` | Atomic `0o600` persistence |
+| `apps/desktop/src-tauri/src/main.rs` | Env wiring, `AppState`, command registration |
+| `apps/desktop/src-tauri/src/commands/` | `query_status`, `remote_lifecycle`, `list_remotes` |
+| `apps/desktop/src/lib/api/` | Tauri client + payload validation |
+| `apps/desktop/src/lib/stores/` | Runes stores and deterministic mocks |
+| `verify.sh`, `.github/workflows/ci.yml` | Authoritative local gate and CI |
+| `Cargo.toml`, `rust-toolchain.toml`, `rustfmt.toml`, `clippy.toml`, `deny.toml` | Workspace, toolchain, lint, supply chain |
+| `apps/desktop/package.json`, `vite.config.ts`, `playwright.config.ts` | Frontend scripts and test config |
+| `.specify/memory/constitution.md` | Binding principles and portarias R1–R7 |
 
 ## Runtime/Tooling Preferences
 
-- **Rust:** edição 2021, toolchain `1.100.0` com `rustfmt`+`clippy`; workspace raiz `libs/domain`, `libs/infra` (`publish = false`); deps comuns `thiserror`, `subtle`, `serde_json`; crate Tauri autônomo em `apps/desktop/src-tauri/` (`tauri = "=2.13.0"`, `tauri-build = "=2.8.0"`, `Cargo.lock` próprio, Tokio dev-dep). Sem runtime async no domínio.
-- **Node/npm:** Node 22 no CI; use **npm** (lockfile v3), não Bun/pnpm/yarn. Scripts: `check`, `test:unit`, `test:e2e`, `dev`, `build`. Vitest `^3`, Playwright `1.65.1`, Vite `^6`, Svelte 5, TS `^5`.
-- **Python:** 3.12 no CI para gates SDD; scripts exigem `python3` com `yaml` (gate falha se PyYAML ausente). Overrides: `SPECKIT_PYTHON_EXECUTABLE` (canônico), `SPECKIT_PYTHON` (deprecated).
-- **Spec Kit:** `.specify/feature.json` aponta para `specs/001-rclone-desktop-integration`; extensions `github`, `bug`, `assess`.
-- **Operação:** merge em `main`/deploy/release humano; sem criar webhook, auto-merge, proteção de branch ou workflow de deploy sem autorização explícita.
+- **Rust**: workspace members `libs/domain`, `libs/infra` (`publish = false`); Tauri crate has its own workspace and lockfile. MSRV/toolchain `1.100.0`.
+- **Node**: Node 22 in CI; **npm** with `package-lock.json` v3 — do not use Bun, pnpm or yarn. Svelte 5, Vite 6, Vitest 3, TypeScript 5, Playwright 1.65.1.
+- **Tauri**: exact pins `tauri = "=2.13.0"`, `tauri-build = "=2.8.0"`; no Tailwind plugin yet (deferred); no ESLint/Prettier configured.
+- **Python**: only for deterministic gates (`python3`, stdlib) and the legacy tree. The legacy `scripts/run_checks.sh`, `pyproject.toml`, `uv.lock` are not the product gate.
+- **CI tools**: `cargo-nextest 0.9.149`, `cargo-deny 0.20.2`, `cargo-audit 0.22.2`; CI checks the Tauri crate before invoking `verify.sh`.
+- **Spec Kit**: `.specify/feature.json` points to `specs/001-rclone-desktop-integration`; extensions `github`, `bug`, `assess`.
 
 ## Testing & QA
 
-- **Frameworks:** `cargo nextest` workspace (`--locked`); `cargo test` no crate Tauri autônomo; Vitest (`src/**/*.spec.ts`); Playwright E2E (`tests/e2e`, base `127.0.0.1:4173`, mock `?mock=1`).
-- **Layout:** `libs/*/tests` auto-descobertos; `tests/` raiz requer `[[test]]` em `libs/infra/Cargo.toml`; Tauri integration tests em `apps/desktop/src-tauri/tests`.
-- **Padrões:** TDD (RED antes de GREEN), `proptest` para invariantes, `tempfile`/I/O controlado, fakes/loopback determinísticos (`FakeStatusSource`, servidores RC locais, `Waker::noop()`), asserts de redaction/segurança, fixtures fork/upstream 20/20.
-- **Cobertura verificada [EV recente]**: ADAPT 20/20 fork/upstream; proptests/invariantes; storage 0o600; auth/session; RcClient/HttpRcClient/StatusSource; RemoteService/CRUD; remote_lifecycle; Tauri commands 10 testes integração (2 status + 5 lifecycle + 3 list_remotes); frontend Vitest 4 arquivos/10 testes (inclui `remote_manager.spec.ts`) e Playwright 5/5 (PR #180); `libs/infra/tests/preference_proptest.rs` 2 proptests (PR #182). Sem cobertura de código configurada (`tarpaulin/llvm-cov/grcov` ausentes).
-- **Ainda [NV]**: RC autenticado real em produto, matriz bind/auth real, FUSE/mount real, overlays 5 gerenciadores, lifecycle real connect/disconnect `rclone rcd`, UI remota completa, SAF Android, p95/10k em produto, instalação limpa 4/4+3/3, regressão tripla, R4/SC-001–SC-008 completos, R7 release/deploy. RED original de T005/T006/T008/T010/T028 permanece permanentemente [NV].
+- **Authoritative gate**: `bash verify.sh`. A red gate blocks commit/PR; never edit policy, baseline or timeout to obtain green.
+- **Rust**: nextest workspace currently reports **144 tests**; Tauri crate has **10 integration tests** (2 status, 5 lifecycle, 3 list remotes) plus inline unit tests in domain/infra.
+- **Root contract suite**: `tests/status_source_contract.rs` and `tests/contract/run_conformance.rs` (fork/upstream fixtures) are wired as `[[test]]` entries in `libs/infra/Cargo.toml`.
+- **Frontend**: Vitest discovers `src/**/*.spec.ts` (currently 4 files / 10 tests); Playwright runs `tests/e2e` at `127.0.0.1:4173` using `?mock=1` (currently 5 tests). `vite.config.ts` excludes `tests/e2e` from Vitest.
+- **Coverage**: no tarpaulin/llvm-cov/grcov configuration or threshold exists; coverage is asserted by suite scope, not a numeric gate.
+- **Deterministic gates**: SDD completeness (spec artifacts + evidence, with strict ratchet), work-order DAG (unique `T###`, no cycles/orphans), task-ID uniqueness, converge append-only prefix hash, secrets hygiene.
+- **Known `[NV]`**: real authenticated RC in product, real FUSE/mount, five file-manager overlays, Android SAF, complete SC-001–SC-008/R4 evidence, release/R7, deploy. The original RED state of T005/T006/T008/T010/T028 is permanently `[NV]`.
