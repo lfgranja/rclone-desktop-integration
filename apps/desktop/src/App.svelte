@@ -144,7 +144,7 @@
           <span class="ds-metric__label">falhas</span>
         </div>
         <div class="ds-metric">
-          <span class="ds-metric__value">{stale}</span>
+          <span class="ds-metric__value" data-testid="status-metric-stale">{stale}</span>
           <span class="ds-metric__label">obsoletos</span>
         </div>
       </div>

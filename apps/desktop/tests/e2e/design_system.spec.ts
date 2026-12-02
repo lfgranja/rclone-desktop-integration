@@ -75,16 +75,17 @@ test.describe('design system behaviour', () => {
       const panel = (window as Window & { __statusPanel?: StatusPanelMock }).__statusPanel;
       if (!panel) throw new Error('mock panel missing');
       panel.setStatuses([
-        { path: '/mnt/rclone/demo/local.pdf', state: 'LocalAvailable', generation: 2 },
         { path: '/mnt/rclone/demo/old.bin', state: 'Unavailable', stale: true, generation: 1 },
       ]);
       await panel.refresh();
     });
 
+    await expect(page.getByTestId('status-metric-stale')).toHaveText('1');
     await expect(page.getByTestId('filter-stale')).toContainText('1');
     await page.getByTestId('filter-stale').click();
     await expect(page.getByTestId('status-list').locator('[data-testid="status-tile"]')).toHaveCount(1);
     await expect(page.getByText('/mnt/rclone/demo/old.bin')).toBeVisible();
+    await expect(page.getByTestId('status-stale')).toBeVisible();
   });
 
   test('mobile layout has no horizontal overflow', async ({ page }) => {

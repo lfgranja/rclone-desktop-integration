@@ -106,8 +106,8 @@ components:
     padding: "0.35rem 0.8rem"
     height: "2.75rem"
   badge:
-    backgroundColor: "{colors.inner-dark}"
-    textColor: "{colors.text-dark}"
+    backgroundColor: "color-mix(in srgb, tone 12%, transparent)"
+    textColor: "color-mix(in srgb, tone 70%, text 30%)"
     rounded: "{rounded.pill}"
     padding: "0.15rem 0.55rem"
 ---
@@ -127,7 +127,7 @@ O **VFS Observatory** é o modo **Operate** do design system MDMV aplicado ao sa
 - Guia vivo: `apps/desktop/src/routes/design-system/+page.svelte` (`/design-system`).
 - Vocabulário de estados: `apps/desktop/src/lib/design/states.ts`.
 
-**Escopo**: tokens, base, componentes, shell, estados, filtros, remotes, tema e guia. **Fora**: novas dependências, Tailwind, backend/RC, novos estados canônicos. **Evidência**: capturas, contraste medido e teste em 320 px são pendências de verificação (`[NV]`); não há screenshot aprovado neste documento.
+**Escopo**: tokens, base, componentes, shell, estados, filtros, remotes, tema e guia. **Fora**: novas dependências, Tailwind, backend/RC, novos estados canônicos. **Evidência**: capturas em `docs/design-system/` e e2e de 320 px existem; contraste medido de muted/badges foi calculado, mas auditoria axe/leitor de tela e janela Tauri real seguem `[NV]`.
 
 ## Colors
 
@@ -247,7 +247,7 @@ Vocabulário em `components.css`; nenhum componente novo deve inventar cor/raio/
 | Button-in-Button | `.ds-button__capsule` | ícone trailing em casulo circular |
 | Botão de ícone | `.ds-icon-button` | 44 px, nome acessível obrigatório |
 | Chip/filtro | `.ds-chip` | pill, `aria-pressed`, contagem mono |
-| Badge de estado | `.ds-badge` + `data-tone` | rótulo textual + tom; nunca só cor |
+| Badge de estado | `.ds-badge` + `data-tone` | rótulo textual + tom; texto `color-mix(tone 70%, text)` sobre tint 12%; nunca só cor |
 | Progresso | `.ds-progress` / `__fill` | `role="progressbar"`, valores 0–100; sem percentual inválido |
 | Métrica | `.ds-metric` / `__value` / `__label` | número mono + rótulo micro |
 | Estado vazio | `.ds-empty` / `__mark` / `__title` / `__body` | ícone, título, explicação e caminho de volta |
@@ -302,4 +302,4 @@ A janela Tauri real, contraste medido e auditoria de leitor de tela permanecem `
 - HTML semântico primeiro; headings em ordem; landmarks nomeados; skip link.
 - Alvos ≥ 44 px; foco visível com `--ds-focus-ring`; teclado alcança todo controle.
 - `role="status"` para carregamento; `role="alert"` para erro; `aria-pressed` em filtros.
-- `[NV]` Medição de contraste, auditoria de leitor de tela e teste formal em 320/768 px ainda pendentes; capturas em 1440 e 390 já existem em `docs/design-system/`.
+- `[NV]` Auditoria de leitor de tela e captura visual em 320/768 px ainda pendentes; o e2e de overflow em 320 px passa e as capturas em 1440/390 existem em `docs/design-system/`.

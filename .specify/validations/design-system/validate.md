@@ -18,7 +18,7 @@
 
 1. `bash verify.sh` completo precisa passar no CI no head exato do PR.
 2. Auditoria de contraste WCAG 2.2 AA e teclado em todos os controles ainda não executada formalmente.
-3. Captura da janela Tauri real e teste em 320 px permanecem `[NV]`; as capturas atuais são Chromium headless com mock.
+3. Captura da janela Tauri real e **captura visual** em 320 px permanecem `[NV]`; o e2e de 320 px passa e as capturas atuais são Chromium headless com mock.
 4. R6 (`tasks-toissues`) e a marcação B9 das tarefas não foram executados.
 5. Nenhum release/deploy foi executado.
 
