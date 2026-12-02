@@ -10,7 +10,7 @@
 |---|---|---|
 | Branch de trabalho | `dev @ a096205` (PR #184) | `git log`/`git rev-parse` em 2026-12-01 |
 | `main` | `fd649d6` (PR #183 merge de `dev`) | `origin/main` observado em 2026-12-01; promoção humana |
-| Gate autoritativo | **PASS** | `bash verify.sh` em 2026-12-01: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 erros, Vitest 13/13, Playwright 6/6, secrets 833/0 |
+| Gate autoritativo | **PASS local por componentes; CI pendente no PR #186** | Componentes em 2026-12-01: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 erros, Vitest 15/15, Playwright 6/6 (porta isolada), secrets 419/0. O wrapper `verify.sh` não concluiu localmente por colisão na porta 4173; o CI executa o gate completo |
 | Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
 | T001–T039 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |

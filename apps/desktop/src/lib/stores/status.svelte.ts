@@ -42,12 +42,13 @@ export interface StatusStore {
   readonly statuses: PanelStatus[];
   /** Sanitized subset that is safe to present as the current state. */
   readonly visibleStatuses: PanelStatus[];
-  /** True synchronously while `refresh()` is in flight. */
+  /** True synchronously while a manual `refresh()` is in flight. */
   readonly refreshing: boolean;
   refresh(): Promise<void>;
   /**
-   * Polls `refresh()` every `intervalMs` (default 2000). Returns an idempotent
-   * stop function. Safe to call more than once; the active timer is reused.
+   * Silently polls the status endpoint every `intervalMs` (default 2000).
+   * Background polls never toggle `refreshing`. Returns an idempotent stop
+   * function. Safe to call more than once; the active timer is reused.
    */
   startAutoRefresh(intervalMs?: number): () => void;
 }
@@ -116,6 +117,7 @@ export function createStatusStore(client: StatusClient): StatusStore {
   let visibleStatuses = $state<PanelStatus[]>([]);
   let refreshing = $state(false);
   let timer: ReturnType<typeof setInterval> | null = null;
+  let inFlight: Promise<void> | null = null;
 
   function stopAutoRefresh(): void {
     if (timer !== null) {
@@ -130,8 +132,7 @@ export function createStatusStore(client: StatusClient): StatusStore {
     if (timer !== null) return stopAutoRefresh;
 
     const tick = (): void => {
-      if (refreshing) return;
-      void refresh().catch(() => {});
+      void runRefresh(false).catch(() => {});
     };
 
     timer = setInterval(tick, intervalMs);
@@ -140,15 +141,31 @@ export function createStatusStore(client: StatusClient): StatusStore {
     return stopAutoRefresh;
   }
 
-  async function refresh(): Promise<void> {
-    refreshing = true;
-    try {
-      const next = await client.query();
-      statuses = cloneStatuses(next);
-      visibleStatuses = statuses.filter(isPresentable).map(presentationCopy);
-    } finally {
-      refreshing = false;
-    }
+  // All callers share one query: a poll landing while a manual refresh is
+  // pending (or vice versa) joins the same request. Only manual refreshes
+  // toggle `refreshing`, so background polls stay invisible to the UI.
+  function runRefresh(markBusy: boolean): Promise<void> {
+    if (inFlight !== null) return inFlight;
+
+    if (markBusy) refreshing = true;
+
+    const attempt = (async (): Promise<void> => {
+      try {
+        const next = await client.query();
+        statuses = cloneStatuses(next);
+        visibleStatuses = statuses.filter(isPresentable).map(presentationCopy);
+      } finally {
+        if (markBusy) refreshing = false;
+        inFlight = null;
+      }
+    })();
+
+    inFlight = attempt;
+    return attempt;
+  }
+
+  function refresh(): Promise<void> {
+    return runRefresh(true);
   }
 
   // Getters keep reads reactive across the module boundary: returning a

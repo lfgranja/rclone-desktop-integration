@@ -28,8 +28,8 @@ Cada linha abaixo descreve uma verificação **planejada**; as marcadas `[NV]` n
 |---|---|---|---|---|
 | FR-001 | T008, T009, T012, T018, T022, T035 | 2, 3, 6, 7, 9, 12 | Toda apresentação pela porta `StatusSource`; nenhum acesso direto à origem | `[NV]` não executado |
 | FR-002 | T006, T007, T014, T034 | 2, 6, 7, 12 | Dez estados canônicos, percentual `0..=100`, timestamp e `stale` | `[NV]` não executado |
-| FR-003 | T014, T017, T018, T019 | 7, 13 | Painel exibe estado por arquivo com p95 ≤ 5 s | PARTIAL `[EV]` — auto-refresh de 2 s com single-flight; e2e atualiza sem clique em ≤ 6 s de timeout; p95 real com RC `[NV]` |
-| FR-004 | T014, T017, T018, T019 | 7 | Nenhuma chamada síncrona à origem no caminho de interação | PARTIAL `[EV]` — consulta assíncrona e teste e2e mantém o botão Ping clicável durante refresh pendente; UI Tauri real `[NV]` |
+| FR-003 | T014, T017, T018, T019 | 7, 13 | Painel exibe estado por arquivo com p95 ≤ 5 s | PARTIAL `[EV]` — auto-refresh de 2 s com single-flight; e2e atualiza sem clique em ≤ 6 s de timeout; evidência dedicada em `.specify/validations/panel-auto-refresh/evidence.md`; o ledger principal permanece histórico (`[NV]` do ciclo anterior); p95 real com RC `[NV]` |
+| FR-004 | T014, T017, T018, T019 | 7 | Nenhuma chamada síncrona à origem no caminho de interação | PARTIAL `[EV]` — consulta assíncrona e teste e2e mantém o botão Ping clicável durante refresh pendente; evidência dedicada em `.specify/validations/panel-auto-refresh/evidence.md`; UI Tauri real `[NV]` |
 | FR-005 | T020–T026 | 9, 14 | Mesmo estado canônico em Explorer, Finder, Nemo, Nautilus e Dolphin | `[NV]` não executado |
 | FR-006 | T008, T009, T015, T019–T025 | 2, 6, 9, 13 | Somente entradas mudadas; ≤ 1 consulta por 50 visíveis; sem varredura por arquivo | PASS `[EV]` — `evidence.md` A16: 4 chamadas `source.query` em 10.000 entradas; overlays reais `[NV]` |
 | FR-007 | T026 | 9, 14 | Sem mecanismo de overlay: painel/remotes operacionais e aviso ao usuário | `[NV]` não executado |

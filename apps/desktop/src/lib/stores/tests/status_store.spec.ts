@@ -32,23 +32,25 @@ describe('status store auto refresh', () => {
     const query = vi.fn((): Promise<PanelStatus[]> => {
       inFlight += 1;
       maxInFlight = Math.max(maxInFlight, inFlight);
-      return new Promise<PanelStatus[]>((resolve) => {
-        resolveQuery = () => {
-          inFlight -= 1;
-          resolve([]);
-        };
-      });
+      const { promise, resolve } = Promise.withResolvers<PanelStatus[]>();
+      resolveQuery = () => {
+        inFlight -= 1;
+        resolve([]);
+      };
+      return promise;
     });
     const store = createStatusStore({ query });
 
     const stop = store.startAutoRefresh(1000);
     expect(query).toHaveBeenCalledTimes(1);
-    expect(store.refreshing).toBe(true);
+    // Background polling stays silent: no busy banner while it runs.
+    expect(store.refreshing).toBe(false);
 
     // Several interval ticks fire while the first query is still pending.
     await vi.advanceTimersByTimeAsync(5000);
     expect(query).toHaveBeenCalledTimes(1);
     expect(maxInFlight).toBe(1);
+    expect(store.refreshing).toBe(false);
 
     resolveQuery?.();
     await vi.advanceTimersByTimeAsync(0);
@@ -58,8 +60,60 @@ describe('status store auto refresh', () => {
     await vi.advanceTimersByTimeAsync(1000);
     expect(query).toHaveBeenCalledTimes(2);
     expect(maxInFlight).toBe(1);
+    expect(store.refreshing).toBe(false);
     stop();
     resolveQuery?.();
+  });
+
+  it('shares one in-flight query between a poll and a manual refresh', async () => {
+    let resolveQuery: (() => void) | undefined;
+    let inFlight = 0;
+    let maxInFlight = 0;
+
+    const query = vi.fn((): Promise<PanelStatus[]> => {
+      inFlight += 1;
+      maxInFlight = Math.max(maxInFlight, inFlight);
+      const { promise, resolve } = Promise.withResolvers<PanelStatus[]>();
+      resolveQuery = () => {
+        inFlight -= 1;
+        resolve([]);
+      };
+      return promise;
+    });
+    const store = createStatusStore({ query });
+
+    const stop = store.startAutoRefresh(1000);
+    expect(query).toHaveBeenCalledTimes(1);
+
+    // The manual click joins the poll that is already in flight.
+    const manual = store.refresh();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(maxInFlight).toBe(1);
+
+    resolveQuery?.();
+    await manual;
+    expect(maxInFlight).toBe(1);
+    expect(store.refreshing).toBe(false);
+    stop();
+  });
+
+  it('marks manual refreshes busy while pending', async () => {
+    let resolveQuery: (() => void) | undefined;
+    const query = vi.fn((): Promise<PanelStatus[]> => {
+      const { promise, resolve } = Promise.withResolvers<PanelStatus[]>();
+      resolveQuery = () => resolve([]);
+      return promise;
+    });
+    const store = createStatusStore({ query });
+
+    const pending = store.refresh();
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(store.refreshing).toBe(true);
+
+    resolveQuery?.();
+    await pending;
+    expect(store.refreshing).toBe(false);
   });
 
   it('stops scheduling refreshes after the stop function runs', async () => {
