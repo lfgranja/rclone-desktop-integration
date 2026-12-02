@@ -89,6 +89,20 @@ test.describe('status panel (mock client)', () => {
     await expect(state).toHaveText('RemoteOnly', { timeout: 5000 });
   });
 
+  test('refreshes automatically without clicking refresh', async ({ page }) => {
+    await openMockPanel(page);
+    // Deliberately no `refresh()` call: the polling loop must pick this up.
+    await page.evaluate((next: PanelStatus[]) => {
+      const panel = (window as Window & { __statusPanel?: StatusPanelMock }).__statusPanel;
+      if (!panel) return;
+      panel.setStatuses(next);
+    }, [{ path: '/mnt/photos/auto.jpg', state: 'LocalAvailable', generation: 7 }] as PanelStatus[]);
+
+    await expect(
+      page.getByTestId('status-panel').getByTestId('status-state'),
+    ).toHaveText('LocalAvailable', { timeout: 6000 });
+  });
+
   test('keeps ping clickable while a delayed refresh is in flight', async ({ page }) => {
     await openMockPanel(page);
     await applyStatuses(page, [

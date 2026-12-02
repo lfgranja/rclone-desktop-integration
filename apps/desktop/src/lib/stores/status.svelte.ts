@@ -45,6 +45,11 @@ export interface StatusStore {
   /** True synchronously while `refresh()` is in flight. */
   readonly refreshing: boolean;
   refresh(): Promise<void>;
+  /**
+   * Polls `refresh()` every `intervalMs` (default 2000). Returns an idempotent
+   * stop function. Safe to call more than once; the active timer is reused.
+   */
+  startAutoRefresh(intervalMs?: number): () => void;
 }
 
 declare global {
@@ -110,6 +115,30 @@ export function createStatusStore(client: StatusClient): StatusStore {
   let statuses = $state<PanelStatus[]>([]);
   let visibleStatuses = $state<PanelStatus[]>([]);
   let refreshing = $state(false);
+  let timer: ReturnType<typeof setInterval> | null = null;
+
+  function stopAutoRefresh(): void {
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  // Timers are only created on demand, so importing the module during SSR or
+  // in tests never leaves a polling loop behind.
+  function startAutoRefresh(intervalMs = 2000): () => void {
+    if (timer !== null) return stopAutoRefresh;
+
+    const tick = (): void => {
+      if (refreshing) return;
+      void refresh().catch(() => {});
+    };
+
+    timer = setInterval(tick, intervalMs);
+    // Populate the panel right away instead of waiting for the first interval.
+    tick();
+    return stopAutoRefresh;
+  }
 
   async function refresh(): Promise<void> {
     refreshing = true;
@@ -135,5 +164,6 @@ export function createStatusStore(client: StatusClient): StatusStore {
       return refreshing;
     },
     refresh,
+    startAutoRefresh,
   };
 }

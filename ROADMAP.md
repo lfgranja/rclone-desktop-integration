@@ -10,7 +10,7 @@
 |---|---|---|
 | Branch de trabalho | `dev @ a096205` (PR #184) | `git log`/`git rev-parse` em 2026-12-01 |
 | `main` | `fd649d6` (PR #183 merge de `dev`) | `origin/main` observado em 2026-12-01; promoção humana |
-| Gate autoritativo | **PASS** | `bash verify.sh` em 2026-12-01: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 erros, Vitest 10/10, Playwright 5/5, secrets 829/0 |
+| Gate autoritativo | **PASS** | `bash verify.sh` em 2026-12-01: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 erros, Vitest 13/13, Playwright 6/6, secrets 833/0 |
 | Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
 | T001–T039 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
@@ -25,7 +25,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração | — |
 | Adaptadores RC | 85% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes | RC real de produto nunca exercitado ponta a ponta |
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
-| P1 — Painel | ~55% | pipeline de status, command `query_status`, painel Svelte, mocks, e2e | sem polling/atualização ≤ 5 s, sem descoberta de arquivos visíveis, sem RC real na UI |
+| P1 — Painel | ~65% | pipeline de status, command `query_status`, painel Svelte com auto-refresh 2 s (single-flight) e refresh manual, mocks, e2e | descoberta de arquivos visíveis, p95 com RC real e teste de integração com `rclone rcd` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
 | P3 — Remotes | ~35% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle projetado | UI de adicionar/editar/remover/conectar/desconectar; lifecycle por remote |
 | P4 — Android | 0% | — | `DocumentsProvider`, projeto Kotlin, testes unitários/instrumentados |
@@ -39,7 +39,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtures de contrato, crates `rclone-domain`/`rclone-infra`.
 
 ### M1 — P1 Painel (MVP parcial)
-Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, painel Svelte read-only, estados degradados, testes de propriedade e de contrato.
+Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, painel Svelte com auto-refresh de 2 s e refresh manual, estados degradados, testes de propriedade e de contrato.
 Falta: atualização automática/periódica com p95 ≤ 5 s; descoberta das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria; evidência visual real.
 
 ### M2 — P2 Overlays (não iniciado)
@@ -61,7 +61,7 @@ Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vi
 
 ## 4. Próximos passos 80/20
 
-1. **Fechar o P1 de verdade:** polling/refresh com p95 ≤ 5 s, lista de arquivos visíveis e um teste de integração com `rclone rcd` real em loopback; capturar evidência visual.
+1. **Fechar o P1 de verdade:** descoberta de arquivos visíveis e teste de integração com `rclone rcd` real em loopback; medir p95 e capturar evidência visual da janela Tauri.
 2. **Tornar remotes utilizáveis:** commands Tauri de add/update/remove/connect/disconnect + UI; manter credenciais fora do IPC.
 3. **Um overlay Linux primeiro** (Nemo ou Nautilus) como prova de arquitetura, com contrato e medição; replicar depois.
 4. **Android SAF mínimo** somente após P1 estável, com emulador e `DocumentsProvider`.

@@ -33,3 +33,12 @@
   - `[EV]` Leitura local de todos os artefatos de entrada; nenhum gate, build, lint, teste, formatação ou operação de git executada nesta wave.
 - **Impacto**: Feature pronta para R6 (`tasks-toissues`: T001–T039 devem virar issues rastreáveis sem IDs fabricados) e para a implementação subsequente. Nesta wave, apenas `analyze.md` e `converge.md` foram escritos; `spec.md`, `plan.md`, `tasks.md`, `clarify.md`, checklist, assessments e ADRs permanecem inalterados; nenhuma issue foi criada, rotulada, vinculada ou fechada e nenhum código-fonte foi tocado. Os riscos carregados (contrato do endpoint, FUSE/VFS e SAF Android) seguem mitigados por adaptadores, degradação e testes, sem bloquear a prontidão.
 - **Pendências**: R6 não executado (T001–T039 ainda sem issues vinculadas); resposta do @ncw sobre `status`/`percentage` e `vfs/dir-status` (`[NV]`); validação/release ainda não escritos — matriz de versões do rclone/distribuições, spikes SAF (T033/T034), gates de implementação, `.specify/validations/rclone-desktop-integration/evidence.md` e README (T039).
+
+### [2026-12-01] C002 — auto-refresh do painel (FR-003/FR-004; ciclo 027)
+
+- **Tipo**: implementação/evidência.
+- **Contexto**: o painel Svelte só atualizava por clique, deixando FR-003 (≤ 5 s p95) sem implementação. O ciclo 027 fecha esse gap sem alterar o contrato de status nem o backend: o store inicia polling de 2 s, faz uma consulta imediata, evita sobreposição enquanto `refreshing` é verdadeiro, para no cleanup do componente e preserva o botão manual. A mudança fica em `apps/desktop/src/lib/stores/status.svelte.ts` e `App.svelte`, com testes em `src/lib/stores/tests/status_store.spec.ts` e e2e em `tests/e2e/status_panel.spec.ts`.
+- **Correção de C001 (append-only)**: R6 foi executado (`PASS [EV]`, 39 issues `#97`–`#135`) e a implementação está em curso; `converge`/`validate`/`release` devem ser lidos com esta entrada, não apenas com C001.
+- **Evidência `[EV]`**: `svelte-check` 0 erros; Vitest 5 arquivos/13 testes; Playwright 6/6 (novo teste atualiza sem clique); `bash verify.sh` → `verify: PASS` no head do PR (detalhes em `.specify/validations/panel-auto-refresh/evidence.md`).
+- **Impacto**: P1 continua parcial — falta descoberta de entradas visíveis e integração real com `rclone rcd`; T018 não é marcado (política B9). R4/R7/deploy seguem `[NV]`.
+- **Pendências**: descoberta de paths visíveis, teste com RC real, overlays, SAF, R4/R7.
