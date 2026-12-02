@@ -40,3 +40,11 @@
 - **Evidência `[EV]`**: `npm run check` 0 erros/0 warnings (231 arquivos); Vitest 8 arquivos/21 testes; Playwright 10/10 em porta isolada; capturas em `docs/design-system/{observatory-dark,observatory-light,observatory-mobile,living-guide}.webp`; gates SDD (`sdd-completeness`, `work-order-dag`, `task-id-uniqueness`, `converge-append-only`, `secrets-hygiene`) PASS. O gate `verify.sh` completo e o R4 dependem do CI no head do PR.
 - **Impacto**: P1–P3 têm implementação e evidência visual; contraste medido, leitor de tela, 320 px formal e janela Tauri real seguem `[NV]`. T001–T020 não foram marcados; R6 não foi executado; R4/R7/deploy não foram emitidos.
 - **Pendências**: CI/R4/R7, auditoria de contraste/teclado, captura Tauri real, R6 e eventuais correções de densidade em 320 px.
+
+### [2026-12-02] C003 — fechamento pós-promoção
+
+- **Tipo**: correção/evidência.
+- **Contexto**: #190 mesclado em `9bc61a7`; #191 reconciliou `main → dev` em `84c0ac9`; #192 foi promovido por humano em `7cb3399` (2026-12-02T10:03Z). A correção final alinha `STATE`/`ROADMAP`/`release`/`validate`, registra Playwright 12/12, adiciona skip link ao guia vivo e carrega o tema antes do paint via `apps/desktop/static/theme-init.js`; `ThemeToggle` passa a ler o DOM para não perder o clique após reload.
+- **Evidência `[EV]`**: CI #190 run 46807136302 (head `422ac60`) PASS; #191 run 46807864855; #192 runs 46808401672/46808423569. Local: `npm run check` 231 arquivos/0 erros; Vitest 8 arquivos/21 testes; Playwright 12/12 em porta isolada; gates SDD + secrets PASS.
+- **Impacto**: a documentação não declara mais 100% do design system nem âncoras antigas de `main`; a navegação por teclado do guia tem skip link e o tema salvo não pisca escuro antes do paint. R4/R7/deploy continuam `[NV]`.
+- **Pendências**: auditoria axe/contraste medido, captura Tauri real, R6, R4 e R7.

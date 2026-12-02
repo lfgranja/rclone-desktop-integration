@@ -19,6 +19,7 @@
 </svelte:head>
 
 <div class="guide">
+  <a class="ds-skip-link" href="#guide-main">Pular para o conteúdo</a>
   <header class="guide__header">
     <a class="ds-button ds-button--ghost" href="/">
       <Icon name="arrow-right" size={15} />
@@ -35,7 +36,7 @@
     <ThemeToggle />
   </header>
 
-  <main class="guide__body">
+  <main class="guide__body" id="guide-main" tabindex="-1">
     <section class="guide__section" aria-labelledby="color-title">
       <div class="guide__section-head">
         <h2 id="color-title">Cor com função</h2>
