@@ -34,6 +34,7 @@ export interface StatusClient {
 export interface StatusPanelMock {
   setStatuses(statuses: PanelStatus[]): void;
   setDelay(ms: number): void;
+  setFailure(message: string | null): void;
   refresh(): Promise<void>;
 }
 
@@ -44,6 +45,12 @@ export interface StatusStore {
   readonly statuses: PanelStatus[];
   /** Sanitized subset that is safe to present as the current state. */
   readonly visibleStatuses: PanelStatus[];
+  /**
+   * Raw message from the last failed query, or null while the last query
+   * succeeded. The client layer must never put endpoints or credentials in
+   * that message. A non-null value means no status is known to be current.
+   */
+  readonly error: string | null;
   /** True while a manual `refresh()` that started the request is in flight; a manual call that joins an existing poll does not toggle it. */
   readonly refreshing: boolean;
   refresh(): Promise<void>;
@@ -97,6 +104,7 @@ function presentationCopy(status: PanelStatus): PanelStatus {
 export class MockStatusClient implements StatusClient {
   #statuses: PanelStatus[] = [];
   #delayMs = 0;
+  #failure: string | null = null;
 
   setStatuses(statuses: PanelStatus[]): void {
     this.#statuses = cloneStatuses(statuses);
@@ -106,12 +114,18 @@ export class MockStatusClient implements StatusClient {
     this.#delayMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
   }
 
+  /** Makes every following query reject until the failure is cleared. */
+  setFailure(message: string | null): void {
+    this.#failure = message;
+  }
+
   async query(_paths: readonly string[] = []): Promise<PanelStatus[]> {
     if (this.#delayMs > 0) {
-      await new Promise<void>((resolve) => {
-        setTimeout(resolve, this.#delayMs);
-      });
+      const { promise, resolve } = Promise.withResolvers<void>();
+      setTimeout(resolve, this.#delayMs);
+      await promise;
     }
+    if (this.#failure !== null) throw new Error(this.#failure);
     return cloneStatuses(this.#statuses);
   }
 }
@@ -123,6 +137,7 @@ export function createStatusStore(
   let paths = $state<string[]>([...initialPaths]);
   let statuses = $state<PanelStatus[]>([]);
   let visibleStatuses = $state<PanelStatus[]>([]);
+  let error = $state<string | null>(null);
   let refreshing = $state(false);
   let timer: ReturnType<typeof setInterval> | null = null;
   let inFlight: Promise<void> | null = null;
@@ -149,6 +164,14 @@ export function createStatusStore(
     return stopAutoRefresh;
   }
 
+  // A failed query must not leave the previous answer on screen as if it were
+  // current: drop the presentation and surface the failure explicitly.
+  function clearPresentedState(reason: unknown): void {
+    error = reason instanceof Error ? reason.message : String(reason);
+    statuses = [];
+    visibleStatuses = [];
+  }
+
   // All callers share one query: a poll landing while a manual refresh is
   // pending (or vice versa) joins the same request. Only manual refreshes
   // toggle `refreshing`, so background polls stay invisible to the UI.
@@ -162,6 +185,10 @@ export function createStatusStore(
         const next = await client.query(paths);
         statuses = cloneStatuses(next);
         visibleStatuses = statuses.filter(isPresentable).map(presentationCopy);
+        error = null;
+      } catch (cause) {
+        clearPresentedState(cause);
+        throw cause;
       } finally {
         if (markBusy) refreshing = false;
         inFlight = null;
@@ -181,7 +208,9 @@ export function createStatusStore(
     if (inFlight !== null) {
       await inFlight.catch(() => {});
     }
-    return runRefresh(true);
+    // Path changes are triggered from UI affordances that cannot handle a
+    // rejected promise; the failure is already recorded in `error`.
+    return runRefresh(true).catch(() => {});
   }
 
   // Getters keep reads reactive across the module boundary: returning a
@@ -195,6 +224,9 @@ export function createStatusStore(
     },
     get visibleStatuses() {
       return visibleStatuses;
+    },
+    get error() {
+      return error;
     },
     get refreshing() {
       return refreshing;

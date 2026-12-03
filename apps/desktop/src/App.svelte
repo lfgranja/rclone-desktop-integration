@@ -69,6 +69,7 @@
       const panel: StatusPanelMock = {
         setStatuses: (statuses) => mockStatusClient.setStatuses(statuses),
         setDelay: (ms) => mockStatusClient.setDelay(ms),
+        setFailure: (message) => mockStatusClient.setFailure(message),
         refresh: () => statusStore.refresh(),
       };
       window.__statusPanel = panel;
