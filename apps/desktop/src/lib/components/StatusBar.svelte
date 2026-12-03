@@ -55,7 +55,13 @@
         <span class="status-panel__mark" aria-hidden="true"><Icon name="pulse" size={18} /></span>
         <div>
           <h2>Atividade do VFS</h2>
-          <p>{current.length} arquivo{current.length === 1 ? '' : 's'} com observação atual</p>
+          <p>
+            {#if store.error !== null}
+              Consulta ao RC indisponível
+            {:else}
+              {current.length} arquivo{current.length === 1 ? '' : 's'} com observação atual
+            {/if}
+          </p>
         </div>
       </div>
 
@@ -70,7 +76,9 @@
           class="ds-button ds-button--primary"
           type="button"
           data-testid="status-retry"
-          onclick={() => store.refresh()}
+          onclick={() => {
+            void store.refresh().catch(() => {});
+          }}
         >
           <Icon name="refresh" size={16} />
           Atualizar
@@ -79,82 +87,96 @@
     </header>
 
     <div class="status-panel__body">
-      <StateSpectrum statuses={current} />
-
-      <div class="status-panel__toolbar">
-        <div class="ds-toolbar" role="group" aria-label="Filtrar arquivos por estado">
-          <button
-            class="ds-chip"
-            type="button"
-            aria-pressed={filter === 'all'}
-            data-testid="filter-all"
-            onclick={() => (filter = 'all')}
-          >
-            Todos <span class="status-panel__count">{current.length}</span>
-          </button>
-          <button
-            class="ds-chip"
-            type="button"
-            aria-pressed={filter === 'active'}
-            data-testid="filter-active"
-            onclick={() => (filter = 'active')}
-          >
-            Em voo <span class="status-panel__count">{activeCount}</span>
-          </button>
-          <button
-            class="ds-chip"
-            type="button"
-            aria-pressed={filter === 'errors'}
-            data-testid="filter-errors"
-            onclick={() => (filter = 'errors')}
-          >
-            Erros <span class="status-panel__count">{errorCount}</span>
-          </button>
-          <button
-            class="ds-chip"
-            type="button"
-            aria-pressed={filter === 'stale'}
-            data-testid="filter-stale"
-            onclick={() => (filter = 'stale')}
-          >
-            Obsoletos <span class="status-panel__count">{staleCount}</span>
-          </button>
-        </div>
-
-        <div class="status-panel__diagnostic">
-          <button
-            class="ds-button ds-button--ghost"
-            type="button"
-            data-testid="ping"
-            onclick={() => (pingCount += 1)}
-          >
-            Ping <span class="ds-mono" data-testid="ping-count">{pingCount}</span>
-          </button>
-        </div>
-      </div>
-
-      {#if current.length === 0 && filter !== 'stale'}
-        <div class="ds-empty status-panel__empty">
+      {#if store.error !== null}
+        <div
+          class="ds-empty status-panel__empty status-panel__error"
+          role="alert"
+          data-testid="status-error"
+        >
           <span class="ds-empty__mark" aria-hidden="true"><Icon name="cloud-off" size={24} /></span>
-          <span class="ds-badge" data-tone="neutral" data-testid="status-empty">Unavailable</span>
-          <h3 class="ds-empty__title">Nenhum arquivo monitorado</h3>
-          <p class="ds-empty__body">
-            Abra o painel com uma lista de paths (<code>?paths=/mnt/rclone/…</code>) ou aguarde a
-            primeira consulta ao RC.
-          </p>
-        </div>
-      {:else if filtered.length === 0}
-        <div class="ds-empty status-panel__empty" data-testid="status-filter-empty">
-          <span class="ds-empty__mark" aria-hidden="true"><Icon name="filter" size={24} /></span>
-          <h3 class="ds-empty__title">Nada neste filtro</h3>
-          <p class="ds-empty__body">Troque o filtro para ver os demais arquivos deste ciclo.</p>
+          <span class="ds-badge" data-tone="danger">Indisponível</span>
+          <h3 class="ds-empty__title">Não foi possível consultar o estado</h3>
+          <p class="ds-empty__body">{store.error}</p>
+          <p class="ds-empty__body">Use <strong>Atualizar</strong> para tentar novamente.</p>
         </div>
       {:else}
-        <ul class="status-panel__list" data-testid="status-list">
-          {#each filtered as status (status.path)}
-            <li><StatusTile {status} /></li>
-          {/each}
-        </ul>
+        <StateSpectrum statuses={current} />
+
+        <div class="status-panel__toolbar">
+          <div class="ds-toolbar" role="group" aria-label="Filtrar arquivos por estado">
+            <button
+              class="ds-chip"
+              type="button"
+              aria-pressed={filter === 'all'}
+              data-testid="filter-all"
+              onclick={() => (filter = 'all')}
+            >
+              Todos <span class="status-panel__count">{current.length}</span>
+            </button>
+            <button
+              class="ds-chip"
+              type="button"
+              aria-pressed={filter === 'active'}
+              data-testid="filter-active"
+              onclick={() => (filter = 'active')}
+            >
+              Em voo <span class="status-panel__count">{activeCount}</span>
+            </button>
+            <button
+              class="ds-chip"
+              type="button"
+              aria-pressed={filter === 'errors'}
+              data-testid="filter-errors"
+              onclick={() => (filter = 'errors')}
+            >
+              Erros <span class="status-panel__count">{errorCount}</span>
+            </button>
+            <button
+              class="ds-chip"
+              type="button"
+              aria-pressed={filter === 'stale'}
+              data-testid="filter-stale"
+              onclick={() => (filter = 'stale')}
+            >
+              Obsoletos <span class="status-panel__count">{staleCount}</span>
+            </button>
+          </div>
+
+          <div class="status-panel__diagnostic">
+            <button
+              class="ds-button ds-button--ghost"
+              type="button"
+              data-testid="ping"
+              onclick={() => (pingCount += 1)}
+            >
+              Ping <span class="ds-mono" data-testid="ping-count">{pingCount}</span>
+            </button>
+          </div>
+        </div>
+
+        {#if current.length === 0 && filter !== 'stale'}
+          <div class="ds-empty status-panel__empty">
+            <span class="ds-empty__mark" aria-hidden="true"><Icon name="cloud-off" size={24} /></span>
+            <span class="ds-badge" data-tone="neutral" data-testid="status-empty">Unavailable</span>
+            <h3 class="ds-empty__title">Nenhum arquivo monitorado</h3>
+            <p class="ds-empty__body">
+              Abra o painel com uma lista de paths (<code>?paths=/mnt/rclone/…</code>) ou aguarde a
+              primeira consulta ao RC.
+            </p>
+          </div>
+        {:else if filtered.length === 0}
+          <div class="ds-empty status-panel__empty" data-testid="status-filter-empty">
+            <span class="ds-empty__mark" aria-hidden="true"><Icon name="filter" size={24} /></span>
+            <h3 class="ds-empty__title">Nada neste filtro</h3>
+            <p class="ds-empty__body">Troque o filtro para ver os demais arquivos deste ciclo.</p>
+          </div>
+        {:else}
+          <ul class="status-panel__list" data-testid="status-list">
+            {#each filtered as status (status.path)}
+              <li><StatusTile {status} /></li>
+            {/each}
+          </ul>
+        {/if}
       {/if}
     </div>
   </div>
@@ -266,6 +288,12 @@
     border: 1px dashed var(--ds-color-border-strong);
     border-radius: var(--ds-radius-lg);
     background: color-mix(in srgb, var(--ds-color-text) 2.5%, transparent);
+  }
+
+  .status-panel__error {
+    border-style: solid;
+    border-color: color-mix(in srgb, var(--ds-color-danger) 45%, var(--ds-color-border));
+    background: color-mix(in srgb, var(--ds-color-danger) 6%, transparent);
   }
 
   @keyframes status-spin {

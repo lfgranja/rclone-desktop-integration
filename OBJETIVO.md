@@ -1,7 +1,7 @@
 # OBJETIVO — rclone-desktop-integration
 
 **Natureza:** satélite da MDMV Dark Factory. Documento de produto, subordinado a `.specify/memory/constitution.md`, `../../STACK_TECNOLOGICA_MDMV.md`, `specs/001-rclone-desktop-integration/spec.md` e aos ADRs 0001–0004.
-**Atualizado em:** 2026-12-01.
+**Atualizado em:** 2026-12-02.
 
 ## 1. Propósito em uma frase
 
@@ -64,3 +64,14 @@ Contrato de status: os dois formatos (fork `paths`/`statuses`; upstream `status`
 ## 8. Autoridade e estado
 
 Autoridade, da maior para a menor: constituição → stack MDMV → `spec.md`/`plan.md` → ADRs → `AGENTS.md`. O estado corrente e os gaps estão em `ROADMAP.md`; evidência em `.specify/validations/rclone-desktop-integration/evidence.md`. `[EV]` = comando + saída + data; `[NV]` = não verificado; nunca promover `[NV]` por inferência.
+
+## 9. Estado verificado e o que falta (2026-12-02)
+
+- **Verificado `[EV]`**: `dev @ 5d950ec`; `origin/main @ 7cb3399` ancestral de `dev`; em 2026-12-02, `cargo nextest run --workspace --locked` 144/144, `npm run test:unit` 25/25, Playwright 16/16 (Vite manual) e crate Tauri 10/10; 5 gates determinísticos PASS; `svelte-check` 237/0/0 registrado no ciclo 029.
+- **Funciona hoje**: painel P1 no navegador (mock/Vite) com dez estados, filtros, espectro, auto-refresh de 2 s, paths monitorados em `?paths=`, tema claro/escuro e guia `/design-system`; pipeline Rust contra fixtures e servidores RC falsos em loopback; contratos fork/upstream 20/20; CRUD de remotes no adaptador RC; projeção de lifecycle; listagem read-only de remotes no Tauri.
+- **P1 — falta**: consulta real ao `rclone rcd` ponta a ponta no app, descoberta das entradas visíveis, p95 medido e janela Tauri real verificada.
+- **P2 — falta**: todos os adaptadores de overlay (Explorer, Finder, Nemo, Nautilus, Dolphin), detecção de capacidade e medição; hoje só existe a decisão pura de overlay.
+- **P3 — falta**: commands/UI de adicionar, editar, remover, conectar e desconectar; lifecycle por remote (há um único mount `"rclone"`).
+- **P4 — falta**: `DocumentsProvider`/SAF, projeto Kotlin, ponte de status e testes de dispositivo — 0%.
+- **Validação/release — falta**: R4 com capturas SC-001–SC-008, regressão tripla, instalação limpa, bundle/instalador, R7 e deploy — `[NV]`/decisão humana.
+- **Contagem**: ~21/40 tarefas completas + 5 parciais (~59% ponderado; ~30–35% por superfície de produto); 0 `[x]` porque falta `[EV]` por tarefa. Detalhe em `ROADMAP.md` §2.

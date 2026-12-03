@@ -12,7 +12,7 @@
 | R1 — assessment | `[EV]` `Veredito: go` em `.specify/assessments/design-system/decision.md` |
 | R3 — clarify | `[EV]` três decisões resolvidas |
 | R4 — validação | **pendente**; `validate.md` não aprovado |
-| Gate `verify.sh` | pendente no CI |
+| Gate `verify.sh` | `[EV]` CI PASS em #190 (run 46807136302, head `422ac60`); #192 mesclado em `7cb3399` |
 | R6 — tasks-toissues | não executado para T001–T020 |
 | Evidência visual | capturas em `docs/design-system/`; Tauri real `[NV]` |
 

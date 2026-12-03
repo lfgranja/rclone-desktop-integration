@@ -56,6 +56,9 @@ test.describe('design system behaviour', () => {
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await page.reload();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    // Wait for hydration/onMount: the pre-paint script sets the attribute
+    // before Svelte attaches the click handler.
+    await expect(toggle).toHaveAttribute('aria-label', 'Ativar tema escuro');
     await toggle.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   });
@@ -67,6 +70,17 @@ test.describe('design system behaviour', () => {
     await expect(page.getByRole('heading', { name: 'Dez estados canônicos' })).toBeVisible();
     await expect(page.getByText('CacheRestarting')).toBeVisible();
     await expect(page.getByText('--ds-color-brand')).toBeVisible();
+  });
+
+  test('living guide exposes a working skip link', async ({ page }) => {
+    await page.goto('/design-system');
+    await page.keyboard.press('Tab');
+
+    const skip = page.getByRole('link', { name: 'Pular para o conteúdo' });
+    await expect(skip).toBeFocused();
+    await expect(skip).toBeVisible();
+    await skip.press('Enter');
+    await expect(page.locator('#guide-main')).toBeFocused();
   });
 
   test('shows stale observations only under the Obsoletos filter', async ({ page }) => {

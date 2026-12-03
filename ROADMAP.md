@@ -1,6 +1,6 @@
 # ROADMAP — rclone-desktop-integration
 
-**Atualizado em:** 2026-12-01.
+**Atualizado em:** 2026-12-04.
 **Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0004 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
@@ -8,12 +8,12 @@
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Branch de trabalho | `dev @ a5e4cd8` (PRs #185, #186, #187) | `git log`/`git rev-parse` em 2026-12-02 |
-| `main` | `fd649d6` (PR #183 merge de `dev`) | `origin/main` observado em 2026-12-01; promoção humana |
-| Gate autoritativo | **CI PASS em #185, #186 e #187; promoção #188 em verificação** | #185 run 46774515726; #186 run 46791985623 (rerun após timeout de infraestrutura); #187 run 46794664324. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0, Vitest 15/15, Playwright 6/6 (porta isolada), secrets 419/0; wrapper local bloqueado por colisão na porta 4173 |
-| Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
+| Branch de trabalho | `dev @ 16b9d2d` (PRs #197–#198) | `git log`/`git rev-parse` em 2026-12-03 |
+| `main` | `7cb3399` (PR #192 merge de `dev`); ancestral de `dev` (17 à frente, 0 atrás) | `git merge-base --is-ancestor origin/main HEAD` = 0; `git rev-list --left-right --count` = `0 17` em 2026-12-03; promoção humana |
+| Gate autoritativo | **CI PASS em #197 e #198; painel degradado entregue** | #197 run 47133388119; #198 run 47136082586. Reexecutado em 2026-12-03: svelte-check 237/0/0, Vitest 29/29, Playwright 17/17, 4 gates SDD PASS, secrets 479/0 |
+| Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` → `10 passed (6 suites)` reexecutado em 2026-12-02; o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
-| T001–T039 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
+| T001–T040 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
 
 O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este satélite entre as frentes acompanhadas. Portanto, **0% do caminho deste projeto está mapeado no roadmap do HQ**; o progresso abaixo é derivado do `spec.md`/`tasks.md` deste repositório.
 
@@ -23,16 +23,16 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 |---|---:|---|---|
 | Fundação, workspace e gates | 100% | crates, toolchain, CI, SDD gates, secrets | — |
 | Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração | — |
-| Adaptadores RC | 85% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes | RC real de produto nunca exercitado ponta a ponta |
+| Adaptadores RC | 90% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes, resposta chunked de-chunkada (`list_remotes` real com 150 remotes) | endpoint de status upstream real e teste de integração permanente com `rclone rcd` |
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
-| P1 — Painel | ~75% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, mocks, e2e | descoberta de arquivos visíveis, p95 com RC real e teste de integração com `rclone rcd` |
-| Design system | 100% | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido/leitor de tela e Tauri real `[NV]` |
+| P1 — Painel | ~80% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, gerenciador de paths, mocks, e2e | descoberta automática de entrada visível e p95 medido com RC real |
+| Design system | implementado; R4/a11y pendente | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido de pares, axe/leitor de tela e Tauri real `[NV]` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
 | P3 — Remotes | ~35% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle projetado | UI de adicionar/editar/remover/conectar/desconectar; lifecycle por remote |
 | P4 — Android | 0% | — | `DocumentsProvider`, projeto Kotlin, testes unitários/instrumentados |
 | Validação e release | ~10% | gates locais/CI, ledgers de evidência, R1/R3/R6 | R4, SC-001–SC-008 completos, R7, release, deploy |
 
-**Contagem de tarefas:** 20/39 completas + 5 parciais ≈ **22,5/39 (58%)**. Por superfície de produto (4 plataformas, 5 overlays, SAF), o avanço real é **~30–35%**, porque as tarefas ausentes são as de maior esforço.
+**Contagem de tarefas:** 21/40 completas (20 de T001–T039 + T040, gerenciador de paths) + 5 parciais ≈ **23,5/40 (59%)**. Contagem estimada, não marcação de `T###`: nenhuma tarefa tem `[x]` porque falta `[EV]` por tarefa. Por superfície de produto (4 plataformas, 5 overlays, SAF), o avanço real é **~30–35%**, porque as tarefas ausentes são as de maior esforço.
 
 ## 3. Fases
 
@@ -40,10 +40,10 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtures de contrato, crates `rclone-domain`/`rclone-infra`.
 
 ### M1 — P1 Painel (MVP parcial)
-Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, testes de propriedade e de contrato.
-Falta: p95 medido com RC real; descoberta das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria.
+Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, gerenciador de paths monitorados persistido em `?paths=`, testes de propriedade e de contrato.
+Falta: p95 medido com RC real; descoberta automática das entradas visíveis; teste de integração permanente com `rclone rcd` (a verificação local de `list_remotes` não é versionada); teste de 10k com contagem de consultas como task própria.
 
-### M1.5 — Design system VFS Observatory (concluído)
+### M1.5 — Design system VFS Observatory (implementado; R4/a11y pendente)
 Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estados canônicos, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Contraste medido, leitor de tela e janela Tauri real seguem `[NV]`.
 
 ### M2 — P2 Overlays (não iniciado)
@@ -77,7 +77,7 @@ Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vi
 - Sem dispositivo Android/emulador, `adb`/`gradle`/`kotlinc` ausentes na máquina: P4 não é executável agora.
 - Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
 - `verify.sh` não cobre o crate Tauri; o CI cobre. Não confundir gate raiz verde com app instalável.
-- `main` contém `dev` no estado verificado; qualquer divergência futura exige verificar ancestralidade antes de promoção e cumprir R4/R7.
+- No estado verificado (`2026-12-02`), `origin/main` é ancestral de `dev` (10 commits à frente, 0 atrás); qualquer divergência futura exige `git merge-base --is-ancestor origin/main HEAD` antes da promoção e cumprir R4/R7.
 
 ## 6. Definição de pronto
 

@@ -15,7 +15,8 @@
   });
 
   function toggle(): void {
-    theme = theme === 'dark' ? 'light' : 'dark';
+    const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+    theme = current === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
     try {
       localStorage.setItem(STORAGE_KEY, theme);
