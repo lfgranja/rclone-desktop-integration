@@ -2,13 +2,22 @@ import { invoke } from '@tauri-apps/api/core';
 
 export type RemoteLifecycle = 'Invalid' | 'Connected' | 'Disconnected';
 
+export interface RemoteLifecycleEntry {
+  name: string;
+  lifecycle: RemoteLifecycle;
+}
+
+function isRemoteLifecycle(value: unknown): value is RemoteLifecycle {
+  return value === 'Invalid' || value === 'Connected' || value === 'Disconnected';
+}
+
 /** Projects the lifecycle of a configured remote without shelling out to rclone. */
 export async function remoteLifecycle(
   name: string,
   paths: readonly string[],
 ): Promise<RemoteLifecycle> {
   const result = await invoke<string>('remote_lifecycle', { name, paths: [...paths] });
-  if (result !== 'Invalid' && result !== 'Connected' && result !== 'Disconnected') {
+  if (!isRemoteLifecycle(result)) {
     throw new Error(`invalid remote lifecycle: ${result}`);
   }
   return result;
@@ -21,4 +30,22 @@ export async function listRemotes(): Promise<string[]> {
     throw new Error('invalid remote list payload');
   }
   return result;
+}
+
+/** Lists every configured remote together with its projected lifecycle. */
+export async function remoteLifecycles(): Promise<RemoteLifecycleEntry[]> {
+  const result = await invoke<unknown>('remote_lifecycles');
+  if (!Array.isArray(result)) {
+    throw new Error('invalid remote lifecycles payload');
+  }
+  return result.map((item) => {
+    if (typeof item !== 'object' || item === null) {
+      throw new Error('invalid remote lifecycles payload');
+    }
+    const { name, lifecycle } = item as Record<string, unknown>;
+    if (typeof name !== 'string' || !isRemoteLifecycle(lifecycle)) {
+      throw new Error('invalid remote lifecycles payload');
+    }
+    return { name, lifecycle };
+  });
 }

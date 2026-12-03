@@ -5,7 +5,7 @@ use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
-use rclone_domain::{ManagedPath, PathStatus, RcClient, StatusError, StatusSource};
+use rclone_domain::{ManagedPath, MountEntry, PathStatus, RcClient, StatusError, StatusSource};
 
 /// Object-safe bridge over the RPITIT [`StatusSource`] port.
 ///
@@ -30,8 +30,9 @@ impl<T: StatusSource> ErasedStatusSource for T {
 /// Object-safe bridge over the RPITIT [`RcClient`] port.
 ///
 /// Only the read operations the desktop needs are erased: pure validation
-/// of the endpoint and remote enumeration. No mutating RC call is exposed, so
-/// a lifecycle projection cannot reach the network or a credential store.
+/// of the endpoint, remote enumeration and mount enumeration. No mutating RC
+/// call is exposed, so a lifecycle projection cannot reach the network or a
+/// credential store.
 pub trait ErasedRcClient: Send + Sync {
     /// Validates the endpoint against its exposure policy without IO.
     ///
@@ -48,6 +49,15 @@ pub trait ErasedRcClient: Send + Sync {
     fn list_remotes<'a>(
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, StatusError>> + Send + 'a>>;
+
+    /// Lists the mounts currently configured on the endpoint.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn list_mounts<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>>;
 }
 
 impl<T: RcClient> ErasedRcClient for T {
@@ -59,6 +69,12 @@ impl<T: RcClient> ErasedRcClient for T {
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::list_remotes(self))
+    }
+
+    fn list_mounts<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::list_mounts(self))
     }
 }
 
@@ -124,6 +140,20 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .list_remotes()
+            .await
+    }
+
+    /// Lists configured mounts through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when mounts cannot be listed.
+    pub(crate) async fn list_mounts(&self) -> Result<Vec<MountEntry>, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .list_mounts()
             .await
     }
 

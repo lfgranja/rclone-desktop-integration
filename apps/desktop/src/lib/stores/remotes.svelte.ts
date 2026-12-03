@@ -6,18 +6,20 @@
  * No RC, credential, filesystem or Tauri access belongs here.
  */
 
+import type { RemoteLifecycleEntry } from '../api/remotes';
+
 export interface RemotesClient {
-  listRemotes(): Promise<string[]>;
+  lifecycles(): Promise<RemoteLifecycleEntry[]>;
 }
 
 export interface RemotesPanelMock {
-  setRemotes(remotes: string[]): void;
+  setRemotes(remotes: RemoteLifecycleEntry[]): void;
   setDelay(ms: number): void;
   refresh(): Promise<void>;
 }
 
 export interface RemotesStore {
-  readonly remotes: string[];
+  readonly remotes: RemoteLifecycleEntry[];
   readonly refreshing: boolean;
   readonly error: string | null;
   refresh(): Promise<void>;
@@ -29,15 +31,15 @@ declare global {
   }
 }
 
-function cloneRemotes(remotes: readonly string[]): string[] {
-  return remotes.map((remote) => remote);
+function cloneRemotes(remotes: readonly RemoteLifecycleEntry[]): RemoteLifecycleEntry[] {
+  return remotes.map(({ name, lifecycle }) => ({ name, lifecycle }));
 }
 
 export class MockRemotesClient implements RemotesClient {
-  #remotes: string[] = [];
+  #remotes: RemoteLifecycleEntry[] = [];
   #delayMs = 0;
 
-  setRemotes(remotes: string[]): void {
+  setRemotes(remotes: RemoteLifecycleEntry[]): void {
     this.#remotes = cloneRemotes(remotes);
   }
 
@@ -45,7 +47,7 @@ export class MockRemotesClient implements RemotesClient {
     this.#delayMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
   }
 
-  async listRemotes(): Promise<string[]> {
+  async lifecycles(): Promise<RemoteLifecycleEntry[]> {
     if (this.#delayMs > 0) {
       await new Promise<void>((resolve) => {
         setTimeout(resolve, this.#delayMs);
@@ -56,7 +58,7 @@ export class MockRemotesClient implements RemotesClient {
 }
 
 export function createRemotesStore(client: RemotesClient): RemotesStore {
-  let remotes = $state<string[]>([]);
+  let remotes = $state<RemoteLifecycleEntry[]>([]);
   let refreshing = $state(false);
   let error = $state<string | null>(null);
 
@@ -64,7 +66,7 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     refreshing = true;
     error = null;
     try {
-      remotes = cloneRemotes(await client.listRemotes());
+      remotes = cloneRemotes(await client.lifecycles());
     } catch (cause) {
       remotes = [];
       error = cause instanceof Error ? cause.message : String(cause);

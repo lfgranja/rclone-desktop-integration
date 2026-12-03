@@ -12,10 +12,11 @@ pub mod service;
 pub use error::{AuthError, OverlayError, StatusError, StoreError};
 pub use model::{
     verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CredentialRef,
-    ManagedPath, OverlayCapabilities, OverlayDecision, PathCandidate, PathStatus, Preference,
-    RcConfig, RemoteConfig,
+    ManagedPath, MountEntry, OverlayCapabilities, OverlayDecision, PathCandidate, PathStatus,
+    Preference, RcConfig, RemoteConfig,
 };
 pub use ports::{AuthProvider, OverlayAdapter, RcClient, StateStore, StatusSource};
 pub use service::{
-    project_lifecycle, OverlayDecisionService, PathClassifier, RemoteLifecycle, RemoteService,
+    project_lifecycle, project_remote_lifecycles, OverlayDecisionService, PathClassifier,
+    RemoteLifecycle, RemoteLifecycleEntry, RemoteService,
 };

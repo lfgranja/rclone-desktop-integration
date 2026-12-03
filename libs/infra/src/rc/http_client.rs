@@ -12,7 +12,8 @@ use std::net::TcpStream;
 use std::time::Duration;
 
 use rclone_domain::{
-    ManagedPath, PathStatus, RcClient, RcConfig, RemoteConfig, StatusError, StatusSource,
+    ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig, StatusError,
+    StatusSource,
 };
 use serde_json::Value;
 
@@ -180,6 +181,40 @@ impl RcClient for HttpRcClient {
                     .ok_or(StatusError::Unavailable)
             })
             .collect::<Result<Vec<String>, StatusError>>()
+    }
+
+    /// Lists the mounted filesystems from `/mount/listmounts`.
+    ///
+    /// Each `mountPoints` item needs an `Fs` (or `fs`) string; the
+    /// `MountPoint` (or `mountPoint`) string defaults to empty when absent.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when the response lacks a
+    /// `mountPoints` array, an item has no `Fs` string, or the endpoint
+    /// rejects the request.
+    async fn list_mounts(&self) -> Result<Vec<MountEntry>, StatusError> {
+        std::future::ready(()).await;
+        let value = self.config_request("/mount/listmounts", b"{}")?;
+        value
+            .get("mountPoints")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?
+            .iter()
+            .map(|mount| {
+                let fs = mount
+                    .get("Fs")
+                    .or_else(|| mount.get("fs"))
+                    .and_then(Value::as_str)
+                    .ok_or(StatusError::Unavailable)?;
+                let mount_point = mount
+                    .get("MountPoint")
+                    .or_else(|| mount.get("mountPoint"))
+                    .and_then(Value::as_str)
+                    .unwrap_or_default();
+                Ok(MountEntry::new(fs, mount_point))
+            })
+            .collect()
     }
 
     /// Creates a remote via `/config/create`.
