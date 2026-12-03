@@ -42,4 +42,29 @@ describe('StatusBar design language', () => {
     expect(body).toContain('Unavailable');
     expect(body).toContain('data-testid="status-retry"');
   });
+
+  it('degrades to an explicit error without presenting stale tiles', async () => {
+    const client = new MockStatusClient();
+    client.setStatuses([
+      { path: '/mnt/rclone/a/upload.jpg', state: 'Uploading', percentage: 40, generation: 4 },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    client.setFailure('RC indisponível');
+    try {
+      await store.refresh();
+    } catch {
+      // The rejection is part of the contract; the store exposes it via `error`.
+    }
+
+    expect(store.error).toBe('RC indisponível');
+    const { body } = render(StatusBar, { props: { store } });
+
+    expect(body).toContain('role="alert"');
+    expect(body).toContain('data-testid="status-error"');
+    expect(body).toContain('RC indisponível');
+    expect(body).toContain('data-testid="status-retry"');
+    expect(body).not.toContain('data-testid="status-tile"');
+  });
 });

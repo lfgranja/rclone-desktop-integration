@@ -23,6 +23,7 @@ interface PanelStatus {
 interface StatusPanelMock {
   setStatuses(statuses: PanelStatus[]): void;
   setDelay(ms: number): void;
+  setFailure(message: string | null): void;
   refresh(): Promise<void>;
 }
 
@@ -129,5 +130,46 @@ test.describe('status panel (mock client)', () => {
     expect(Date.now() - startedAt).toBeLessThan(5000);
     await refresh;
     await expect(page.getByTestId('status-busy')).toBeHidden();
+  });
+
+  test('degrades to an explicit error and recovers after a retry', async ({ page }) => {
+    await openMockPanel(page);
+    const panel = page.getByTestId('status-panel');
+    await applyStatuses(page, [
+      { path: '/mnt/photos/sync.jpg', state: 'LocalAvailable', generation: 8 },
+    ]);
+    await expect(panel.getByTestId('status-tile')).toHaveCount(1, { timeout: 5000 });
+
+    await page.evaluate(async () => {
+      const mock = (window as Window & { __statusPanel?: StatusPanelMock }).__statusPanel;
+      if (!mock) return;
+      mock.setFailure('RC indisponível');
+      try {
+        await mock.refresh();
+      } catch {
+        // The failing query is expected; the panel must expose the error state.
+      }
+    });
+
+    await expect(page.getByTestId('status-error')).toContainText('RC indisponível', {
+      timeout: 5000,
+    });
+    await expect(panel.getByTestId('status-tile')).toHaveCount(0);
+
+    await page.evaluate((next: PanelStatus[]) => {
+      const mock = (window as Window & { __statusPanel?: StatusPanelMock }).__statusPanel;
+      if (!mock) return;
+      mock.setFailure(null);
+      mock.setStatuses(next);
+    }, [
+      { path: '/mnt/photos/sync.jpg', state: 'LocalAvailable', generation: 9 },
+    ] as PanelStatus[]);
+
+    await page.getByTestId('status-retry').click();
+    await expect(panel.getByTestId('status-tile')).toHaveCount(1, { timeout: 5000 });
+    await expect(panel.getByTestId('status-state')).toHaveText('LocalAvailable', {
+      timeout: 5000,
+    });
+    await expect(page.getByTestId('status-error')).toHaveCount(0);
   });
 });
