@@ -11,7 +11,8 @@
 | 1 | `cargo nextest run -p rclone-infra --test http_chunked_response` (código antigo) | `2 failed` (`list_remotes`, extensões) / `1 passed` (malformado) | RED |
 | 3 | mesmo comando após a correção | `4 tests run: 4 passed` | PASS |
 | 4 | `cargo nextest run -p rclone-infra --locked` | `62 tests run: 62 passed` | PASS |
-| 4 | `cargo nextest run --workspace --locked` | `148 tests run: 148 passed` | PASS |
+| 3b | `cargo nextest run -p rclone-infra --lib` (unidades do de-chunk após ACR) | `24 tests run: 24 passed` | PASS |
+| 4 | `cargo nextest run --workspace --locked` | `153 tests run: 153 passed` | PASS |
 | 5 | `cargo fmt --all -- --check` | sem diff | PASS |
 | 5 | `cargo clippy -p rclone-infra --all-targets --locked -- -D warnings` | `No issues found` | PASS |
 | 6 | teste efêmero com `rclone rcd` real + 150 remotes chamando `HttpRcClient::list_remotes` | `PASS real_rclone_listremotes_over_chunked_http`; 150 nomes (`remote000`…`remote149`) | PASS |
@@ -27,3 +28,7 @@
 
 - CI remoto no head exato: observado apenas após push.
 - Endpoint de status real (`/vfs/file-status`) segue indisponível no rclone upstream; só o adaptador fork o fornece.
+
+## Agentic Code Review
+
+- `AcrChunked031` (contexto limpo, modelo distinto): `correct`, confiança 0.86, `no deterministic blocker`. Achados info: (a) o teste de chunk malformado não distinguia rejeição do decodificador de rejeição do JSON — coberto por 5 testes unitários em `chunked_tests` (tamanho maior que o corpo, CRLF ausente, linha de tamanho truncada, detecção case-insensitive, extensões); (b) leniência aceita conscientemente: tamanho com `+` e chunk `0` sem CRLF final (payload já completo). Nenhuma mudança de produção exigida.
