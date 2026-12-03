@@ -46,8 +46,9 @@ export interface StatusStore {
   /** Sanitized subset that is safe to present as the current state. */
   readonly visibleStatuses: PanelStatus[];
   /**
-   * Sanitized message from the last failed query, or null while the last
-   * query succeeded. A non-null value means no status is known to be current.
+   * Raw message from the last failed query, or null while the last query
+   * succeeded. The client layer must never put endpoints or credentials in
+   * that message. A non-null value means no status is known to be current.
    */
   readonly error: string | null;
   /** True while a manual `refresh()` that started the request is in flight; a manual call that joins an existing poll does not toggle it. */

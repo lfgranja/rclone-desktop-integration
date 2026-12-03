@@ -15,7 +15,7 @@
 | 3c | `npx playwright test` (2ª execução) | `17 passed (1.4m)` | PASS |
 | 4 | Spec alvo (`status_panel.spec.ts`) dentro das execuções | cenário novo “degrades to an explicit error and recovers after a retry” passou | PASS |
 | 5 | Chromium headless, `?mock=1&paths=/mnt/photos/sync.jpg`, `setFailure('RC indisponível')` | texto do alerta: `INDISPONÍVEL · Não foi possível consultar o estado · RC indisponível · Use Atualizar para tentar novamente.`; captura em `/tmp/status-error.png` (fora do git) | PASS |
-| 6 | Gates SDD/secrets no head final | ver bloco de verificação final do ciclo | PASS |
+| 6 | Gates SDD/secrets no head `bdb30ae` (2026-12-03) | `sdd-completeness: PASS (spec_dirs=2 gaps=0 baselined=0 strict_from=88)`; `work-order-dag: PASS (files=1 tasks=40 edges=62 cycles=0)`; `task-id-uniqueness: PASS (tasks_files=2 duplicates=0 baselined=0)`; `converge-append-only: PASS (files=2 baselined=2)`; `secrets-hygiene: PASS (scanned 466, 0 findings)` | PASS |
 
 ## Observações
 

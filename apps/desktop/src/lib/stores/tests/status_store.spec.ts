@@ -214,13 +214,15 @@ describe('status store failure handling', () => {
       rejections.push(reason);
     };
     node.process.on('unhandledRejection', onRejection);
+    const store = createStatusStore({
+      query: async (): Promise<PanelStatus[]> => {
+        throw new Error('RC caiu');
+      },
+    });
+    let stop: (() => void) | null = null;
 
     try {
-      const query = vi.fn(async (): Promise<PanelStatus[]> => {
-        throw new Error('RC caiu');
-      });
-      const store = createStatusStore({ query });
-      const stop = store.startAutoRefresh(10);
+      stop = store.startAutoRefresh(10);
 
       const { promise, resolve } = Promise.withResolvers<void>();
       setTimeout(resolve, 60);
@@ -229,8 +231,8 @@ describe('status store failure handling', () => {
       expect(rejections).toEqual([]);
       expect(store.error).toBe('RC caiu');
       expect(store.refreshing).toBe(false);
-      stop();
     } finally {
+      stop?.();
       node.process.off('unhandledRejection', onRejection);
     }
   });
