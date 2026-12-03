@@ -15,7 +15,7 @@
 | 4 | `check_work_order_dag.py …` | `PASS (files=1 tasks=40 edges=62 cycles=0)` | PASS |
 | 4 | `check_task_id_uniqueness.py --root .` | `PASS (tasks_files=2 duplicates=0 baselined=0)` | PASS |
 | 4 | `check_converge_append_only.py --root .` | `PASS (files=2 baselined=2)` | PASS |
-| 4 | `bash scripts/ci/check_secrets.sh` | `secrets-hygiene: PASS (scanned 478, 0 findings)` | PASS |
+| 4 | `bash scripts/ci/check_secrets.sh` | `secrets-hygiene: PASS (scanned 479, 0 findings)` | PASS |
 | 5 | `grep -c '^\- \[x\]' tasks.md` | `0` em `T001–T040` | PASS |
 | 5 | `[NV]` no texto | R4/R7, release, deploy e janela Tauri real seguem `[NV]` | PASS |
 
