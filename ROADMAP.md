@@ -1,6 +1,6 @@
 # ROADMAP — rclone-desktop-integration
 
-**Atualizado em:** 2026-12-01.
+**Atualizado em:** 2026-12-02.
 **Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0004 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
@@ -8,10 +8,10 @@
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Branch de trabalho | `dev @ 8d5d618` (PRs #185–#195) | `git log`/`git rev-parse` em 2026-12-02 |
-| `main` | `7cb3399` (PR #192 merge de `dev`) | `origin/main` observado em 2026-12-02; promoção humana |
-| Gate autoritativo | **CI PASS em #190–#195; paths #194 mesclado; main reconciliado em #195** | #190 run 46807136302; #191 46807864855; #192 46808401672/46808423569; #193 46864118353; #194 46871437502; #195 46872211326. Local: fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, svelte-check 0 (237 arquivos), Vitest 25/25, Playwright 16/16, secrets PASS; wrapper local bloqueado por colisão na porta 4173 |
-| Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; execução `[EV]` em `.specify/validations/tauri-acl-commands/evidence.md` (`10 passed (6 suites)`); o gate raiz não compila esse crate |
+| Branch de trabalho | `dev @ 5d950ec` (PRs #193–#196; #196 só documentação) | `git log`/`git rev-parse` em 2026-12-02 |
+| `main` | `7cb3399` (PR #192 merge de `dev`); ancestral de `dev` (10 à frente, 0 atrás) | `git merge-base --is-ancestor origin/main HEAD` = 0; `git rev-list --left-right --count` = `0 10` em 2026-12-02; promoção humana |
+| Gate autoritativo | **CI PASS em #190–#195; paths #194 mesclado; main reconciliado em #195; #196 docs-only** | #190 run 46807136302; #191 46807864855; #192 46808401672/46808423569; #193 46864118353; #194 46871437502; #195 46872211326. Reexecutado em 2026-12-02: nextest 144/144, Vitest 25/25, Playwright 16/16 (Vite iniciado manualmente: o `webServer` do Playwright estourou 60 s neste host), crate Tauri 10/10, 5 gates determinísticos PASS; svelte-check 237/0/0 registrado no ciclo 029 |
+| Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` → `10 passed (6 suites)` reexecutado em 2026-12-02; o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
 | T001–T040 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
 
@@ -32,7 +32,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | P4 — Android | 0% | — | `DocumentsProvider`, projeto Kotlin, testes unitários/instrumentados |
 | Validação e release | ~10% | gates locais/CI, ledgers de evidência, R1/R3/R6 | R4, SC-001–SC-008 completos, R7, release, deploy |
 
-**Contagem de tarefas:** 20/39 completas + 5 parciais ≈ **22,5/39 (58%)**. Por superfície de produto (4 plataformas, 5 overlays, SAF), o avanço real é **~30–35%**, porque as tarefas ausentes são as de maior esforço.
+**Contagem de tarefas:** 21/40 completas (20 de T001–T039 + T040, gerenciador de paths) + 5 parciais ≈ **23,5/40 (59%)**. Contagem estimada, não marcação de `T###`: nenhuma tarefa tem `[x]` porque falta `[EV]` por tarefa. Por superfície de produto (4 plataformas, 5 overlays, SAF), o avanço real é **~30–35%**, porque as tarefas ausentes são as de maior esforço.
 
 ## 3. Fases
 
@@ -77,7 +77,7 @@ Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vi
 - Sem dispositivo Android/emulador, `adb`/`gradle`/`kotlinc` ausentes na máquina: P4 não é executável agora.
 - Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
 - `verify.sh` não cobre o crate Tauri; o CI cobre. Não confundir gate raiz verde com app instalável.
-- `main` contém `dev` no estado verificado; qualquer divergência futura exige verificar ancestralidade antes de promoção e cumprir R4/R7.
+- No estado verificado (`2026-12-02`), `origin/main` é ancestral de `dev` (10 commits à frente, 0 atrás); qualquer divergência futura exige `git merge-base --is-ancestor origin/main HEAD` antes da promoção e cumprir R4/R7.
 
 ## 6. Definição de pronto
 
