@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 0 | `git merge-base --is-ancestor origin/main origin/dev` (antes) | exit 1 → `MAIN_NOT_IN_DEV` | RED (topologia) |
 | 0 | `git rev-list --left-right --count origin/main...origin/dev` | `1 0` | RED (main 1 à frente) |
-| 1 | após o merge deste PR | ver bloco final do ciclo | PASS |
+| 1 | após o merge deste PR | verificação a executar após o merge (merge SHA observado no relatório do ciclo) | A VERIFICAR |
 
 ## `[NV]`
 
