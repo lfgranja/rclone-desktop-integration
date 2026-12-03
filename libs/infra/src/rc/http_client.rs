@@ -453,3 +453,50 @@ fn base64_encode(input: &[u8]) -> String {
     }
     encoded
 }
+
+#[cfg(test)]
+mod chunked_tests {
+    use rclone_domain::StatusError;
+
+    use super::{decode_chunked, is_chunked};
+
+    #[test]
+    fn decodes_hex_sizes_and_ignores_extensions() {
+        assert_eq!(
+            decode_chunked(b"7;ext=1\r\n{\"remot\r\na\r\nes\":[\"a\"]}\r\n0\r\n\r\n"),
+            Ok(b"{\"remotes\":[\"a\"]}".to_vec())
+        );
+    }
+
+    #[test]
+    fn rejects_a_declared_size_larger_than_the_remaining_body() {
+        assert_eq!(
+            decode_chunked(b"5\r\nab\r\n0\r\n\r\n"),
+            Err(StatusError::Unavailable)
+        );
+    }
+
+    #[test]
+    fn rejects_a_missing_crlf_after_chunk_data() {
+        assert_eq!(
+            decode_chunked(b"2\r\n{}xx0\r\n\r\n"),
+            Err(StatusError::Unavailable)
+        );
+    }
+
+    #[test]
+    fn rejects_a_truncated_size_line() {
+        assert_eq!(decode_chunked(b"a"), Err(StatusError::Unavailable));
+    }
+
+    #[test]
+    fn detects_chunked_case_insensitively_and_in_a_coding_list() {
+        assert!(is_chunked(
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: Chunked\r\n"
+        ));
+        assert!(is_chunked(
+            b"HTTP/1.1 200 OK\r\ntransfer-encoding: gzip, chunked\r\n"
+        ));
+        assert!(!is_chunked(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n"));
+    }
+}
