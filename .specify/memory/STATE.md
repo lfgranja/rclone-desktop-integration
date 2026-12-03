@@ -1,3 +1,11 @@
+## 2026-12-03 — ciclo 030: degradação explícita do painel e consolidação documental
+
+- **session_title**: `rclone-desktop-integration - degradação de erro do painel (ciclo 030)`. **session_id**: `20261203T140000Z-ciclo-030`. `dev` = `16b9d2d`; `main` = `7cb3399` (ancestral de `dev`, 17 à frente, 0 atrás). #197 (`66f3914`) herdou e finalizou a documentação suja; #198 (`16b9d2d`) entregou a degradação de erro do painel.
+- **Implementação**: `StatusStore.error` + `MockStatusClient.setFailure`; falha de `client.query` limpa `statuses`/`visibleStatuses`, mantém `refreshing=false` e propaga a rejeição; `StatusBar` mostra `role="alert"` “Indisponível” com o botão “Atualizar” e esconde tiles antigos (FR-018/FR-019). Sem mudança de IPC, Rust ou RC.
+- **Evidência `[EV]`**: svelte-check 237/0/0; Vitest 29/29; Playwright 17/17 (primeira execução com 1 flake isolado em `paths.spec.ts`, que passou 4/4 sozinho); gates SDD 4/4 PASS; secrets 479/0; CI #197 run 47133388119 SUCCESS (head `7680f45`); CI #198 run 47136082586 SUCCESS (head `9b96153`); ACR independente em ambos sem blocker determinístico (P2/P3 corrigidos no #197; 2 low + 1 info corrigidos no #198).
+- **Higiene**: worktree `status-error-degradation` removida; branches locais/remotas `docs/cycle-030-state-consolidation` e `fix/030-status-error-degradation` apagadas após merge; `pr181` e `origin/revert-156-feature/015-rc-client` preservadas como `preserved-unmerged` no ledger.
+- **[NV]**: R4/R7, release, deploy, anexo de imagem no PR #198 e janela Tauri real. Nenhum merge em `main` ou deploy por agente.
+
 ## 2026-12-02 — ciclo 029 consolidado
 
 - **session_title**: `rclone-desktop-integration - paths monitorados (ciclo 029)`. **session_id**: `20261202T110000Z-ciclo-029`. `dev` = `8d5d618`; `main` = `7cb3399`; #194 mesclado em `39db38b`; #195 reconciliou `main → dev` em `8d5d618`; `main` é ancestral de `dev`.

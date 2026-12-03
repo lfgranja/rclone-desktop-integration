@@ -1,6 +1,6 @@
 # ROADMAP — rclone-desktop-integration
 
-**Atualizado em:** 2026-12-02.
+**Atualizado em:** 2026-12-03.
 **Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0004 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
@@ -8,9 +8,9 @@
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Branch de trabalho | `dev @ 5d950ec` (PRs #193–#196; #196 só documentação) | `git log`/`git rev-parse` em 2026-12-02 |
-| `main` | `7cb3399` (PR #192 merge de `dev`); ancestral de `dev` (10 à frente, 0 atrás) | `git merge-base --is-ancestor origin/main HEAD` = 0; `git rev-list --left-right --count` = `0 10` em 2026-12-02; promoção humana |
-| Gate autoritativo | **CI PASS em #190–#195; paths #194 mesclado; main reconciliado em #195; #196 docs-only** | #190 run 46807136302; #191 46807864855; #192 46808401672/46808423569; #193 46864118353; #194 46871437502; #195 46872211326. Reexecutado em 2026-12-02: nextest 144/144, Vitest 25/25, Playwright 16/16 (Vite iniciado manualmente: o `webServer` do Playwright estourou 60 s neste host), crate Tauri 10/10, 5 gates determinísticos PASS; svelte-check 237/0/0 registrado no ciclo 029 |
+| Branch de trabalho | `dev @ 16b9d2d` (PRs #197–#198) | `git log`/`git rev-parse` em 2026-12-03 |
+| `main` | `7cb3399` (PR #192 merge de `dev`); ancestral de `dev` (17 à frente, 0 atrás) | `git merge-base --is-ancestor origin/main HEAD` = 0; `git rev-list --left-right --count` = `0 17` em 2026-12-03; promoção humana |
+| Gate autoritativo | **CI PASS em #197 e #198; painel degradado entregue** | #197 run 47133388119; #198 run 47136082586. Reexecutado em 2026-12-03: svelte-check 237/0/0, Vitest 29/29, Playwright 17/17, 4 gates SDD PASS, secrets 479/0 |
 | Crate Tauri | 10 testes de integração implementados | 2 status + 5 lifecycle + 3 list remotes; `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` → `10 passed (6 suites)` reexecutado em 2026-12-02; o gate raiz não compila esse crate |
 | Release/deploy | não executados | `[NV]` |
 | T001–T040 | 0 marcados `[x]` | marcação exige `[EV]` por tarefa ou autorização B9 |
