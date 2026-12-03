@@ -4,9 +4,9 @@
 
 MDMV satellite: cross-platform desktop GUI for rclone in the spirit of OneDrive/Google Drive. A Rust core (`libs/domain` + `libs/infra`) presents a canonical, read-only view of rclone VFS state through a Tauri 2 + Svelte 5 shell (`apps/desktop`). Operational truth (remotes, cache, uploads) stays in rclone config + RC API; the app never duplicates it.
 
-Product contract: `specs/001-rclone-desktop-integration/spec.md` (22 FRs, 8 SCs, 4 user stories). Work order: `tasks.md` (T001–T040, **all unchecked** — `[x]` requires per-task `[EV]` or explicit orchestrator authorization). Spec `002-design-system` owns the visual living guide. Release/deploy are human-gated.
+Product contract: `specs/001-rclone-desktop-integration/spec.md` (22 FRs, 8 SCs, 4 user stories). Work order: `tasks.md` (T001–T040, **all unchecked** — `[x]` requires per-task `[EV]` or explicit B9 authorization). Spec `002-design-system` owns the visual living guide. Release/deploy are human-gated.
 
-Authority, highest first: `.specify/memory/constitution.md` v1.3.0 (8 principles, portarias R1–R7) → `../../STACK_TECNOLOGICA_MDMV.md` → `docs/adr/0001..0004` → `spec.md`/`plan.md` → this file. On conflict the constitution wins.
+Authority, highest first: `.specify/memory/constitution.md` v1.3.0 (8 principles, portarias R1–R7) → `../../STACK_TECNOLOGICA_MDMV.md` → `spec.md`/`plan.md` → `docs/adr/0001..0004` → this file. On conflict the constitution wins.
 
 Verified state (2026-12-02): `dev @ 5d950ec`, `origin/main @ 7cb3399` (PR #192), `origin/main` is an ancestor of `dev` (10 commits ahead, 0 behind). `.specify/memory/STATE.md` is authoritative only at its top entry; revalidate live before quoting. Promotion `dev → main`, release and deploy are Tier 4 human actions.
 

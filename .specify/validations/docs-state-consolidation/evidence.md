@@ -22,7 +22,11 @@
 - `AGENTS.md`: cadeia de autoridade restaurada para incluir `../../STACK_TECNOLOGICA_MDMV.md` (regra do HQ); referência do enum corrigida de `model.rs:91` para `model.rs:99`.
 - Fatos conferidos: 22 FRs, 8 SCs, T001–T040, `dev`/`main` e ancestralidade.
 
+## Agentic Code Review
+
+- Revisor independente `AcrDocs197` (contexto limpo, provider distinto do autor). Achados advisory: P2 — `AGENTS.md` invertia a ordem de autoridade da constituição (`spec.md`/`plan.md` antes de ADRs); P3 — “orchestrator authorization” divergia de “autorização B9” usada em `ROADMAP.md`/`STATE.md`. Ambos corrigidos neste head; veredito do revisor: `no deterministic blocker`.
+
 ## `[NV]`
 
-- CI do PR no head exato: observado somente após o push (bloco de entrega).
+- CI do PR no head exato: reobservado após o push das correções.
 - Efeitos remotos além do check de CI: `[NV]`.
