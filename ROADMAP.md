@@ -41,7 +41,7 @@ Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtu
 
 ### M1 — P1 Painel (MVP parcial)
 Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, gerenciador de paths monitorados persistido em `?paths=`, testes de propriedade e de contrato.
-Falta: p95 medido com RC real; descoberta automática das entradas visíveis; integração real com `rclone rcd`; fluxo de erro/retry na UI; teste de 10k com contagem de consultas como task própria.
+Falta: p95 medido com RC real; descoberta automática das entradas visíveis; integração real com `rclone rcd`; teste de 10k com contagem de consultas como task própria.
 
 ### M1.5 — Design system VFS Observatory (implementado; R4/a11y pendente)
 Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estados canônicos, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Contraste medido, leitor de tela e janela Tauri real seguem `[NV]`.

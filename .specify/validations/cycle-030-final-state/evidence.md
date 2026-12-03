@@ -33,3 +33,7 @@
 ## `[NV]`
 
 - R4/R7, release, deploy em produção, captura anexada ao PR #198 e janela Tauri real.
+
+## Correção pós-promoção (ACR da promoção)
+
+- `AcrPromotion030` (revisor independente do PR #200) apontou que o item “fluxo de erro/retry na UI” continuava listado como falta em `ROADMAP.md` §M1, apesar de entregue no #198. Correção aplicada no branch `docs/cycle-030-roadmap-error-gap` (PR #201): item removido da lista de faltas; nenhum outro texto alterado. Sem blocker determinístico.
