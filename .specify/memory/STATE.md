@@ -1,3 +1,10 @@
+## 2026-12-04 — ciclo 031: resposta chunked do RC
+
+- **session_title**: `rclone-desktop-integration - resposta chunked do RC (ciclo 031)`. **session_id**: `20261204T000000Z-ciclo-031`. Base `dev @ 8338819`; `main @ 7cb3399` (ancestral). Candidato `CORREÇÃO`: o `rclone rcd` real envia `Transfer-Encoding: chunked` quando o JSON de `/config/listremotes` passa de ~2 KiB, e o `HttpRcClient` entregava o corpo enquadrado ao `serde_json`, falhando com `Unavailable`. Consumidor: `RemoteManager` via `list_remotes`.
+- **Implementação**: `response_body` detecta `chunked` e remove o enquadramento (`decode_chunked`), preservando `Cow::Borrowed` no caminho comum; chunk malformado/truncado → `Unavailable`, sem panic. Teste versionado `libs/infra/tests/http_chunked_response.rs` (4 casos) falhava antes da correção.
+- **Evidência `[EV]`**: RED 2 falhas → GREEN 4/4; `cargo nextest run -p rclone-infra --locked` 62/62; `--workspace` 148/148; `cargo fmt --check` limpo; `cargo clippy -p rclone-infra --all-targets -- -D warnings` sem achados; prova efêmera com `rclone rcd` real (150 remotes, chunked confirmado por `curl -D -`) → 150 nomes; gates SDD/secrets e CI no PR.
+- **[NV]**: endpoint de status upstream real (`/vfs/file-status`), teste de integração permanente com `rclone rcd`, R4/R7, release e deploy. Nenhum merge em `main` ou deploy por agente.
+
 ## 2026-12-03 — ciclo 030: degradação explícita do painel e consolidação documental
 
 - **session_title**: `rclone-desktop-integration - degradação de erro do painel (ciclo 030)`. **session_id**: `20261203T140000Z-ciclo-030`. `dev` = `16b9d2d`; `main` = `7cb3399` (ancestral de `dev`, 17 à frente, 0 atrás). #197 (`66f3914`) herdou e finalizou a documentação suja; #198 (`16b9d2d`) entregou a degradação de erro do painel.

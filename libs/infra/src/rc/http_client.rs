@@ -5,6 +5,7 @@
 //! bytes are encoded for that single header; they never enter an error or
 //! [`fmt::Debug`] output.
 
+use std::borrow::Cow;
 use std::fmt;
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -124,7 +125,7 @@ impl HttpRcClient {
         path.clone_into(&mut endpoint.path);
         let response = self.exchange(&endpoint, body)?;
         let body = response_body(&response)?;
-        serde_json::from_slice::<Value>(body).map_err(|_| StatusError::Unavailable)
+        serde_json::from_slice::<Value>(&body).map_err(|_| StatusError::Unavailable)
     }
 }
 
@@ -155,7 +156,7 @@ impl RcClient for HttpRcClient {
         let body = request_body(paths)?;
         let response = self.exchange(&endpoint, &body)?;
         let body = response_body(&response)?;
-        let value = serde_json::from_slice::<Value>(body).map_err(|_| StatusError::Unavailable)?;
+        let value = serde_json::from_slice::<Value>(&body).map_err(|_| StatusError::Unavailable)?;
         parse_contract(&self.contract, &value).map_err(|_| StatusError::Unavailable)
     }
 
@@ -327,23 +328,84 @@ fn request_body(paths: &[ManagedPath]) -> Result<Vec<u8>, StatusError> {
 
 /// Checks the HTTP status and returns the response body.
 ///
+/// The real rclone daemon switches to `Transfer-Encoding: chunked` once a JSON
+/// answer grows past Go's buffering threshold, so the chunk framing is removed
+/// here before the caller decodes the payload. The common non-chunked case
+/// borrows the input and allocates nothing.
+///
 /// # Errors
 ///
 /// Returns [`StatusError::Unauthorized`] for 401/403 and
-/// [`StatusError::Unavailable`] for malformed or unsuccessful responses.
-fn response_body(response: &[u8]) -> Result<&[u8], StatusError> {
+/// [`StatusError::Unavailable`] for malformed or unsuccessful responses,
+/// including a malformed chunk framing.
+fn response_body(response: &[u8]) -> Result<Cow<'_, [u8]>, StatusError> {
     let separator = response
         .windows(4)
         .position(|window| window == &b"\r\n\r\n"[..])
         .ok_or(StatusError::Unavailable)?;
-    let status = status_code(&response[..separator])?;
+    let headers = &response[..separator];
+    let status = status_code(headers)?;
     if status == 401 || status == 403 {
         return Err(StatusError::Unauthorized);
     }
     if !(200..300).contains(&status) {
         return Err(StatusError::Unavailable);
     }
-    Ok(&response[separator + 4..])
+    let body = &response[separator + 4..];
+    if is_chunked(headers) {
+        return decode_chunked(body).map(Cow::Owned);
+    }
+    Ok(Cow::Borrowed(body))
+}
+
+/// Returns true when the header block declares chunked transfer encoding.
+fn is_chunked(headers: &[u8]) -> bool {
+    headers.split(|byte| *byte == b'\n').any(|line| {
+        let line = String::from_utf8_lossy(line);
+        match line.split_once(':') {
+            Some((name, value)) => {
+                name.trim().eq_ignore_ascii_case("transfer-encoding")
+                    && value
+                        .split(',')
+                        .any(|coding| coding.trim().eq_ignore_ascii_case("chunked"))
+            }
+            None => false,
+        }
+    })
+}
+
+/// Removes HTTP/1.1 chunk framing (`<hex>[;ext]\r\n<data>\r\n...0\r\n\r\n`).
+///
+/// Chunk extensions are accepted and ignored; a missing or malformed size,
+/// data shorter than declared, or a missing CRLF delimiter is rejected so a
+/// truncated answer never reaches the JSON decoder as if it were complete.
+fn decode_chunked(body: &[u8]) -> Result<Vec<u8>, StatusError> {
+    let mut decoded = Vec::with_capacity(body.len());
+    let mut offset = 0;
+    loop {
+        let line_end = body[offset..]
+            .windows(2)
+            .position(|window| window == &b"\r\n"[..])
+            .ok_or(StatusError::Unavailable)?;
+        let line = &body[offset..offset + line_end];
+        let size_text = line
+            .split(|byte| *byte == b';')
+            .next()
+            .and_then(|size| std::str::from_utf8(size).ok())
+            .ok_or(StatusError::Unavailable)?
+            .trim();
+        let size = usize::from_str_radix(size_text, 16).map_err(|_| StatusError::Unavailable)?;
+        offset += line_end + 2;
+        if size == 0 {
+            return Ok(decoded);
+        }
+        let end = offset.checked_add(size).ok_or(StatusError::Unavailable)?;
+        if end > body.len() || body.get(end..end + 2) != Some(b"\r\n") {
+            return Err(StatusError::Unavailable);
+        }
+        decoded.extend_from_slice(&body[offset..end]);
+        offset = end + 2;
+    }
 }
 
 /// Reads the three-digit code from the first HTTP header line.
@@ -390,4 +452,51 @@ fn base64_encode(input: &[u8]) -> String {
         }
     }
     encoded
+}
+
+#[cfg(test)]
+mod chunked_tests {
+    use rclone_domain::StatusError;
+
+    use super::{decode_chunked, is_chunked};
+
+    #[test]
+    fn decodes_hex_sizes_and_ignores_extensions() {
+        assert_eq!(
+            decode_chunked(b"7;ext=1\r\n{\"remot\r\na\r\nes\":[\"a\"]}\r\n0\r\n\r\n"),
+            Ok(b"{\"remotes\":[\"a\"]}".to_vec())
+        );
+    }
+
+    #[test]
+    fn rejects_a_declared_size_larger_than_the_remaining_body() {
+        assert_eq!(
+            decode_chunked(b"5\r\nab\r\n0\r\n\r\n"),
+            Err(StatusError::Unavailable)
+        );
+    }
+
+    #[test]
+    fn rejects_a_missing_crlf_after_chunk_data() {
+        assert_eq!(
+            decode_chunked(b"2\r\n{}xx0\r\n\r\n"),
+            Err(StatusError::Unavailable)
+        );
+    }
+
+    #[test]
+    fn rejects_a_truncated_size_line() {
+        assert_eq!(decode_chunked(b"a"), Err(StatusError::Unavailable));
+    }
+
+    #[test]
+    fn detects_chunked_case_insensitively_and_in_a_coding_list() {
+        assert!(is_chunked(
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: Chunked\r\n"
+        ));
+        assert!(is_chunked(
+            b"HTTP/1.1 200 OK\r\ntransfer-encoding: gzip, chunked\r\n"
+        ));
+        assert!(!is_chunked(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n"));
+    }
 }
