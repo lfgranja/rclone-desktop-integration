@@ -15,6 +15,35 @@
   let filter = $state<Filter>('all');
   let pingCount = $state(0);
 
+  let panel: HTMLElement | null = $state(null);
+  let retry: HTMLButtonElement | null = $state(null);
+  let heading: HTMLHeadingElement | null = $state(null);
+  let hadError = false;
+
+  // When the error state replaces the list, keyboard focus would otherwise be
+  // lost with the removed body. Move it to the retry action, but never steal
+  // focus from an input outside the panel; on recovery, return it to the
+  // panel heading so the user lands back in the list context.
+  $effect(() => {
+    const hasError = store.error !== null;
+    if (hasError === hadError) return;
+
+    const active = document.activeElement;
+    const typing =
+      active instanceof HTMLElement &&
+      (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.isContentEditable);
+
+    if (hasError) {
+      if (!typing) retry?.focus();
+    } else if (hadError) {
+      const stillInside =
+        panel !== null &&
+        (panel.contains(document.activeElement) || document.activeElement === retry);
+      if (stillInside) heading?.focus();
+    }
+    hadError = hasError;
+  });
+
   let current = $derived(store.visibleStatuses);
   let activeCount = $derived(
     current.filter(
@@ -48,13 +77,18 @@
   });
 </script>
 
-<section class="status-panel ds-shell" data-testid="status-panel" aria-label="Painel de estado">
+<section
+  class="status-panel ds-shell"
+  data-testid="status-panel"
+  aria-label="Painel de estado"
+  bind:this={panel}
+>
   <div class="ds-core status-panel__core">
     <header class="status-panel__header">
       <div class="status-panel__heading">
         <span class="status-panel__mark" aria-hidden="true"><Icon name="pulse" size={18} /></span>
         <div>
-          <h2>Atividade do VFS</h2>
+          <h2 bind:this={heading} tabindex="-1" data-testid="status-heading">Atividade do VFS</h2>
           <p>
             {#if store.error !== null}
               Consulta ao RC indisponível
@@ -76,6 +110,7 @@
           class="ds-button ds-button--primary"
           type="button"
           data-testid="status-retry"
+          bind:this={retry}
           onclick={() => {
             void store.refresh().catch(() => {});
           }}
@@ -211,6 +246,13 @@
     font-size: var(--ds-text-h3);
     font-weight: 700;
     letter-spacing: var(--ds-tracking-heading);
+  }
+
+  .status-panel__heading h2:focus,
+  .status-panel__heading h2:focus-visible {
+    outline: 2px solid var(--ds-color-brand);
+    outline-offset: 4px;
+    border-radius: var(--ds-radius-sm);
   }
 
   .status-panel__heading p {

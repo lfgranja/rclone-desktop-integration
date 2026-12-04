@@ -129,4 +129,15 @@ describe('StatusBar design language', () => {
     expect(body).toContain('data-testid="status-retry"');
     expect(body).not.toContain('data-testid="status-tile"');
   });
+
+  it('keeps a programmatic focus target for the panel heading', async () => {
+    const store = createStatusStore(new MockStatusClient());
+    const { body } = render(StatusBar, { props: { store } });
+
+    const start = body.indexOf('<h2');
+    const end = body.indexOf('>', start);
+    const headingTag = body.slice(start, end + 1);
+    expect(headingTag).toContain('data-testid="status-heading"');
+    expect(headingTag).toContain('tabindex="-1"');
+  });
 });

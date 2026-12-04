@@ -40,7 +40,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtures de contrato, crates `rclone-domain`/`rclone-infra`.
 
 ### M1 — P1 Painel (MVP parcial)
-Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, gerenciador de paths monitorados persistido em `?paths=`, timestamp da última observação por arquivo, testes de propriedade e de contrato.
+Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, gerenciador de paths monitorados persistido em `?paths=`, timestamp da última observação por arquivo, foco acessível no estado de erro (retry na falha, heading na recuperação, sem roubo de foco de inputs externos), testes de propriedade e de contrato.
 Falta: p95 medido com RC real; descoberta automática das entradas visíveis; teste de integração permanente com `rclone rcd` (a verificação local de `list_remotes` não é versionada); teste de 10k com contagem de consultas como task própria.
 
 ### M1.5 — Design system VFS Observatory (implementado; R4/a11y pendente)
