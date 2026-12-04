@@ -84,8 +84,9 @@
 
     const stopAutoRefresh = statusStore.startAutoRefresh(2000);
     // The remotes panel is read-only, but a mount change must surface within
-    // the 5 s contract (FR-018); the store polls quietly and single-flights.
-    const stopRemotesRefresh = remotesStore.startAutoRefresh(5000);
+    // the 5 s contract (FR-018). Polling every 2 s leaves margin for the RC
+    // latency; the store single-flights and stays silent.
+    const stopRemotesRefresh = remotesStore.startAutoRefresh(2000);
     return () => {
       stopRemotesRefresh();
       stopAutoRefresh();

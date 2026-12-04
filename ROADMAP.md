@@ -51,7 +51,7 @@ Falta: adaptadores Windows/macOS/Linux, detecção de capacidade e aviso (FR-007
 
 ### M3 — P3 Remotes (parcial)
 Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge conectado/desconectado/inválido no painel.
-Falta: commands Tauri de mutação, telas de CRUD/conexão, reflexo no painel em ≤ 5 s, fluxo de reconexão (FR-018).
+Falta: commands Tauri de mutação, telas de CRUD/conexão, fluxo de reconexão por comando (FR-018).
 
 ### M4 — P4 Android (não iniciado)
 Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin.

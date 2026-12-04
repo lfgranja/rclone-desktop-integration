@@ -18,7 +18,7 @@
 | 4 | `npm run check` (apps/desktop) | `COMPLETED 239 FILES 0 ERRORS 0 WARNINGS` | PASS |
 | 4 | `npm run test:unit` | `Test Files 10 passed (10)` / `Tests 38 passed (38)` | PASS |
 | 5 | `npx playwright test` (Vite 4173 manual) | `19 passed` (4 spec files, inclui `remotes.spec.ts` e o auto-refresh sem clique) | PASS |
-| 6 | Chromium `?mock=1`, `setRemotes` gdrive/s3/broken; store agora carrega no mount e repete a cada 5 s | badges `CONECTADO`, `DESCONECTADO`, `INVÁLIDO`; captura `/tmp/remotes-lifecycle.png` (fora do git) | PASS |
+| 6 | Chromium `?mock=1`, `setRemotes` gdrive/s3/broken; store agora carrega no mount e repete a cada 2 s (margem para o contrato de 5 s) | badges `CONECTADO`, `DESCONECTADO`, `INVÁLIDO`; captura `/tmp/remotes-lifecycle.png` (fora do git) | PASS |
 | 7 | gates SDD (4) + secrets | 4 PASS; `secrets-hygiene: PASS (scanned 489, 0 findings)` | PASS |
 
 ## Semântica verificada
