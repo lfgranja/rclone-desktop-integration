@@ -20,6 +20,25 @@
       ? status.percentage
       : null,
   );
+
+  let observed = $derived(
+    typeof status.observedAt === 'number' &&
+      Number.isSafeInteger(status.observedAt) &&
+      status.observedAt >= 0
+      ? status.observedAt
+      : null,
+  );
+
+  let observedIso = $derived(observed === null ? null : new Date(observed).toISOString());
+
+  let observedClock = $derived.by(() => {
+    if (observed === null) return null;
+    const date = new Date(observed);
+    const hh = String(date.getHours()).padStart(2, '0');
+    const mm = String(date.getMinutes()).padStart(2, '0');
+    const ss = String(date.getSeconds()).padStart(2, '0');
+    return `${hh}:${mm}:${ss}`;
+  });
 </script>
 
 <article class="status-row" data-tone={meta.tone} data-testid="status-tile">
@@ -39,6 +58,14 @@
     {/if}
     {#if status.stale === true}
       <span class="status-row__stale" data-testid="status-stale">Stale</span>
+    {/if}
+    {#if observed !== null && observedIso !== null && observedClock !== null}
+      <time
+        data-testid="status-observed"
+        class="status-row__observed ds-mono"
+        datetime={observedIso}
+        title={`Observado em ${observedIso}`}
+      >{observedClock}</time>
     {/if}
   </div>
 
@@ -134,6 +161,13 @@
     font-weight: 700;
     letter-spacing: 0.04em;
     text-transform: uppercase;
+  }
+
+  .status-row__observed {
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-text-micro);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 
   .status-row__trace {

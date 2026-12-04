@@ -12,6 +12,8 @@ pub struct StatusDto {
     pub percentage: Option<u8>,
     pub stale: bool,
     pub generation: u64,
+    /// Last observation timestamp in milliseconds since the Unix epoch.
+    pub observed_at: u64,
 }
 
 impl From<PathStatus> for StatusDto {
@@ -22,6 +24,7 @@ impl From<PathStatus> for StatusDto {
             percentage: status.percentage(),
             stale: status.stale(),
             generation: status.generation(),
+            observed_at: status.observed_at(),
         }
     }
 }

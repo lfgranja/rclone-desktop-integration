@@ -18,6 +18,7 @@ interface PanelStatus {
   percentage?: number;
   stale?: boolean;
   generation: number;
+  observedAt?: number;
 }
 
 interface StatusPanelMock {
@@ -66,6 +67,33 @@ test.describe('status panel (mock client)', () => {
     const panel = page.getByTestId('status-panel');
     await expect(panel.getByTestId('status-state')).toHaveText('PendingUpload', { timeout: 5000 });
     await expect(panel.getByTestId('status-percentage')).toHaveCount(0);
+  });
+
+  test('renders the observed timestamp with an exact ISO datetime and local clock', async ({ page }) => {
+    await openMockPanel(page);
+    const observedAt = Date.UTC(2024, 2, 4, 12, 34, 56);
+    await applyStatuses(page, [
+      { path: '/mnt/photos/synced.jpg', state: 'LocalAvailable', generation: 11, observedAt },
+    ]);
+
+    const observed = page.getByTestId('status-observed');
+    await expect(observed).toHaveAttribute('datetime', new Date(observedAt).toISOString(), {
+      timeout: 5000,
+    });
+    await expect(observed).toHaveText(/^\d{2}:\d{2}:\d{2}$/, { timeout: 5000 });
+  });
+
+  test('renders a status without observedAt unchanged', async ({ page }) => {
+    await openMockPanel(page);
+    await applyStatuses(page, [
+      { path: '/mnt/photos/plain.jpg', state: 'LocalAvailable', generation: 12 },
+    ]);
+
+    const panel = page.getByTestId('status-panel');
+    await expect(panel.getByTestId('status-state')).toHaveText('LocalAvailable', {
+      timeout: 5000,
+    });
+    await expect(panel.getByTestId('status-observed')).toHaveCount(0);
   });
 
   test('offers a retry action for an unavailable file', async ({ page }) => {

@@ -24,6 +24,8 @@ export interface PanelStatus {
   percentage?: number;
   stale?: boolean;
   generation: number;
+  /** Epoch milliseconds when the backend observed this entry. */
+  observedAt?: number;
 }
 
 export interface StatusClient {
@@ -86,6 +88,12 @@ function isPresentable(status: PanelStatus): boolean {
   if (status.stale === true) return false;
   if (!Number.isSafeInteger(status.generation) || status.generation < 0) return false;
   if (status.percentage !== undefined && !isValidPercentage(status.percentage)) return false;
+  if (
+    status.observedAt !== undefined &&
+    (!Number.isSafeInteger(status.observedAt) || status.observedAt < 0)
+  ) {
+    return false;
+  }
   return true;
 }
 

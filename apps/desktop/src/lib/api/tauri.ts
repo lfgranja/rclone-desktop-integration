@@ -22,6 +22,7 @@ interface RawStatus {
   percentage?: number;
   stale?: boolean;
   generation: number;
+  observed_at?: number;
 }
 
 function toStatus(value: unknown): PanelStatus {
@@ -38,11 +39,18 @@ function toStatus(value: unknown): PanelStatus {
   if (status.stale !== undefined && typeof status.stale !== 'boolean') {
     throw new Error('invalid status payload');
   }
+  if (
+    status.observed_at !== undefined &&
+    (!Number.isSafeInteger(status.observed_at) || status.observed_at < 0)
+  ) {
+    throw new Error('invalid status payload');
+  }
   return {
     path: status.path,
     state: status.state as PanelState,
     ...(typeof status.percentage === 'number' ? { percentage: status.percentage } : {}),
     ...(typeof status.stale === 'boolean' ? { stale: status.stale } : {}),
+    ...(typeof status.observed_at === 'number' ? { observedAt: status.observed_at } : {}),
     generation: status.generation,
   };
 }
