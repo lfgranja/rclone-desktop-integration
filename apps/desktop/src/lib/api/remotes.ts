@@ -32,6 +32,11 @@ export async function listRemotes(): Promise<string[]> {
   return result;
 }
 
+/** Removes a configured remote through the Tauri bridge. */
+export async function removeRemote(name: string): Promise<void> {
+  await invoke('remove_remote', { name });
+}
+
 /** Lists every configured remote together with its projected lifecycle. */
 export async function remoteLifecycles(): Promise<RemoteLifecycleEntry[]> {
   const result = await invoke<unknown>('remote_lifecycles');

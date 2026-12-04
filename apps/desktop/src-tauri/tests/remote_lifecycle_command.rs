@@ -30,7 +30,8 @@ struct BridgeCalls {
     list_remotes: usize,
 }
 
-/// Read-only RC bridge double: it has no mutating or process-spawning surface.
+/// RC bridge double for a read-only command: removal is a stub and there is no
+/// process-spawning surface.
 struct FakeRcBridge {
     config: RcConfig,
     remotes: Vec<String>,
@@ -61,6 +62,14 @@ impl ErasedRcClient for FakeRcBridge {
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
         Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn remove_remote<'a>(
+        &'a self,
+        _name: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        // The read-only lifecycle command never exercises removal.
+        Box::pin(async { Ok(()) })
     }
 }
 

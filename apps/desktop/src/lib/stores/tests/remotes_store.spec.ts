@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockRemotesClient, createRemotesStore } from '../remotes.svelte';
+import type { RemoteLifecycleEntry } from '../../api/remotes';
 
 describe('remotes store', () => {
   it('populates lifecycle entries after a refresh', async () => {
@@ -31,6 +32,7 @@ describe('remotes store', () => {
       lifecycles: async () => {
         throw new Error('bridge offline');
       },
+      remove: async () => {},
     });
     await failing.refresh();
 
@@ -50,6 +52,91 @@ describe('remotes store', () => {
 
     expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Invalid' }]);
   });
+
+  it('removes an entry after the client accepts it', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([
+      { name: 'alpha', lifecycle: 'Connected' },
+      { name: 's3', lifecycle: 'Disconnected' },
+    ]);
+    const store = createRemotesStore(client);
+    await store.refresh();
+    const remove = vi.spyOn(client, 'remove');
+
+    await store.remove('alpha');
+
+    expect(remove).toHaveBeenCalledTimes(1);
+    expect(remove).toHaveBeenCalledWith('alpha');
+    expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Disconnected' }]);
+    expect(store.error).toBeNull();
+    expect(store.removing).toBeNull();
+  });
+
+  it('keeps the entry and exposes the removal error when removal fails', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
+    client.setRemoveFailure('falha ao remover');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    await store.remove('alpha');
+
+    expect(store.remotes).toEqual([{ name: 'alpha', lifecycle: 'Connected' }]);
+    expect(store.removalError).toBe('falha ao remover');
+    expect(store.error).toBeNull();
+    expect(store.removing).toBeNull();
+  });
+
+  it('keeps the removal error after a later successful poll', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
+    client.setRemoveFailure('falha ao remover');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    await store.remove('alpha');
+    expect(store.removalError).toBe('falha ao remover');
+
+    await store.refresh();
+
+    expect(store.removalError).toBe('falha ao remover');
+    expect(store.error).toBeNull();
+    expect(store.remotes).toEqual([{ name: 'alpha', lifecycle: 'Connected' }]);
+  });
+
+  it('drops a refresh that resolves after a removal', async () => {
+    const { promise, resolve } = Promise.withResolvers<RemoteLifecycleEntry[]>();
+    const client = { lifecycles: () => promise, remove: async () => {} };
+    const store = createRemotesStore(client);
+
+    const pending = store.refresh();
+    await store.remove('alpha');
+
+    resolve([{ name: 'alpha', lifecycle: 'Connected' }]);
+    await pending;
+
+    expect(store.remotes).toEqual([]);
+    expect(store.removalError).toBeNull();
+  });
+
+  it('does not re-enter while a removal is in flight', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const remove = vi.fn(() => promise);
+    const store = createRemotesStore({
+      lifecycles: async () => [{ name: 'alpha', lifecycle: 'Connected' }],
+      remove,
+    });
+
+    const first = store.remove('alpha');
+    expect(store.removing).toBe('alpha');
+
+    await store.remove('alpha');
+    expect(remove).toHaveBeenCalledTimes(1);
+
+    resolve();
+    await first;
+    expect(store.removing).toBeNull();
+  });
 });
 
 describe('remotes store auto refresh', () => {
@@ -65,7 +152,7 @@ describe('remotes store auto refresh', () => {
     const query = vi.fn(async () => [
       { name: 'alpha', lifecycle: 'Connected' as const },
     ]);
-    const store = createRemotesStore({ lifecycles: query });
+    const store = createRemotesStore({ lifecycles: query, remove: async () => {} });
 
     const stop = store.startAutoRefresh(1000);
     expect(query).toHaveBeenCalledTimes(1);
@@ -97,7 +184,7 @@ describe('remotes store auto refresh', () => {
       };
       return promise;
     });
-    const store = createRemotesStore({ lifecycles: query });
+    const store = createRemotesStore({ lifecycles: query, remove: async () => {} });
 
     const stop = store.startAutoRefresh(1000);
     expect(query).toHaveBeenCalledTimes(1);

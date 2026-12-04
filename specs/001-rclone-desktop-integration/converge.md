@@ -42,3 +42,12 @@
 - **Evidência `[EV]`**: `svelte-check` 0 erros; Vitest 5 arquivos/15 testes; Playwright 6/6 (novo teste atualiza sem clique); componentes do gate local (fmt, clippy, nextest 144/144, deny, audit, 4 gates SDD, secrets 419/0) PASS; **CI `verify.sh` PASS** no head `5a7b084` (run https://github.com/lfgranja/rclone-desktop-integration/actions/runs/46782411194, 4m32s). O wrapper local não concluiu porque outro projeto ocupa a porta 4173. Detalhes em `.specify/validations/panel-auto-refresh/evidence.md`.
 - **Impacto**: P1 continua parcial — falta descoberta de entradas visíveis e integração real com `rclone rcd`; T018 não é marcado (política B9). R4/R7/deploy seguem `[NV]`.
 - **Pendências**: descoberta de paths visíveis, teste com RC real, overlays, SAF, R4/R7.
+
+### [2026-12-04] C003 — remoção de remote pela GUI (FR-010; ciclo 036)
+
+- **Tipo**: implementação/evidência.
+- **Contexto**: `RcClient::remove_remote`, `RemoteService::remove` e `/config/delete` já existiam no adaptador, mas nenhum command/UI os alcançava. O ciclo 036 expôs `remove_remote` no Tauri, `removeRemote()` no frontend, `remove()` no store (guarda de revisão e `removalError`) e um botão confirmado por remote no `RemoteManager`.
+- **Decisão/Registro**: registrar a fatia de remoção de FR-010 (T030 parcial) entregue; criar, editar, conectar e desconectar permanecem pendentes.
+- **Evidência `[EV]`**: workspace 167/167; Tauri 23/23 (9 suítes); `svelte-check` 246/0/0; Vitest 63/63; Playwright 29/29; sonda real `/config/delete` com `rclone v1.75.2` em config `/tmp`; CI run 47411687521 SUCCESS; ACR em duas rodadas (2 medium + 4 low fechados). PR #215. Detalhe em `.specify/validations/remote-removal/evidence.md`.
+- **Impacto**: a mutação de remoção passa a existir no produto; apenas o nome do remote cruza o IPC. `main`/deploy seguem `[NV]`.
+- **Pendências**: criar/editar/conectar/desconectar (FR-010), reconexão (FR-018), R4/R7, release e deploy.

@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Read-only status, remote lifecycle, remote listing and overlay support commands; no filesystem, shell or network permissions.",
+  "description": "Status, remote lifecycle, remote listing, remote removal and overlay support commands; no filesystem, shell or network permissions.",
   "windows": [
     "main"
   ],
@@ -10,6 +10,7 @@
     "allow-remote-lifecycle",
     "allow-list-remotes",
     "allow-remote-lifecycles",
+    "allow-remove-remote",
     "allow-overlay-support"
   ]
 }

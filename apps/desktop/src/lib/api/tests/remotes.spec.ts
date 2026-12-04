@@ -3,9 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 
-import { listRemotes, remoteLifecycle, remoteLifecycles } from '../remotes';
+import { listRemotes, remoteLifecycle, remoteLifecycles, removeRemote } from '../remotes';
 
 describe('remotes api', () => {
+  it('invokes remove_remote with the remote name and resolves', async () => {
+    invoke.mockResolvedValueOnce(null);
+    await expect(removeRemote('x')).resolves.toBeUndefined();
+    expect(invoke).toHaveBeenCalledWith('remove_remote', { name: 'x' });
+  });
+
   it('invokes remote_lifecycle and validates the outcome', async () => {
     invoke.mockResolvedValueOnce('Connected');
     await expect(remoteLifecycle('remote-1', ['/mnt/rclone'])).resolves.toBe('Connected');

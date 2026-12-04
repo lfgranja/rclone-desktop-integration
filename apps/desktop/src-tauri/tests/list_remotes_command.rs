@@ -64,6 +64,14 @@ impl ErasedRcClient for FakeRcBridge {
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
         Box::pin(async { Ok(Vec::new()) })
     }
+
+    fn remove_remote<'a>(
+        &'a self,
+        _name: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        // The read-only listing command never exercises removal.
+        Box::pin(async { Ok(()) })
+    }
 }
 
 fn rc_config(endpoint: &str) -> RcConfig {

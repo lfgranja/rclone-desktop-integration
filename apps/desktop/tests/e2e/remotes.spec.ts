@@ -10,7 +10,9 @@ interface RemoteLifecycleEntry {
 interface RemotesPanelMock {
   setRemotes(remotes: RemoteLifecycleEntry[]): void;
   setDelay(ms: number): void;
+  setRemoveFailure(message: string | null): void;
   refresh(): Promise<void>;
+  remove(name: string): Promise<void>;
 }
 
 async function applyRemotes(page: Page, entries: RemoteLifecycleEntry[]): Promise<void> {
@@ -71,5 +73,78 @@ test.describe('remotes panel (mock client)', () => {
     await expect(page.getByTestId('remote-lifecycle')).toHaveText('conectado', {
       timeout: 7000,
     });
+  });
+
+  test('removes a remote after confirming the dialog', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [
+      { name: 'alpha', lifecycle: 'Connected' },
+      { name: 's3', lifecycle: 'Disconnected' },
+    ]);
+
+    const panel = page.getByTestId('remotes-panel');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(2, { timeout: 5000 });
+
+    const messages: string[] = [];
+    page.on('dialog', (dialog) => {
+      messages.push(dialog.message());
+      void dialog.accept();
+    });
+    await page.getByTestId('remote-remove').first().click();
+
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1);
+    await expect(panel).not.toContainText('alpha');
+    await expect(panel).toContainText('s3');
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('alpha');
+  });
+
+  test('keeps the remote when the confirm dialog is dismissed', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [
+      { name: 'alpha', lifecycle: 'Connected' },
+      { name: 's3', lifecycle: 'Disconnected' },
+    ]);
+
+    const panel = page.getByTestId('remotes-panel');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(2, { timeout: 5000 });
+
+    const messages: string[] = [];
+    page.on('dialog', (dialog) => {
+      messages.push(dialog.message());
+      void dialog.dismiss();
+    });
+    await page.getByTestId('remote-remove').first().click();
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toContain('alpha');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(2);
+    await expect(panel).toContainText('alpha');
+    await expect(panel.getByTestId('remotes-remove-error')).toHaveCount(0);
+  });
+
+  test('keeps the remote and surfaces the error when removal fails', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 'alpha', lifecycle: 'Connected' }]);
+
+    const panel = page.getByTestId('remotes-panel');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1, { timeout: 5000 });
+
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setRemoveFailure('falha ao remover');
+    });
+
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.getByTestId('remote-remove').first().click();
+
+    await expect(panel.getByTestId('remotes-remove-error')).toHaveText('falha ao remover');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1);
+    await expect(panel).toContainText('alpha');
+
+    // The removal error must outlive the 2 s lifecycle poll.
+    await page.waitForTimeout(2600);
+    await expect(panel.getByTestId('remotes-remove-error')).toHaveText('falha ao remover');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1);
   });
 });
