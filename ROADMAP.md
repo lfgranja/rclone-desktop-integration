@@ -8,14 +8,14 @@
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Checkout | worktree único em `projetos/rclone-desktop-integration`, branch `dev` limpa exceto docs | `git worktree list` |
-| `dev` | `9aec551` = `origin/dev` = `origin/HEAD` | `git rev-parse` |
-| `main` | `3eaa2d9` (merge do PR #212); **contém** `dev` — promoção concluída, sem commits de `dev` pendentes | `git rev-list --left-right --count origin/main...origin/dev` → `1 0` (só o merge commit na frente) |
+| Checkout | checkout principal em `dev`; worktrees de ciclo sob `.specify/queue/worktrees/` (runtime, gitignored) | `git worktree list` |
+| `dev` | `1e73a8d` = `origin/dev` | `git rev-parse` |
+| `main` | `3eaa2d9` (merge do PR #212); contém o código de `dev` até `9aec551` — `dev` está 3 commits à frente (`1e73a8d`, `f61ef2d`, `19bcd46`) | `git rev-list --left-right --count origin/main...origin/dev` → `1 3`; merge-base `9aec551` |
 | Suíte Rust | **167/167** (workspace `libs/domain` + `libs/infra` + contratos raiz) | `cargo nextest run --workspace --locked` → `167 tests run: 167 passed` |
 | Crate Tauri | **23/23** em 9 suítes | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` |
 | Frontend estático | **246 arquivos, 0 erros, 0 warnings** | `npm --prefix apps/desktop run check` |
-| Vitest | **59/59** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
-| Playwright | **28/28** | `npm --prefix apps/desktop run test:e2e` |
+| Vitest | **63/63** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
+| Playwright | **29/29** | `npm --prefix apps/desktop run test:e2e` |
 | Qualidade Rust | `fmt` limpo, `clippy` sem achados, `deny` (advisories/bans/licenses/sources) ok, `audit` rc=0 | comandos do `verify.sh` reexecutados em 2026-12-04 |
 | Gates determinísticos | SDD completeness, DAG (40 tarefas/62 arestas), task-ID, converge append-only e secrets (513 escaneados/0) PASS | `python3 scripts/ci/*` + `check_secrets.sh` |
 | `verify.sh` completo | executado por etapas: todas as etapas passaram; `npm ci` omitido por dependências já instaladas | — |
@@ -107,7 +107,7 @@ Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vi
 - Sem dispositivo/emulador Android e sem `gradle`/`kotlinc` (`adb` está presente): P4 não é executável agora.
 - Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
 - `verify.sh` não cobre o crate Tauri; o CI cobre. Gate raiz verde não significa app instalável.
-- `dev` é ancestral de `origin/main` (merge #212 em `3eaa2d9`); antes de qualquer promoção futura, revalide `git merge-base --is-ancestor origin/main HEAD` e cumpra R4/R7.
+- `origin/main` contém o código de `dev` até `9aec551`; `dev` está 3 commits à frente. Antes de qualquer promoção, revalide `git merge-base --is-ancestor origin/main HEAD` e cumpra R4/R7.
 - Branch local `pr181` (1 commit à frente de `dev`, 84 atrás) e `origin/revert-156-feature/015-rc-client` permanecem preservadas como não mescladas; não apagar sem decisão.
 
 ## 7. Definição de pronto

@@ -63,6 +63,12 @@
       </p>
     {/if}
 
+    {#if store.removalError !== null}
+      <p class="remotes__error" data-testid="remotes-remove-error" role="alert">
+        {store.removalError}
+      </p>
+    {/if}
+
     {#if store.remotes.length > 0}
       <ul class="remotes__list" data-testid="remotes-list">
         {#each store.remotes as remote (remote.name)}

@@ -73,4 +73,22 @@ describe('RemoteManager', () => {
     expect(body).not.toContain('password');
     expect(body).not.toContain('token');
   });
+
+  it('renders the removal error in its own alert while keeping the list', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
+    client.setRemoveFailure('falha ao remover');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    await store.remove('alpha');
+
+    const { body } = render(RemoteManager, { props: { store } });
+
+    expect(body).toContain('data-testid="remotes-remove-error"');
+    expect(body).toContain('falha ao remover');
+    expect(body).toContain('data-testid="remotes-list"');
+    expect(body).toContain('alpha');
+    expect(body).not.toContain('data-testid="remotes-error"');
+  });
 });

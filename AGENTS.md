@@ -212,8 +212,8 @@ Constraints that are easy to break: don't bump the Tauri pins or toolchain casua
 |---|---|---|---|
 | Domain + infra + root contract | cargo-nextest | `cargo nextest run --workspace --locked` | `libs/domain/tests` 7 files, `libs/infra/tests` 11 files, root 2 files |
 | Tauri IPC crate | `cargo test` | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | 6 files / 23 scenarios |
-| Frontend unit | Vitest (Node, SSR) | `npm --prefix apps/desktop run test:unit` | 13 files / 59 `it` |
-| Browser E2E | Playwright | `npm --prefix apps/desktop run test:e2e` | 5 files / 28 tests |
+| Frontend unit | Vitest (Node, SSR) | `npm --prefix apps/desktop run test:unit` | 13 files / 63 `it` |
+| Browser E2E | Playwright | `npm --prefix apps/desktop run test:e2e` | 5 files / 29 tests |
 | Static frontend | svelte-check | `npm --prefix apps/desktop run check` | — |
 
 - **Vitest** picks up `src/**/*.spec.ts` (`vite.config.ts`) and excludes `tests/e2e`; components are rendered with `svelte/server` and asserted on markup/`data-testid`/ARIA, with `vi.useFakeTimers()` and `Promise.withResolvers` for concurrency.

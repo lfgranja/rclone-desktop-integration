@@ -25,6 +25,8 @@ export interface RemotesStore {
   readonly remotes: RemoteLifecycleEntry[];
   readonly refreshing: boolean;
   readonly error: string | null;
+  /** Outcome of the last removal; survives later successful polls. */
+  readonly removalError: string | null;
   readonly removing: string | null;
   /** Manual refresh; toggles `refreshing` unless it joins an in-flight poll. */
   refresh(): Promise<void>;
@@ -85,9 +87,13 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
   let remotes = $state<RemoteLifecycleEntry[]>([]);
   let refreshing = $state(false);
   let error = $state<string | null>(null);
+  let removalError = $state<string | null>(null);
   let removing = $state<string | null>(null);
   let inFlight: Promise<void> | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
+  // Bumped whenever the local list changes under a poll's feet, so a query
+  // that started before the change cannot overwrite the newer result.
+  let revision = 0;
 
   function stopAutoRefresh(): void {
     if (timer !== null) {
@@ -103,10 +109,16 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     if (markBusy) refreshing = true;
 
     const attempt = (async (): Promise<void> => {
+      const startedAt = revision;
       try {
-        remotes = cloneRemotes(await client.lifecycles());
+        const entries = await client.lifecycles();
+        // A removal (or another list-mutating action) happened while the query
+        // was pending: its snapshot predates that change, so drop it.
+        if (startedAt !== revision) return;
+        remotes = cloneRemotes(entries);
         error = null;
       } catch (cause) {
+        if (startedAt !== revision) return;
         remotes = [];
         error = cause instanceof Error ? cause.message : String(cause);
       } finally {
@@ -129,14 +141,16 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
 
     removing = target;
     error = null;
+    removalError = null;
     try {
       await client.remove(target);
+      revision += 1;
       remotes = remotes.filter((remote) => remote.name !== target);
       // The list is already correct; refresh silently so later lifecycle
       // changes still land without flashing the busy state.
       void runRefresh(false);
     } catch (cause) {
-      error = cause instanceof Error ? cause.message : String(cause);
+      removalError = cause instanceof Error ? cause.message : String(cause);
     } finally {
       removing = null;
     }
@@ -165,6 +179,9 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     },
     get error() {
       return error;
+    },
+    get removalError() {
+      return removalError;
     },
     get removing() {
       return removing;

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockRemotesClient, createRemotesStore } from '../remotes.svelte';
+import type { RemoteLifecycleEntry } from '../../api/remotes';
 
 describe('remotes store', () => {
   it('populates lifecycle entries after a refresh', async () => {
@@ -71,7 +72,7 @@ describe('remotes store', () => {
     expect(store.removing).toBeNull();
   });
 
-  it('keeps the entry and exposes the error when removal fails', async () => {
+  it('keeps the entry and exposes the removal error when removal fails', async () => {
     const client = new MockRemotesClient();
     client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
     client.setRemoveFailure('falha ao remover');
@@ -81,8 +82,41 @@ describe('remotes store', () => {
     await store.remove('alpha');
 
     expect(store.remotes).toEqual([{ name: 'alpha', lifecycle: 'Connected' }]);
-    expect(store.error).toBe('falha ao remover');
+    expect(store.removalError).toBe('falha ao remover');
+    expect(store.error).toBeNull();
     expect(store.removing).toBeNull();
+  });
+
+  it('keeps the removal error after a later successful poll', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
+    client.setRemoveFailure('falha ao remover');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    await store.remove('alpha');
+    expect(store.removalError).toBe('falha ao remover');
+
+    await store.refresh();
+
+    expect(store.removalError).toBe('falha ao remover');
+    expect(store.error).toBeNull();
+    expect(store.remotes).toEqual([{ name: 'alpha', lifecycle: 'Connected' }]);
+  });
+
+  it('drops a refresh that resolves after a removal', async () => {
+    const { promise, resolve } = Promise.withResolvers<RemoteLifecycleEntry[]>();
+    const client = { lifecycles: () => promise, remove: async () => {} };
+    const store = createRemotesStore(client);
+
+    const pending = store.refresh();
+    await store.remove('alpha');
+
+    resolve([{ name: 'alpha', lifecycle: 'Connected' }]);
+    await pending;
+
+    expect(store.remotes).toEqual([]);
+    expect(store.removalError).toBeNull();
   });
 
   it('does not re-enter while a removal is in flight', async () => {
