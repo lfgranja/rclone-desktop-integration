@@ -25,7 +25,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração | — |
 | Adaptadores RC | 90% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes, resposta chunked de-chunkada (`list_remotes` real com 150 remotes), enumeração de mounts (`/mount/listmounts`) | endpoint de status upstream real e teste de integração permanente com `rclone rcd` |
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
-| P1 — Painel | ~80% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, gerenciador de paths, mocks, e2e | descoberta automática de entrada visível e p95 medido com RC real |
+| P1 — Painel | ~80% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, gerenciador de paths, timestamp da última observação por arquivo, mocks, e2e | descoberta automática de entrada visível e p95 medido com RC real |
 | Design system | implementado; R4/a11y pendente | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido de pares, axe/leitor de tela e Tauri real `[NV]` |
 | P2 — Overlays | ~15% | `OverlayDecisionService` puro, agregação de capabilities e aviso FR-007 de indisponibilidade no painel | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
 | P3 — Remotes | ~45% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge conectado/desconectado/inválido no painel | UI de adicionar/editar/remover/conectar/desconectar |
@@ -40,7 +40,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtures de contrato, crates `rclone-domain`/`rclone-infra`.
 
 ### M1 — P1 Painel (MVP parcial)
-Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, gerenciador de paths monitorados persistido em `?paths=`, testes de propriedade e de contrato.
+Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, gerenciador de paths monitorados persistido em `?paths=`, timestamp da última observação por arquivo, foco acessível no estado de erro (retry na falha, heading na recuperação, sem roubo de foco de inputs externos), testes de propriedade e de contrato.
 Falta: p95 medido com RC real; descoberta automática das entradas visíveis; teste de integração permanente com `rclone rcd` (a verificação local de `list_remotes` não é versionada); teste de 10k com contagem de consultas como task própria.
 
 ### M1.5 — Design system VFS Observatory (implementado; R4/a11y pendente)

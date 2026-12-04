@@ -31,6 +31,9 @@ async fn query_status_returns_sanitized_current_statuses() {
     assert_eq!(statuses[0].state, "Uploading");
     assert_eq!(statuses[0].percentage, Some(40));
     assert_eq!(statuses[0].generation, 7);
+    // The DTO carries the query wall-clock, not the adapter tick (1).
+    // The fake observes at a pinned epoch (> 2001); the adapter tick (1) must not leak.
+    assert!(statuses[0].observed_at > 1_000_000_000_000);
     assert!(!statuses[0].stale);
 }
 
@@ -52,4 +55,8 @@ async fn query_status_reports_unmanaged_without_querying_the_source() {
     assert_eq!(statuses.len(), 1);
     assert_eq!(statuses[0].state, "Unmanaged");
     assert_eq!(statuses[0].percentage, None);
+    // Unmanaged statuses are synthesized at query time, so their observation
+    // timestamp is the current clock rather than the fake source's value.
+    // The fake observes at a pinned epoch (> 2001); the adapter tick (1) must not leak.
+    assert!(statuses[0].observed_at > 1_000_000_000_000);
 }
