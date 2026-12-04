@@ -14,7 +14,7 @@
 | Suíte Rust | **167/167** (workspace `libs/domain` + `libs/infra` + contratos raiz) | `cargo nextest run --workspace --locked` → `167 tests run: 167 passed` |
 | Crate Tauri | **28/28** em 10 suítes | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` |
 | Frontend estático | **246 arquivos, 0 erros, 0 warnings** | `npm --prefix apps/desktop run check` |
-| Vitest | **69/69** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
+| Vitest | **70/70** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
 | Playwright | **31/31** | `npm --prefix apps/desktop run test:e2e` |
 | Qualidade Rust | `fmt` limpo, `clippy` sem achados, `deny` (advisories/bans/licenses/sources) ok, `audit` rc=0 | comandos do `verify.sh` reexecutados em 2026-12-04 |
 | Gates determinísticos | SDD completeness, DAG (40 tarefas/62 arestas), task-ID, converge append-only e secrets (513 escaneados/0) PASS | `python3 scripts/ci/*` + `check_secrets.sh` |

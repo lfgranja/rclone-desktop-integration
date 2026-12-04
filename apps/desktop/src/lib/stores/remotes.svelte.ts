@@ -193,7 +193,7 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
       if (key.length > 0) secrets.add(key);
       if (value.length > 0) secrets.add(value);
     }
-    for (const secret of secrets) {
+    for (const secret of [...secrets].sort((a, b) => b.length - a.length)) {
       message = message.split(secret).join('[redacted]');
     }
     message = message.trim();

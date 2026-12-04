@@ -213,7 +213,7 @@ Constraints that are easy to break: don't bump the Tauri pins or toolchain casua
 |---|---|---|---|
 | Domain + infra + root contract | cargo-nextest | `cargo nextest run --workspace --locked` | `libs/domain/tests` 7 files, `libs/infra/tests` 11 files, root 2 files |
 | Tauri IPC crate | `cargo test` | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | 7 files / 28 scenarios |
-| Frontend unit | Vitest (Node, SSR) | `npm --prefix apps/desktop run test:unit` | 13 files / 69 `it` |
+| Frontend unit | Vitest (Node, SSR) | `npm --prefix apps/desktop run test:unit` | 13 files / 70 `it` |
 | Browser E2E | Playwright | `npm --prefix apps/desktop run test:e2e` | 5 files / 31 tests |
 | Static frontend | svelte-check | `npm --prefix apps/desktop run check` | — |
 

@@ -197,6 +197,22 @@ describe('remotes store', () => {
     expect(store.createError).not.toContain('example.invalid');
   });
 
+  it('redacts overlapping parameter values longest-first', async () => {
+    const client = new MockRemotesClient();
+    client.setCreateFailure('failed with abcd');
+    const store = createRemotesStore(client);
+
+    const created = await store.create({
+      name: 'gamma',
+      provider: 'local',
+      parameters: { prefix: 'ab', longer: 'abcd' },
+    });
+
+    expect(created).toBe(false);
+    expect(store.createError).not.toContain('abcd');
+    expect(store.createError).not.toContain('ab');
+  });
+
   it('rejects an empty name or provider without calling the client', async () => {
     const create = vi.fn(async () => {});
     const store = createRemotesStore({
