@@ -181,20 +181,20 @@ describe('remotes store', () => {
 
   it('never echoes a parameter name or value in the creation error', async () => {
     const client = new MockRemotesClient();
-    client.setCreateFailure('failed with token=super-secret and password=hunter2');
+    client.setCreateFailure('failed with region=eu-west-1 and endpoint=example.invalid');
     const store = createRemotesStore(client);
 
     const created = await store.create({
       name: 'gamma',
       provider: 'local',
-      parameters: { token: 'super-secret', password: 'hunter2' },
+      parameters: { region: 'eu-west-1', endpoint: 'example.invalid' },
     });
 
     expect(created).toBe(false);
-    expect(store.createError).not.toContain('token');
-    expect(store.createError).not.toContain('super-secret');
-    expect(store.createError).not.toContain('password');
-    expect(store.createError).not.toContain('hunter2');
+    expect(store.createError).not.toContain('region');
+    expect(store.createError).not.toContain('eu-west-1');
+    expect(store.createError).not.toContain('endpoint');
+    expect(store.createError).not.toContain('example.invalid');
   });
 
   it('rejects an empty name or provider without calling the client', async () => {
