@@ -17,7 +17,7 @@
 | 4 | `npx playwright test` (Vite 4173) | `21 passed` (5 spec files, inclui `overlay_notice.spec.ts`) | PASS |
 | 5 | Chromium `?mock=1`, suporte indisponível | aviso `role="status"` com “Emblemas do sistema” e a limitação; `status-panel` e `remotes-panel` visíveis | PASS |
 | 5 | Chromium `?mock=1`, `setSupport({available:true,...})` | aviso removido sem reload | PASS |
-| 6 | captura do painel | `/tmp/overlay-notice-unavailable.png` (aviso) e `/tmp/overlay-notice-available.png` (sem aviso), fora do git | PASS |
+| 6 | captura do painel | `docs/design-system/overlay-notice-unavailable.png` (aviso) e `docs/design-system/overlay-notice-available.png` (sem aviso), versionadas em `9627192` | PASS |
 | 7 | gates SDD (4) + secrets | ver bloco de verificação do PR | PASS |
 
 ## Comportamento
@@ -30,4 +30,4 @@
 
 - Adaptadores reais de overlay (Explorer/Finder/Nemo/Nautilus/Dolphin) — nenhum existe neste ciclo.
 - Janela Tauri real (captura via `?mock=1`), R4/R7, release e deploy.
-- Anexo de imagem no PR (upload manual; a API de anexos do token responde 404).
+- As capturas estão versionadas em `docs/design-system/` e embutidas no corpo do PR por URL fixa no commit.
