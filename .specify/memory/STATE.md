@@ -6,7 +6,7 @@
 - **Evidência `[EV]`**: workspace 167/167; Tauri 23/23 (9 suítes); `svelte-check` 246/0/0; Vitest 63/63; Playwright 29/29; `fmt`/`clippy` limpos; sonda real `rclone v1.75.2` em config `/tmp` (`create` → `delete` → lista vazia, sem órfão). Detalhe em `.specify/validations/remote-removal/evidence.md`.
 - **Drenagem/herança**: PR #214 (docs herdados) mesclado em `1e73a8d`; nenhum PR aberto na abertura; `pr181` (`4070352`, superseded pelo ciclo 032) e `origin/revert-156-feature/015-rc-client` (`f9060b3`) permanecem `preserved-unmerged`.
 - **Gaps/`[NV]`**: `main` sem branch protection e repositório sem workflow de deploy (verificado no ledger do ciclo 032); produção, janela Tauri real, RC autenticado de produção, R4/R7 e release seguem `[NV]`.
-- **O que resta ao SWE**: decidir o merge do PR `dev → main`; configurar/validar deploy em push `main`; aprovar R4/R7 quando houver capturas. Nenhum agente mesclou `main` nem executou deploy.
+- **O que resta ao SWE**: abrir e decidir o merge do PR `dev → main` (o agente abre o PR e faz o babysitting; não mescla); configurar/validar deploy em push `main`; aprovar R4/R7 quando houver capturas. Nenhum agente mesclou `main` nem executou deploy.
 
 ## 2026-12-04 — ciclo 036: remoção de remote pela GUI (FR-010 parcial)
 
