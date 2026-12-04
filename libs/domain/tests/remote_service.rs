@@ -11,7 +11,8 @@ use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 
 use rclone_domain::{
-    BindMode, ManagedPath, PathStatus, RcClient, RcConfig, RemoteConfig, RemoteService, StatusError,
+    BindMode, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig, RemoteService,
+    StatusError,
 };
 
 /// Drives an immediately-ready future without a runtime dependency.
@@ -81,6 +82,11 @@ impl RcClient for FakeRcClient {
             return Err(StatusError::Unauthorized);
         }
         Ok(self.remotes.clone())
+    }
+
+    async fn list_mounts(&self) -> Result<Vec<MountEntry>, StatusError> {
+        ready(()).await;
+        Ok(Vec::new())
     }
 
     async fn add_remote(&self, config: &RemoteConfig) -> Result<(), StatusError> {

@@ -6,6 +6,7 @@ fn main() {
             "query_status",
             "remote_lifecycle",
             "list_remotes",
+            "remote_lifecycles",
         ])),
     )
     .expect("valid Tauri build manifest");

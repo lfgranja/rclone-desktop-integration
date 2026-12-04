@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { RemotesStore } from '../stores/remotes.svelte';
+  import type { RemoteLifecycle } from '../api/remotes';
   import Icon from '../design/Icon.svelte';
 
   interface Props {
@@ -7,6 +8,19 @@
   }
 
   let { store }: Props = $props();
+
+  const lifecycleMeta: Record<
+    RemoteLifecycle,
+    { label: string; tone: 'success' | 'warning' | 'danger'; title: string }
+  > = {
+    Connected: { label: 'conectado', tone: 'success', title: 'remote montado no momento' },
+    Disconnected: {
+      label: 'desconectado',
+      tone: 'warning',
+      title: 'configurado, sem montagem ativa',
+    },
+    Invalid: { label: 'inválido', tone: 'danger', title: 'configuração inválida' },
+  };
 </script>
 
 <section class="ds-panel remotes" data-testid="remotes-panel" aria-labelledby="remotes-title">
@@ -50,11 +64,19 @@
       </div>
     {:else}
       <ul class="remotes__list" data-testid="remotes-list">
-        {#each store.remotes as remote (remote)}
+        {#each store.remotes as remote (remote.name)}
           <li class="remotes__item" data-testid="remote-item">
             <span class="remotes__glyph" aria-hidden="true"><Icon name="cloud" size={16} /></span>
-            <span class="remotes__name ds-mono">{remote}</span>
-            <span class="ds-badge" data-tone="neutral">configurado</span>
+            <span class="remotes__name ds-mono">{remote.name}</span>
+            <span
+              class="ds-badge"
+              data-testid="remote-lifecycle"
+              data-lifecycle={remote.lifecycle}
+              data-tone={lifecycleMeta[remote.lifecycle].tone}
+              title={lifecycleMeta[remote.lifecycle].title}
+            >
+              {lifecycleMeta[remote.lifecycle].label}
+            </span>
           </li>
         {/each}
       </ul>

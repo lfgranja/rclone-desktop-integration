@@ -1,4 +1,4 @@
-use rclone_domain::{CanonicalState, PathStatus};
+use rclone_domain::{CanonicalState, PathStatus, RemoteLifecycle, RemoteLifecycleEntry};
 use serde::Serialize;
 
 /// Sanitized status payload crossing the IPC boundary.
@@ -21,6 +21,30 @@ impl From<PathStatus> for StatusDto {
             stale: status.stale(),
             generation: status.generation(),
         }
+    }
+}
+
+/// Sanitized remote lifecycle payload crossing the IPC boundary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RemoteLifecycleDto {
+    pub name: String,
+    pub lifecycle: &'static str,
+}
+
+impl From<&RemoteLifecycleEntry> for RemoteLifecycleDto {
+    fn from(entry: &RemoteLifecycleEntry) -> Self {
+        Self {
+            name: entry.name().to_owned(),
+            lifecycle: lifecycle_name(entry.lifecycle()),
+        }
+    }
+}
+
+fn lifecycle_name(lifecycle: RemoteLifecycle) -> &'static str {
+    match lifecycle {
+        RemoteLifecycle::Invalid => "Invalid",
+        RemoteLifecycle::Connected => "Connected",
+        RemoteLifecycle::Disconnected => "Disconnected",
     }
 }
 

@@ -11,7 +11,7 @@ mod commands;
 mod dto;
 mod state;
 
-use commands::remotes::{list_remotes, remote_lifecycle};
+use commands::remotes::{list_remotes, remote_lifecycle, remote_lifecycles};
 use commands::status::query_status;
 use state::{AppState, ErasedRcClient, ErasedStatusSource};
 
@@ -53,7 +53,8 @@ fn main() -> Result<(), Box<dyn Error>> {
         .invoke_handler(tauri::generate_handler![
             query_status,
             remote_lifecycle,
-            list_remotes
+            list_remotes,
+            remote_lifecycles
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)

@@ -5,7 +5,7 @@
 //! persisted operational state is consulted. Precedence is
 //! `Invalid → Connected → Disconnected`.
 
-use crate::model::{PathStatus, RemoteConfig};
+use crate::model::{MountEntry, PathStatus, RemoteConfig};
 
 /// Lifecycle of one remote, projected from domain data alone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,4 +54,65 @@ pub fn project_lifecycle(
     } else {
         RemoteLifecycle::Disconnected
     }
+}
+
+/// One remote paired with its locally projected lifecycle.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemoteLifecycleEntry {
+    name: String,
+    lifecycle: RemoteLifecycle,
+}
+
+impl RemoteLifecycleEntry {
+    /// Pairs a remote name with its projected lifecycle.
+    #[must_use]
+    pub fn new(name: impl Into<String>, lifecycle: RemoteLifecycle) -> Self {
+        Self {
+            name: name.into(),
+            lifecycle,
+        }
+    }
+
+    /// Borrows the remote name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Copies the projected lifecycle.
+    #[must_use]
+    pub fn lifecycle(&self) -> RemoteLifecycle {
+        self.lifecycle
+    }
+}
+
+/// Projects one lifecycle entry per supplied remote.
+///
+/// Order and duplicates are preserved. An empty remote name is always
+/// [`RemoteLifecycle::Invalid`]. A non-empty name is
+/// [`RemoteLifecycle::Connected`] when some mount's
+/// [`MountEntry::remote_name`] equals it and is non-empty, and
+/// [`RemoteLifecycle::Disconnected`] otherwise. The comparison is
+/// case-sensitive; no IO is performed.
+#[must_use]
+pub fn project_remote_lifecycles(
+    remotes: &[String],
+    mounts: &[MountEntry],
+) -> Vec<RemoteLifecycleEntry> {
+    remotes
+        .iter()
+        .map(|name| {
+            let lifecycle = if name.is_empty() {
+                RemoteLifecycle::Invalid
+            } else if mounts.iter().any(|mount| {
+                let mount_remote = mount.remote_name();
+                !mount_remote.is_empty() && mount_remote == name
+            }) {
+                RemoteLifecycle::Connected
+            } else {
+                RemoteLifecycle::Disconnected
+            };
+            RemoteLifecycleEntry::new(name.clone(), lifecycle)
+        })
+        .collect()
 }

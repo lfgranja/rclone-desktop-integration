@@ -4,8 +4,8 @@ use std::future::Future;
 
 use crate::error::{AuthError, OverlayError, StatusError, StoreError};
 use crate::model::{
-    AuthSession, CredentialRef, ManagedPath, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, RcConfig, RemoteConfig,
+    AuthSession, CredentialRef, ManagedPath, MountEntry, OverlayCapabilities, OverlayDecision,
+    PathStatus, Preference, RcConfig, RemoteConfig,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -64,6 +64,14 @@ pub trait RcClient: Send + Sync {
     /// Returns [`StatusError`] when the endpoint is unavailable, credentials
     /// are rejected, the request times out or the response is invalid.
     fn list_remotes(&self) -> impl Future<Output = Result<Vec<String>, StatusError>> + Send;
+
+    /// Lists the mounts currently configured on the RC endpoint.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn list_mounts(&self) -> impl Future<Output = Result<Vec<MountEntry>, StatusError>> + Send;
 
     /// Creates a remote from the supplied configuration.
     ///
