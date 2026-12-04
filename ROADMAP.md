@@ -27,7 +27,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
 | P1 — Painel | ~80% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, gerenciador de paths, mocks, e2e | descoberta automática de entrada visível e p95 medido com RC real |
 | Design system | implementado; R4/a11y pendente | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido de pares, axe/leitor de tela e Tauri real `[NV]` |
-| P2 — Overlays | ~10% | `OverlayDecisionService` puro | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
+| P2 — Overlays | ~15% | `OverlayDecisionService` puro, agregação de capabilities e aviso FR-007 de indisponibilidade no painel | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
 | P3 — Remotes | ~45% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge conectado/desconectado/inválido no painel | UI de adicionar/editar/remover/conectar/desconectar |
 | P4 — Android | 0% | — | `DocumentsProvider`, projeto Kotlin, testes unitários/instrumentados |
 | Validação e release | ~10% | gates locais/CI, ledgers de evidência, R1/R3/R6 | R4, SC-001–SC-008 completos, R7, release, deploy |
@@ -47,7 +47,8 @@ Falta: p95 medido com RC real; descoberta automática das entradas visíveis; te
 Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estados canônicos, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Contraste medido, leitor de tela e janela Tauri real seguem `[NV]`.
 
 ### M2 — P2 Overlays (não iniciado)
-Falta: adaptadores Windows/macOS/Linux, detecção de capacidade e aviso (FR-007), contratos de overlay por gerenciador, atualização incremental por geração (FR-006), testes de contrato e medição p95.
+Concluído parcialmente: agregação pura de capabilities (`OverlaySupport`) e aviso FR-007 no painel quando nenhum adaptador está disponível.
+Falta: adaptadores Windows/macOS/Linux, contratos de overlay por gerenciador, atualização incremental por geração (FR-006), testes de contrato e medição p95.
 
 ### M3 — P3 Remotes (parcial)
 Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge conectado/desconectado/inválido no painel.
