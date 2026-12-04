@@ -12,16 +12,29 @@ pub struct StatusDto {
     pub percentage: Option<u8>,
     pub stale: bool,
     pub generation: u64,
+    /// Wall-clock time of this query in milliseconds since the Unix epoch;
+    /// 0 only when the system clock is unavailable.
+    pub observed_at: u64,
 }
 
-impl From<PathStatus> for StatusDto {
-    fn from(status: PathStatus) -> Self {
+impl StatusDto {
+    /// Builds a sanitized status payload stamped with the wall-clock time of
+    /// the query that produced it.
+    ///
+    /// The domain's `PathStatus::observed_at` is an adapter tick (fixtures use
+    /// small counters), not a Unix timestamp, so it is deliberately not shown
+    /// as a date. The panel needs to know *when the observation was made*, and
+    /// the query time is the truthful answer. `observed_at` is 0 only when the
+    /// system clock is unavailable.
+    #[must_use]
+    pub fn observed(status: &PathStatus, observed_at: u64) -> Self {
         Self {
             path: status.path().as_path().to_string_lossy().into_owned(),
             state: state_name(status.state()),
             percentage: status.percentage(),
             stale: status.stale(),
             generation: status.generation(),
+            observed_at,
         }
     }
 }

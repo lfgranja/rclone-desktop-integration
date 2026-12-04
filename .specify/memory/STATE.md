@@ -1,3 +1,10 @@
+## 2026-12-04 — ciclo 034: timestamp de observação no painel (FR-002)
+
+- **session_title**: `rclone-desktop-integration - timestamp de observação no painel (ciclo 034)`. **session_id**: `20261204T090000Z-ciclo-034`. Base `dev @ d3ba1ae`; `main @ c4fc7a8` (ancestral após #210).
+- **Decisão 80/20 (antes da implementação)**: `IMPLEMENTAÇÃO` — FR-002; consumidor: painel desktop. O modelo canônico já guarda `PathStatus.observed_at`, mas o `StatusDto` o descarta e a UI só mostra `generation`. Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 4×5×3×(1/2)×(1/5) = 6,0 ordinal; esforço 2, risco 5. Sem dependências externas nem autorização.
+- **DoD**: `StatusDto` expõe `observed_at`; `StatusTile` mostra a hora da última observação (`HH:MM:SS` local + `datetime` ISO) quando presente, sem alterar arquivos sem timestamp; provas: teste Tauri, Vitest/SSR e Playwright, mais captura do painel.
+- **[NV]**: janela Tauri real, R4/R7, release e deploy; demais pendências seguem as notas anteriores.
+
 ## 2026-12-04 — ciclo 033: aviso de overlay indisponível (FR-007)
 
 - **session_title**: `rclone-desktop-integration - aviso de overlay indisponível (ciclo 033)`. **session_id**: `20261204T060000Z-ciclo-033`. Base `dev @ 9bf5c47`; `main @ d796cd6` (ancestral de `dev` após #207).

@@ -1,6 +1,6 @@
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 
-import type { PanelState, PanelStatus, StatusClient } from '../stores/status.svelte';
+import { isUsableObservedAt, type PanelState, type PanelStatus, type StatusClient } from '../stores/status.svelte';
 
 type Invoke = (command: string, args: Record<string, unknown>) => Promise<unknown>;
 
@@ -22,6 +22,7 @@ interface RawStatus {
   percentage?: number;
   stale?: boolean;
   generation: number;
+  observed_at?: number;
 }
 
 function toStatus(value: unknown): PanelStatus {
@@ -43,6 +44,7 @@ function toStatus(value: unknown): PanelStatus {
     state: status.state as PanelState,
     ...(typeof status.percentage === 'number' ? { percentage: status.percentage } : {}),
     ...(typeof status.stale === 'boolean' ? { stale: status.stale } : {}),
+    ...(isUsableObservedAt(status.observed_at) ? { observedAt: status.observed_at } : {}),
     generation: status.generation,
   };
 }

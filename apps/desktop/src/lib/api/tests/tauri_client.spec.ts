@@ -50,4 +50,50 @@ describe('TauriStatusClient', () => {
 
     await expect(client.query(['/mnt/photos/a.jpg'])).rejects.toThrow(/unknown state/i);
   });
+
+  it('maps observed_at to observedAt', async () => {
+    const invoke = vi.fn().mockResolvedValue([
+      {
+        path: '/mnt/photos/a.jpg',
+        state: 'LocalAvailable',
+        generation: 3,
+        observed_at: 1_700_000_000_123,
+      },
+    ]);
+    const client = createTauriStatusClient(invoke);
+
+    await expect(client.query(['/mnt/photos/a.jpg'])).resolves.toEqual([
+      {
+        path: '/mnt/photos/a.jpg',
+        state: 'LocalAvailable',
+        generation: 3,
+        observedAt: 1_700_000_000_123,
+      },
+    ]);
+  });
+
+  it('ignores unusable observed_at values without dropping the row', async () => {
+    const values = [0, -1, 1.5, 9_000_000_000_000_000];
+    for (const value of values) {
+      const invoke = vi.fn().mockResolvedValue([
+        { path: '/mnt/photos/a.jpg', state: 'LocalAvailable', generation: 1, observed_at: value },
+      ]);
+      const statuses = await createTauriStatusClient(invoke).query(['/mnt/photos/a.jpg']);
+      expect(statuses[0]?.path).toBe('/mnt/photos/a.jpg');
+      expect(statuses[0]).not.toHaveProperty('observedAt');
+    }
+  });
+
+  it('leaves observedAt absent when the payload omits observed_at', async () => {
+    const invoke = vi.fn().mockResolvedValue([
+      { path: '/mnt/photos/a.jpg', state: 'LocalAvailable', generation: 4 },
+    ]);
+    const client = createTauriStatusClient(invoke);
+
+    const statuses = await client.query(['/mnt/photos/a.jpg']);
+    expect(statuses).toEqual([
+      { path: '/mnt/photos/a.jpg', state: 'LocalAvailable', generation: 4 },
+    ]);
+    expect(statuses[0]).not.toHaveProperty('observedAt');
+  });
 });

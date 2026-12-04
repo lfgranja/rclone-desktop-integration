@@ -33,6 +33,68 @@ describe('StatusBar design language', () => {
     expect(body).toMatch(/Erros[\s\S]{0,160}>1<\/span>/);
   });
 
+  it('renders the observed timestamp with an exact ISO datetime and local clock', async () => {
+    const observedAt = Date.UTC(2024, 2, 4, 12, 34, 56);
+    const client = new MockStatusClient();
+    client.setStatuses([
+      {
+        path: '/mnt/rclone/a/synced.jpg',
+        state: 'LocalAvailable',
+        generation: 5,
+        observedAt,
+      },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    const { body } = render(StatusBar, { props: { store } });
+
+    const expectedIso = new Date(observedAt).toISOString();
+    const local = new Date(observedAt);
+    const expectedClock = [local.getHours(), local.getMinutes(), local.getSeconds()]
+      .map((part) => String(part).padStart(2, '0'))
+      .join(':');
+
+    expect(body).toContain('data-testid="status-observed"');
+    expect(body).toContain(`datetime="${expectedIso}"`);
+    expect(body).toContain(`Observado em ${expectedIso}`);
+    expect(body).toContain(`>${expectedClock}</time>`);
+  });
+
+  it('never renders a zero or out-of-range timestamp as a date', async () => {
+    const client = new MockStatusClient();
+    client.setStatuses([
+      { path: '/mnt/rclone/a/zero.jpg', state: 'LocalAvailable', generation: 5, observedAt: 0 },
+      {
+        path: '/mnt/rclone/a/huge.jpg',
+        state: 'LocalAvailable',
+        generation: 6,
+        observedAt: 9_000_000_000_000_000,
+      },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    const { body } = render(StatusBar, { props: { store } });
+
+    expect(body).toContain('data-testid="status-tile"');
+    expect(body).not.toContain('data-testid="status-observed"');
+    expect(body).not.toContain('1970-01-01');
+  });
+
+  it('omits the observed timestamp when the fixture has none', async () => {
+    const client = new MockStatusClient();
+    client.setStatuses([
+      { path: '/mnt/rclone/a/synced.jpg', state: 'LocalAvailable', generation: 5 },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    const { body } = render(StatusBar, { props: { store } });
+    expect(body).toContain('data-testid="status-tile"');
+    expect(body).not.toContain('data-testid="status-observed"');
+  });
+
   it('renders a meaningful empty state that still exposes the canonical Unavailable label', () => {
     const store = createStatusStore(new MockStatusClient());
     const { body } = render(StatusBar, { props: { store } });
