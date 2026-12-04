@@ -11,6 +11,7 @@ interface RemotesPanelMock {
   setRemotes(remotes: RemoteLifecycleEntry[]): void;
   setDelay(ms: number): void;
   setRemoveFailure(message: string | null): void;
+  setCreateFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
 }
@@ -73,6 +74,45 @@ test.describe('remotes panel (mock client)', () => {
     await expect(page.getByTestId('remote-lifecycle')).toHaveText('conectado', {
       timeout: 7000,
     });
+  });
+
+  test('creates a remote without a reload', async ({ page }) => {
+    await openMockPanel(page);
+
+    const panel = page.getByTestId('remotes-panel');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(0);
+
+    await page.getByTestId('remote-name').fill('gama');
+    await page.getByTestId('remote-provider').fill('local');
+    await page.getByTestId('remote-params').fill('nounc=true');
+    await page.getByTestId('remote-create-submit').click();
+
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1);
+    await expect(panel).toContainText('gama');
+    await expect(panel.getByTestId('remote-lifecycle')).toHaveText('desconectado');
+    await expect(page.getByTestId('remote-name')).toHaveValue('');
+    await expect(page.getByTestId('remote-provider')).toHaveValue('');
+    await expect(page.getByTestId('remote-params')).toHaveValue('');
+  });
+
+  test('surfaces the creation error and adds no row', async ({ page }) => {
+    await openMockPanel(page);
+
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setCreateFailure('unable to create rclone remote');
+    });
+
+    const panel = page.getByTestId('remotes-panel');
+    await page.getByTestId('remote-name').fill('gama');
+    await page.getByTestId('remote-provider').fill('local');
+    await page.getByTestId('remote-create-submit').click();
+
+    await expect(page.getByTestId('remotes-create-error')).toBeVisible();
+    await expect(page.getByTestId('remotes-create-error')).toHaveText(
+      'unable to create rclone remote',
+    );
+    await expect(panel.getByTestId('remote-item')).toHaveCount(0);
   });
 
   test('removes a remote after confirming the dialog', async ({ page }) => {

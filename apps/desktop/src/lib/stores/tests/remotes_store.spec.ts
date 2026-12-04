@@ -33,6 +33,7 @@ describe('remotes store', () => {
         throw new Error('bridge offline');
       },
       remove: async () => {},
+      create: async () => {},
     });
     await failing.refresh();
 
@@ -106,7 +107,7 @@ describe('remotes store', () => {
 
   it('drops a refresh that resolves after a removal', async () => {
     const { promise, resolve } = Promise.withResolvers<RemoteLifecycleEntry[]>();
-    const client = { lifecycles: () => promise, remove: async () => {} };
+    const client = { lifecycles: () => promise, remove: async () => {}, create: async () => {} };
     const store = createRemotesStore(client);
 
     const pending = store.refresh();
@@ -125,6 +126,7 @@ describe('remotes store', () => {
     const store = createRemotesStore({
       lifecycles: async () => [{ name: 'alpha', lifecycle: 'Connected' }],
       remove,
+      create: async () => {},
     });
 
     const first = store.remove('alpha');
@@ -136,6 +138,79 @@ describe('remotes store', () => {
     resolve();
     await first;
     expect(store.removing).toBeNull();
+  });
+
+  it('creates a remote, trims the draft and refreshes the list', async () => {
+    const client = new MockRemotesClient();
+    const store = createRemotesStore(client);
+    await store.refresh();
+    const create = vi.spyOn(client, 'create');
+
+    const created = await store.create({
+      name: '  gamma  ',
+      provider: '  local  ',
+      parameters: { user: 'me' },
+    });
+
+    expect(created).toBe(true);
+    expect(create).toHaveBeenCalledWith({
+      name: 'gamma',
+      provider: 'local',
+      parameters: { user: 'me' },
+    });
+    expect(store.remotes).toEqual([{ name: 'gamma', lifecycle: 'Disconnected' }]);
+    expect(store.createError).toBeNull();
+    expect(store.creating).toBe(false);
+  });
+
+  it('exposes the creation error and returns false when creation fails', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
+    client.setCreateFailure('unable to create rclone remote');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    const created = await store.create({ name: 'gamma', provider: 'local', parameters: {} });
+
+    expect(created).toBe(false);
+    expect(store.createError).toBe('unable to create rclone remote');
+    expect(store.remotes).toEqual([{ name: 'alpha', lifecycle: 'Connected' }]);
+    expect(store.creating).toBe(false);
+    expect(store.error).toBeNull();
+  });
+
+  it('never echoes a parameter name or value in the creation error', async () => {
+    const client = new MockRemotesClient();
+    client.setCreateFailure('failed with token=super-secret and password=hunter2');
+    const store = createRemotesStore(client);
+
+    const created = await store.create({
+      name: 'gamma',
+      provider: 'local',
+      parameters: { token: 'super-secret', password: 'hunter2' },
+    });
+
+    expect(created).toBe(false);
+    expect(store.createError).not.toContain('token');
+    expect(store.createError).not.toContain('super-secret');
+    expect(store.createError).not.toContain('password');
+    expect(store.createError).not.toContain('hunter2');
+  });
+
+  it('rejects an empty name or provider without calling the client', async () => {
+    const create = vi.fn(async () => {});
+    const store = createRemotesStore({
+      lifecycles: async () => [],
+      remove: async () => {},
+      create,
+    });
+
+    expect(await store.create({ name: '   ', provider: 'local', parameters: {} })).toBe(false);
+    expect(store.createError).toBe('remote name is required');
+    expect(await store.create({ name: 'gamma', provider: '  ', parameters: {} })).toBe(false);
+    expect(store.createError).toBe('remote provider is required');
+    expect(create).not.toHaveBeenCalled();
+    expect(store.creating).toBe(false);
   });
 });
 
@@ -152,7 +227,11 @@ describe('remotes store auto refresh', () => {
     const query = vi.fn(async () => [
       { name: 'alpha', lifecycle: 'Connected' as const },
     ]);
-    const store = createRemotesStore({ lifecycles: query, remove: async () => {} });
+    const store = createRemotesStore({
+      lifecycles: query,
+      remove: async () => {},
+      create: async () => {},
+    });
 
     const stop = store.startAutoRefresh(1000);
     expect(query).toHaveBeenCalledTimes(1);
@@ -184,7 +263,11 @@ describe('remotes store auto refresh', () => {
       };
       return promise;
     });
-    const store = createRemotesStore({ lifecycles: query, remove: async () => {} });
+    const store = createRemotesStore({
+      lifecycles: query,
+      remove: async () => {},
+      create: async () => {},
+    });
 
     const stop = store.startAutoRefresh(1000);
     expect(query).toHaveBeenCalledTimes(1);

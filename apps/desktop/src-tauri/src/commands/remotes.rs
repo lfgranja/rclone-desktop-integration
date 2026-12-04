@@ -1,8 +1,8 @@
 //! Remote-management commands for the Tauri bridge.
 //!
 //! These commands expose RC reads and pure lifecycle projection on the same
-//! `AppState`, plus removal of one configured remote. No shell-out, credential
-//! material or persisted operational state crosses the IPC boundary.
+//! `AppState`, plus creation and removal of a configured remote. No shell-out,
+//! credential material or persisted operational state crosses the IPC boundary.
 
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -163,6 +163,60 @@ pub async fn remote_lifecycles_impl(state: &AppState) -> Result<Vec<RemoteLifecy
         .iter()
         .map(RemoteLifecycleDto::from)
         .collect())
+}
+
+/// Creates one rclone remote through the RC bridge.
+///
+/// The name and provider are trimmed before use; an empty value in either is
+/// rejected before any RC call. Parameter keys and values are forwarded
+/// verbatim and never echoed in an error.
+///
+/// # Errors
+///
+/// Returns `"remote name is required"` for an empty name,
+/// `"remote provider is required"` for an empty provider,
+/// `"RC endpoint configuration is invalid"` when the endpoint cannot be used,
+/// and `"unable to create rclone remote"` for any bridge failure.
+#[tauri::command]
+pub async fn create_remote(
+    state: State<'_, AppState>,
+    name: String,
+    provider: String,
+    parameters: BTreeMap<String, String>,
+) -> Result<(), String> {
+    create_remote_impl(&state, name, provider, parameters).await
+}
+
+/// Testable command body for [`create_remote`].
+///
+/// # Errors
+///
+/// See [`create_remote`]. Failures carry only fixed, secret-free strings.
+// `parameters` mirrors the owned IPC map even though the body only borrows it.
+#[allow(clippy::needless_pass_by_value)]
+pub async fn create_remote_impl(
+    state: &AppState,
+    name: String,
+    provider: String,
+    parameters: BTreeMap<String, String>,
+) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("remote name is required".to_owned());
+    }
+    let provider = provider.trim();
+    if provider.is_empty() {
+        return Err("remote provider is required".to_owned());
+    }
+
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+    let config = RemoteConfig::new(name, provider, parameters);
+    state
+        .create_remote(&config)
+        .await
+        .map_err(|_| "unable to create rclone remote".to_owned())
 }
 
 /// Removes one configured rclone remote through the RC bridge.

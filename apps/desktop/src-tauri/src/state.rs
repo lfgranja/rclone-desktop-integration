@@ -5,7 +5,9 @@ use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
-use rclone_domain::{ManagedPath, MountEntry, PathStatus, RcClient, StatusError, StatusSource};
+use rclone_domain::{
+    ManagedPath, MountEntry, PathStatus, RcClient, RemoteConfig, StatusError, StatusSource,
+};
 
 /// Object-safe bridge over the RPITIT [`StatusSource`] port.
 ///
@@ -30,9 +32,10 @@ impl<T: StatusSource> ErasedStatusSource for T {
 /// Object-safe bridge over the RPITIT [`RcClient`] port.
 ///
 /// Erases the operations the desktop needs: pure validation of the endpoint,
-/// remote enumeration, mount enumeration and remote removal. The mutating
-/// surface is limited to removing one configured remote; the endpoint and its
-/// credentials remain owned by the concrete adapter behind this trait.
+/// remote enumeration, mount enumeration, adding one remote and removing one
+/// remote. The mutating surface is limited to remote add and remove; the
+/// endpoint and its credentials remain owned by the concrete adapter behind
+/// this trait.
 pub trait ErasedRcClient: Send + Sync {
     /// Validates the endpoint against its exposure policy without IO.
     ///
@@ -58,6 +61,16 @@ pub trait ErasedRcClient: Send + Sync {
     fn list_mounts<'a>(
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>>;
+
+    /// Adds one remote built from the supplied configuration.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot create the remote.
+    fn add_remote<'a>(
+        &'a self,
+        config: &'a RemoteConfig,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
 
     /// Removes the named remote from the endpoint.
     ///
@@ -85,6 +98,13 @@ impl<T: RcClient> ErasedRcClient for T {
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::list_mounts(self))
+    }
+
+    fn add_remote<'a>(
+        &'a self,
+        config: &'a RemoteConfig,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::add_remote(self, config))
     }
 
     fn remove_remote<'a>(
@@ -171,6 +191,20 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .list_mounts()
+            .await
+    }
+
+    /// Adds one remote through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the remote cannot be created.
+    pub(crate) async fn create_remote(&self, config: &RemoteConfig) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .add_remote(config)
             .await
     }
 
