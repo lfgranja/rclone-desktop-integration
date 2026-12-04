@@ -50,7 +50,7 @@ rclone RC JSON → HttpRcClient (loopback, Basic auth, 5 s timeout)
 - Lifecycle is a pure projection (`service/remote_lifecycle.rs`): `Invalid > Connected > Disconnected` from config + current mount + current VFS at tick `now`. `project_remote_lifecycles` maps each configured remote to `Connected` when a `/mount/listmounts` entry carries that remote name in `Fs`, `Disconnected` when configured without a mount, and `Invalid` for an empty name. No RC mutation, shell-out or persisted operational state.
 - `HttpRcClient` accepts only `http://`, rejects userinfo, maps localhost → 127.0.0.1, default port 5572, and validates loopback + non-empty config before opening a socket.
 
-Tauri bridge (`apps/desktop/src-tauri`): exactly four read-only commands — `query_status`, `remote_lifecycle`, `list_remotes`, `remote_lifecycles` — registered in `build.rs` and allowlisted in `capabilities/default.json`. `StatusDto` is the only status shape crossing IPC: path, state name, optional percentage, stale, generation. `RemoteLifecycleDto` carries only `{name, lifecycle}`. No endpoint, credential or raw RC payload.
+Tauri bridge (`apps/desktop/src-tauri`): exactly five read-only commands — `query_status`, `remote_lifecycle`, `list_remotes`, `remote_lifecycles`, `overlay_support` — registered in `build.rs` and allowlisted in `capabilities/default.json`. `StatusDto` is the only status shape crossing IPC: path, state name, optional percentage, stale, generation. `RemoteLifecycleDto` carries only `{name, lifecycle}`; `OverlaySupportDto` carries only `{available, badge, percentage}`. No endpoint, credential or raw RC payload.
 
 ## Key Directories
 
@@ -143,11 +143,12 @@ python3 scripts/ci/check_work_order_dag.py --self-test
 | `libs/domain/src/service/status_service.rs` | batch/retry/present orchestration |
 | `libs/domain/src/service/overlay_decision.rs` | generation-based overlay planning |
 | `libs/domain/src/service/remote_lifecycle.rs` | pure lifecycle projection (panel-level and per-remote from mounts) |
+| `libs/domain/src/model.rs` | canonical models; `OverlaySupport` aggregates adapter capabilities |
 | `libs/infra/src/rc/http_client.rs` | RC transport, endpoint parsing, remote endpoints |
 | `libs/infra/src/rc/contract/mod.rs` | fork/upstream parsing to canonical state |
 | `libs/infra/src/storage/{file_state_store,path_validator,secure_file}.rs` | atomic `0o600` persistence, containment |
 | `apps/desktop/src-tauri/src/main.rs` | env wiring, `AppState`, command registration |
-| `apps/desktop/src-tauri/src/{dto.rs,commands/}` | IPC sanitization; `query_status`, `remote_lifecycle`, `list_remotes`, `remote_lifecycles` |
+| `apps/desktop/src-tauri/src/{dto.rs,commands/}` | IPC sanitization; `query_status`, `remote_lifecycle`, `list_remotes`, `remote_lifecycles`, `overlay_support` |
 | `apps/desktop/src/lib/api/{tauri,remotes}.ts` | Tauri clients + payload validation |
 | `apps/desktop/src/lib/stores/*.svelte.ts` | runes stores, 2 s single-flight auto-refresh, deterministic mocks |
 | `apps/desktop/src/lib/styles/{tokens,base,components}.css` | design tokens and shared component vocabulary |
@@ -171,8 +172,8 @@ python3 scripts/ci/check_work_order_dag.py --self-test
 
 - **Gate**: `bash verify.sh`; red blocks commit/PR. Never edit policy, baseline, timeout or check to obtain green.
 - **Rust workspace**: `cargo nextest run --workspace --locked`. Suites: `libs/domain/tests/` (auth session, RC config, lifecycle + mount lifecycle, remote service, status proptests), `libs/infra/tests/` (HTTP client and mounts over loopback fakes, bind/auth matrix, preference proptests, secure-file permissions, state store), root `tests/status_source_contract.rs` + `tests/contract/run_conformance.rs` (20 fork/upstream cases must agree), plus inline `#[cfg(test)]` modules in domain/infra services.
-- **Tauri crate**: 4 integration files / 13 `#[tokio::test]` scenarios (`query_status`, `remote_lifecycle`, `list_remotes`, `remote_lifecycles`), asserting DTO sanitization, fixed error strings, call counts and no config leakage. Run with `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked`.
-- **Frontend**: Vitest discovers `src/**/*.spec.ts` (10 files: paths, state metadata, status store polling, remotes store, Tauri clients, components, living guide), excluding `tests/e2e`. Playwright runs 4 spec files in `tests/e2e` against `http://127.0.0.1:4173` with `?mock=1`; `playwright.config.ts` starts `npm run dev -- --port 4173`.
+- **Tauri crate**: 5 integration files / 18 scenarios (`query_status`, `remote_lifecycle`, `list_remotes`, `remote_lifecycles`, `overlay_support`), asserting DTO sanitization, fixed error strings, call counts and no config leakage. Run with `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked`.
+- **Frontend**: Vitest discovers `src/**/*.spec.ts` (13 files: paths, state metadata, status/remotes/overlay stores, Tauri clients, components, living guide), excluding `tests/e2e`. Playwright runs 5 spec files in `tests/e2e` against `http://127.0.0.1:4173` with `?mock=1`; `playwright.config.ts` starts `npm run dev -- --port 4173`.
 - **Coverage**: no tarpaulin/llvm-cov/grcov config or numeric threshold exists; coverage is asserted by suite scope, not a percentage gate.
 - **Deterministic gates**: SDD completeness (artifact ratchet, strict from spec 088), work-order DAG (unique `T###`, no self-edge/orphan/cycle), task-ID uniqueness, converge append-only prefix hash, secrets hygiene (private keys, PATs, AWS/Slack tokens, assignment patterns).
 - **Conventions**: TDD (RED before GREEN), `proptest` for invariants (canonical states, upload-only 0–100 percentage, `Unmanaged` immutability, generation monotonicity, lifecycle totality, preference key allowlist), `tempfile` for I/O, explicit symlink/path-traversal cases that assert no secret/path leakage. Fakes and loopback TCP servers are preferred over live rclone.

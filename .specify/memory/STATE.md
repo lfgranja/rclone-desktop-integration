@@ -1,3 +1,10 @@
+## 2026-12-04 — ciclo 033: aviso de overlay indisponível (FR-007)
+
+- **session_title**: `rclone-desktop-integration - aviso de overlay indisponível (ciclo 033)`. **session_id**: `20261204T060000Z-ciclo-033`. Base `dev @ 9bf5c47`; `main @ d796cd6` (ancestral de `dev` após #207).
+- **Decisão 80/20 (antes da implementação)**: `IMPLEMENTAÇÃO` — FR-007; consumidor: painel desktop. Fecha o item “FR-007 sem aviso de limitação” (P2). Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 4×5×3×(1/3)×(1/4) = 5,0 ordinal; esforço 3, risco 4. Candidato escolhido por não exigir autorização de escrita/credenciais nem FUSE real.
+- **DoD**: com `overlay_support.available=false`, o painel mostra um aviso `role="status"` `data-testid="overlay-unavailable"` informando a limitação, mantendo painel, paths e remotes operacionais; com `available=true`, o aviso não aparece. **Evidência `[EV]`**: workspace 167/167, Tauri 18/18 (8 suites), svelte-check 246/0/0, Vitest 48/48 (13 files), Playwright 21/21, captura `/tmp/overlay-notice-unavailable.png`; adaptadores reais seguem `[NV]` (nenhum existe).
+- **[NV]**: adaptadores de overlay reais (Explorer/Finder/Nemo/Nautilus/Dolphin), mount real não vazio, janela Tauri real, R4/R7, release e deploy. Nenhum merge em `main` ou deploy por agente.
+
 ## 2026-12-04 — ciclo 032: lifecycle por remote via /mount/listmounts
 
 - **session_title**: `rclone-desktop-integration - lifecycle por remote (ciclo 032)`. **session_id**: `20261204T020000Z-ciclo-032`. Base `dev @ 4fe0b29`; `main @ 0c40d89` (ancestral de `dev` após #203).

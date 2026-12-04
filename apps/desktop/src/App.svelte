@@ -5,10 +5,12 @@
   import ThemeToggle from './lib/design/ThemeToggle.svelte';
   import StatusBar from './lib/components/StatusBar.svelte';
   import RemoteManager from './lib/components/RemoteManager.svelte';
+  import OverlayNotice from './lib/components/OverlayNotice.svelte';
   import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
   import { remoteLifecycles } from './lib/api/remotes';
+  import { overlaySupport } from './lib/api/overlay';
   import {
     MockStatusClient,
     createStatusStore,
@@ -21,6 +23,12 @@
     type RemotesClient,
     type RemotesPanelMock,
   } from './lib/stores/remotes.svelte';
+  import {
+    MockOverlaySupportClient,
+    createOverlaySupportStore,
+    type OverlaySupportClient,
+    type OverlayPanelMock,
+  } from './lib/stores/overlay.svelte';
 
   interface Props {
     initialPaths?: string[];
@@ -47,6 +55,12 @@
   const mockRemotesClient = new MockRemotesClient();
   const remotesClient: RemotesClient = isMock ? mockRemotesClient : { lifecycles: remoteLifecycles };
   const remotesStore = createRemotesStore(remotesClient);
+
+  const mockOverlayClient = new MockOverlaySupportClient();
+  const overlayClient: OverlaySupportClient = isMock
+    ? mockOverlayClient
+    : { support: overlaySupport };
+  const overlayStore = createOverlaySupportStore(overlayClient);
 
   let visible = $derived(statusStore.visibleStatuses);
   let uploading = $derived(
@@ -80,7 +94,15 @@
         refresh: () => remotesStore.refresh(),
       };
       window.__remotesPanel = remotesPanel;
+
+      const overlayPanel: OverlayPanelMock = {
+        setSupport: (support) => mockOverlayClient.setSupport(support),
+        refresh: () => overlayStore.refresh(),
+      };
+      window.__overlayPanel = overlayPanel;
     }
+
+    void overlayStore.refresh();
 
     const stopAutoRefresh = statusStore.startAutoRefresh(2000);
     // The remotes panel is read-only, but a mount change must surface within
@@ -180,6 +202,7 @@
 
   <aside class="aside" aria-label="Configuração e contexto">
     <RemoteManager store={remotesStore} />
+    <OverlayNotice store={overlayStore} />
     <PathManager paths={paths} onchange={changePaths} />
 
     <section class="ds-panel method" aria-labelledby="method-title">

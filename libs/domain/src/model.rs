@@ -692,6 +692,46 @@ pub struct OverlayCapabilities {
     pub percentage: bool,
 }
 
+/// Overlay support aggregated across the compiled adapters.
+///
+/// A capability is available when any adapter offers it. An empty adapter
+/// registry yields `available == false`, which is what the panel reports as
+/// the FR-007 limitation; no adapter is invented to change that.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct OverlaySupport {
+    badge: bool,
+    percentage: bool,
+}
+
+impl OverlaySupport {
+    /// Aggregates the capabilities of every compiled adapter.
+    #[must_use]
+    pub fn from_capabilities(adapters: &[OverlayCapabilities]) -> Self {
+        Self {
+            badge: adapters.iter().any(|adapter| adapter.badge),
+            percentage: adapters.iter().any(|adapter| adapter.percentage),
+        }
+    }
+
+    /// Whether any overlay mechanism is available at all.
+    #[must_use]
+    pub fn available(&self) -> bool {
+        self.badge || self.percentage
+    }
+
+    /// Whether a per-file emblem can be drawn.
+    #[must_use]
+    pub fn badge(&self) -> bool {
+        self.badge
+    }
+
+    /// Whether a textual progress label can be drawn.
+    #[must_use]
+    pub fn percentage(&self) -> bool {
+        self.percentage
+    }
+}
+
 /// Immutable, presentation-ready overlay instruction for one [`PathStatus`].
 ///
 /// A decision is keyed by `source_generation`: an unchanged generation means

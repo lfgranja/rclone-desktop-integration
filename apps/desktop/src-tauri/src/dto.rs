@@ -1,4 +1,6 @@
-use rclone_domain::{CanonicalState, PathStatus, RemoteLifecycle, RemoteLifecycleEntry};
+use rclone_domain::{
+    CanonicalState, OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry,
+};
 use serde::Serialize;
 
 /// Sanitized status payload crossing the IPC boundary.
@@ -36,6 +38,24 @@ impl From<&RemoteLifecycleEntry> for RemoteLifecycleDto {
         Self {
             name: entry.name().to_owned(),
             lifecycle: lifecycle_name(entry.lifecycle()),
+        }
+    }
+}
+
+/// Overlay signals the panel may promise, aggregated across compiled adapters.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OverlaySupportDto {
+    pub available: bool,
+    pub badge: bool,
+    pub percentage: bool,
+}
+
+impl From<OverlaySupport> for OverlaySupportDto {
+    fn from(support: OverlaySupport) -> Self {
+        Self {
+            available: support.available(),
+            badge: support.badge(),
+            percentage: support.percentage(),
         }
     }
 }

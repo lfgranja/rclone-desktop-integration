@@ -7,6 +7,7 @@ fn main() {
             "remote_lifecycle",
             "list_remotes",
             "remote_lifecycles",
+            "overlay_support",
         ])),
     )
     .expect("valid Tauri build manifest");
