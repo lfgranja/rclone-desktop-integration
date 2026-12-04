@@ -61,6 +61,27 @@ describe('StatusBar design language', () => {
     expect(body).toContain(`>${expectedClock}</time>`);
   });
 
+  it('never renders a zero or out-of-range timestamp as a date', async () => {
+    const client = new MockStatusClient();
+    client.setStatuses([
+      { path: '/mnt/rclone/a/zero.jpg', state: 'LocalAvailable', generation: 5, observedAt: 0 },
+      {
+        path: '/mnt/rclone/a/huge.jpg',
+        state: 'LocalAvailable',
+        generation: 6,
+        observedAt: 9_000_000_000_000_000,
+      },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    const { body } = render(StatusBar, { props: { store } });
+
+    expect(body).toContain('data-testid="status-tile"');
+    expect(body).not.toContain('data-testid="status-observed"');
+    expect(body).not.toContain('1970-01-01');
+  });
+
   it('omits the observed timestamp when the fixture has none', async () => {
     const client = new MockStatusClient();
     client.setStatuses([

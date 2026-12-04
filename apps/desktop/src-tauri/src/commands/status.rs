@@ -30,8 +30,12 @@ pub async fn query_status_impl(
     paths: Vec<String>,
 ) -> Result<Vec<StatusDto>, String> {
     let managed = paths.into_iter().map(ManagedPath::new).collect::<Vec<_>>();
-    let statuses = state.query(&managed, now_ms()).await;
-    Ok(statuses.into_iter().map(StatusDto::from).collect())
+    let now = now_ms();
+    let statuses = state.query(&managed, now).await;
+    Ok(statuses
+        .into_iter()
+        .map(|status| StatusDto::observed(&status, now))
+        .collect())
 }
 
 fn now_ms() -> u64 {

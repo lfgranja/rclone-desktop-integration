@@ -1,6 +1,6 @@
 import { invoke as tauriInvoke } from '@tauri-apps/api/core';
 
-import type { PanelState, PanelStatus, StatusClient } from '../stores/status.svelte';
+import { isUsableObservedAt, type PanelState, type PanelStatus, type StatusClient } from '../stores/status.svelte';
 
 type Invoke = (command: string, args: Record<string, unknown>) => Promise<unknown>;
 
@@ -39,18 +39,12 @@ function toStatus(value: unknown): PanelStatus {
   if (status.stale !== undefined && typeof status.stale !== 'boolean') {
     throw new Error('invalid status payload');
   }
-  if (
-    status.observed_at !== undefined &&
-    (!Number.isSafeInteger(status.observed_at) || status.observed_at < 0)
-  ) {
-    throw new Error('invalid status payload');
-  }
   return {
     path: status.path,
     state: status.state as PanelState,
     ...(typeof status.percentage === 'number' ? { percentage: status.percentage } : {}),
     ...(typeof status.stale === 'boolean' ? { stale: status.stale } : {}),
-    ...(typeof status.observed_at === 'number' ? { observedAt: status.observed_at } : {}),
+    ...(isUsableObservedAt(status.observed_at) ? { observedAt: status.observed_at } : {}),
     generation: status.generation,
   };
 }

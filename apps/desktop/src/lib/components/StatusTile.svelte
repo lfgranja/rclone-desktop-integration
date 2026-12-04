@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { PanelStatus } from '../stores/status.svelte';
+  import { isUsableObservedAt, type PanelStatus } from '../stores/status.svelte';
   import { stateMeta } from '../design/states';
   import Icon from '../design/Icon.svelte';
 
@@ -21,15 +21,13 @@
       : null,
   );
 
-  let observed = $derived(
-    typeof status.observedAt === 'number' &&
-      Number.isSafeInteger(status.observedAt) &&
-      status.observedAt >= 0
-      ? status.observedAt
-      : null,
-  );
+  let observed = $derived(isUsableObservedAt(status.observedAt) ? status.observedAt : null);
 
-  let observedIso = $derived(observed === null ? null : new Date(observed).toISOString());
+  let observedIso = $derived.by(() => {
+    if (observed === null) return null;
+    const date = new Date(observed);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  });
 
   let observedClock = $derived.by(() => {
     if (observed === null) return null;

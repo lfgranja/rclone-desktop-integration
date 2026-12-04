@@ -72,20 +72,16 @@ describe('TauriStatusClient', () => {
     ]);
   });
 
-  it('rejects negative or non-integer observed_at values', async () => {
-    const negative = vi.fn().mockResolvedValue([
-      { path: '/mnt/photos/a.jpg', state: 'LocalAvailable', generation: 1, observed_at: -1 },
-    ]);
-    const fractional = vi.fn().mockResolvedValue([
-      { path: '/mnt/photos/a.jpg', state: 'LocalAvailable', generation: 1, observed_at: 1.5 },
-    ]);
-
-    await expect(createTauriStatusClient(negative).query(['/mnt/photos/a.jpg'])).rejects.toThrow(
-      /invalid status payload/i,
-    );
-    await expect(createTauriStatusClient(fractional).query(['/mnt/photos/a.jpg'])).rejects.toThrow(
-      /invalid status payload/i,
-    );
+  it('ignores unusable observed_at values without dropping the row', async () => {
+    const values = [0, -1, 1.5, 9_000_000_000_000_000];
+    for (const value of values) {
+      const invoke = vi.fn().mockResolvedValue([
+        { path: '/mnt/photos/a.jpg', state: 'LocalAvailable', generation: 1, observed_at: value },
+      ]);
+      const statuses = await createTauriStatusClient(invoke).query(['/mnt/photos/a.jpg']);
+      expect(statuses[0]?.path).toBe('/mnt/photos/a.jpg');
+      expect(statuses[0]).not.toHaveProperty('observedAt');
+    }
   });
 
   it('leaves observedAt absent when the payload omits observed_at', async () => {

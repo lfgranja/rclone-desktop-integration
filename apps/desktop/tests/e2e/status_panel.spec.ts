@@ -83,6 +83,20 @@ test.describe('status panel (mock client)', () => {
     await expect(observed).toHaveText(/^\d{2}:\d{2}:\d{2}$/, { timeout: 5000 });
   });
 
+  test('does not render a zero observedAt as 1970', async ({ page }) => {
+    await openMockPanel(page);
+    await applyStatuses(page, [
+      { path: '/mnt/photos/zero.jpg', state: 'LocalAvailable', generation: 13, observedAt: 0 },
+    ]);
+
+    const panel = page.getByTestId('status-panel');
+    await expect(panel.getByTestId('status-state')).toHaveText('LocalAvailable', {
+      timeout: 5000,
+    });
+    await expect(panel.getByTestId('status-observed')).toHaveCount(0);
+    await expect(panel).not.toContainText('1970');
+  });
+
   test('renders a status without observedAt unchanged', async ({ page }) => {
     await openMockPanel(page);
     await applyStatuses(page, [

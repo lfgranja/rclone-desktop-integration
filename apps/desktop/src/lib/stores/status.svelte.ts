@@ -80,6 +80,22 @@ function isValidPercentage(value: number): boolean {
   return Number.isFinite(value) && value >= 0 && value <= 100;
 }
 
+/** Largest timestamp a JavaScript `Date` can represent. */
+export const MAX_OBSERVED_AT = 8_640_000_000_000_000;
+
+/**
+ * A usable observation time is a positive, safe integer inside the `Date`
+ * range. Zero means "the clock was unavailable" and must not render as 1970.
+ */
+export function isUsableObservedAt(value: unknown): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isSafeInteger(value) &&
+    value > 0 &&
+    value <= MAX_OBSERVED_AT
+  );
+}
+
 /**
  * Stale entries and obviously invalid generations/percentages must never be
  * shown as current. They stay available verbatim through `statuses`.
@@ -88,12 +104,6 @@ function isPresentable(status: PanelStatus): boolean {
   if (status.stale === true) return false;
   if (!Number.isSafeInteger(status.generation) || status.generation < 0) return false;
   if (status.percentage !== undefined && !isValidPercentage(status.percentage)) return false;
-  if (
-    status.observedAt !== undefined &&
-    (!Number.isSafeInteger(status.observedAt) || status.observedAt < 0)
-  ) {
-    return false;
-  }
   return true;
 }
 
@@ -105,6 +115,9 @@ function presentationCopy(status: PanelStatus): PanelStatus {
     !isValidPercentage(copy.percentage)
   ) {
     delete copy.percentage;
+  }
+  if (copy.observedAt !== undefined && !isUsableObservedAt(copy.observedAt)) {
+    delete copy.observedAt;
   }
   return copy;
 }
