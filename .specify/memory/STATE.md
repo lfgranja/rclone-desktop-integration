@@ -1,3 +1,10 @@
+## 2026-12-04 — ciclo 035: foco acessível no erro do painel
+
+- **session_title**: `rclone-desktop-integration - foco acessível no erro do painel (ciclo 035)`. **session_id**: `20261204T120000Z-ciclo-035`. Base `dev @ 5cf3421`; `main @ c4fc7a8`; PR #212 (promoção do ciclo 034) segue aberto, verde e na fila do SWE.
+- **Decisão 80/20 (antes da implementação)**: `CORREÇÃO` de acessibilidade (FR-018/FR-019); consumidor: usuário de teclado/leitor de tela do painel. O ACR do ciclo 030 apontou que o foco fica órfão quando o alerta substitui a lista. Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 3×5×2×(1/2)×(1/5) = 3,0 ordinal; esforço 2, risco 5. Subproduto: reforçar a asserção Tauri do `observed_at` (residual P3 da promoção #212).
+- **DoD**: com foco dentro do painel e uma falha de consulta, o foco vai para o botão `status-retry`; ao recuperar, vai para o heading do painel (`tabindex="-1"`); com foco em input fora do painel, o foco não é roubado. Provas: Playwright `activeElement` e SSR com `tabindex`.
+- **[NV]**: janela Tauri real, R4/R7, release e deploy.
+
 ## 2026-12-04 — ciclo 034: timestamp de observação no painel (FR-002)
 
 - **session_title**: `rclone-desktop-integration - timestamp de observação no painel (ciclo 034)`. **session_id**: `20261204T090000Z-ciclo-034`. Base `dev @ d3ba1ae`; `main @ c4fc7a8` (ancestral após #210).
