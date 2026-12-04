@@ -1,3 +1,13 @@
+## 2026-12-04 — ciclo 036: fechamento e promoção `dev → main`
+
+- **session_title**: `rclone-desktop-integration - remoção de remote pela GUI (ciclo 036)`. **session_id**: `20261204T140000Z-ciclo-036`. PR #215 MERGED em `dev` como `937697c` (head `67663c4`, CI `verify.sh` SUCCESS run 47411687521, 4m29s). `main` permanece `3eaa2d9` até decisão humana.
+- **Inventário entregue**: comando Tauri `remove_remote` (trim, rejeição de nome vazio antes de I/O, erros fixos sem endpoint/credencial/parâmetro, `/config/delete`), `removeRemote()` no frontend, ação `remove()` no store com guarda de revisão contra poll obsoleto e `removalError` separado, botão confirmado por remote no `RemoteManager`, testes Rust/Vitest/E2E e artefatos de validação. Docs (`AGENTS`, `ROADMAP`, `OBJETIVO`, `STATE`) sincronizados.
+- **Agentic Code Review**: rodada 1 (FeatureReviewer) `correct-with-findings` — 2 medium (corrida de refresh; erro de remoção apagado pelo poll) e 4 low; todos corrigidos em `67663c4`. Rodada 2 (FeatureReviewerRound2) `correct` 0.9, sem achados abertos.
+- **Evidência `[EV]`**: workspace 167/167; Tauri 23/23 (9 suítes); `svelte-check` 246/0/0; Vitest 63/63; Playwright 29/29; `fmt`/`clippy` limpos; sonda real `rclone v1.75.2` em config `/tmp` (`create` → `delete` → lista vazia, sem órfão). Detalhe em `.specify/validations/remote-removal/evidence.md`.
+- **Drenagem/herança**: PR #214 (docs herdados) mesclado em `1e73a8d`; nenhum PR aberto na abertura; `pr181` (`4070352`, superseded pelo ciclo 032) e `origin/revert-156-feature/015-rc-client` (`f9060b3`) permanecem `preserved-unmerged`.
+- **Gaps/`[NV]`**: `main` sem branch protection e repositório sem workflow de deploy (verificado no ledger do ciclo 032); produção, janela Tauri real, RC autenticado de produção, R4/R7 e release seguem `[NV]`.
+- **O que resta ao SWE**: abrir e decidir o merge do PR `dev → main` (o agente abre o PR e faz o babysitting; não mescla); configurar/validar deploy em push `main`; aprovar R4/R7 quando houver capturas. Nenhum agente mesclou `main` nem executou deploy.
+
 ## 2026-12-04 — ciclo 036: remoção de remote pela GUI (FR-010 parcial)
 
 - **session_title**: `rclone-desktop-integration - remoção de remote pela GUI (ciclo 036)`. **session_id**: `20261204T140000Z-ciclo-036`. Base `dev @ 1e73a8d`; `main @ 3eaa2d9` (PR #212; contém `dev` até `9aec551`, `dev` 3 commits à frente). PR de docs herdado #214 mesclado (`1e73a8d`). Branch `pr181` e `origin/revert-156-feature/015-rc-client` permanecem `preserved-unmerged`.
