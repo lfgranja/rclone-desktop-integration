@@ -60,4 +60,16 @@ test.describe('remotes panel (mock client)', () => {
     await expect(panel).toContainText('alpha');
     await expect(panel).toContainText('s3');
   });
+
+  test('loads configured remotes without a manual refresh', async ({ page }) => {
+    await openMockPanel(page);
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setRemotes([{ name: 'auto', lifecycle: 'Connected' }]);
+    });
+
+    await expect(page.getByTestId('remote-lifecycle')).toHaveText('conectado', {
+      timeout: 7000,
+    });
+  });
 });

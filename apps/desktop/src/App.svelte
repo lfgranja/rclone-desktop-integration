@@ -83,7 +83,13 @@
     }
 
     const stopAutoRefresh = statusStore.startAutoRefresh(2000);
-    return stopAutoRefresh;
+    // The remotes panel is read-only, but a mount change must surface within
+    // the 5 s contract (FR-018); the store polls quietly and single-flights.
+    const stopRemotesRefresh = remotesStore.startAutoRefresh(5000);
+    return () => {
+      stopRemotesRefresh();
+      stopAutoRefresh();
+    };
   });
 </script>
 

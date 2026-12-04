@@ -22,7 +22,13 @@ export interface RemotesStore {
   readonly remotes: RemoteLifecycleEntry[];
   readonly refreshing: boolean;
   readonly error: string | null;
+  /** Manual refresh; toggles `refreshing` unless it joins an in-flight poll. */
   refresh(): Promise<void>;
+  /**
+   * Silently polls every `intervalMs` (default 5000) and returns an idempotent
+   * stop function. The first poll starts immediately.
+   */
+  startAutoRefresh(intervalMs?: number): () => void;
 }
 
 declare global {
@@ -61,18 +67,55 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
   let remotes = $state<RemoteLifecycleEntry[]>([]);
   let refreshing = $state(false);
   let error = $state<string | null>(null);
+  let inFlight: Promise<void> | null = null;
+  let timer: ReturnType<typeof setInterval> | null = null;
 
-  async function refresh(): Promise<void> {
-    refreshing = true;
-    error = null;
-    try {
-      remotes = cloneRemotes(await client.lifecycles());
-    } catch (cause) {
-      remotes = [];
-      error = cause instanceof Error ? cause.message : String(cause);
-    } finally {
-      refreshing = false;
+  function stopAutoRefresh(): void {
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
     }
+  }
+
+  // One query at a time: a tick landing while a manual refresh (or the first
+  // poll) is pending joins it instead of racing for the same fields.
+  function runRefresh(markBusy: boolean): Promise<void> {
+    if (inFlight !== null) return inFlight;
+    if (markBusy) refreshing = true;
+
+    const attempt = (async (): Promise<void> => {
+      try {
+        remotes = cloneRemotes(await client.lifecycles());
+        error = null;
+      } catch (cause) {
+        remotes = [];
+        error = cause instanceof Error ? cause.message : String(cause);
+      } finally {
+        if (markBusy) refreshing = false;
+        inFlight = null;
+      }
+    })();
+
+    inFlight = attempt;
+    return attempt;
+  }
+
+  function refresh(): Promise<void> {
+    return runRefresh(true);
+  }
+
+  // Timers are only created on demand, so importing the module during SSR or
+  // in tests never leaves a polling loop behind.
+  function startAutoRefresh(intervalMs = 5000): () => void {
+    if (timer !== null) return stopAutoRefresh;
+
+    const tick = (): void => {
+      void runRefresh(false);
+    };
+
+    timer = setInterval(tick, intervalMs);
+    tick();
+    return stopAutoRefresh;
   }
 
   return {
@@ -86,5 +129,6 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
       return error;
     },
     refresh,
+    startAutoRefresh,
   };
 }
