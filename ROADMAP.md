@@ -104,7 +104,7 @@ Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vi
 ## 6. Riscos e dependências
 
 - Contrato upstream do rclone (issue #8779) segue `[NV]`; o desenho de dois adaptadores é a mitigação, não uma garantia.
-- Sem dispositivo Android/emulador (`adb`/`gradle`/`kotlinc` ausentes na máquina): P4 não é executável agora.
+- Sem dispositivo/emulador Android e sem `gradle`/`kotlinc` (`adb` está presente): P4 não é executável agora.
 - Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
 - `verify.sh` não cobre o crate Tauri; o CI cobre. Gate raiz verde não significa app instalável.
 - `dev` é ancestral de `origin/main` (merge #212 em `3eaa2d9`); antes de qualquer promoção futura, revalide `git merge-base --is-ancestor origin/main HEAD` e cumpra R4/R7.

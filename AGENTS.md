@@ -136,7 +136,7 @@ npm --prefix apps/desktop run dev        # Vite dev server
 python3 scripts/ci/check_work_order_dag.py --self-test
 ```
 
-`scripts/ci/rc_lab_probe*.sh` are opt-in lab probes (need `rclone` + `curl`); never part of the gate. A red gate blocks commit/PR — never edit policy, a baseline, a timeout or a check to get green.
+`scripts/ci/rc_lab_probe*.sh` are opt-in lab probes; the plain probe needs `rclone` + `curl`, and the systemd wrapper also needs `systemd-run`/`systemctl`/`pgrep`/`timeout`. Never part of the gate. A red gate blocks commit/PR — never edit policy, a baseline, a timeout or a check to get green.
 
 ## Code Conventions & Common Patterns
 
