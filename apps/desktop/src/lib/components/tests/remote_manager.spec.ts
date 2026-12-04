@@ -41,6 +41,42 @@ describe('RemoteManager', () => {
     expect(body).toContain('title="configuração inválida"');
   });
 
+  it('renders the create form with labelled fields and submit control', () => {
+    const store = createRemotesStore(new MockRemotesClient());
+    const { body } = render(RemoteManager, { props: { store } });
+
+    expect(body).toContain('data-testid="remote-create-form"');
+    expect(body).toContain('id="remote-name"');
+    expect(body).toContain('data-testid="remote-name"');
+    expect(body).toContain('for="remote-name"');
+    expect(body).toContain('id="remote-provider"');
+    expect(body).toContain('data-testid="remote-provider"');
+    expect(body).toContain('for="remote-provider"');
+    expect(body).toContain('id="remote-params"');
+    expect(body).toContain('data-testid="remote-params"');
+    expect(body).toContain('for="remote-params"');
+    expect(body).toContain('data-testid="remote-create-submit"');
+    expect(body).toContain('Adicionar remote');
+    expect(body).toContain('Nome');
+    expect(body).toContain('Provider');
+    expect(body).toContain('Parâmetros');
+  });
+
+  it('renders the creation error in its own alert', async () => {
+    const client = new MockRemotesClient();
+    client.setCreateFailure('unable to create rclone remote');
+    const store = createRemotesStore(client);
+
+    await store.create({ name: 'gamma', provider: 'local', parameters: {} });
+
+    const { body } = render(RemoteManager, { props: { store } });
+
+    expect(body).toContain('data-testid="remotes-create-error"');
+    expect(body).toContain('role="alert"');
+    expect(body).toContain('unable to create rclone remote');
+    expect(body).not.toContain('data-testid="remotes-error"');
+  });
+
   it('renders a labelled remove control per remote', async () => {
     const client = new MockRemotesClient();
     client.setRemotes([
@@ -64,6 +100,7 @@ describe('RemoteManager', () => {
         throw new Error('unauthorized');
       },
       remove: async () => {},
+      create: async () => {},
     });
     await store.refresh();
 

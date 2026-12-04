@@ -7,6 +7,12 @@ export interface RemoteLifecycleEntry {
   lifecycle: RemoteLifecycle;
 }
 
+export interface RemoteDraft {
+  name: string;
+  provider: string;
+  parameters: Record<string, string>;
+}
+
 function isRemoteLifecycle(value: unknown): value is RemoteLifecycle {
   return value === 'Invalid' || value === 'Connected' || value === 'Disconnected';
 }
@@ -21,6 +27,15 @@ export async function remoteLifecycle(
     throw new Error(`invalid remote lifecycle: ${result}`);
   }
   return result;
+}
+
+/** Creates a configured remote through the Tauri bridge. */
+export async function createRemote(draft: RemoteDraft): Promise<void> {
+  await invoke('create_remote', {
+    name: draft.name,
+    provider: draft.provider,
+    parameters: draft.parameters,
+  });
 }
 
 /** Lists configured remote names through the read-only Tauri bridge. */

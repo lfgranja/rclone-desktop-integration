@@ -9,7 +9,7 @@
   import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
-  import { remoteLifecycles, removeRemote } from './lib/api/remotes';
+  import { createRemote, remoteLifecycles, removeRemote } from './lib/api/remotes';
   import { overlaySupport } from './lib/api/overlay';
   import {
     MockStatusClient,
@@ -55,7 +55,7 @@
   const mockRemotesClient = new MockRemotesClient();
   const remotesClient: RemotesClient = isMock
     ? mockRemotesClient
-    : { lifecycles: remoteLifecycles, remove: removeRemote };
+    : { lifecycles: remoteLifecycles, remove: removeRemote, create: createRemote };
   const remotesStore = createRemotesStore(remotesClient);
 
   const mockOverlayClient = new MockOverlaySupportClient();
@@ -94,6 +94,7 @@
         setRemotes: (remotes) => mockRemotesClient.setRemotes(remotes),
         setDelay: (ms) => mockRemotesClient.setDelay(ms),
         setRemoveFailure: (message) => mockRemotesClient.setRemoveFailure(message),
+        setCreateFailure: (message) => mockRemotesClient.setCreateFailure(message),
         refresh: () => remotesStore.refresh(),
         remove: (name) => mockRemotesClient.remove(name),
       };

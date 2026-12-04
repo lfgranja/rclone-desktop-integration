@@ -12,7 +12,9 @@ mod dto;
 mod state;
 
 use commands::overlay::overlay_support;
-use commands::remotes::{list_remotes, remote_lifecycle, remote_lifecycles, remove_remote};
+use commands::remotes::{
+    create_remote, list_remotes, remote_lifecycle, remote_lifecycles, remove_remote,
+};
 use commands::status::query_status;
 use state::{AppState, ErasedRcClient, ErasedStatusSource};
 
@@ -56,6 +58,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             remote_lifecycle,
             list_remotes,
             remote_lifecycles,
+            create_remote,
             remove_remote,
             overlay_support
         ])

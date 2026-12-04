@@ -64,6 +64,14 @@ impl ErasedRcClient for FakeRcBridge {
         Box::pin(async { Ok(Vec::new()) })
     }
 
+    fn add_remote<'a>(
+        &'a self,
+        _config: &'a rclone_domain::RemoteConfig,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        // The read-only lifecycle command never exercises creation.
+        Box::pin(async { Ok(()) })
+    }
+
     fn remove_remote<'a>(
         &'a self,
         _name: &'a str,

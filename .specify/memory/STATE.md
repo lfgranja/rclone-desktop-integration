@@ -1,3 +1,12 @@
+## 2026-12-04 — ciclo 037: criação de remote pela GUI (FR-010 parcial)
+
+- **session_title**: `rclone-desktop-integration - criação de remote pela GUI (ciclo 037)`. **session_id**: `20261204T180000Z-ciclo-037`. Base `dev @ faa009e`; `main @ 8c68833` (PR #218 promovido pelo SWE; `dev` está 1 merge commit atrás). Fila de drenagem vazia; `pr181` e `origin/revert-156-feature/015-rc-client` seguem `preserved-unmerged`.
+- **Decisão 80/20 (antes da implementação)**: `IMPLEMENTAÇÃO` — FR-010 (criar remote), consumidor: usuário no painel `RemoteManager` (US3: "adicionar um remote apenas pela interface"). Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 5×4×3×3×4 = **720/3125**. Alternativas: provider real via `/config/dump` (4×5×1×4×5 = 400; não fecha item do backlog), edição de remote (480; mesmo risco de IPC sem ampliar cobertura), P2/P4 bloqueados por capacidade. Sonda real `[EV]`: `/config/create` com `{name,type,parameters}` devolve `{}` e o remote aparece em `/config/listremotes`.
+- **DoD**: com RC configurado, o formulário do painel (nome, tipo, parâmetros `chave=valor`) cria o remote via `/config/create`; a lista atualiza sem reload; nome/tipo vazio é rejeitado antes de I/O; falhas retornam string fixa sem nome de parâmetro ou valor; parâmetros não são persistidos nem ecoados.
+- **Evidência `[EV]` (2026-12-04)**: workspace `nextest` **167/167**; Tauri **28/28** (10 suítes, 5 novos testes); `svelte-check` **246/0/0**; Vitest **70/70**; Playwright **31/31**; `fmt`/`clippy` limpos; sonda real `rclone v1.75.2` em config `/tmp` (`create probe` → `{}` → lista `["probe"]` → `delete` `{}` → lista `[]`, sem órfão). Evidência em `.specify/validations/create-remote/evidence.md`.
+- **Fora de escopo**: editar, conectar e desconectar remotes; exibir provider de remotes existentes; `/config/dump` (expõe valores de parâmetros em claro — não será usado).
+- **[NV]**: janela Tauri real, RC autenticado de produção, R4/R7, deploy.
+
 ## 2026-12-04 — ciclo 036: fechamento e promoção `dev → main`
 
 - **session_title**: `rclone-desktop-integration - remoção de remote pela GUI (ciclo 036)`. **session_id**: `20261204T140000Z-ciclo-036`. PR #215 MERGED em `dev` como `937697c` (head `67663c4`, CI `verify.sh` SUCCESS run 47411687521, 4m29s). `main` permanece `3eaa2d9` até decisão humana.

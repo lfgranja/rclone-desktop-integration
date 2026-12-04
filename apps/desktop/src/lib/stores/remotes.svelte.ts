@@ -6,17 +6,19 @@
  * No RC, credential, filesystem or Tauri access belongs here.
  */
 
-import type { RemoteLifecycleEntry } from '../api/remotes';
+import type { RemoteDraft, RemoteLifecycleEntry } from '../api/remotes';
 
 export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
   remove(name: string): Promise<void>;
+  create(draft: RemoteDraft): Promise<void>;
 }
 
 export interface RemotesPanelMock {
   setRemotes(remotes: RemoteLifecycleEntry[]): void;
   setDelay(ms: number): void;
   setRemoveFailure(message: string | null): void;
+  setCreateFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
 }
@@ -28,10 +30,18 @@ export interface RemotesStore {
   /** Outcome of the last removal; survives later successful polls. */
   readonly removalError: string | null;
   readonly removing: string | null;
+  /** Outcome of the last creation; cleared when a new creation starts. */
+  readonly createError: string | null;
+  readonly creating: boolean;
   /** Manual refresh; toggles `refreshing` unless it joins an in-flight poll. */
   refresh(): Promise<void>;
   /** Removes one remote; ignores calls while another removal is in flight. */
   remove(name: string): Promise<void>;
+  /**
+   * Creates a remote from a draft. Returns false without calling the client
+   * when the trimmed name or provider is empty.
+   */
+  create(draft: RemoteDraft): Promise<boolean>;
   /**
    * Silently polls every `intervalMs` (default 5000) and returns an idempotent
    * stop function. The first poll starts immediately.
@@ -53,6 +63,7 @@ export class MockRemotesClient implements RemotesClient {
   #remotes: RemoteLifecycleEntry[] = [];
   #delayMs = 0;
   #removeFailure: string | null = null;
+  #createFailure: string | null = null;
 
   setRemotes(remotes: RemoteLifecycleEntry[]): void {
     this.#remotes = cloneRemotes(remotes);
@@ -64,6 +75,10 @@ export class MockRemotesClient implements RemotesClient {
 
   setRemoveFailure(message: string | null): void {
     this.#removeFailure = message;
+  }
+
+  setCreateFailure(message: string | null): void {
+    this.#createFailure = message;
   }
 
   async lifecycles(): Promise<RemoteLifecycleEntry[]> {
@@ -81,6 +96,17 @@ export class MockRemotesClient implements RemotesClient {
     }
     this.#remotes = this.#remotes.filter((remote) => remote.name !== name);
   }
+
+  async create(draft: RemoteDraft): Promise<void> {
+    if (this.#createFailure !== null) {
+      throw new Error(this.#createFailure);
+    }
+    const name = draft.name.trim();
+    this.#remotes = [
+      ...this.#remotes.filter((remote) => remote.name !== name),
+      { name, lifecycle: 'Disconnected' },
+    ];
+  }
 }
 
 export function createRemotesStore(client: RemotesClient): RemotesStore {
@@ -89,6 +115,8 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
   let error = $state<string | null>(null);
   let removalError = $state<string | null>(null);
   let removing = $state<string | null>(null);
+  let createError = $state<string | null>(null);
+  let creating = $state(false);
   let inFlight: Promise<void> | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   // Bumped whenever the local list changes under a poll's feet, so a query
@@ -156,6 +184,51 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     }
   }
 
+  // Creation errors may originate in the bridge, but a parameter name or
+  // value must never reach the UI or logs; scrub both from the message.
+  function sanitizeCreateError(cause: unknown, parameters: Record<string, string>): string {
+    let message = cause instanceof Error ? cause.message : String(cause);
+    const secrets = new Set<string>();
+    for (const [key, value] of Object.entries(parameters)) {
+      if (key.length > 0) secrets.add(key);
+      if (value.length > 0) secrets.add(value);
+    }
+    for (const secret of [...secrets].sort((a, b) => b.length - a.length)) {
+      message = message.split(secret).join('[redacted]');
+    }
+    message = message.trim();
+    return message.length > 0 ? message : 'unable to create rclone remote';
+  }
+
+  async function create(draft: RemoteDraft): Promise<boolean> {
+    const name = draft.name.trim();
+    const provider = draft.provider.trim();
+    creating = true;
+    createError = null;
+    try {
+      if (name === '') {
+        createError = 'remote name is required';
+        return false;
+      }
+      if (provider === '') {
+        createError = 'remote provider is required';
+        return false;
+      }
+      await client.create({ name, provider, parameters: draft.parameters });
+      revision += 1;
+      // A poll that started before the creation carries a snapshot without the
+      // new remote; let it settle before querying again.
+      if (inFlight !== null) await inFlight;
+      await runRefresh(true);
+      return true;
+    } catch (cause) {
+      createError = sanitizeCreateError(cause, draft.parameters);
+      return false;
+    } finally {
+      creating = false;
+    }
+  }
+
   // Timers are only created on demand, so importing the module during SSR or
   // in tests never leaves a polling loop behind.
   function startAutoRefresh(intervalMs = 5000): () => void {
@@ -186,8 +259,15 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     get removing() {
       return removing;
     },
+    get createError() {
+      return createError;
+    },
+    get creating() {
+      return creating;
+    },
     refresh,
     remove,
+    create,
     startAutoRefresh,
   };
 }
