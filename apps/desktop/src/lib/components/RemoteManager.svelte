@@ -23,7 +23,12 @@
   };
 </script>
 
-<section class="ds-panel remotes" data-testid="remotes-panel" aria-labelledby="remotes-title">
+<section
+  class="ds-panel remotes"
+  data-testid="remotes-panel"
+  data-removing={store.removing ?? ''}
+  aria-labelledby="remotes-title"
+>
   <div class="ds-panel__header">
     <h2 class="ds-panel__title" id="remotes-title">
       <Icon name="remote" size={16} />
@@ -56,13 +61,15 @@
       <p class="remotes__error" data-testid="remotes-error" role="alert">
         {store.error}
       </p>
-    {:else if store.remotes.length === 0}
-      <div class="remotes__empty">
-        <span class="remotes__empty-mark" aria-hidden="true"><Icon name="remote" size={20} /></span>
-        <p data-testid="remotes-empty">Nenhum remote configurado</p>
-        <span>Adicione um remote no rclone para vê-lo aqui.</span>
-      </div>
-    {:else}
+    {/if}
+
+    {#if store.removalError !== null}
+      <p class="remotes__error" data-testid="remotes-remove-error" role="alert">
+        {store.removalError}
+      </p>
+    {/if}
+
+    {#if store.remotes.length > 0}
       <ul class="remotes__list" data-testid="remotes-list">
         {#each store.remotes as remote (remote.name)}
           <li class="remotes__item" data-testid="remote-item">
@@ -77,9 +84,31 @@
             >
               {lifecycleMeta[remote.lifecycle].label}
             </span>
+            <button
+              class="ds-icon-button"
+              type="button"
+              data-testid="remote-remove"
+              aria-label="Remover remote {remote.name}"
+              title="Remover remote"
+              disabled={store.removing !== null}
+              onclick={() => {
+                if (typeof window === 'undefined' || typeof window.confirm !== 'function') return;
+                if (window.confirm(`Remover o remote "${remote.name}"?`)) {
+                  void store.remove(remote.name);
+                }
+              }}
+            >
+              <Icon name="close" size={16} />
+            </button>
           </li>
         {/each}
       </ul>
+    {:else if store.error === null}
+      <div class="remotes__empty">
+        <span class="remotes__empty-mark" aria-hidden="true"><Icon name="remote" size={20} /></span>
+        <p data-testid="remotes-empty">Nenhum remote configurado</p>
+        <span>Adicione um remote no rclone para vê-lo aqui.</span>
+      </div>
     {/if}
   </div>
 </section>

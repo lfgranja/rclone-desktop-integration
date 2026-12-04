@@ -60,7 +60,7 @@ Domain shapes:
 - **`OverlayDecision`**: `badge`, optional `percentage_label`, `source_generation`, `decided_at`; `None` for stale/future/`Unmanaged`; changes compare only `generation`.
 - **`RemoteLifecycle`**: `Invalid > Connected > Disconnected`, projected from config + current mounts + current VFS. `project_remote_lifecycles` matches `MountEntry::remote_name()` (text before `:`). `remote_lifecycle` synthesizes provider `"rclone"` because RC only exposes names.
 
-Tauri bridge (`apps/desktop/src-tauri`): exactly five read-only commands, declared in `main.rs` + `build.rs`, allowlisted in `capabilities/default.json`.
+Tauri bridge (`apps/desktop/src-tauri`): exactly six commands — five read-only plus `remove_remote` — declared in `main.rs` + `build.rs`, allowlisted in `capabilities/default.json`.
 
 | Command | Returns |
 |---|---|
@@ -69,8 +69,9 @@ Tauri bridge (`apps/desktop/src-tauri`): exactly five read-only commands, declar
 | `list_remotes()` | `string[]` |
 | `remote_lifecycles()` | `{ name, lifecycle }[]` |
 | `overlay_support()` | `{ available, badge, percentage }` |
+| `remove_remote(name)` | `null` — deletes one configured remote via `/config/delete`; fixed, secret-free errors |
 
-No endpoint, credential, raw RC payload or mutation crosses IPC. `RemoteService` (CRUD) and `OverlayDecisionService` exist and are unit-tested but have **no production caller** — remote management is read-only in the UI.
+No endpoint, credential or raw RC payload crosses IPC. The only mutation is `remove_remote`, which sends just the remote name; `RemoteService::add`/`update` and `OverlayDecisionService` exist and are unit-tested but have **no production caller**.
 
 ## Key Directories
 
@@ -210,9 +211,9 @@ Constraints that are easy to break: don't bump the Tauri pins or toolchain casua
 | Layer | Runner | Command | Size |
 |---|---|---|---|
 | Domain + infra + root contract | cargo-nextest | `cargo nextest run --workspace --locked` | `libs/domain/tests` 7 files, `libs/infra/tests` 11 files, root 2 files |
-| Tauri IPC crate | `cargo test` | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | 5 files / 18 scenarios |
-| Frontend unit | Vitest (Node, SSR) | `npm --prefix apps/desktop run test:unit` | 13 files / 55 `it` |
-| Browser E2E | Playwright | `npm --prefix apps/desktop run test:e2e` | 5 files / 26 tests |
+| Tauri IPC crate | `cargo test` | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | 6 files / 23 scenarios |
+| Frontend unit | Vitest (Node, SSR) | `npm --prefix apps/desktop run test:unit` | 13 files / 63 `it` |
+| Browser E2E | Playwright | `npm --prefix apps/desktop run test:e2e` | 5 files / 29 tests |
 | Static frontend | svelte-check | `npm --prefix apps/desktop run check` | — |
 
 - **Vitest** picks up `src/**/*.spec.ts` (`vite.config.ts`) and excludes `tests/e2e`; components are rendered with `svelte/server` and asserted on markup/`data-testid`/ARIA, with `vi.useFakeTimers()` and `Promise.withResolvers` for concurrency.

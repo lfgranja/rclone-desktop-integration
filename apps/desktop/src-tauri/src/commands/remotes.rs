@@ -1,7 +1,7 @@
-//! Remote-management read commands for the Tauri bridge.
+//! Remote-management commands for the Tauri bridge.
 //!
-//! These commands expose read-only RC operations and pure lifecycle
-//! projection on the same `AppState`. No RC mutation, shell-out, credential
+//! These commands expose RC reads and pure lifecycle projection on the same
+//! `AppState`, plus removal of one configured remote. No shell-out, credential
 //! material or persisted operational state crosses the IPC boundary.
 
 use std::collections::BTreeMap;
@@ -163,4 +163,41 @@ pub async fn remote_lifecycles_impl(state: &AppState) -> Result<Vec<RemoteLifecy
         .iter()
         .map(RemoteLifecycleDto::from)
         .collect())
+}
+
+/// Removes one configured rclone remote through the RC bridge.
+///
+/// The name is trimmed before use; an empty name is rejected before any RC
+/// call. Failures carry only fixed, secret-free strings.
+///
+/// # Errors
+///
+/// Returns `"remote name is required"` for an empty name,
+/// `"RC endpoint configuration is invalid"` when the endpoint cannot be used,
+/// and `"unable to remove rclone remote"` for any bridge failure.
+#[tauri::command]
+pub async fn remove_remote(state: State<'_, AppState>, name: String) -> Result<(), String> {
+    remove_remote_impl(&state, name).await
+}
+
+/// Testable command body for [`remove_remote`].
+///
+/// # Errors
+///
+/// See [`remove_remote`]. Failures carry only fixed, secret-free strings.
+// `name` mirrors the owned IPC parameter even though the body only borrows it.
+#[allow(clippy::needless_pass_by_value)]
+pub async fn remove_remote_impl(state: &AppState, name: String) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("remote name is required".to_owned());
+    }
+
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+    state
+        .remove_remote(name)
+        .await
+        .map_err(|_| "unable to remove rclone remote".to_owned())
 }

@@ -1,3 +1,13 @@
+## 2026-12-04 — ciclo 036: remoção de remote pela GUI (FR-010 parcial)
+
+- **session_title**: `rclone-desktop-integration - remoção de remote pela GUI (ciclo 036)`. **session_id**: `20261204T140000Z-ciclo-036`. Base `dev @ 1e73a8d`; `main @ 3eaa2d9` (PR #212; contém `dev` até `9aec551`, `dev` 3 commits à frente). PR de docs herdado #214 mesclado (`1e73a8d`). Branch `pr181` e `origin/revert-156-feature/015-rc-client` permanecem `preserved-unmerged`.
+- **Decisão 80/20 (antes da implementação)**: `IMPLEMENTAÇÃO` — FR-010 (remoção), consumidor: usuário no painel `RemoteManager`. Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 4×5×3×4×4 = **960/3125**. Alternativas: criação de remote (720; credenciais no IPC), teste real com `rclone rcd` (640; não muda comportamento de produto), provider real no lifecycle (480).
+- **DoD entregue**: o botão "Remover" apaga o remote via `/config/delete`; a lista some sem reload; nome vazio (após trim) é rejeitado antes de qualquer I/O; falhas retornam string fixa sem endpoint, credencial ou parâmetro.
+- **Evidência `[EV]` (2026-12-04)**: workspace `nextest` **167/167**; Tauri **23/23** (9 suítes, 5 novos testes de remoção); `svelte-check` **246/0/0**; Vitest **63/63** (13 arquivos); Playwright **29/29**; `fmt` e `clippy` limpos no workspace e no crate Tauri; sonda real com `rclone v1.75.2` em config `/tmp` (`create demo` → lista `["demo"]` → `/config/delete` `{}` → lista `[]`, sem `rcd` órfão; delete de nome inexistente é idempotente). Evidência em `.specify/validations/remote-removal/evidence.md`.
+- **PR #215** (`feature/036-remote-removal`); CI e ACR executados antes do merge em `dev`; promoção `dev → main` registrada nas notas seguintes do ledger.
+- **Backlog**: P3 remoção fechada (FR-010 parcial). Seguem criar, editar, conectar e desconectar; reconexão (FR-018).
+- **[NV]**: janela Tauri real, RC autenticado de produção, R4/R7, release e deploy.
+
 ## 2026-12-04 — ciclo 035: foco acessível no erro do painel
 
 - **session_title**: `rclone-desktop-integration - foco acessível no erro do painel (ciclo 035)`. **session_id**: `20261204T120000Z-ciclo-035`. Base `dev @ 5cf3421`; `main @ c4fc7a8`; PR #212 (promoção do ciclo 034) segue aberto, verde e na fila do SWE.

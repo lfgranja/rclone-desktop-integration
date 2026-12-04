@@ -41,11 +41,29 @@ describe('RemoteManager', () => {
     expect(body).toContain('title="configuração inválida"');
   });
 
+  it('renders a labelled remove control per remote', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([
+      { name: 'alpha', lifecycle: 'Connected' },
+      { name: 's3', lifecycle: 'Disconnected' },
+    ]);
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    const { body } = render(RemoteManager, { props: { store } });
+    const buttons = body.match(/data-testid="remote-remove"/g) ?? [];
+
+    expect(buttons).toHaveLength(2);
+    expect(body).toContain('aria-label="Remover remote alpha"');
+    expect(body).toContain('aria-label="Remover remote s3"');
+  });
+
   it('renders sanitized error without leaking secrets', async () => {
     const store = createRemotesStore({
       lifecycles: async () => {
         throw new Error('unauthorized');
       },
+      remove: async () => {},
     });
     await store.refresh();
 
@@ -54,5 +72,23 @@ describe('RemoteManager', () => {
     expect(body).toContain('unauthorized');
     expect(body).not.toContain('password');
     expect(body).not.toContain('token');
+  });
+
+  it('renders the removal error in its own alert while keeping the list', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
+    client.setRemoveFailure('falha ao remover');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    await store.remove('alpha');
+
+    const { body } = render(RemoteManager, { props: { store } });
+
+    expect(body).toContain('data-testid="remotes-remove-error"');
+    expect(body).toContain('falha ao remover');
+    expect(body).toContain('data-testid="remotes-list"');
+    expect(body).toContain('alpha');
+    expect(body).not.toContain('data-testid="remotes-error"');
   });
 });
