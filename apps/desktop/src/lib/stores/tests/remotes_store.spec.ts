@@ -209,8 +209,7 @@ describe('remotes store', () => {
     });
 
     expect(created).toBe(false);
-    expect(store.createError).not.toContain('abcd');
-    expect(store.createError).not.toContain('ab');
+    expect(store.createError).toBe('failed with [redacted]');
   });
 
   it('rejects an empty name or provider without calling the client', async () => {
