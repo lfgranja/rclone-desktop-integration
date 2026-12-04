@@ -29,10 +29,10 @@ impl<T: StatusSource> ErasedStatusSource for T {
 
 /// Object-safe bridge over the RPITIT [`RcClient`] port.
 ///
-/// Only the read operations the desktop needs are erased: pure validation
-/// of the endpoint, remote enumeration and mount enumeration. No mutating RC
-/// call is exposed, so a lifecycle projection cannot reach the network or a
-/// credential store.
+/// Erases the operations the desktop needs: pure validation of the endpoint,
+/// remote enumeration, mount enumeration and remote removal. The mutating
+/// surface is limited to removing one configured remote; the endpoint and its
+/// credentials remain owned by the concrete adapter behind this trait.
 pub trait ErasedRcClient: Send + Sync {
     /// Validates the endpoint against its exposure policy without IO.
     ///
@@ -58,6 +58,16 @@ pub trait ErasedRcClient: Send + Sync {
     fn list_mounts<'a>(
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>>;
+
+    /// Removes the named remote from the endpoint.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot complete the removal.
+    fn remove_remote<'a>(
+        &'a self,
+        name: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
 }
 
 impl<T: RcClient> ErasedRcClient for T {
@@ -75,6 +85,13 @@ impl<T: RcClient> ErasedRcClient for T {
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::list_mounts(self))
+    }
+
+    fn remove_remote<'a>(
+        &'a self,
+        name: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::remove_remote(self, name))
     }
 }
 
@@ -154,6 +171,20 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .list_mounts()
+            .await
+    }
+
+    /// Removes one configured remote through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the remote cannot be removed.
+    pub(crate) async fn remove_remote(&self, name: &str) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .remove_remote(name)
             .await
     }
 

@@ -9,7 +9,7 @@
   import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
-  import { remoteLifecycles } from './lib/api/remotes';
+  import { remoteLifecycles, removeRemote } from './lib/api/remotes';
   import { overlaySupport } from './lib/api/overlay';
   import {
     MockStatusClient,
@@ -53,7 +53,9 @@
   }
 
   const mockRemotesClient = new MockRemotesClient();
-  const remotesClient: RemotesClient = isMock ? mockRemotesClient : { lifecycles: remoteLifecycles };
+  const remotesClient: RemotesClient = isMock
+    ? mockRemotesClient
+    : { lifecycles: remoteLifecycles, remove: removeRemote };
   const remotesStore = createRemotesStore(remotesClient);
 
   const mockOverlayClient = new MockOverlaySupportClient();
@@ -91,7 +93,9 @@
       const remotesPanel: RemotesPanelMock = {
         setRemotes: (remotes) => mockRemotesClient.setRemotes(remotes),
         setDelay: (ms) => mockRemotesClient.setDelay(ms),
+        setRemoveFailure: (message) => mockRemotesClient.setRemoveFailure(message),
         refresh: () => remotesStore.refresh(),
+        remove: (name) => mockRemotesClient.remove(name),
       };
       window.__remotesPanel = remotesPanel;
 
@@ -105,9 +109,9 @@
     void overlayStore.refresh();
 
     const stopAutoRefresh = statusStore.startAutoRefresh(2000);
-    // The remotes panel is read-only, but a mount change must surface within
-    // the 5 s contract (FR-018). Polling every 2 s leaves margin for the RC
-    // latency; the store single-flights and stays silent.
+    // Removal is explicit, but a mount change must surface within the 5 s
+    // contract (FR-018). Polling every 2 s leaves margin for the RC latency;
+    // the store single-flights and stays silent.
     const stopRemotesRefresh = remotesStore.startAutoRefresh(2000);
     return () => {
       stopRemotesRefresh();

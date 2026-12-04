@@ -1,5 +1,5 @@
 /**
- * Read-only remotes store for the desktop panel.
+ * Remotes store for the desktop panel.
  *
  * This module performs no IO: the client is injected. The mock client returns
  * data supplied by the caller and uses a timer only to simulate latency.
@@ -10,20 +10,26 @@ import type { RemoteLifecycleEntry } from '../api/remotes';
 
 export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
+  remove(name: string): Promise<void>;
 }
 
 export interface RemotesPanelMock {
   setRemotes(remotes: RemoteLifecycleEntry[]): void;
   setDelay(ms: number): void;
+  setRemoveFailure(message: string | null): void;
   refresh(): Promise<void>;
+  remove(name: string): Promise<void>;
 }
 
 export interface RemotesStore {
   readonly remotes: RemoteLifecycleEntry[];
   readonly refreshing: boolean;
   readonly error: string | null;
+  readonly removing: string | null;
   /** Manual refresh; toggles `refreshing` unless it joins an in-flight poll. */
   refresh(): Promise<void>;
+  /** Removes one remote; ignores calls while another removal is in flight. */
+  remove(name: string): Promise<void>;
   /**
    * Silently polls every `intervalMs` (default 5000) and returns an idempotent
    * stop function. The first poll starts immediately.
@@ -44,6 +50,7 @@ function cloneRemotes(remotes: readonly RemoteLifecycleEntry[]): RemoteLifecycle
 export class MockRemotesClient implements RemotesClient {
   #remotes: RemoteLifecycleEntry[] = [];
   #delayMs = 0;
+  #removeFailure: string | null = null;
 
   setRemotes(remotes: RemoteLifecycleEntry[]): void {
     this.#remotes = cloneRemotes(remotes);
@@ -51,6 +58,10 @@ export class MockRemotesClient implements RemotesClient {
 
   setDelay(ms: number): void {
     this.#delayMs = Number.isFinite(ms) && ms > 0 ? ms : 0;
+  }
+
+  setRemoveFailure(message: string | null): void {
+    this.#removeFailure = message;
   }
 
   async lifecycles(): Promise<RemoteLifecycleEntry[]> {
@@ -61,12 +72,20 @@ export class MockRemotesClient implements RemotesClient {
     }
     return cloneRemotes(this.#remotes);
   }
+
+  async remove(name: string): Promise<void> {
+    if (this.#removeFailure !== null) {
+      throw new Error(this.#removeFailure);
+    }
+    this.#remotes = this.#remotes.filter((remote) => remote.name !== name);
+  }
 }
 
 export function createRemotesStore(client: RemotesClient): RemotesStore {
   let remotes = $state<RemoteLifecycleEntry[]>([]);
   let refreshing = $state(false);
   let error = $state<string | null>(null);
+  let removing = $state<string | null>(null);
   let inFlight: Promise<void> | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -104,6 +123,25 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     return runRefresh(true);
   }
 
+  async function remove(name: string): Promise<void> {
+    const target = name.trim();
+    if (removing !== null || target === '') return;
+
+    removing = target;
+    error = null;
+    try {
+      await client.remove(target);
+      remotes = remotes.filter((remote) => remote.name !== target);
+      // The list is already correct; refresh silently so later lifecycle
+      // changes still land without flashing the busy state.
+      void runRefresh(false);
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      removing = null;
+    }
+  }
+
   // Timers are only created on demand, so importing the module during SSR or
   // in tests never leaves a polling loop behind.
   function startAutoRefresh(intervalMs = 5000): () => void {
@@ -128,7 +166,11 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     get error() {
       return error;
     },
+    get removing() {
+      return removing;
+    },
     refresh,
+    remove,
     startAutoRefresh,
   };
 }
