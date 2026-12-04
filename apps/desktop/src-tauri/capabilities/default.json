@@ -6,6 +6,7 @@
   "permissions": [
     "allow-query-status",
     "allow-remote-lifecycle",
-    "allow-list-remotes"
+    "allow-list-remotes",
+    "allow-remote-lifecycles"
   ]
 }

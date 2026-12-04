@@ -18,6 +18,8 @@ pub use batch_coalescer::{BatchCoalescer, BatchPlan};
 pub use degradation::{RetryPolicy, RetryState};
 pub use overlay_decision::OverlayDecisionService;
 pub use path_classifier::{MountScope, PathClassifier};
-pub use remote_lifecycle::{project_lifecycle, RemoteLifecycle};
+pub use remote_lifecycle::{
+    project_lifecycle, project_remote_lifecycles, RemoteLifecycle, RemoteLifecycleEntry,
+};
 pub use remote_service::RemoteService;
 pub use status_service::{present_current, QueryReport, StatusService};

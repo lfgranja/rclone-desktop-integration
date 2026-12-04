@@ -1,3 +1,10 @@
+## 2026-12-04 — ciclo 032: lifecycle por remote via /mount/listmounts
+
+- **session_title**: `rclone-desktop-integration - lifecycle por remote (ciclo 032)`. **session_id**: `20261204T020000Z-ciclo-032`. Base `dev @ 4fe0b29`; `main @ 0c40d89` (ancestral de `dev` após #203).
+- **Decisão 80/20 (antes da implementação)**: candidato `IMPLEMENTAÇÃO` — lifecycle por remote; consumidor `RemoteManager`; fecha o item P3 “lifecycle por remote (hoje mount único)” e a raiz do PR #181 (badge enganoso). Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 4×4×4×(1/3)×(1/2) ≈ 10,7 → nota normalizada 343/3125 (esforço 3, risco 2). Único candidato elegível com consumidor real nesta rodada; os demais exigem FUSE/SAF ou autorização de escrita.
+- **DoD**: `remote_lifecycles` devolve `Connected` para remote com mount em `/mount/listmounts`, `Disconnected` para configurado sem mount e `Invalid` para nome vazio; `RemoteManager` mostra badge textual por remote. Provas: workspace 163/163, Tauri 13/13, svelte-check 239/0/0, Vitest 35/35, Playwright 18/18, gates 4/4 + secrets 489/0 e sonda real `/mount/listmounts` vazio `[EV]`; shape não vazio `[NV]` (FUSE negado neste host).
+- **[NV]**: mount real não vazio, janela Tauri real, R4/R7, release e deploy. Nenhum merge em `main` ou deploy por agente.
+
 ## 2026-12-04 — ciclo 031: resposta chunked do RC
 
 - **session_title**: `rclone-desktop-integration - resposta chunked do RC (ciclo 031)`. **session_id**: `20261204T000000Z-ciclo-031`. Base `dev @ 8338819`; `main @ 7cb3399` (ancestral). Candidato `CORREÇÃO`: o `rclone rcd` real envia `Transfer-Encoding: chunked` quando o JSON de `/config/listremotes` passa de ~2 KiB, e o `HttpRcClient` entregava o corpo enquadrado ao `serde_json`, falhando com `Unavailable`. Consumidor: `RemoteManager` via `list_remotes`.

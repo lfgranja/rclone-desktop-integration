@@ -7,9 +7,12 @@
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use rclone_domain::{project_lifecycle, ManagedPath, RemoteConfig, RemoteLifecycle};
+use rclone_domain::{
+    project_lifecycle, project_remote_lifecycles, ManagedPath, RemoteConfig, RemoteLifecycle,
+};
 use tauri::State;
 
+use crate::dto::RemoteLifecycleDto;
 use crate::state::AppState;
 
 /// The pinned `RcClient` port exposes remote names but not their provider.
@@ -118,4 +121,46 @@ pub async fn list_remotes_impl(state: &AppState) -> Result<Vec<String>, String> 
         .list_remotes()
         .await
         .map_err(|_| "unable to list rclone remotes".to_owned())
+}
+
+/// Lists every configured remote with its projected mount lifecycle.
+///
+/// The projection is pure: configured remotes are paired with the mounts the
+/// endpoint currently reports. Nothing is executed, persisted or read from a
+/// credential store.
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message when the RC endpoint is invalid, the
+/// bridge is unavailable, or remotes or mounts cannot be listed.
+#[tauri::command]
+pub async fn remote_lifecycles(
+    state: State<'_, AppState>,
+) -> Result<Vec<RemoteLifecycleDto>, String> {
+    remote_lifecycles_impl(&state).await
+}
+
+/// Testable command body for [`remote_lifecycles`].
+///
+/// # Errors
+///
+/// See [`remote_lifecycles`]. Failures carry only fixed, secret-free strings.
+pub async fn remote_lifecycles_impl(state: &AppState) -> Result<Vec<RemoteLifecycleDto>, String> {
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+
+    let remotes = state
+        .list_remotes()
+        .await
+        .map_err(|_| "unable to list rclone remotes".to_owned())?;
+    let mounts = state
+        .list_mounts()
+        .await
+        .map_err(|_| "unable to list rclone mounts".to_owned())?;
+
+    Ok(project_remote_lifecycles(&remotes, &mounts)
+        .iter()
+        .map(RemoteLifecycleDto::from)
+        .collect())
 }

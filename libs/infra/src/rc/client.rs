@@ -9,7 +9,9 @@ use std::collections::BTreeSet;
 use std::future::Future;
 use std::sync::RwLock;
 
-use rclone_domain::{ManagedPath, PathStatus, RcClient, RcConfig, RemoteConfig, StatusError};
+use rclone_domain::{
+    ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig, StatusError,
+};
 
 /// Deterministic RC client holding its configuration and answers in memory.
 #[derive(Debug)]
@@ -17,6 +19,7 @@ pub struct InMemoryRcClient {
     config: RcConfig,
     statuses: Vec<PathStatus>,
     remotes: RwLock<BTreeSet<String>>,
+    mounts: Vec<MountEntry>,
 }
 
 impl InMemoryRcClient {
@@ -27,12 +30,18 @@ impl InMemoryRcClient {
             config,
             statuses,
             remotes: RwLock::new(BTreeSet::new()),
+            mounts: Vec::new(),
         }
     }
 
     /// Replaces the canned answers for the eventual query implementation.
     pub fn set_statuses(&mut self, statuses: Vec<PathStatus>) {
         self.statuses = statuses;
+    }
+
+    /// Replaces the mounts returned by [`RcClient::list_mounts`].
+    pub fn set_mounts(&mut self, mounts: Vec<MountEntry>) {
+        self.mounts = mounts;
     }
 
     fn insert_remote(&self, name: &str) -> Result<(), StatusError> {
@@ -55,6 +64,7 @@ impl Clone for InMemoryRcClient {
             config: self.config.clone(),
             statuses: self.statuses.clone(),
             remotes: RwLock::new(remotes),
+            mounts: self.mounts.clone(),
         }
     }
 }
@@ -91,6 +101,15 @@ impl RcClient for InMemoryRcClient {
         async move {
             std::future::ready(()).await;
             remotes
+        }
+    }
+
+    /// Returns a clone of the in-memory mounts in insertion order.
+    fn list_mounts(&self) -> impl Future<Output = Result<Vec<MountEntry>, StatusError>> + Send {
+        let mounts = self.mounts.clone();
+        async move {
+            std::future::ready(()).await;
+            Ok(mounts)
         }
     }
 

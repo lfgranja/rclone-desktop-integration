@@ -12,21 +12,38 @@ describe('RemoteManager', () => {
     expect(body).toContain('Nenhum remote configurado');
   });
 
-  it('renders remote names after refresh', async () => {
+  it('renders remote names with their lifecycle label and tone', async () => {
     const client = new MockRemotesClient();
-    client.setRemotes(['alpha', 'beta']);
+    client.setRemotes([
+      { name: 'alpha', lifecycle: 'Connected' },
+      { name: 's3', lifecycle: 'Disconnected' },
+      { name: 'broken', lifecycle: 'Invalid' },
+    ]);
     const store = createRemotesStore(client);
     await store.refresh();
 
     const { body } = render(RemoteManager, { props: { store } });
 
     expect(body).toContain('alpha');
-    expect(body).toContain('beta');
+    expect(body).toContain('s3');
+    expect(body).toContain('broken');
+    expect(body).toContain('conectado');
+    expect(body).toContain('desconectado');
+    expect(body).toContain('inválido');
+    expect(body).toContain('data-lifecycle="Connected"');
+    expect(body).toContain('data-lifecycle="Disconnected"');
+    expect(body).toContain('data-lifecycle="Invalid"');
+    expect(body).toContain('data-tone="success"');
+    expect(body).toContain('data-tone="warning"');
+    expect(body).toContain('data-tone="danger"');
+    expect(body).toContain('title="remote montado no momento"');
+    expect(body).toContain('title="configurado, sem montagem ativa"');
+    expect(body).toContain('title="configuração inválida"');
   });
 
   it('renders sanitized error without leaking secrets', async () => {
     const store = createRemotesStore({
-      listRemotes: async () => {
+      lifecycles: async () => {
         throw new Error('unauthorized');
       },
     });

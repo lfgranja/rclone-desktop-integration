@@ -479,6 +479,48 @@ impl fmt::Debug for RemoteConfig {
     }
 }
 
+/// A configured rclone mount, as reported by the RC endpoint.
+///
+/// Both strings are stored verbatim; the domain performs no IO and does not
+/// validate that the mount point exists or that the remote is configured.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MountEntry {
+    fs: String,
+    mount_point: String,
+}
+
+impl MountEntry {
+    /// Builds a mount entry from caller-supplied values.
+    #[must_use]
+    pub fn new(fs: impl Into<String>, mount_point: impl Into<String>) -> Self {
+        Self {
+            fs: fs.into(),
+            mount_point: mount_point.into(),
+        }
+    }
+
+    /// Borrows the raw filesystem target, for example `gdrive:photos`.
+    #[must_use]
+    pub fn fs(&self) -> &str {
+        &self.fs
+    }
+
+    /// Borrows the mount point as reported by the endpoint.
+    #[must_use]
+    pub fn mount_point(&self) -> &str {
+        &self.mount_point
+    }
+
+    /// Borrows the remote name, i.e. the text before the first `':'`.
+    ///
+    /// Returns an empty string when `fs` carries no `':'`, so an unqualified
+    /// path never matches a configured remote name.
+    #[must_use]
+    pub fn remote_name(&self) -> &str {
+        self.fs.split_once(':').map_or("", |(name, _)| name)
+    }
+}
+
 /// Opaque reference to credential material stored outside the domain.
 ///
 /// Only the location is held here; the secret itself never enters the domain.

@@ -8,7 +8,7 @@
   import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
-  import { listRemotes } from './lib/api/remotes';
+  import { remoteLifecycles } from './lib/api/remotes';
   import {
     MockStatusClient,
     createStatusStore,
@@ -45,7 +45,7 @@
   }
 
   const mockRemotesClient = new MockRemotesClient();
-  const remotesClient: RemotesClient = isMock ? mockRemotesClient : { listRemotes };
+  const remotesClient: RemotesClient = isMock ? mockRemotesClient : { lifecycles: remoteLifecycles };
   const remotesStore = createRemotesStore(remotesClient);
 
   let visible = $derived(statusStore.visibleStatuses);
@@ -83,7 +83,13 @@
     }
 
     const stopAutoRefresh = statusStore.startAutoRefresh(2000);
-    return stopAutoRefresh;
+    // The remotes panel is read-only, but a mount change must surface within
+    // the 5 s contract (FR-018); the store polls quietly and single-flights.
+    const stopRemotesRefresh = remotesStore.startAutoRefresh(5000);
+    return () => {
+      stopRemotesRefresh();
+      stopAutoRefresh();
+    };
   });
 </script>
 

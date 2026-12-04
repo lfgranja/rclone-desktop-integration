@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 use rclone_desktop::commands::remotes::list_remotes_impl;
 use rclone_desktop::state::{ErasedRcClient, ErasedStatusSource};
 use rclone_desktop::AppState;
-use rclone_domain::{BindMode, CanonicalState, ManagedPath, RcConfig, StatusError};
+use rclone_domain::{BindMode, CanonicalState, ManagedPath, MountEntry, RcConfig, StatusError};
 use rclone_infra::FakeStatusSource;
 
 const MOUNT_ROOT: &str = "/mnt/rclone";
@@ -57,6 +57,12 @@ impl ErasedRcClient for FakeRcBridge {
             }),
         };
         Box::pin(async move { remotes })
+    }
+
+    fn list_mounts<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
+        Box::pin(async { Ok(Vec::new()) })
     }
 }
 

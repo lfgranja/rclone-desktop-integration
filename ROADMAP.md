@@ -23,12 +23,12 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 |---|---:|---|---|
 | Fundação, workspace e gates | 100% | crates, toolchain, CI, SDD gates, secrets | — |
 | Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração | — |
-| Adaptadores RC | 90% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes, resposta chunked de-chunkada (`list_remotes` real com 150 remotes) | endpoint de status upstream real e teste de integração permanente com `rclone rcd` |
+| Adaptadores RC | 90% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, CRUD de remotes, resposta chunked de-chunkada (`list_remotes` real com 150 remotes), enumeração de mounts (`/mount/listmounts`) | endpoint de status upstream real e teste de integração permanente com `rclone rcd` |
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
 | P1 — Painel | ~80% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, gerenciador de paths, mocks, e2e | descoberta automática de entrada visível e p95 medido com RC real |
 | Design system | implementado; R4/a11y pendente | tokens MDMV, temas, estados, componentes, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido de pares, axe/leitor de tela e Tauri real `[NV]` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin) e zero testes de contrato por SO |
-| P3 — Remotes | ~35% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle projetado | UI de adicionar/editar/remover/conectar/desconectar; lifecycle por remote |
+| P3 — Remotes | ~45% | `RemoteService`, endpoints `/config/*`, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge conectado/desconectado/inválido no painel | UI de adicionar/editar/remover/conectar/desconectar |
 | P4 — Android | 0% | — | `DocumentsProvider`, projeto Kotlin, testes unitários/instrumentados |
 | Validação e release | ~10% | gates locais/CI, ledgers de evidência, R1/R3/R6 | R4, SC-001–SC-008 completos, R7, release, deploy |
 
@@ -50,8 +50,8 @@ Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estado
 Falta: adaptadores Windows/macOS/Linux, detecção de capacidade e aviso (FR-007), contratos de overlay por gerenciador, atualização incremental por geração (FR-006), testes de contrato e medição p95.
 
 ### M3 — P3 Remotes (parcial)
-Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`.
-Falta: commands Tauri de mutação, telas de CRUD/conexão, reflexo no painel em ≤ 5 s, fluxo de reconexão (FR-018), lifecycle por remote (hoje há um único mount `"rclone"`; PR #181 foi fechado por badge enganoso).
+Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge conectado/desconectado/inválido no painel.
+Falta: commands Tauri de mutação, telas de CRUD/conexão, reflexo no painel em ≤ 5 s, fluxo de reconexão (FR-018).
 
 ### M4 — P4 Android (não iniciado)
 Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin.
