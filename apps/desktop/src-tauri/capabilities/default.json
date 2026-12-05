@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Status, remote lifecycle, remote listing, remote creation, remote removal, remote update and overlay support commands; no filesystem, shell or network permissions.",
+  "description": "Status, remote lifecycle, remote listing, remote creation, remote removal, remote update, remote mount and overlay support commands; no filesystem, shell or network permissions beyond the derived mount point.",
   "windows": [
     "main"
   ],
@@ -13,6 +13,8 @@
     "allow-create-remote",
     "allow-remove-remote",
     "allow-update-remote",
+    "allow-mount-remote",
+    "allow-unmount-remote",
     "allow-overlay-support"
   ]
 }

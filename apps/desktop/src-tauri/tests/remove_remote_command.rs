@@ -102,6 +102,21 @@ impl ErasedRcClient for FakeRcBridge {
         };
         Box::pin(async move { result })
     }
+
+    fn mount_remote<'a>(
+        &'a self,
+        _name: &'a str,
+        _mount_point: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn unmount_remote<'a>(
+        &'a self,
+        _mount_point: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Ok(()) })
+    }
 }
 
 fn rc_config(endpoint: &str) -> RcConfig {

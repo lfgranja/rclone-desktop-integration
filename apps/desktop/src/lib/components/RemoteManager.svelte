@@ -215,6 +215,12 @@
       </p>
     {/if}
 
+    {#if store.mountError !== null}
+      <p class="remotes__error" data-testid="remotes-mount-error" role="alert">
+        {store.mountError}
+      </p>
+    {/if}
+
     {#if store.remotes.length > 0}
       <ul class="remotes__list" data-testid="remotes-list">
         {#each store.remotes as remote (remote.name)}
@@ -231,6 +237,24 @@
               {lifecycleMeta[remote.lifecycle].label}
             </span>
             <div class="remotes__actions">
+              <button
+                class="ds-button ds-button--ghost"
+                type="button"
+                data-testid={remote.lifecycle === 'Connected'
+                  ? 'remote-disconnect'
+                  : 'remote-connect'}
+                aria-label={remote.lifecycle === 'Connected'
+                  ? `Desconectar ${remote.name}`
+                  : `Conectar ${remote.name}`}
+                title={remote.lifecycle === 'Connected' ? 'Desconectar' : 'Conectar'}
+                disabled={store.mounting !== null}
+                onclick={() =>
+                  remote.lifecycle === 'Connected'
+                    ? void store.disconnect(remote.name)
+                    : void store.connect(remote.name)}
+              >
+                <Icon name={remote.lifecycle === 'Connected' ? 'cloud-off' : 'cloud'} size={16} />
+              </button>
               <button
                 class="ds-button ds-button--ghost"
                 type="button"

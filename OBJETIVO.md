@@ -1,7 +1,7 @@
 # OBJETIVO — rclone-desktop-integration
 
 **Natureza:** satélite da MDMV Dark Factory. Documento de produto, subordinado a `.specify/memory/constitution.md`, `../../STACK_TECNOLOGICA_MDMV.md`, `specs/001-rclone-desktop-integration/spec.md` e aos ADRs 0001–0004.
-**Atualizado em:** 2026-12-04.
+**Atualizado em:** 2026-12-05.
 
 ## 1. Propósito em uma frase
 
@@ -65,13 +65,14 @@ Contrato de status: os dois formatos (fork `paths`/`statuses`; upstream `status`
 
 Autoridade, da maior para a menor: constituição → stack MDMV → `spec.md`/`plan.md` → ADRs → `AGENTS.md`. O estado corrente e os gaps estão em `ROADMAP.md`; evidência em `.specify/validations/rclone-desktop-integration/evidence.md`. `[EV]` = comando + saída + data; `[NV]` = não verificado; nunca promover `[NV]` por inferência.
 
-## 9. Estado verificado e o que falta (2026-12-04)
+## 9. Estado verificado e o que falta (2026-12-05)
 
-- **Verificado `[EV]` no HEAD da feature (rebase sobre `dev @ 587ece3`)**: `cargo nextest run --workspace --locked` **167/167**; crate Tauri **33/33** (11 suítes); `svelte-check` **246 arquivos, 0 erros, 0 warnings**; Vitest **74/74** (13 arquivos); Playwright **33/33**; `fmt` limpo, `clippy` sem achados. `origin/main @ 8c68833` é ancestral de `dev` (`0 10`). A varredura de segredos e os quatro gates SDD foram executados na base `587ece3`.
-- **Funciona hoje**: painel P1 no navegador (mock/Vite) com dez estados, filtros, espectro, auto-refresh de 2 s single-flight, paths monitorados em `?paths=`, timestamp da última observação por arquivo, foco acessível na falha/recuperação, aviso FR-007 de overlay indisponível, tema claro/escuro e guia `/design-system`; pipeline Rust contra fixtures e servidores RC falsos em loopback; contratos fork/upstream 20/20; resposta chunked do RC; CRUD de remotes no adaptador RC; projeção de lifecycle; listagem read-only de remotes, lifecycle por remote via `/mount/listmounts`, criação, remoção e edição de parâmetros de remote pelo painel (`create_remote`/`remove_remote`/`update_remote`).
+- **Git/topologia `[EV]`**: `origin/dev = ea86a34` (PR #229, ciclo 041). `origin/main = 594458f` (PR #230 mesclado). `origin/dev` é ancestral de `origin/main`; `origin/main` está 1 commit à frente de `origin/dev` e **não** é ancestral de `dev` — reconciliação `main -> dev` pendente (worktree `chore/reconcile-main-dev-post230` existe). Worktree `feature/042-remote-connect-disconnect` tem WIP sujo local (`[NV]`, não mesclado). Checkout principal tem apenas `M AGENTS.md` local desta sessão.
+- **Última suíte `[EV]` registrada (STATE ciclo 038, 2026-12-04)**: `cargo nextest run --workspace --locked` **167/167**; crate Tauri **33/33** (11 suítes); `svelte-check` **246 arquivos, 0 erros, 0 warnings**; Vitest **74/74** (13 arquivos); Playwright **33/33**; `fmt` limpo, `clippy` sem achados. Sem commits de código de produto em `dev` após esse registro (commits recentes são docs/merges).
+- **Funciona hoje (evidência de código + testes registrados)**: painel P1 no navegador (mock/Vite) com dez estados, filtros, espectro, auto-refresh de 2 s single-flight, paths monitorados em `?paths=`, timestamp da última observação por arquivo, foco acessível na falha/recuperação, aviso FR-007 de overlay indisponível, tema claro/escuro e guia `/design-system`; pipeline Rust contra fixtures e servidores RC falsos em loopback; contratos fork/upstream 20/20; resposta chunked do RC; CRUD de remotes no adaptador RC; projeção de lifecycle; listagem read-only de remotes, lifecycle por remote via `/mount/listmounts`, criação, remoção e edição de parâmetros de remote pelo painel (`create_remote`/`remove_remote`/`update_remote`).
 - **P1 — falta**: consulta real ao `rclone rcd` ponta a ponta no app, teste de integração permanente com `rclone rcd`, descoberta automática das entradas visíveis, p95 medido com RC real e janela Tauri real verificada.
 - **P2 — falta**: todos os adaptadores de overlay (Explorer, Finder, Nemo, Nautilus, Dolphin), detecção real de capacidade e medição; hoje existem apenas a decisão pura de overlay, a agregação de capabilities (registro vazio) e o aviso de indisponibilidade.
-- **P3 — falta**: conectar e desconectar pela GUI; listagem, lifecycle por remote, criação, remoção e edição já funcionam.
+- **P3 — falta**: conectar e desconectar pela GUI; listagem, lifecycle por remote, criação, remoção e edição já funcionam. WIP local de connect/disconnect existe no worktree dedicado, mas está sujo/não verificado/não mesclado (`[NV]`).
 - **P4 — falta**: `DocumentsProvider`/SAF, projeto Kotlin, ponte de status e testes de dispositivo — 0%.
 - **Validação/release — falta**: R4 com capturas SC-001–SC-008, regressão tripla, instalação limpa, bundle/instalador (`bundle.active = false`), R7 e deploy — `[NV]`/decisão humana. O tag `v0.1.0` existente é do legado Python, não deste produto.
 - **Contagem**: 13 tarefas completas, 16 parciais e 11 intocadas de 40 (~52% ponderado por tarefa; ~35% por superfície de produto); 0 `[x]` porque falta `[EV]` por tarefa. Detalhe em `ROADMAP.md` §§2–3.

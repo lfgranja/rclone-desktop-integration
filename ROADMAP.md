@@ -1,27 +1,27 @@
 # ROADMAP — rclone-desktop-integration
 
-**Atualizado em:** 2026-12-04.
+**Atualizado em:** 2026-12-05.
 **Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0004 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
-## 1. Estado verificado (2026-12-04)
+## 1. Estado verificado (2026-12-05)
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Checkout | checkout principal em `dev`; worktrees de ciclo sob `.specify/queue/worktrees/` (runtime, gitignored) | `git worktree list` |
-| `dev` | `587ece3` = `origin/dev` | `git rev-parse` |
-| `main` | `8c68833` (merge do PR #218); ancestral de `dev` (`0 10`) | `git rev-list --left-right --count origin/main...origin/dev` → `0 10` |
-| Suíte Rust | **167/167** (workspace `libs/domain` + `libs/infra` + contratos raiz) | `cargo nextest run --workspace --locked` → `167 tests run: 167 passed` |
-| Crate Tauri | **33/33** em 11 suítes | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` |
-| Frontend estático | **246 arquivos, 0 erros, 0 warnings** | `npm --prefix apps/desktop run check` |
-| Vitest | **74/74** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
-| Playwright | **33/33** | `npm --prefix apps/desktop run test:e2e` |
-| Qualidade Rust | `fmt` limpo, `clippy` sem achados, `deny` (advisories/bans/licenses/sources) ok, `audit` rc=0 | comandos do `verify.sh` reexecutados em 2026-12-04 |
-| Gates determinísticos | SDD completeness, DAG (40 tarefas/62 arestas), task-ID, converge append-only e secrets (523 escaneados/0) PASS | `python3 scripts/ci/*` + `check_secrets.sh` |
-| `verify.sh` completo | executado por etapas: todas as etapas passaram; `npm ci` omitido por dependências já instaladas | — |
+| Checkout | checkout principal em `dev` (`ea86a34`, sujo: `M AGENTS.md` alterado localmente nesta sessão); worktrees ativos sob `.specify/queue/worktrees/` (gitignored): `connect-disconnect` (`feature/042-remote-connect-disconnect` @ `ea86a34`, sujo, WIP connect/disconnect) e `reconcile-post230` (`chore/reconcile-main-dev-post230` @ `9062916`, limpo) | `git worktree list`, `git status --short`, `git -C .specify/queue/worktrees/* status --short` |
+| `dev` | `ea86a34` = `origin/dev` (PR #229 mesclado; contém ciclo 041) | `git rev-parse --short HEAD`, `git branch -vv` |
+| `main` | `594458f` = `origin/main` (PR #230 `dev -> main` mesclado) | `git ls-remote --heads origin dev main` |
+| Topologia | `origin/dev` é ancestral de `origin/main`; `origin/main` está **1 commit à frente** de `origin/dev` (`main...dev = 1 0`). `main` **não** é ancestral de `dev` (`exit 1`) — reconciliação `main -> dev` pendente; worktree/branch `chore/reconcile-main-dev-post230` existe para isso | `git rev-list --left-right --count origin/main...origin/dev`, `git merge-base --is-ancestor ...` |
+| Suíte Rust (último `[EV]` registrado) | **167/167** (workspace `libs/domain` + `libs/infra` + contratos raiz) | STATE ciclo 038 (`.specify/memory/STATE.md`, 2026-12-04) |
+| Crate Tauri (último `[EV]` registrado) | **33/33** em 11 suítes | STATE ciclo 038 |
+| Frontend estático (último `[EV]` registrado) | **246 arquivos, 0 erros, 0 warnings** | STATE ciclo 038 |
+| Vitest (último `[EV]` registrado) | **74/74** em 13 arquivos | STATE ciclo 038 |
+| Playwright (último `[EV]` registrado) | **33/33** | STATE ciclo 038 |
+| Gates determinísticos (último `[EV]` registrado) | SDD completeness, DAG (40 tarefas/62 arestas), task-ID, converge append-only e secrets (523 escaneados/0) PASS | STATE ciclo 038 |
+| Código de produto desde último `[EV]` de suíte | Sem commits de código de produto em `dev` após `8fd5816`/`ea86a34`; commits posteriores no histórico recente são docs/merge (`#226/#227/#228/#229`). WIP de connect/disconnect existe apenas no worktree sujo, não mesclado. | `git log --oneline -8`, status do worktree |
 | Release/deploy | **não executados** | `[NV]`; `ci.yml` não tem job de deploy |
 | Tag `v0.1.0` | pertence ao legado Python (`bc9995d`, 2025-09-15), **não** a este produto | `git show -s v0.1.0` |
-| T001–T040 | **0 marcados `[x]`** | `tasks.md`; marcação exige `[EV]` por tarefa ou autorização B9 |
+| T001–T040 | **0 marcados `[x]`** | `specs/*/tasks.md`; marcação exige `[EV]` por tarefa ou autorização B9 |
 
 Números podem variar por ambiente: Playwright depende de Chromium local; permissões Windows e FUSE real seguem `[NV]`.
 
@@ -35,10 +35,10 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração, lifecycle puro | endpoint de status upstream real |
 | Adaptadores RC | 90% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, chunked, CRUD de remotes no adaptador, `/mount/listmounts` | teste permanente com `rclone rcd` real; `/vfs/file-status` upstream `[NV]` |
 | Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
-| P1 — Painel | ~85% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s, `PathManager` em `?paths=`, timestamp por arquivo, foco acessível no erro, aviso de overlay indisponível, mocks, e2e | consulta real ao `rclone rcd` ponta a ponta, descoberta das entradas visíveis, p95 medido, janela Tauri real |
+| P1 — Painel | ~85% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s, `PathManager` em `?paths=`, timestamp por arquivo, foco acessível no erro, aviso de overlay indisponível, tema claro/escuro e guia `/design-system`; mocks, e2e | consulta real ao `rclone rcd` ponta a ponta, descoberta automática das entradas visíveis, p95 medido, janela Tauri real |
 | Design system | implementado; R4/a11y pendente | tokens MDMV, temas, 10 estados, componentes, guia vivo, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido, axe/leitor de tela, janela Tauri real `[NV]` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro + agregação de capabilities + aviso FR-007 no painel | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin), zero contratos por SO, zero detecção real de capacidade |
-| P3 — Remotes | ~75% | `RemoteService`, CRUD no adaptador RC, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge no painel, **criação, remoção e edição de parâmetros** pela GUI (`create_remote`/`remove_remote`/`update_remote`) | conectar e desconectar; fluxo de reconexão (FR-018) |
+| P3 — Remotes | ~75% | `RemoteService`, CRUD no adaptador RC, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge no painel, criação/remoção/edição de parâmetros pela GUI (`create_remote`/`remove_remote`/`update_remote`) | conectar e desconectar; fluxo de reconexão (FR-018). WIP local não mesclado existe em `.specify/queue/worktrees/connect-disconnect` (`[NV]`) |
 | P4 — Android | 0% | — | `DocumentsProvider`/SAF, projeto Kotlin, ponte de status, testes de dispositivo |
 | Validação e release | ~15% | gates locais/CI, ledgers de evidência, R1/R3/R6, matriz bind/auth | R4 com capturas SC-001–SC-008, SC-005/SC-008, R7, bundle/instalador, deploy |
 
@@ -81,7 +81,7 @@ Falta: adaptadores Windows/macOS/Linux, contratos de overlay por gerenciador, de
 
 ### M3 — P3 Remotes (parcial, ~75%)
 Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge no painel, criação pelo formulário (`create_remote`), remoção (`remove_remote`, confirmação) e edição de parâmetros por remote (`update_remote`, editor `chave=valor`, erros fixos e sem segredo).
-Falta: conectar e desconectar pela GUI; fluxo de reconexão por comando (FR-018).
+Falta: conectar e desconectar pela GUI; fluxo de reconexão por comando (FR-018). Existe WIP local não mesclado em `.specify/queue/worktrees/connect-disconnect` (`feature/042-remote-connect-disconnect`, sujo), sem `[EV]` de gates/merge.
 
 ### M4 — P4 Android (não iniciado)
 Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin.
@@ -95,20 +95,22 @@ Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vi
 
 ## 5. Próximos passos 80/20
 
-1. **Fechar o P1 de verdade:** integração permanente com `rclone rcd` real em loopback, descoberta de entradas visíveis, p95 com 100 arquivos e captura da janela Tauri.
-2. **Tornar remotes utilizáveis:** commands Tauri de add/update/remove/connect/disconnect + UI; manter credenciais fora do IPC.
-3. **Um overlay Linux primeiro** (Nemo ou Nautilus) como prova de arquitetura, com contrato e medição; replicar depois.
-4. **Android SAF mínimo** somente após P1 estável, com emulador e `DocumentsProvider`.
-5. **R4/R7:** montar a matriz de SCs com capturas reais; release e deploy são decisão humana.
+1. **Reconciliar topologia `main -> dev`** (PR #230 deixou `main` 1 commit à frente; `main` não é ancestral de `dev`). Usar/fechar o fluxo do worktree `reconcile-post230` com evidência.
+2. **Fechar connect/disconnect de remotes (P3/FR-010)**: o worktree `connect-disconnect` tem WIP sujo local; validar, testar, revisar e só então promover. Manter credenciais fora do IPC.
+3. **Fechar o P1 de verdade:** integração permanente com `rclone rcd` real em loopback, descoberta de entradas visíveis, p95 com 100 arquivos e captura da janela Tauri.
+4. **Um overlay Linux primeiro** (Nemo ou Nautilus) como prova de arquitetura, com contrato e medição; replicar depois.
+5. **Android SAF mínimo** somente após P1 estável, com emulador e `DocumentsProvider`.
+6. **R4/R7:** montar a matriz de SCs com capturas reais; release e deploy são decisão humana.
 
 ## 6. Riscos e dependências
 
 - Contrato upstream do rclone (issue #8779) segue `[NV]`; o desenho de dois adaptadores é a mitigação, não uma garantia.
+- Topologia atual quebrada para promoção: `origin/main` (`594458f`, PR #230) está 1 commit à frente de `origin/dev` (`ea86a34`); é preciso reconciliação `main -> dev` antes de novo ciclo `dev -> main`.
 - Sem dispositivo/emulador Android e sem `gradle`/`kotlinc` (`adb` está presente): P4 não é executável agora.
 - Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
 - `verify.sh` não cobre o crate Tauri; o CI cobre. Gate raiz verde não significa app instalável.
-- `origin/main` contém `dev` até `faa009e`; `dev` está 0 à frente e 1 merge commit atrás. Antes de qualquer promoção, reconcilie `main → dev`, revalide `git merge-base --is-ancestor origin/main HEAD` e cumpra R4/R7.
-- Branch local `pr181` (1 commit à frente de `dev`, 84 atrás) e `origin/revert-156-feature/015-rc-client` permanecem preservadas como não mescladas; não apagar sem decisão.
+- Branch local `pr181` (1 commit à frente de `dev`, 84 atrás) e `origin/revert-156-feature/015-rc-client` (`f9060b3`) permanecem preservadas como não mescladas; não apagar sem decisão.
+- Worktree `connect-disconnect` tem mudanças locais não commitadas (`[NV]`, risco de perda/confusão se não for tratado).
 
 ## 7. Definição de pronto
 

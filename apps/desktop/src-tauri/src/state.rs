@@ -93,6 +93,27 @@ pub trait ErasedRcClient: Send + Sync {
         &'a self,
         name: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
+
+    /// Mounts the named remote at the supplied mount point.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot create the mount.
+    fn mount_remote<'a>(
+        &'a self,
+        name: &'a str,
+        mount_point: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
+
+    /// Unmounts the mount at the supplied mount point.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot remove the mount.
+    fn unmount_remote<'a>(
+        &'a self,
+        mount_point: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
 }
 
 impl<T: RcClient> ErasedRcClient for T {
@@ -135,6 +156,21 @@ impl<T: RcClient> ErasedRcClient for T {
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::remove_remote(self, name))
     }
+
+    fn mount_remote<'a>(
+        &'a self,
+        name: &'a str,
+        mount_point: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::mount_remote(self, name, mount_point))
+    }
+
+    fn unmount_remote<'a>(
+        &'a self,
+        mount_point: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::unmount_remote(self, mount_point))
+    }
 }
 
 struct SharedStatusSource(Arc<dyn ErasedStatusSource>);
@@ -153,6 +189,7 @@ pub struct AppState {
     coalescer: BatchCoalescer,
     policy: RetryPolicy,
     generation: Arc<AtomicU64>,
+    mount_root: Option<PathBuf>,
 }
 
 impl AppState {
@@ -165,6 +202,7 @@ impl AppState {
             coalescer: BatchCoalescer::default(),
             policy: RetryPolicy::default(),
             generation: Arc::new(AtomicU64::new(0)),
+            mount_root: None,
         }
     }
 
@@ -173,6 +211,19 @@ impl AppState {
     pub fn with_rc_client(mut self, rc: Arc<dyn ErasedRcClient>) -> Self {
         self.rc = Some(rc);
         self
+    }
+
+    /// Sets the root directory used to derive mount points.
+    #[must_use]
+    pub fn with_mount_root(mut self, root: PathBuf) -> Self {
+        self.mount_root = Some(root);
+        self
+    }
+
+    /// The mount point for one remote, when a root is configured.
+    #[must_use]
+    pub(crate) fn mount_point(&self, name: &str) -> Option<PathBuf> {
+        self.mount_root.as_ref().map(|root| root.join(name))
     }
 
     /// Validates the RC endpoint before any remote query is performed.
@@ -259,6 +310,38 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .remove_remote(name)
+            .await
+    }
+
+    /// Mounts one remote through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the mount cannot be created.
+    pub(crate) async fn mount_remote(
+        &self,
+        name: &str,
+        mount_point: &str,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .mount_remote(name, mount_point)
+            .await
+    }
+
+    /// Unmounts one mount point through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the mount cannot be removed.
+    pub(crate) async fn unmount_remote(&self, mount_point: &str) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .unmount_remote(mount_point)
             .await
     }
 
