@@ -1,3 +1,12 @@
+## 2026-12-04 — ciclo 040: reconciliação `main → dev` e fila retida por quota de ACR
+
+- **session_title**: `rclone-desktop-integration - reconciliação de topologia e drenagem retida (ciclo 040)`. **session_id**: `20261204T234500Z-ciclo-040`. Abertura em `dev @ 255d7d7`; `main` já em `828857b` (merge do PR #225 pelo SWE), logo `main` deixou de ser ancestral de `dev`.
+- **Ação `[EV]`**: `git merge --ff-only origin/main` em `dev` → `255d7d7..828857b`, push `dev`; `git merge-base --is-ancestor origin/main origin/dev` retorna 0. Topologia restaurada sem commit de merge (main era descendente direto de `dev`). Árvore idêntica, nenhum conteúdo novo.
+- **Fila de drenagem**: PR #226 (`f4071a8`), #227 (`339bd3b`) e #228 (`027701e`) seguem abertos, CI `verify.sh` SUCCESS e `mergeable=CLEAN` contra o novo `dev`. Nenhum pode ser mesclado: ACR (0.4) segue impossível.
+- **Bloqueio `[EV]`**: sonda de subagente retornou `429 OpenCode Go usage limit reached (weekly, resets in 1d 21h)`; sem ACR não há merge em `dev/`. Escalonado em `INBOX-acr-quota-satelite-rclone-2026-12-04.md` (MDMV-Autonoma).
+- **O que resta ao SWE**: (1) habilitar Extra Usage em https://opencode.ai/console/wrk_01KG6H201JBWCW585FXS1K4DS1/go ou provider alternativo para `reviewer`/`task`; (2) depois, drenar #226 → #227 → #228 e abrir a promoção `dev → main` do ciclo 039/040.
+- **[NV]**: status de CI dos PRs após o novo base (o run observado é no head, base `255d7d7`, cuja árvore é idêntica a `828857b`); janela Tauri real; deploy.
+
 ## 2026-12-04 — ciclo 039: nome do remote legível em painel estreito (correção de UI)
 
 - **session_title**: `rclone-desktop-integration - layout estreito do painel de remotes (ciclo 039)`. **session_id**: `20261204T230000Z-ciclo-039`. Base `origin/dev @ 255d7d7`; `main @ 766fea1`; PR #225 (`dev → main`, ciclo 038) segue aberto e GREEN; PR #226 (`docs/remotes-ui-captures`) segue aberto e GREEN, porém sem ACR.
