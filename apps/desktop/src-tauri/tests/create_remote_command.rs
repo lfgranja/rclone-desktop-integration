@@ -247,6 +247,23 @@ async fn blank_name_and_provider_are_rejected_before_any_rc_call() {
 }
 
 #[tokio::test]
+async fn create_rejects_path_escape_names_before_any_rc_call() {
+    for name in [".", "..", "../x", "a/b", "a\\b"] {
+        let (state, calls) = make_state(rc_config("http://127.0.0.1:5572"), AddOutcome::Ok);
+
+        let error = create_remote_impl(&state, name.to_owned(), "s3".to_owned(), parameters())
+            .await
+            .expect_err("an invalid name must be rejected");
+
+        assert_eq!(error, "remote name is invalid");
+        let calls = calls.lock().expect("call log must not be poisoned");
+        assert_eq!(calls.validate, 0);
+        assert_eq!(calls.add_remote, 0);
+        assert_eq!(calls.created, Vec::<RemoteConfig>::new());
+    }
+}
+
+#[tokio::test]
 async fn bridge_failures_return_one_fixed_error_without_leaking() {
     for outcome in [
         AddOutcome::Unauthorized,
