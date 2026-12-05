@@ -1,3 +1,33 @@
+## 2026-12-05 — ciclo 041: drenagem concluída com ACR via OpenRouter
+
+- **session_title**: `rclone-desktop-integration - drenagem da fila com ACR externo (ciclo 041)`. **session_id**: `20261205T001500Z-ciclo-041`. Base `dev @ 828857b`; `main @ 828857b`.
+- **ACR `[EV]`**: com o pool do harness (opencode-go) em 429 semanal, o revisor independente foi executado via OpenRouter com `nvidia/nemotron-3-ultra-550b-a55b:free` (provider diferente do autor, contexto limpo, diff + arquivos completos). Pareceres: #226 `correct`, #227 `correct`, #228 `correct`, todos sem achados bloqueantes; comentários postados em cada PR (ex.: https://github.com/lfgranja/rclone-desktop-integration/pull/227#issuecomment-7430601773). O advisory de alvo de toque do #227 foi refutado com evidência (`--ds-touch-target: 2.75rem`).
+- **Merges `[EV]`**: #226 → `4f8ccf5`, #227 → `4fb665a`, #228 → `8fd5816` (todos `--match-head-commit`, CI `verify.sh` SUCCESS no head). `dev` em `8fd5816`.
+- **Conteúdo entregue**: capturas antes/depois dos ciclos 036–038; correção do nome do remote + agrupamento das ações em painel estreito, com teste e2e de 320 px; notas de estado dos ciclos 039–041.
+- **Fila**: zero PRs abertos para `dev/`.
+- **Próximo passo**: abrir a promoção `dev → main` do ciclo 039–041 e escalar a decisão ao SWE; deploy segue `[NV]`.
+- **[NV]**: janela Tauri/WebKitGTK; deploy/produção; status de CI do push em `dev` após o último merge.
+
+## 2026-12-04 — ciclo 040: reconciliação `main → dev` e fila retida por quota de ACR
+
+- **session_title**: `rclone-desktop-integration - reconciliação de topologia e drenagem retida (ciclo 040)`. **session_id**: `20261204T234500Z-ciclo-040`. Abertura em `dev @ 255d7d7`; `main` já em `828857b` (merge do PR #225 pelo SWE), logo `main` deixou de ser ancestral de `dev`.
+- **Ação `[EV]`**: `git merge --ff-only origin/main` em `dev` → `255d7d7..828857b`, push `dev`; `git merge-base --is-ancestor origin/main origin/dev` retorna 0. Topologia restaurada sem commit de merge (main era descendente direto de `dev`). Árvore idêntica, nenhum conteúdo novo.
+- **Fila de drenagem**: PR #226 (`f4071a8`), #227 (`339bd3b`) e #228 (`027701e`) seguem abertos, CI `verify.sh` SUCCESS e `mergeable=CLEAN` contra o novo `dev`. Nenhum pode ser mesclado: ACR (0.4) segue impossível.
+- **Bloqueio `[EV]`**: sonda de subagente retornou `429 OpenCode Go usage limit reached (weekly, resets in 1d 21h)`; sem ACR não há merge em `dev/`. Escalonado em `INBOX-acr-quota-satelite-rclone-2026-12-04.md` (MDMV-Autonoma).
+- **O que resta ao SWE**: (1) habilitar Extra Usage em https://opencode.ai/console/wrk_01KG6H201JBWCW585FXS1K4DS1/go ou provider alternativo para `reviewer`/`task`; (2) depois, drenar #226 → #227 → #228 e abrir a promoção `dev → main` do ciclo 039/040.
+- **[NV]**: status de CI dos PRs após o novo base (o run observado é no head, base `255d7d7`, cuja árvore é idêntica a `828857b`); janela Tauri real; deploy.
+
+## 2026-12-04 — ciclo 039: nome do remote legível em painel estreito (correção de UI)
+
+- **session_title**: `rclone-desktop-integration - layout estreito do painel de remotes (ciclo 039)`. **session_id**: `20261204T230000Z-ciclo-039`. Base `origin/dev @ 255d7d7`; `main @ 766fea1`; PR #225 (`dev → main`, ciclo 038) segue aberto e GREEN; PR #226 (`docs/remotes-ui-captures`) segue aberto e GREEN, porém sem ACR.
+- **Decisão 80/20 (antes da implementação)**: `CORREÇÃO` — nome do remote colapsava para 1,3 px e ações quebravam em linhas arbitrárias em 320 px; consumidor: usuário do painel `RemoteManager`. Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 4×5×2×5×5 = **1000/3125**. Alternativas: provider real via `/config/get` (400; não fecha item), teste com `rclone rcd` (640; sem mudança de produto), conectar/desconectar (bloqueado por escopo).
+- **DoD**: em 320 px o nome do remote tem caixa ≥ 40 px e o texto continua íntegro; `Editar` e `Remover` quebram juntos, alinhados à direita; teste e2e determinístico mede a caixa do nome e falha no código antigo.
+- **Evidência `[EV]` (2026-12-04)**: RED — teste novo contra o componente original falha com `Expected: >= 40, Received: 1.296875`; GREEN — `svelte-check` 246/0/0; Vitest 74/74; Playwright `remotes.spec.ts` 10/10 (novo teste incluso). Capturas antes/depois em 320/768/1440 em `docs/screenshots/remotes-039-*.png`; roteiro e tabela em `.specify/validations/remotes-narrow-row/`.
+- **PR**: #227 `fix(ui): keep remote name readable in narrow remotes panel`, head `339bd3b`.
+- **Bloqueio `[EV]`**: ACR por agente independente impossível neste ciclo — o provedor retornou `429 OpenCode Go usage limit reached (weekly, resets in 1d 22h)` e a sonda de modelo respondeu `Agent kind "task" has no available model for this session`. Sem ACR não há merge em `dev`; PR #226 fica igualmente retido.
+- **Decisão de venue (0.8)**: edição, gates focados e capturas na máquina local (worktree dedicada); sem gate agregado rodado localmente.
+- **[NV]**: janela Tauri real/WebKitGTK para este layout; status remoto do PR #227 após a abertura (CI observada como pendente no momento do push); R4/R7 e deploy.
+
 ## 2026-12-04 — ciclo 038: fechamento e promoção `dev → main`
 
 - **session_title**: `rclone-desktop-integration - edição de parâmetros de remote (ciclo 038)`. **session_id**: `20261204T220000Z-ciclo-038`. PR #223 MERGED em `dev` como `e4a809b` (head `22ea4e6`, CI `verify.sh` SUCCESS run 47456412261). A promoção do ciclo 037 (#222) foi mesclada pelo SWE em `766fea1`; reconciliação `main → dev` via PR `chore/reconcile-main-dev-post222`, com esta nota de fechamento.

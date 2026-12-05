@@ -229,4 +229,38 @@ test.describe('remotes panel (mock client)', () => {
     await expect(panel.getByTestId('remote-item')).toHaveCount(1);
     await expect(panel).toContainText('alpha');
   });
+
+  test('keeps the remote name readable and the actions grouped at a narrow width', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 'alpha', lifecycle: 'Connected' }]);
+
+    const item = page.getByTestId('remote-item').first();
+    await expect(item).toHaveCount(1, { timeout: 5000 });
+
+    const name = item.locator('.remotes__name');
+    const edit = item.getByTestId('remote-edit');
+    const remove = item.getByTestId('remote-remove');
+
+    // The name must not collapse to a sliver when the actions share the row.
+    const nameBox = await name.boundingBox();
+    expect(nameBox).not.toBeNull();
+    expect(nameBox!.width).toBeGreaterThanOrEqual(40);
+    await expect(name).toHaveText('alpha');
+
+    // Actions stay together: same row, remove to the right of edit.
+    const editBox = await edit.boundingBox();
+    const removeBox = await remove.boundingBox();
+    expect(editBox).not.toBeNull();
+    expect(removeBox).not.toBeNull();
+    expect(Math.abs(editBox!.y - removeBox!.y)).toBeLessThan(2);
+    expect(removeBox!.x).toBeGreaterThan(editBox!.x);
+
+    // The row must not overflow horizontally.
+    const overflow = await item.evaluate((element) => element.scrollWidth - element.clientWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
+  });
+
 });

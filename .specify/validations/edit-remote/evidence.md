@@ -14,7 +14,7 @@
 | 4 — Testes unitários | `npm --prefix apps/desktop run test:unit` | `Test Files 13 passed (13)`; `Tests 74 passed (74)` — +4 desde os 70 da base (store: sucesso, falha sanitizada, nome vazio e parâmetros vazios; componente: botão de edição por remote) | PASS | saída de terminal desta sessão |
 | 5 — E2E | `npm --prefix apps/desktop run test:e2e` | `33 passed` — +2: editor abre, envia `nounc=true`, sem erro e a linha permanece; falha simulada mostra `remotes-update-error` e mantém a linha | PASS | saída de terminal desta sessão |
 | 6 — Sonda RC real isolada | `rclone rcd --rc-addr 127.0.0.1:38117 --rc-no-auth --config /tmp/<tmp>/rclone.conf`; `POST /config/create {"name":"probe","type":"local","parameters":{}}`; `POST /config/update {"name":"probe","parameters":{"nounc":"true"}}`; `POST /config/get {"name":"probe"}`; `POST /config/delete {"name":"probe"}`; `POST /config/listremotes` | create: `{}`; update: `{}`; get: `{"nounc":"true","type":"local"}`; delete: `{}`; listagem final: `{"remotes":[]}`; `pgrep` final: `no orphans`. Config sob `/tmp`, removido ao final; nenhuma credencial usada | PASS | saída de terminal desta sessão |
-| 7 — UI com `?mock=1` | Playwright cobre o botão `remote-edit`, o editor `remote-edit-params`, o envio e o alerta `remotes-update-error` na falha; inspeção visual humana não executada | comportamento verificado por E2E determinístico; sem captura humana (ambiente headless, sem canal de upload de imagem no harness) | PASS (automatizado) | `apps/desktop/tests/e2e/remotes.spec.ts` |
+| 7 — UI com `?mock=1` | Playwright cobre o botão `remote-edit`, o editor `remote-edit-params`, o envio e o alerta `remotes-update-error` na falha; inspeção visual humana não executada | comportamento verificado por E2E determinístico; sem captura humana (ambiente headless, sem canal de upload de imagem no harness) | PASS (automatizado) | `apps/desktop/tests/e2e/remotes.spec.ts`; `docs/design-system/remotes-038-before.png` e `-after.png` |
 
 ## Notas de preenchimento
 
@@ -23,3 +23,10 @@
 - Nenhum nome ou valor de parâmetro aparece em erro, log ou evidência; a sonda usa `local` e `nounc=true` (não secreto).
 - O passo 6 registra `{}` de create/update/delete, `nounc` refletido em `/config/get`, lista final vazia, config sob `/tmp` e ausência de `rclone rcd` remanescente.
 - `[NV]` remanescente: janela Tauri real, RC autenticado de produção, R4/R7, release e deploy.
+
+## Capturas antes/depois (adicionadas em 2026-12-04, pós-merge)
+
+- Antes: `docs/design-system/remotes-038-before.png` (base `587ece3`; criação+remoção, sem edição).
+- Depois: `docs/design-system/remotes-038-after.png` (head `22ea4e6`; botão `Editar` e editor inline).
+- Produzidas em Chromium headless com `?mock=1`, três remotes fixos (`alpha`/`s3`/`broken`) e captura do elemento `remotes-panel`; não houve inspeção visual humana.
+- **Observação visual (não coberta por teste):** na largura do aside (~296 px CSS) a linha quebra e as ações (`Editar`/remover) caem para a segunda linha, com o nome truncado. O `flex-wrap` foi necessário para o editor ocupar a linha inteira, mas o resultado visual é apertado; candidato a correção de UI em ciclo próprio.
