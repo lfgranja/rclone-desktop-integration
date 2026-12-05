@@ -26,6 +26,11 @@
 - `npm --prefix apps/desktop run test:e2e -- tests/e2e/remotes.spec.ts`: PASS (13 passed).
 - `bash verify.sh`: PASS (tail: `37 passed (37.0s)`, `secrets-hygiene: PASS (scanned 528, 0 findings)`, `verify: PASS`).
 
+## Capturas [EV]
+- Antes (dev ea86a34, sem botões conectar/desconectar): `docs/screenshots/remotes-042-before.png`
+- Depois (esta branch, com botões conectar/desconectar por remote): `docs/screenshots/remotes-042-after.png`
+- Captura feita com Playwright + Vite mock (`?mock=1`, painel de remotes com alpha=Conectado, s3=Desconectado, backup=Inválido) em 2026-12-05.
+
 ## Não verificado [NV]
 - Mount FUSE real com `rclone mount`/`rclone rcd` em ambiente com FUSE (ambiente não exercitado).
 - Janela Tauri/WebKitGTK real.
