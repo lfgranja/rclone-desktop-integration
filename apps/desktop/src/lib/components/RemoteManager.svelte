@@ -26,6 +26,9 @@
   let provider = $state('');
   let parametersText = $state('');
   let parametersError = $state<string | null>(null);
+  let editing = $state<string | null>(null);
+  let editText = $state('');
+  let editError = $state<string | null>(null);
 
   function parseParameters(raw: string): Record<string, string> | null {
     const parameters: Record<string, string> = {};
@@ -52,6 +55,33 @@
       name = '';
       provider = '';
       parametersText = '';
+    }
+  }
+
+  function toggleEdit(remoteName: string): void {
+    if (editing === remoteName) {
+      editing = null;
+      editText = '';
+      editError = null;
+      return;
+    }
+    editing = remoteName;
+    editText = '';
+    editError = null;
+  }
+
+  async function submitEdit(): Promise<void> {
+    if (editing === null) return;
+    const parameters = parseParameters(editText);
+    if (parameters === null) {
+      editError = 'Cada linha precisa estar no formato chave=valor.';
+      return;
+    }
+    editError = null;
+    const updated = await store.update(editing, parameters);
+    if (updated) {
+      editing = null;
+      editText = '';
     }
   }
 </script>
@@ -179,6 +209,12 @@
       </p>
     {/if}
 
+    {#if store.updateError !== null}
+      <p class="remotes__error" data-testid="remotes-update-error" role="alert">
+        {store.updateError}
+      </p>
+    {/if}
+
     {#if store.remotes.length > 0}
       <ul class="remotes__list" data-testid="remotes-list">
         {#each store.remotes as remote (remote.name)}
@@ -195,6 +231,18 @@
               {lifecycleMeta[remote.lifecycle].label}
             </span>
             <button
+              class="ds-button ds-button--ghost"
+              type="button"
+              data-testid="remote-edit"
+              aria-label="Editar parâmetros de {remote.name}"
+              aria-expanded={editing === remote.name}
+              title="Editar parâmetros"
+              disabled={store.updating !== null}
+              onclick={() => toggleEdit(remote.name)}
+            >
+              Editar
+            </button>
+            <button
               class="ds-icon-button"
               type="button"
               data-testid="remote-remove"
@@ -210,6 +258,58 @@
             >
               <Icon name="close" size={16} />
             </button>
+            {#if editing === remote.name}
+              <form
+                class="remotes__edit"
+                data-testid="remote-edit-form"
+                aria-label="Editar parâmetros de {remote.name}"
+                onsubmit={(event) => {
+                  event.preventDefault();
+                  void submitEdit();
+                }}
+              >
+                <div class="remotes__field remotes__field--wide">
+                  <label class="remotes__label" for="remote-edit-params">Parâmetros</label>
+                  <textarea
+                    class="remotes__control remotes__params"
+                    id="remote-edit-params"
+                    data-testid="remote-edit-params"
+                    bind:value={editText}
+                    placeholder="chave=valor, uma por linha"
+                    rows="3"
+                    spellcheck="false"
+                    disabled={store.updating !== null}
+                    oninput={() => {
+                      editError = null;
+                    }}
+                  ></textarea>
+                </div>
+                {#if editError !== null}
+                  <p class="remotes__error" data-testid="remote-edit-params-error" role="alert">
+                    {editError}
+                  </p>
+                {/if}
+                <div class="remotes__edit-actions">
+                  <button
+                    class="ds-button ds-button--primary"
+                    type="submit"
+                    data-testid="remote-edit-submit"
+                    disabled={store.updating !== null}
+                  >
+                    Salvar parâmetros
+                  </button>
+                  <button
+                    class="ds-button ds-button--ghost"
+                    type="button"
+                    data-testid="remote-edit-cancel"
+                    disabled={store.updating !== null}
+                    onclick={() => toggleEdit(remote.name)}
+                  >
+                    Cancelar
+                  </button>
+                </div>
+              </form>
+            {/if}
           </li>
         {/each}
       </ul>
@@ -349,12 +449,25 @@
   .remotes__item {
     display: flex;
     min-height: 2.75rem;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--ds-space-2);
     padding: var(--ds-space-2) var(--ds-space-3);
     border: 1px solid var(--ds-color-border);
     border-radius: var(--ds-radius-md);
     background: color-mix(in srgb, var(--ds-color-text) 2.5%, transparent);
+  }
+
+  .remotes__edit {
+    display: flex;
+    flex: 1 0 100%;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+  }
+
+  .remotes__edit-actions {
+    display: flex;
+    gap: var(--ds-space-2);
   }
 
   .remotes__glyph {

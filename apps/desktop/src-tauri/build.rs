@@ -9,6 +9,7 @@ fn main() {
             "remote_lifecycles",
             "create_remote",
             "remove_remote",
+            "update_remote",
             "overlay_support",
         ])),
     )

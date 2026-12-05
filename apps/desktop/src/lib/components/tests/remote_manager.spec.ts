@@ -94,6 +94,23 @@ describe('RemoteManager', () => {
     expect(body).toContain('aria-label="Remover remote s3"');
   });
 
+  it('renders a labelled edit control per remote', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([
+      { name: 'alpha', lifecycle: 'Connected' },
+      { name: 's3', lifecycle: 'Disconnected' },
+    ]);
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    const { body } = render(RemoteManager, { props: { store } });
+    const buttons = body.match(/data-testid="remote-edit"/g) ?? [];
+
+    expect(buttons).toHaveLength(2);
+    expect(body).toContain('aria-label="Editar parâmetros de alpha"');
+    expect(body).toContain('aria-label="Editar parâmetros de s3"');
+  });
+
   it('renders sanitized error without leaking secrets', async () => {
     const store = createRemotesStore({
       lifecycles: async () => {
@@ -101,6 +118,7 @@ describe('RemoteManager', () => {
       },
       remove: async () => {},
       create: async () => {},
+      update: async () => {},
     });
     await store.refresh();
 

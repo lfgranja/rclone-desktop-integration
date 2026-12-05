@@ -13,7 +13,7 @@ mod state;
 
 use commands::overlay::overlay_support;
 use commands::remotes::{
-    create_remote, list_remotes, remote_lifecycle, remote_lifecycles, remove_remote,
+    create_remote, list_remotes, remote_lifecycle, remote_lifecycles, remove_remote, update_remote,
 };
 use commands::status::query_status;
 use state::{AppState, ErasedRcClient, ErasedStatusSource};
@@ -60,6 +60,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             remote_lifecycles,
             create_remote,
             remove_remote,
+            update_remote,
             overlay_support
         ])
         .run(tauri::generate_context!())

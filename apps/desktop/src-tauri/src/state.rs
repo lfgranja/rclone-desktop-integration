@@ -1,3 +1,4 @@
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -32,10 +33,10 @@ impl<T: StatusSource> ErasedStatusSource for T {
 /// Object-safe bridge over the RPITIT [`RcClient`] port.
 ///
 /// Erases the operations the desktop needs: pure validation of the endpoint,
-/// remote enumeration, mount enumeration, adding one remote and removing one
-/// remote. The mutating surface is limited to remote add and remove; the
-/// endpoint and its credentials remain owned by the concrete adapter behind
-/// this trait.
+/// remote enumeration, mount enumeration, adding one remote, updating one
+/// remote's parameters and removing one remote. The mutating surface is
+/// limited to remote add, parameter update and remove; the endpoint and its
+/// credentials remain owned by the concrete adapter behind this trait.
 pub trait ErasedRcClient: Send + Sync {
     /// Validates the endpoint against its exposure policy without IO.
     ///
@@ -72,6 +73,17 @@ pub trait ErasedRcClient: Send + Sync {
         config: &'a RemoteConfig,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
 
+    /// Updates the parameters of the named remote.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot apply the update.
+    fn update_remote_parameters<'a>(
+        &'a self,
+        name: &'a str,
+        parameters: &'a BTreeMap<String, String>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
+
     /// Removes the named remote from the endpoint.
     ///
     /// # Errors
@@ -105,6 +117,16 @@ impl<T: RcClient> ErasedRcClient for T {
         config: &'a RemoteConfig,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::add_remote(self, config))
+    }
+
+    fn update_remote_parameters<'a>(
+        &'a self,
+        name: &'a str,
+        parameters: &'a BTreeMap<String, String>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::update_remote_parameters(
+            self, name, parameters,
+        ))
     }
 
     fn remove_remote<'a>(
@@ -205,6 +227,24 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .add_remote(config)
+            .await
+    }
+
+    /// Updates one remote's parameters through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the remote cannot be updated.
+    pub(crate) async fn update_remote(
+        &self,
+        name: &str,
+        parameters: &BTreeMap<String, String>,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .update_remote_parameters(name, parameters)
             .await
     }
 

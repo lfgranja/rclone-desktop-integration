@@ -1,3 +1,13 @@
+## 2026-12-04 — ciclo 038: edição de parâmetros de remote pela GUI (FR-010 parcial)
+
+- **session_title**: `rclone-desktop-integration - edição de parâmetros de remote (ciclo 038)`. **session_id**: `20261204T220000Z-ciclo-038`. Base `dev @ 587ece3`; `main @ 8c68833`; PR #222 (promoção do ciclo 037) segue aberto e será atualizado ao final deste ciclo. Fila de drenagem vazia; `pr181` e `origin/revert-156-feature/015-rc-client` seguem `preserved-unmerged`.
+- **Decisão 80/20 (antes da implementação)**: `IMPLEMENTAÇÃO` — FR-010 (editar parâmetros de remote), consumidor: usuário no painel `RemoteManager`. Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 4×5×3×4×4 = **960/3125**. Alternativas: provider real via `/config/get` (4×5×1×4×5 = 400; não fecha item do backlog), teste integrado com `rclone rcd` (640; não muda comportamento de produto), P2/P4 bloqueados por capacidade.
+- **DoD**: com RC configurado, o usuário abre o editor de um remote no painel, envia `chave=valor` e o remote é atualizado via `/config/update`; a lista é reconsultada; nome vazio ou conjunto de parâmetros vazio é rejeitado antes de I/O; falhas retornam string fixa sem nome/valor de parâmetro; parâmetros não são exibidos, ecoados nem persistidos.
+- **Evidência `[EV]` (2026-12-04)**: workspace `nextest` **167/167**; Tauri **33/33** (11 suítes, 5 novos testes); `svelte-check` **246/0/0**; Vitest **74/74**; Playwright **33/33**; `fmt`/`clippy` limpos; sonda real `rclone v1.75.2` em config `/tmp` (`create probe` → `update nounc=true` → `get` reflete `nounc` → `delete` → lista `[]`, sem órfão). Evidência em `.specify/validations/edit-remote/evidence.md`.
+- **Fora de escopo**: renomear remote (rclone não suporta), exibir parâmetros atuais (podem conter segredos), criar/remover (já entregues), conectar/desconectar.
+- **Sonda real `[EV]` (2026-12-04)**: `/config/update` com `{name, parameters}` devolve `{}`; `/config/get` passa a refletir `nounc=true` e uma chave desconhecida, sem erro.
+- **[NV]**: janela Tauri real, RC autenticado de produção, R4/R7, deploy.
+
 ## 2026-12-04 — ciclo 037: fechamento e promoção `dev → main`
 
 - **session_title**: `rclone-desktop-integration - criação de remote pela GUI (ciclo 037)`. **session_id**: `20261204T180000Z-ciclo-037`. PR #219 MERGED em `dev` como `8df94e5` (head `c5bded5`, CI `verify.sh` SUCCESS run 47448788324). Reconciliação `main → dev` via PR #220, MERGED em `9f6fb35` (head `1c2f79b`, CI run 47449999080, ACR `correct` com árvore idêntica). `main` permanece `8c68833` até decisão humana.

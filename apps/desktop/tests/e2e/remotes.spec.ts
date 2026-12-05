@@ -12,6 +12,7 @@ interface RemotesPanelMock {
   setDelay(ms: number): void;
   setRemoveFailure(message: string | null): void;
   setCreateFailure(message: string | null): void;
+  setUpdateFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
 }
@@ -186,5 +187,46 @@ test.describe('remotes panel (mock client)', () => {
     await page.waitForTimeout(2600);
     await expect(panel.getByTestId('remotes-remove-error')).toHaveText('falha ao remover');
     await expect(panel.getByTestId('remote-item')).toHaveCount(1);
+  });
+
+  test('edits a remote without a reload', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 'alpha', lifecycle: 'Connected' }]);
+
+    const panel = page.getByTestId('remotes-panel');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1, { timeout: 5000 });
+
+    await page.getByTestId('remote-edit').first().click();
+    await expect(page.getByTestId('remote-edit-params')).toBeVisible();
+    await page.getByTestId('remote-edit-params').fill('nounc=true');
+    await page.getByTestId('remote-edit-submit').click();
+
+    await expect(page.getByTestId('remotes-update-error')).toHaveCount(0);
+    await expect(page.getByTestId('remote-edit-params')).toHaveCount(0);
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1);
+    await expect(panel).toContainText('alpha');
+  });
+
+  test('surfaces the update error while keeping the row', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 'alpha', lifecycle: 'Connected' }]);
+
+    const panel = page.getByTestId('remotes-panel');
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1, { timeout: 5000 });
+
+    await page.evaluate(() => {
+      const panelMock = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panelMock?.setUpdateFailure('unable to update rclone remote');
+    });
+
+    await page.getByTestId('remote-edit').first().click();
+    await page.getByTestId('remote-edit-params').fill('nounc=true');
+    await page.getByTestId('remote-edit-submit').click();
+
+    await expect(page.getByTestId('remotes-update-error')).toHaveText(
+      'unable to update rclone remote',
+    );
+    await expect(panel.getByTestId('remote-item')).toHaveCount(1);
+    await expect(panel).toContainText('alpha');
   });
 });
