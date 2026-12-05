@@ -230,34 +230,36 @@
             >
               {lifecycleMeta[remote.lifecycle].label}
             </span>
-            <button
-              class="ds-button ds-button--ghost"
-              type="button"
-              data-testid="remote-edit"
-              aria-label="Editar parâmetros de {remote.name}"
-              aria-expanded={editing === remote.name}
-              title="Editar parâmetros"
-              disabled={store.updating !== null}
-              onclick={() => toggleEdit(remote.name)}
-            >
-              Editar
-            </button>
-            <button
-              class="ds-icon-button"
-              type="button"
-              data-testid="remote-remove"
-              aria-label="Remover remote {remote.name}"
-              title="Remover remote"
-              disabled={store.removing !== null}
-              onclick={() => {
-                if (typeof window === 'undefined' || typeof window.confirm !== 'function') return;
-                if (window.confirm(`Remover o remote "${remote.name}"?`)) {
-                  void store.remove(remote.name);
-                }
-              }}
-            >
-              <Icon name="close" size={16} />
-            </button>
+            <div class="remotes__actions">
+              <button
+                class="ds-button ds-button--ghost"
+                type="button"
+                data-testid="remote-edit"
+                aria-label="Editar parâmetros de {remote.name}"
+                aria-expanded={editing === remote.name}
+                title="Editar parâmetros"
+                disabled={store.updating !== null}
+                onclick={() => toggleEdit(remote.name)}
+              >
+                Editar
+              </button>
+              <button
+                class="ds-icon-button"
+                type="button"
+                data-testid="remote-remove"
+                aria-label="Remover remote {remote.name}"
+                title="Remover remote"
+                disabled={store.removing !== null}
+                onclick={() => {
+                  if (typeof window === 'undefined' || typeof window.confirm !== 'function') return;
+                  if (window.confirm(`Remover o remote "${remote.name}"?`)) {
+                    void store.remove(remote.name);
+                  }
+                }}
+              >
+                <Icon name="close" size={16} />
+              </button>
+            </div>
             {#if editing === remote.name}
               <form
                 class="remotes__edit"
@@ -470,6 +472,19 @@
     gap: var(--ds-space-2);
   }
 
+  .remotes__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--ds-space-1);
+    margin-left: auto;
+  }
+
+  .remotes__item > .ds-badge {
+    flex: none;
+  }
+
+
   .remotes__glyph {
     display: grid;
     width: 1.75rem;
@@ -483,7 +498,8 @@
 
   .remotes__name {
     overflow: hidden;
-    flex: 1;
+    min-width: 6ch;
+    flex: 1 1 4ch;
     color: var(--ds-color-text);
     font-size: var(--ds-text-code);
     text-overflow: ellipsis;
