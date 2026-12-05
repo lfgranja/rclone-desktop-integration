@@ -1,3 +1,17 @@
+## 2026-12-05 — ciclo 042: reconciliação, connect/disconnect (FR-010) e promoção escalada
+
+- **session_title**: `rclone-desktop-integration - conexão e desconexão de remote pela GUI (ciclo 042)`. **session_id**: `20261205T030000Z-ciclo-042`. Base `dev @ ea86a34`; `main @ 594458f` (PR #230). FONTE factory `/home/luis/development/MDMV/projetos/mdmv-dark-factory` @ `3b9bfe27` `[EV]`.
+- **Abertura 0.b `[EV]`**: PR aberto para dev = #231 (reconcile). Worktrees: `connect-disconnect` (dirty/WIP mount-unmount herdado, `81d4617`) e `reconcile-post230` (clean). Topologia: `main...dev = 1 0` (main à frente por merge commit #230; árvores idênticas).
+- **Drenagem 0.0 `[EV]`**:
+  - PR #231 `chore(reconcile): merge main into dev after PR #230 promotion` — CI `verify.sh` SUCCESS run 47516943362 (head `9062916`), ACR `correct` sem blockers (#issuecomment-7438069513; limitação: revisor separado bloqueado por quota 429, divulgado). MERGED em `dev` como `7e78032` (2026-12-05T12:36:20Z). Ancestralidade `main -> dev` restaurada.
+  - PR #232 `feat(desktop): connect and disconnect remotes from the GUI (FR-010)` — herdado do worktree `connect-disconnect` (commits `81d4617`, `bf82bab`), CI `verify.sh` SUCCESS run 47517295012 (head `bf82bab`), ACR `correct-with-findings` sem blockers (#issuecomment-7438180053; advisory: `remove_remote` sem validação de separador, mount FUSE real [NV]). MERGED em `dev` como `d91ac66` (2026-12-05T12:44:43Z).
+  - PR #233 `docs(state): refresh AGENTS, ROADMAP and OBJETIVO for cycle 042` — CI SUCCESS run 47517303414 (head `c160ed0`), ACR `correct-with-findings` sem blockers (#issuecomment-7438202827; advisory: corpo citava #232 em voo). MERGED em `dev` como `6478497` (2026-12-05T12:46:21Z).
+- **Entrega de produto `[EV]`** (PR #232): `RcClient::mount_remote/unmount_remote`; `HttpRcClient` `/mount/mount` + `/mount/unmount`; comandos Tauri `mount_remote`/`unmount_remote` (nome trimado, rejeição vazio/`.`/`..`/separador, validação RC antes de I/O, mount point derivado de `RCLONE_DESKTOP_MOUNT_ROOT`, erro fixo sem vazamento); frontend `connectRemote`/`disconnectRemote` + store `mounting`/`mountError` + botões no `RemoteManager`; testes Rust/Vitest/Playwright/e2e; evidência em `.specify/validations/remote-connect-disconnect/`.
+- **Smoke real local `[NV]`** (2026-12-05): `rclone v1.75.2` `rcd --rc-no-auth` em config `/tmp` (remote `local`) aceitou `POST /mount/mount` (`fs=smoke:<tmp>/data`, `mountPoint=<tmp>/mnt/smoke`) mas o mount FUSE falhou com `fusermount3: mount failed: Operation not permitted` (exit 1). O shape da requisição RC foi aceito pelo rclone; a falha é de permissão FUSE no ambiente, não de contrato RC. `mount/listmounts` ficou vazio; `mount/unmount` retornou `mount not found` (coerente). Sem evidência de mount FUSE real neste ambiente.
+- **Topologia final `[EV]`**: `origin/dev=6478497`, `origin/main=594458f`, `rev-list --left-right --count origin/main...origin/dev = 0 7`, `main` ancestral de `dev`.
+- **Fila**: zero PRs abertos.
+- **[NV]**: mount FUSE real (ambiente sem permissão fusermount3), janela Tauri/WebKitGTK real, RC autenticado de produção, overlays/Android SAF, deploy/produção, proteção de `main`.
+
 ## 2026-12-05 — ciclo 041: drenagem concluída com ACR via OpenRouter
 
 - **session_title**: `rclone-desktop-integration - drenagem da fila com ACR externo (ciclo 041)`. **session_id**: `20261205T001500Z-ciclo-041`. Base `dev @ 828857b`; `main @ 828857b`.
