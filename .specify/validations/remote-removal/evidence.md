@@ -14,7 +14,7 @@
 | 4 — Testes unitários | `npm --prefix apps/desktop run test:unit` | `Test Files 13 passed (13)`; `Tests 63 passed (63)` — +8 desde os 55 da base (4 do incremento + 4 da correção da ACR: corrida de refresh, `removalError`, SSR e mapeamento da API) | PASS | saída de terminal desta sessão |
 | 5 — E2E | `npm --prefix apps/desktop run test:e2e` | `29 passed (1.5m)` — remoção confirmada (contagem de diálogo + mensagem), cancelamento mantém a linha, falha persiste após um ciclo de poll | PASS | saída de terminal desta sessão |
 | 6 — Sonda RC real isolada | `rclone --config /tmp/tmp.UnV0H2ttzS/rclone.conf config create demo local`; `rclone rcd --rc-addr 127.0.0.1:38093 --rc-no-auth --config <tmp>/rclone.conf`; `POST /config/delete` `{"name":"demo"}`; `POST /config/listremotes` | antes: `{"remotes":["demo"]}`; delete: `{}`; depois: `{"remotes":[]}`; `pgrep` final: `no orphans`. Sonda complementar: `delete` de nome inexistente → `{}` com HTTP 200 (idempotente, sem erro). Config sempre sob `/tmp`, nunca a do usuário | PASS | saída de terminal desta sessão |
-| 7 — UI com `?mock=1` | Playwright cobre botão `remote-remove`, confirmação (`page.on('dialog')`, contagem de eventos e mensagem contendo o nome do remote), cancelamento (linha permanece e nenhum erro de remoção é exibido) e falha (erro em `remotes-remove-error` ainda visível após mais de um ciclo de poll de 2 s) | comportamento verificado por E2E determinístico; nenhuma inspeção visual humana foi executada (ambiente headless) | PASS (automatizado) | `apps/desktop/tests/e2e/remotes.spec.ts` |
+| 7 — UI com `?mock=1` | Playwright cobre botão `remote-remove`, confirmação (`page.on('dialog')`, contagem de eventos e mensagem contendo o nome do remote), cancelamento (linha permanece e nenhum erro de remoção é exibido) e falha (erro em `remotes-remove-error` ainda visível após mais de um ciclo de poll de 2 s) | comportamento verificado por E2E determinístico; nenhuma inspeção visual humana foi executada (ambiente headless) | PASS (automatizado) | `apps/desktop/tests/e2e/remotes.spec.ts`; `docs/design-system/remotes-036-before.png` e `-after.png` |
 
 ## Notas de preenchimento
 
@@ -22,3 +22,9 @@
 - Passo 7: nenhuma captura ou inspeção visual humana foi realizada; o comportamento observável (confirmar com mensagem, cancelar mantendo a linha, remover, erro persistente após o poll) está coberto por asserções Playwright determinísticas.
 - Um passo só recebe PASS com saída observada. Nenhum `[NV]` foi promovido por inferência.
 - `[NV]` remanescente: janela Tauri real, RC autenticado de produção, R4/R7 e deploy.
+
+## Capturas antes/depois (adicionadas em 2026-12-04, pós-merge)
+
+- Antes: `docs/design-system/remotes-036-before.png` (base `9aec551`; painel só com badges, sem ação por remote).
+- Depois: `docs/design-system/remotes-036-after.png` (head `67663c4`; botão de remover por linha).
+- Produzidas em Chromium headless com `?mock=1`, três remotes fixos (`alpha`/`s3`/`broken`) e captura do elemento `remotes-panel`. A dispensa anterior por “sem canal de upload” foi substituída pela captura versionada no repositório; não houve inspeção visual humana.
