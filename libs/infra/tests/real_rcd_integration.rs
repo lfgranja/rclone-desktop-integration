@@ -131,15 +131,14 @@ fn free_port() -> u16 {
 }
 
 fn start_rcd() -> RealRcd {
-    let dir = tempdir().expect("tempdir for rcd config");
-    std::fs::write(dir.path().join("rclone.conf"), "").expect("empty rclone config");
     // The ephemeral port is released before rcd binds it, so another process
-    // can win the race. Retry with a fresh port instead of asserting.
+    // can win the race. Retry with a fresh port instead of asserting. Each
+    // attempt owns its config directory for the whole life of the daemon.
     let mut last_error = String::new();
     for _ in 0..3 {
         let mut rcd = RealRcd {
             child: None,
-            dir: TempDir::new_in(dir.path()).expect("tempdir for rcd config retry"),
+            dir: tempdir().expect("tempdir for rcd config"),
             port: free_port(),
         };
         std::fs::write(rcd.config_path(), "").expect("empty rclone config");
