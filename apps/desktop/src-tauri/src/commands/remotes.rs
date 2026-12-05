@@ -98,6 +98,20 @@ fn now_ms() -> u64 {
         })
 }
 
+/// Trims and validates a remote name used by IPC commands.
+///
+/// Rejects empty names and path-like names that would escape a derived mount
+/// root or carry path separators.
+fn validate_remote_name(name: &str) -> Result<&str, String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("remote name is required".to_owned());
+    }
+    if name == "." || name == ".." || name.contains('/') || name.contains('\\') {
+        return Err("remote name is invalid".to_owned());
+    }
+    Ok(name)
+}
 /// Lists configured rclone remote names through the read-only RC bridge.
 ///
 /// # Errors
@@ -201,10 +215,7 @@ pub async fn create_remote_impl(
     provider: String,
     parameters: BTreeMap<String, String>,
 ) -> Result<(), String> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Err("remote name is required".to_owned());
-    }
+    let name = validate_remote_name(&name)?;
     let provider = provider.trim();
     if provider.is_empty() {
         return Err("remote provider is required".to_owned());
@@ -223,13 +234,15 @@ pub async fn create_remote_impl(
 /// Updates one rclone remote's parameters through the RC bridge.
 ///
 /// The name and every parameter key are trimmed before use; keys that trim to
-/// empty are dropped. An empty name or a request without any non-empty key is
-/// rejected before any RC call. Values are opaque and forwarded unchanged, and
-/// no parameter name or value is ever echoed in an error.
+/// empty are dropped. An empty or path-like name (`.`, `..`, or a name
+/// containing `/` or `\`) or a request without any non-empty key is rejected
+/// before any RC call. Values are opaque and forwarded unchanged, and no
+/// parameter name or value is ever echoed in an error.
 ///
 /// # Errors
 ///
 /// Returns `"remote name is required"` for an empty name,
+/// `"remote name is invalid"` for a path-like name,
 /// `"at least one parameter is required"` when no non-empty key remains,
 /// `"RC endpoint configuration is invalid"` when the endpoint cannot be used,
 /// and `"unable to update rclone remote"` for any bridge failure.
@@ -254,10 +267,7 @@ pub async fn update_remote_impl(
     name: String,
     parameters: BTreeMap<String, String>,
 ) -> Result<(), String> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Err("remote name is required".to_owned());
-    }
+    let name = validate_remote_name(&name)?;
     let parameters: BTreeMap<String, String> = parameters
         .into_iter()
         .filter_map(|(key, value)| {
@@ -280,12 +290,14 @@ pub async fn update_remote_impl(
 
 /// Removes one configured rclone remote through the RC bridge.
 ///
-/// The name is trimmed before use; an empty name is rejected before any RC
+/// The name is trimmed and validated before use; an empty or path-like name
+/// (`.`, `..`, or a name containing `/` or `\`) is rejected before any RC
 /// call. Failures carry only fixed, secret-free strings.
 ///
 /// # Errors
 ///
 /// Returns `"remote name is required"` for an empty name,
+/// `"remote name is invalid"` for a path-like name,
 /// `"RC endpoint configuration is invalid"` when the endpoint cannot be used,
 /// and `"unable to remove rclone remote"` for any bridge failure.
 #[tauri::command]
@@ -301,10 +313,7 @@ pub async fn remove_remote(state: State<'_, AppState>, name: String) -> Result<(
 // `name` mirrors the owned IPC parameter even though the body only borrows it.
 #[allow(clippy::needless_pass_by_value)]
 pub async fn remove_remote_impl(state: &AppState, name: String) -> Result<(), String> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Err("remote name is required".to_owned());
-    }
+    let name = validate_remote_name(&name)?;
 
     state
         .validate_rc()
@@ -335,13 +344,7 @@ pub async fn mount_remote(state: State<'_, AppState>, name: String) -> Result<()
 // `name` mirrors the owned IPC parameter even though the body only borrows it.
 #[allow(clippy::needless_pass_by_value)]
 pub async fn mount_remote_impl(state: &AppState, name: String) -> Result<(), String> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Err("remote name is required".to_owned());
-    }
-    if name == "." || name == ".." || name.contains('/') || name.contains('\\') {
-        return Err("remote name is invalid".to_owned());
-    }
+    let name = validate_remote_name(&name)?;
 
     state
         .validate_rc()
@@ -377,13 +380,7 @@ pub async fn unmount_remote(state: State<'_, AppState>, name: String) -> Result<
 // `name` mirrors the owned IPC parameter even though the body only borrows it.
 #[allow(clippy::needless_pass_by_value)]
 pub async fn unmount_remote_impl(state: &AppState, name: String) -> Result<(), String> {
-    let name = name.trim();
-    if name.is_empty() {
-        return Err("remote name is required".to_owned());
-    }
-    if name == "." || name == ".." || name.contains('/') || name.contains('\\') {
-        return Err("remote name is invalid".to_owned());
-    }
+    let name = validate_remote_name(&name)?;
 
     state
         .validate_rc()
