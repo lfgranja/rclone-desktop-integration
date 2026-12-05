@@ -21,6 +21,39 @@
     },
     Invalid: { label: 'inválido', tone: 'danger', title: 'configuração inválida' },
   };
+
+  let name = $state('');
+  let provider = $state('');
+  let parametersText = $state('');
+  let parametersError = $state<string | null>(null);
+
+  function parseParameters(raw: string): Record<string, string> | null {
+    const parameters: Record<string, string> = {};
+    for (const line of raw.split('\n')) {
+      if (line.trim() === '') continue;
+      const separator = line.indexOf('=');
+      if (separator === -1) return null;
+      const key = line.slice(0, separator).trim();
+      if (key === '') continue;
+      parameters[key] = line.slice(separator + 1).trim();
+    }
+    return parameters;
+  }
+
+  async function submit(): Promise<void> {
+    const parameters = parseParameters(parametersText);
+    if (parameters === null) {
+      parametersError = 'Cada linha precisa estar no formato chave=valor.';
+      return;
+    }
+    parametersError = null;
+    const created = await store.create({ name, provider, parameters });
+    if (created) {
+      name = '';
+      provider = '';
+      parametersText = '';
+    }
+  }
 </script>
 
 <section
@@ -50,6 +83,83 @@
   </div>
 
   <div class="ds-panel__body remotes__body">
+    <form
+      class="remotes__form"
+      data-testid="remote-create-form"
+      aria-label="Adicionar remote"
+      onsubmit={(event) => {
+        event.preventDefault();
+        void submit();
+      }}
+    >
+      <div class="remotes__field">
+        <label class="remotes__label" for="remote-name">Nome</label>
+        <input
+          class="remotes__control"
+          id="remote-name"
+          data-testid="remote-name"
+          type="text"
+          bind:value={name}
+          autocomplete="off"
+          spellcheck="false"
+          disabled={store.creating}
+        />
+      </div>
+
+      <div class="remotes__field">
+        <label class="remotes__label" for="remote-provider">Provider</label>
+        <input
+          class="remotes__control"
+          id="remote-provider"
+          data-testid="remote-provider"
+          type="text"
+          bind:value={provider}
+          placeholder="local, s3, drive…"
+          autocomplete="off"
+          spellcheck="false"
+          disabled={store.creating}
+        />
+      </div>
+
+      <div class="remotes__field remotes__field--wide">
+        <label class="remotes__label" for="remote-params">Parâmetros</label>
+        <textarea
+          class="remotes__control remotes__params"
+          id="remote-params"
+          data-testid="remote-params"
+          bind:value={parametersText}
+          placeholder="chave=valor, uma por linha"
+          rows="3"
+          spellcheck="false"
+          disabled={store.creating}
+          oninput={() => {
+            parametersError = null;
+          }}
+        ></textarea>
+      </div>
+
+      {#if parametersError !== null}
+        <p class="remotes__error" data-testid="remote-params-error" role="alert">
+          {parametersError}
+        </p>
+      {/if}
+
+      <button
+        class="ds-button ds-button--primary remotes__submit"
+        type="submit"
+        data-testid="remote-create-submit"
+        disabled={store.creating}
+      >
+        Adicionar remote
+      </button>
+    </form>
+
+    {#if store.createError !== null}
+      <p class="remotes__error" data-testid="remotes-create-error" role="alert">
+        {store.createError}
+      </p>
+    {/if}
+
     {#if store.refreshing}
       <p class="remotes__note" data-testid="remotes-busy" role="status">
         <span class="remotes__spinner" aria-hidden="true"></span>
@@ -129,6 +239,54 @@
     display: flex;
     flex-direction: column;
     gap: var(--ds-space-3);
+  }
+
+  .remotes__form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--ds-space-2);
+    padding: var(--ds-space-3);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-md);
+    background: color-mix(in srgb, var(--ds-color-text) 2%, transparent);
+  }
+
+  .remotes__field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: var(--ds-space-1);
+  }
+
+  .remotes__field--wide {
+    grid-column: 1 / -1;
+  }
+
+  .remotes__label {
+    color: var(--ds-color-text-secondary);
+    font-size: var(--ds-text-micro);
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .remotes__control {
+    min-width: 0;
+    padding: var(--ds-space-1) var(--ds-space-2);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-sm);
+    background: var(--ds-color-panel);
+    font-family: var(--ds-font-mono);
+    font-size: var(--ds-text-code);
+  }
+
+  .remotes__params {
+    min-height: 4.5rem;
+    resize: vertical;
+  }
+
+  .remotes__submit {
+    grid-column: 1 / -1;
+    justify-self: start;
   }
 
   .remotes__note {

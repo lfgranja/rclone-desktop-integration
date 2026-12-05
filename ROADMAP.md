@@ -9,13 +9,13 @@
 | Item | Estado | Evidência |
 |---|---|---|
 | Checkout | checkout principal em `dev`; worktrees de ciclo sob `.specify/queue/worktrees/` (runtime, gitignored) | `git worktree list` |
-| `dev` | `1e73a8d` = `origin/dev` | `git rev-parse` |
-| `main` | `3eaa2d9` (merge do PR #212); contém o código de `dev` até `9aec551` — `dev` está 3 commits à frente (`1e73a8d`, `f61ef2d`, `19bcd46`) | `git rev-list --left-right --count origin/main...origin/dev` → `1 3`; merge-base `9aec551` |
+| `dev` | `faa009e` = `origin/dev` | `git rev-parse` |
+| `main` | `8c68833` (merge do PR #218); contém `dev` até `faa009e` — `dev` está 0 à frente e 1 merge commit atrás | `git rev-list --left-right --count origin/main...origin/dev` → `1 0` |
 | Suíte Rust | **167/167** (workspace `libs/domain` + `libs/infra` + contratos raiz) | `cargo nextest run --workspace --locked` → `167 tests run: 167 passed` |
-| Crate Tauri | **23/23** em 9 suítes | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` |
+| Crate Tauri | **28/28** em 10 suítes | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` |
 | Frontend estático | **246 arquivos, 0 erros, 0 warnings** | `npm --prefix apps/desktop run check` |
-| Vitest | **63/63** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
-| Playwright | **29/29** | `npm --prefix apps/desktop run test:e2e` |
+| Vitest | **70/70** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
+| Playwright | **31/31** | `npm --prefix apps/desktop run test:e2e` |
 | Qualidade Rust | `fmt` limpo, `clippy` sem achados, `deny` (advisories/bans/licenses/sources) ok, `audit` rc=0 | comandos do `verify.sh` reexecutados em 2026-12-04 |
 | Gates determinísticos | SDD completeness, DAG (40 tarefas/62 arestas), task-ID, converge append-only e secrets (513 escaneados/0) PASS | `python3 scripts/ci/*` + `check_secrets.sh` |
 | `verify.sh` completo | executado por etapas: todas as etapas passaram; `npm ci` omitido por dependências já instaladas | — |
@@ -38,7 +38,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | P1 — Painel | ~85% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s, `PathManager` em `?paths=`, timestamp por arquivo, foco acessível no erro, aviso de overlay indisponível, mocks, e2e | consulta real ao `rclone rcd` ponta a ponta, descoberta das entradas visíveis, p95 medido, janela Tauri real |
 | Design system | implementado; R4/a11y pendente | tokens MDMV, temas, 10 estados, componentes, guia vivo, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido, axe/leitor de tela, janela Tauri real `[NV]` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro + agregação de capabilities + aviso FR-007 no painel | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin), zero contratos por SO, zero detecção real de capacidade |
-| P3 — Remotes | ~55% | `RemoteService`, CRUD no adaptador RC, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge no painel, **remoção pela GUI** (`remove_remote` via `/config/delete`, com confirmação) | criar, editar, conectar e desconectar; fluxo de reconexão (FR-018) |
+| P3 — Remotes | ~65% | `RemoteService`, CRUD no adaptador RC, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge no painel, **remoção** e **criação** pela GUI (`remove_remote`/`create_remote` via `/config/delete|create`) | editar, conectar e desconectar; fluxo de reconexão (FR-018) |
 | P4 — Android | 0% | — | `DocumentsProvider`/SAF, projeto Kotlin, ponte de status, testes de dispositivo |
 | Validação e release | ~15% | gates locais/CI, ledgers de evidência, R1/R3/R6, matriz bind/auth | R4 com capturas SC-001–SC-008, SC-005/SC-008, R7, bundle/instalador, deploy |
 
@@ -79,9 +79,9 @@ Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estado
 Concluído parcialmente: `OverlayDecisionService` puro e `OverlaySupport`; aviso FR-007 no painel quando nenhum adaptador está disponível.
 Falta: adaptadores Windows/macOS/Linux, contratos de overlay por gerenciador, detecção real de capacidade, atualização incremental por geração (FR-006), medição p95.
 
-### M3 — P3 Remotes (parcial, ~55%)
-Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge no painel e remoção de um remote pelo painel (`remove_remote`, confirmação, erros fixos e sem segredo).
-Falta: criar, editar, conectar e desconectar pela GUI; fluxo de reconexão por comando (FR-018).
+### M3 — P3 Remotes (parcial, ~65%)
+Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge no painel, remoção de um remote pelo painel (`remove_remote`, confirmação) e criação pelo formulário (`create_remote`, nome/tipo/parâmetros `chave=valor`, erros fixos e sem segredo).
+Falta: editar, conectar e desconectar pela GUI; fluxo de reconexão por comando (FR-018).
 
 ### M4 — P4 Android (não iniciado)
 Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin.
@@ -107,7 +107,7 @@ Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vi
 - Sem dispositivo/emulador Android e sem `gradle`/`kotlinc` (`adb` está presente): P4 não é executável agora.
 - Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
 - `verify.sh` não cobre o crate Tauri; o CI cobre. Gate raiz verde não significa app instalável.
-- `origin/main` contém o código de `dev` até `9aec551`; `dev` está 3 commits à frente. Antes de qualquer promoção, revalide `git merge-base --is-ancestor origin/main HEAD` e cumpra R4/R7.
+- `origin/main` contém `dev` até `faa009e`; `dev` está 0 à frente e 1 merge commit atrás. Antes de qualquer promoção, reconcilie `main → dev`, revalide `git merge-base --is-ancestor origin/main HEAD` e cumpra R4/R7.
 - Branch local `pr181` (1 commit à frente de `dev`, 84 atrás) e `origin/revert-156-feature/015-rc-client` permanecem preservadas como não mescladas; não apagar sem decisão.
 
 ## 7. Definição de pronto

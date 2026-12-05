@@ -51,3 +51,12 @@
 - **Evidência `[EV]`**: workspace 167/167; Tauri 23/23 (9 suítes); `svelte-check` 246/0/0; Vitest 63/63; Playwright 29/29; sonda real `/config/delete` com `rclone v1.75.2` em config `/tmp`; CI run 47411687521 SUCCESS; ACR em duas rodadas (2 medium + 4 low fechados). PR #215. Detalhe em `.specify/validations/remote-removal/evidence.md`.
 - **Impacto**: a mutação de remoção passa a existir no produto; apenas o nome do remote cruza o IPC. `main`/deploy seguem `[NV]`.
 - **Pendências**: criar/editar/conectar/desconectar (FR-010), reconexão (FR-018), R4/R7, release e deploy.
+
+### [2026-12-04] C004 — criação de remote pela GUI (FR-010; ciclo 037)
+
+- **Tipo**: implementação/evidência.
+- **Contexto**: `RemoteService::add`, `RcClient::add_remote` e `/config/create` já existiam, mas nenhum command/UI os alcançava. O ciclo 037 expôs `create_remote` no Tauri, `createRemote()` no frontend, `create()` no store e um formulário nome/tipo/parâmetros no `RemoteManager`.
+- **Decisão/Registro**: registrar a fatia de criação de FR-010 (T030 parcial) entregue; editar, conectar e desconectar permanecem pendentes.
+- **Evidência `[EV]`**: workspace 167/167; Tauri 28/28 (10 suítes); `svelte-check` 246/0/0; Vitest 70/70; Playwright 31/31; sonda real `/config/create` com `rclone v1.75.2` em config `/tmp`; CI run 47448788324 SUCCESS; ACR em duas rodadas (ordem de redação e teste de regressão corrigidos). PR #219; reconciliação #220. Detalhe em `.specify/validations/create-remote/evidence.md`.
+- **Impacto**: criação de remote passa a existir no produto; parâmetros podem conter credenciais, mas nunca são logados, ecoados nem persistidos. `main`/deploy seguem `[NV]`.
+- **Pendências**: editar/conectar/desconectar (FR-010), reconexão (FR-018), R4/R7, release e deploy.
