@@ -1,3 +1,13 @@
+## 2026-12-04 — ciclo 038: fechamento e promoção `dev → main`
+
+- **session_title**: `rclone-desktop-integration - edição de parâmetros de remote (ciclo 038)`. **session_id**: `20261204T220000Z-ciclo-038`. PR #223 MERGED em `dev` como `e4a809b` (head `22ea4e6`, CI `verify.sh` SUCCESS run 47456412261). A promoção do ciclo 037 (#222) foi mesclada pelo SWE em `766fea1`; reconciliação `main → dev` via PR `chore/reconcile-main-dev-post222`, com esta nota de fechamento.
+- **Inventário entregue**: `RcClient::update_remote_parameters` (nome + parâmetros), `ErasedRcClient`/`AppState::update_remote`, comando Tauri `update_remote` (trim de nome/chaves, rejeição de vazio antes de I/O, erros fixos sem nome/valor), editor inline por remote no `RemoteManager`, `updateRemote()` e store `update()`/`updating`/`updateError` com sanitizador compartilhado; testes Rust (5), Vitest (+4) e Playwright (+2); artefatos em `.specify/validations/edit-remote/`.
+- **Agentic Code Review**: `EditReviewer` `correct`, sem achados; observações `[NV]` (mock e2e descarta parâmetros, asserções usam strings fixas, clone do mapa por update, lifetime de `updateError`) consideradas não-defeitos.
+- **Evidência `[EV]`**: workspace 167/167; Tauri 33/33 (11 suítes); `svelte-check` 246/0/0; Vitest 74/74; Playwright 33/33; `fmt`/`clippy` limpos; sonda real `rclone v1.75.2` em config `/tmp` (`create probe` → `update nounc=true` → `get` reflete `nounc` → `delete` → lista `[]`, sem órfão); gates SDD 4/4 e secrets 523/0.
+- **Drenagem/herança**: PR #222 mesclado pelo SWE durante o ciclo; fila de drenagem vazia na abertura; `pr181` e `origin/revert-156-feature/015-rc-client` seguem `preserved-unmerged`.
+- **Gaps/`[NV]`**: conectar e desconectar (FR-010); reconexão (FR-018); `main` sem branch protection e sem workflow de deploy; janela Tauri real, RC autenticado de produção, R4/R7 e release seguem `[NV]`.
+- **O que resta ao SWE**: decidir o merge do PR `dev → main` deste ciclo (o agente abre e faz babysitting); configurar/validar deploy em push `main`; decidir proteção de `main`; aprovar R4/R7 quando houver capturas. Nenhum agente mesclou `main` nem executou deploy.
+
 ## 2026-12-04 — ciclo 038: edição de parâmetros de remote pela GUI (FR-010 parcial)
 
 - **session_title**: `rclone-desktop-integration - edição de parâmetros de remote (ciclo 038)`. **session_id**: `20261204T220000Z-ciclo-038`. Base `dev @ 587ece3`; `main @ 8c68833`; PR #222 (promoção do ciclo 037) segue aberto e será atualizado ao final deste ciclo. Fila de drenagem vazia; `pr181` e `origin/revert-156-feature/015-rc-client` seguem `preserved-unmerged`.
