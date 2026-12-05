@@ -60,3 +60,12 @@
 - **Evidência `[EV]`**: workspace 167/167; Tauri 28/28 (10 suítes); `svelte-check` 246/0/0; Vitest 70/70; Playwright 31/31; sonda real `/config/create` com `rclone v1.75.2` em config `/tmp`; CI run 47448788324 SUCCESS; ACR em duas rodadas (ordem de redação e teste de regressão corrigidos). PR #219; reconciliação #220. Detalhe em `.specify/validations/create-remote/evidence.md`.
 - **Impacto**: criação de remote passa a existir no produto; parâmetros podem conter credenciais, mas nunca são logados, ecoados nem persistidos. `main`/deploy seguem `[NV]`.
 - **Pendências**: editar/conectar/desconectar (FR-010), reconexão (FR-018), R4/R7, release e deploy.
+
+### [2026-12-04] C005 — edição de parâmetros de remote pela GUI (FR-010; ciclo 038)
+
+- **Tipo**: implementação/evidência.
+- **Contexto**: `RemoteService::update` exigia um `RemoteConfig` completo (incluindo provider), mas `/config/update` só precisa de nome e parâmetros. O ciclo 038 adicionou `update_remote_parameters` à porta, expôs `update_remote` no Tauri, `updateRemote()` no frontend, `update()` no store e um editor inline por remote no `RemoteManager`.
+- **Decisão/Registro**: registrar a fatia de edição de FR-010 (T030 parcial) entregue; conectar e desconectar permanecem pendentes. Parâmetros atuais não são exibidos (podem conter segredos).
+- **Evidência `[EV]`**: workspace 167/167; Tauri 33/33 (11 suítes); `svelte-check` 246/0/0; Vitest 74/74; Playwright 33/33; sonda real `/config/update` com `rclone v1.75.2` em config `/tmp`; CI run 47456412261 SUCCESS; ACR `EditReviewer` `correct`. PR #223; reconciliação pós-222. Detalhe em `.specify/validations/edit-remote/evidence.md`.
+- **Impacto**: edição de parâmetros passa a existir no produto; valores são opacos e nunca exibidos, logados, ecoados ou persistidos pelo app. `main`/deploy seguem `[NV]`.
+- **Pendências**: conectar/desconectar (FR-010), reconexão (FR-018), R4/R7, release e deploy.
