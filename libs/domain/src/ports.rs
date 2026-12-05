@@ -118,6 +118,32 @@ pub trait RcClient: Send + Sync {
     /// Returns [`StatusError`] when the endpoint is unavailable, credentials
     /// are rejected, the request times out or the response is invalid.
     fn remove_remote(&self, name: &str) -> impl Future<Output = Result<(), StatusError>> + Send;
+
+    /// Mounts the named remote at the supplied mount point.
+    ///
+    /// The mount point is created by the caller; the adapter only forwards the
+    /// request to the RC endpoint, which keeps ownership of the mount.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn mount_remote(
+        &self,
+        name: &str,
+        mount_point: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send;
+
+    /// Unmounts the mount at the supplied mount point.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn unmount_remote(
+        &self,
+        mount_point: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send;
 }
 
 /// Platform adapter that renders overlay badges and progress for managed paths.

@@ -13,7 +13,8 @@ mod state;
 
 use commands::overlay::overlay_support;
 use commands::remotes::{
-    create_remote, list_remotes, remote_lifecycle, remote_lifecycles, remove_remote, update_remote,
+    create_remote, list_remotes, mount_remote, remote_lifecycle, remote_lifecycles, remove_remote,
+    unmount_remote, update_remote,
 };
 use commands::status::query_status;
 use state::{AppState, ErasedRcClient, ErasedStatusSource};
@@ -47,9 +48,10 @@ fn main() -> Result<(), Box<dyn Error>> {
     let rc_client: Arc<dyn ErasedRcClient> = client.clone();
     let state = AppState::new(
         status_source,
-        vec![(PathBuf::from(mount_root), "rclone".to_owned())],
+        vec![(PathBuf::from(&mount_root), "rclone".to_owned())],
     )
-    .with_rc_client(rc_client);
+    .with_rc_client(rc_client)
+    .with_mount_root(PathBuf::from(mount_root));
 
     tauri::Builder::default()
         .manage(state)
@@ -61,6 +63,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             create_remote,
             remove_remote,
             update_remote,
+            mount_remote,
+            unmount_remote,
             overlay_support
         ])
         .run(tauri::generate_context!())

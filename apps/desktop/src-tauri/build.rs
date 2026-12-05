@@ -10,6 +10,8 @@ fn main() {
             "create_remote",
             "remove_remote",
             "update_remote",
+            "mount_remote",
+            "unmount_remote",
             "overlay_support",
         ])),
     )

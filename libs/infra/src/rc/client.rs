@@ -19,7 +19,7 @@ pub struct InMemoryRcClient {
     config: RcConfig,
     statuses: Vec<PathStatus>,
     remotes: RwLock<BTreeMap<String, BTreeMap<String, String>>>,
-    mounts: Vec<MountEntry>,
+    mounts: RwLock<Vec<MountEntry>>,
 }
 
 impl InMemoryRcClient {
@@ -30,7 +30,7 @@ impl InMemoryRcClient {
             config,
             statuses,
             remotes: RwLock::new(BTreeMap::new()),
-            mounts: Vec::new(),
+            mounts: RwLock::new(Vec::new()),
         }
     }
 
@@ -41,7 +41,7 @@ impl InMemoryRcClient {
 
     /// Replaces the mounts returned by [`RcClient::list_mounts`].
     pub fn set_mounts(&mut self, mounts: Vec<MountEntry>) {
-        self.mounts = mounts;
+        self.mounts = RwLock::new(mounts);
     }
 
     fn insert_remote(&self, remote: &RemoteConfig) -> Result<(), StatusError> {
@@ -71,11 +71,15 @@ impl Clone for InMemoryRcClient {
             Ok(names) => names.clone(),
             Err(poisoned) => poisoned.into_inner().clone(),
         };
+        let mounts = match self.mounts.read() {
+            Ok(mounts) => mounts.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        };
         Self {
             config: self.config.clone(),
             statuses: self.statuses.clone(),
             remotes: RwLock::new(remotes),
-            mounts: self.mounts.clone(),
+            mounts: RwLock::new(mounts),
         }
     }
 }
@@ -117,10 +121,14 @@ impl RcClient for InMemoryRcClient {
 
     /// Returns a clone of the in-memory mounts in insertion order.
     fn list_mounts(&self) -> impl Future<Output = Result<Vec<MountEntry>, StatusError>> + Send {
-        let mounts = self.mounts.clone();
+        let mounts = self
+            .mounts
+            .read()
+            .map(|mounts| mounts.clone())
+            .map_err(|_| StatusError::Unavailable);
         async move {
             std::future::ready(()).await;
-            Ok(mounts)
+            mounts
         }
     }
 
@@ -199,6 +207,47 @@ impl RcClient for InMemoryRcClient {
         async move {
             std::future::ready(()).await;
             removed
+        }
+    }
+
+    /// Records a mount for the named remote; the mount point grows as `name:`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] if the in-memory state lock is poisoned.
+    fn mount_remote(
+        &self,
+        name: &str,
+        mount_point: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let mounted = self.mounts.write().map(|mut mounts| {
+            let fs = format!("{name}:");
+            mounts.retain(|mount| mount.mount_point() != mount_point);
+            mounts.push(MountEntry::new(fs, mount_point));
+        });
+        let mounted = mounted.map_err(|_| StatusError::Unavailable);
+        async move {
+            std::future::ready(()).await;
+            mounted
+        }
+    }
+
+    /// Removes the mount at the supplied point; an absent point is a no-op.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] if the in-memory state lock is poisoned.
+    fn unmount_remote(
+        &self,
+        mount_point: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let unmounted = self.mounts.write().map(|mut mounts| {
+            mounts.retain(|mount| mount.mount_point() != mount_point);
+        });
+        let unmounted = unmounted.map_err(|_| StatusError::Unavailable);
+        async move {
+            std::future::ready(()).await;
+            unmounted
         }
     }
 }

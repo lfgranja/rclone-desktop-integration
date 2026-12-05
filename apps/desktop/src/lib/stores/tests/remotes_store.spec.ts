@@ -35,6 +35,8 @@ describe('remotes store', () => {
       remove: async () => {},
       create: async () => {},
       update: async () => {},
+      connect: async () => {},
+      disconnect: async () => {},
     });
     await failing.refresh();
 
@@ -113,6 +115,8 @@ describe('remotes store', () => {
       remove: async () => {},
       create: async () => {},
       update: async () => {},
+      connect: async () => {},
+      disconnect: async () => {},
     };
     const store = createRemotesStore(client);
 
@@ -134,6 +138,8 @@ describe('remotes store', () => {
       remove,
       create: async () => {},
       update: async () => {},
+      connect: async () => {},
+      disconnect: async () => {},
     });
 
     const first = store.remove('alpha');
@@ -226,6 +232,8 @@ describe('remotes store', () => {
       remove: async () => {},
       create,
       update: async () => {},
+      connect: async () => {},
+      disconnect: async () => {},
     });
 
     expect(await store.create({ name: '   ', provider: 'local', parameters: {} })).toBe(false);
@@ -280,6 +288,8 @@ describe('remotes store', () => {
       remove: async () => {},
       create: async () => {},
       update,
+      connect: async () => {},
+      disconnect: async () => {},
     });
 
     expect(await store.update('   ', { nounc: 'true' })).toBe(false);
@@ -311,6 +321,8 @@ describe('remotes store auto refresh', () => {
       remove: async () => {},
       create: async () => {},
       update: async () => {},
+      connect: async () => {},
+      disconnect: async () => {},
     });
 
     const stop = store.startAutoRefresh(1000);
@@ -348,6 +360,8 @@ describe('remotes store auto refresh', () => {
       remove: async () => {},
       create: async () => {},
       update: async () => {},
+      connect: async () => {},
+      disconnect: async () => {},
     });
 
     const stop = store.startAutoRefresh(1000);
@@ -383,5 +397,111 @@ describe('remotes store auto refresh', () => {
     await manual;
     expect(store.refreshing).toBe(false);
     expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Disconnected' }]);
+  });
+
+  it('connects a remote, trims the name and refreshes the list', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 's3', lifecycle: 'Disconnected' }]);
+    const store = createRemotesStore(client);
+    await store.refresh();
+    const connect = vi.spyOn(client, 'connect');
+
+    const ok = await store.connect('  s3  ');
+
+    expect(ok).toBe(true);
+    expect(connect).toHaveBeenCalledTimes(1);
+    expect(connect).toHaveBeenCalledWith('s3');
+    expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Connected' }]);
+    expect(store.mountError).toBeNull();
+    expect(store.mounting).toBeNull();
+  });
+
+  it('keeps the entry and exposes mount error when connect fails', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 's3', lifecycle: 'Disconnected' }]);
+    client.setConnectFailure('falha ao conectar');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    const ok = await store.connect('s3');
+
+    expect(ok).toBe(false);
+    expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Disconnected' }]);
+    expect(store.mountError).toBe('falha ao conectar');
+    expect(store.mounting).toBeNull();
+  });
+
+  it('disconnects a remote, trims the name and refreshes the list', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 's3', lifecycle: 'Connected' }]);
+    const store = createRemotesStore(client);
+    await store.refresh();
+    const disconnect = vi.spyOn(client, 'disconnect');
+
+    const ok = await store.disconnect('  s3  ');
+
+    expect(ok).toBe(true);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+    expect(disconnect).toHaveBeenCalledWith('s3');
+    expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Disconnected' }]);
+    expect(store.mountError).toBeNull();
+    expect(store.mounting).toBeNull();
+  });
+
+  it('keeps the entry and exposes mount error when disconnect fails', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 's3', lifecycle: 'Connected' }]);
+    client.setDisconnectFailure('falha ao desconectar');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    const ok = await store.disconnect('s3');
+
+    expect(ok).toBe(false);
+    expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Connected' }]);
+    expect(store.mountError).toBe('falha ao desconectar');
+    expect(store.mounting).toBeNull();
+  });
+
+  it('rejects blank connect/disconnect names before calling the client', async () => {
+    const connect = vi.fn(async () => {});
+    const disconnect = vi.fn(async () => {});
+    const store = createRemotesStore({
+      lifecycles: async () => [],
+      remove: async () => {},
+      create: async () => {},
+      update: async () => {},
+      connect,
+      disconnect,
+    });
+
+    expect(await store.connect('   ')).toBe(false);
+    expect(await store.disconnect('')).toBe(false);
+    expect(store.mountError).toBe('remote name is required');
+    expect(connect).not.toHaveBeenCalled();
+    expect(disconnect).not.toHaveBeenCalled();
+  });
+
+  it('ignores a connect while another mount operation is in flight', async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const connect = vi.fn(() => promise);
+    const store = createRemotesStore({
+      lifecycles: async () => [{ name: 's3', lifecycle: 'Disconnected' }],
+      remove: async () => {},
+      create: async () => {},
+      update: async () => {},
+      connect,
+      disconnect: async () => {},
+    });
+
+    const first = store.connect('s3');
+    expect(store.mounting).toBe('s3');
+
+    expect(await store.connect('s3')).toBe(false);
+    expect(connect).toHaveBeenCalledTimes(1);
+
+    resolve();
+    await first;
+    expect(store.mounting).toBeNull();
   });
 });

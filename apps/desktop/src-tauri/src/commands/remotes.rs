@@ -314,3 +314,86 @@ pub async fn remove_remote_impl(state: &AppState, name: String) -> Result<(), St
         .await
         .map_err(|_| "unable to remove rclone remote".to_owned())
 }
+
+/// Mounts one remote at its derived mount point through the RC bridge.
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message for an empty or invalid name, an
+/// invalid RC endpoint, a missing mount root, an unprepared mount point or a
+/// bridge failure.
+#[tauri::command]
+pub async fn mount_remote(state: State<'_, AppState>, name: String) -> Result<(), String> {
+    mount_remote_impl(&state, name).await
+}
+
+/// Testable command body for [`mount_remote`].
+///
+/// # Errors
+///
+/// See [`mount_remote`]. Failures carry only fixed, secret-free strings.
+// `name` mirrors the owned IPC parameter even though the body only borrows it.
+#[allow(clippy::needless_pass_by_value)]
+pub async fn mount_remote_impl(state: &AppState, name: String) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("remote name is required".to_owned());
+    }
+    if name == "." || name == ".." || name.contains('/') || name.contains('\\') {
+        return Err("remote name is invalid".to_owned());
+    }
+
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+    let mount_point = state
+        .mount_point(name)
+        .ok_or_else(|| "mount root is not configured".to_owned())?;
+    std::fs::create_dir_all(&mount_point)
+        .map_err(|_| "unable to prepare mount point".to_owned())?;
+    let mount_point = mount_point.to_string_lossy().into_owned();
+    state
+        .mount_remote(name, &mount_point)
+        .await
+        .map_err(|_| "unable to mount rclone remote".to_owned())
+}
+
+/// Unmounts the mount point derived for one remote.
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message for an empty or invalid name, an
+/// invalid RC endpoint, a missing mount root or a bridge failure.
+#[tauri::command]
+pub async fn unmount_remote(state: State<'_, AppState>, name: String) -> Result<(), String> {
+    unmount_remote_impl(&state, name).await
+}
+
+/// Testable command body for [`unmount_remote`].
+///
+/// # Errors
+///
+/// See [`unmount_remote`]. Failures carry only fixed, secret-free strings.
+// `name` mirrors the owned IPC parameter even though the body only borrows it.
+#[allow(clippy::needless_pass_by_value)]
+pub async fn unmount_remote_impl(state: &AppState, name: String) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("remote name is required".to_owned());
+    }
+    if name == "." || name == ".." || name.contains('/') || name.contains('\\') {
+        return Err("remote name is invalid".to_owned());
+    }
+
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+    let mount_point = state
+        .mount_point(name)
+        .ok_or_else(|| "mount root is not configured".to_owned())?;
+    let mount_point = mount_point.to_string_lossy().into_owned();
+    state
+        .unmount_remote(&mount_point)
+        .await
+        .map_err(|_| "unable to unmount rclone remote".to_owned())
+}

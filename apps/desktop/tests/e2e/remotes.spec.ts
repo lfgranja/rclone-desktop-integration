@@ -13,8 +13,12 @@ interface RemotesPanelMock {
   setRemoveFailure(message: string | null): void;
   setCreateFailure(message: string | null): void;
   setUpdateFailure(message: string | null): void;
+  setConnectFailure(message: string | null): void;
+  setDisconnectFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
+  connect(name: string): Promise<void>;
+  disconnect(name: string): Promise<void>;
 }
 
 async function applyRemotes(page: Page, entries: RemoteLifecycleEntry[]): Promise<void> {
@@ -263,4 +267,41 @@ test.describe('remotes panel (mock client)', () => {
     expect(overflow).toBeLessThanOrEqual(1);
   });
 
+  test('connects a disconnected remote and refreshes lifecycle', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 's3', lifecycle: 'Disconnected' }]);
+
+    const panel = page.getByTestId('remotes-panel');
+    await panel.getByTestId('remote-connect').click();
+
+    await expect(panel.getByTestId('remote-lifecycle')).toHaveText('conectado');
+    await expect(page.getByTestId('remote-disconnect')).toBeVisible();
+  });
+
+  test('disconnects a connected remote and refreshes lifecycle', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 's3', lifecycle: 'Connected' }]);
+
+    const panel = page.getByTestId('remotes-panel');
+    await panel.getByTestId('remote-disconnect').click();
+
+    await expect(panel.getByTestId('remote-lifecycle')).toHaveText('desconectado');
+    await expect(page.getByTestId('remote-connect')).toBeVisible();
+  });
+
+  test('shows a fixed mount error when connect fails', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 's3', lifecycle: 'Disconnected' }]);
+    await page.evaluate(() => {
+      window.__remotesPanel?.setConnectFailure('unable to mount rclone remote');
+    });
+
+    const panel = page.getByTestId('remotes-panel');
+    await panel.getByTestId('remote-connect').click();
+
+    await expect(page.getByTestId('remotes-mount-error')).toHaveText(
+      'unable to mount rclone remote',
+    );
+    await expect(panel.getByTestId('remote-lifecycle')).toHaveText('desconectado');
+  });
 });

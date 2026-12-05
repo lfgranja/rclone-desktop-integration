@@ -9,7 +9,14 @@
   import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
-  import { createRemote, remoteLifecycles, removeRemote, updateRemote } from './lib/api/remotes';
+  import {
+    connectRemote,
+    createRemote,
+    disconnectRemote,
+    remoteLifecycles,
+    removeRemote,
+    updateRemote,
+  } from './lib/api/remotes';
   import { overlaySupport } from './lib/api/overlay';
   import {
     MockStatusClient,
@@ -60,6 +67,8 @@
         remove: removeRemote,
         create: createRemote,
         update: updateRemote,
+        connect: connectRemote,
+        disconnect: disconnectRemote,
       };
   const remotesStore = createRemotesStore(remotesClient);
 
@@ -103,6 +112,10 @@
         setUpdateFailure: (message) => mockRemotesClient.setUpdateFailure(message),
         refresh: () => remotesStore.refresh(),
         remove: (name) => mockRemotesClient.remove(name),
+        setConnectFailure: (message) => mockRemotesClient.setConnectFailure(message),
+        setDisconnectFailure: (message) => mockRemotesClient.setDisconnectFailure(message),
+        connect: (name) => mockRemotesClient.connect(name),
+        disconnect: (name) => mockRemotesClient.disconnect(name),
       };
       window.__remotesPanel = remotesPanel;
 

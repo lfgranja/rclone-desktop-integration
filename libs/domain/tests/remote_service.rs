@@ -127,6 +127,22 @@ impl RcClient for FakeRcClient {
         self.removed.lock().unwrap().push(name.to_owned());
         Ok(())
     }
+
+    async fn mount_remote(&self, _name: &str, _mount_point: &str) -> Result<(), StatusError> {
+        ready(()).await;
+        if self.fail {
+            return Err(StatusError::Unauthorized);
+        }
+        Ok(())
+    }
+
+    async fn unmount_remote(&self, _mount_point: &str) -> Result<(), StatusError> {
+        ready(()).await;
+        if self.fail {
+            return Err(StatusError::Unauthorized);
+        }
+        Ok(())
+    }
 }
 
 #[test]
