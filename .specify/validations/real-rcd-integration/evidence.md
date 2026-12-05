@@ -9,7 +9,7 @@ Venue: testes focados locais (0.8); gate agregado `verify.sh` roda no CI do PR. 
 | 5 | `cargo nextest run --workspace --locked` | `167 tests run: 167 passed, 3 skipped` (os 3 reais fora do gate rápido) | PASS |
 | 6 | `cargo clippy -p rclone-infra --all-targets --locked -- -D warnings` | `No issues found`; `cargo fmt` aplicado | PASS |
 | SDD | 4 gates python (completeness/DAG/task-id/converge) no baseline | todos PASS antes; revalidados no fechamento | PASS |
-| 7 | CI no head do PR (step novo: apt rclone + `--ignored`) | run 47571377652 `verify.sh` PASS 3m39s no head `a645473`; após hardening pós-ACR, reobservado no novo head | PASS (reconfirmar no head final) |
+| 7 | CI no head do PR (step novo: apt rclone + `--ignored`) | run 47571377652 PASS no head `a645473`; run 47571849830 PASS no head `2cb1470`; run 47572412855 PASS 4m26s no head final `ba9e89a` (merge `aab8ec1` em dev) | PASS |
 | ACR | Revisão independente (sessão/provider distinto, contexto limpo) | `correct-with-findings`, zero blockers; medium (corrida de porta efêmera) corrigido com retry de porta + fail-fast por `try_wait`; testes reexecutados 3/3 + clippy limpo | PASS |
 
 O que isto **não** prova: mount FUSE real, janela Tauri, consulta de status fork contra daemon real (o upstream real responde 404 ao shape do fork — degradação é comportamento esperado e coberto pelos testes de contrato existentes), p95 com RC real.
