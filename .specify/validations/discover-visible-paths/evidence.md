@@ -10,7 +10,7 @@ Venue: testes focados locais (0.8); gate agregado `verify.sh` + crate Tauri no C
 | 4 | `npm --prefix apps/desktop run check` | `svelte-check found 0 errors and 0 warnings` | PASS |
 | 5 | `npm --prefix apps/desktop run test:e2e` (mock) | 37 passed — modo mock não chama descoberta; painéis vazios inalterados | PASS |
 | 6 | `cargo fmt --all -- --check`; `cargo nextest run --workspace --locked`; 4 gates SDD; `check_secrets.sh` | fmt limpo; 167 passed, 3 skipped; SDD/DAG/task-id/converge PASS; secrets 545/0 | PASS |
-| 7 | CI no head do PR | a observar no head exato antes do merge | `[NV]` até o run |
-| ACR | revisão independente em sessão distinta | `correct-with-findings`, zero blockers; 3 médios corrigidos antes do merge (race descoberta×edição manual: só aplica se a store continua vazia; nomes não-UTF8 descartados via `into_string()`; nomes com vírgula/espaço de borda excluídos — mesmo contrato do editor manual) e lows aceitos registrados no PR | PASS |
+| 7 | CI no head do PR | run 47575705506 PASS no head `c67a6de`; run 47576381772 PASS 4m33s no head final `db4f527` (merge `0e77e42` em dev) | PASS |
+| ACR | revisão independente em sessão distinta | rodada 1 `correct-with-findings` (3 médios); rodada 2 final `correct`, zero blockers — race descoberta×edição manual, não-UTF8 via `into_string()` e vírgula/espaço de borda corrigidos e reexecutados; lows aceitos registrados no PR #244 | PASS |
 
 O que isto **não** prova: a janela Tauri real executando a descoberta de ponta a ponta (provada por composição: comando Rust testado + cliente TS validado + hook guiado pelos mesmos stores dos e2e), nem consulta real ao `rcd` no app.
