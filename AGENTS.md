@@ -60,7 +60,7 @@ Domain shapes:
 - **`OverlayDecision`**: `badge`, optional `percentage_label`, `source_generation`, `decided_at`; `None` for stale/future/`Unmanaged`; changes compare only `generation`.
 - **`RemoteLifecycle`**: `Invalid > Connected > Disconnected`, projected from config + current mounts + current VFS. `project_remote_lifecycles` matches `MountEntry::remote_name()` (text before `:`). `remote_lifecycle` synthesizes provider `"rclone"` because RC only exposes names.
 
-Tauri bridge (`apps/desktop/src-tauri`): exactly seven commands — five read-only plus `remove_remote` and `create_remote` — declared in `main.rs` + `build.rs`, allowlisted in `capabilities/default.json`.
+Tauri bridge (`apps/desktop/src-tauri`): exactly eight commands — five read-only plus `remove_remote`, `create_remote` and `update_remote` — declared in `main.rs` + `build.rs`, allowlisted in `capabilities/default.json`.
 
 | Command | Returns |
 |---|---|
@@ -71,8 +71,9 @@ Tauri bridge (`apps/desktop/src-tauri`): exactly seven commands — five read-on
 | `overlay_support()` | `{ available, badge, percentage }` |
 | `remove_remote(name)` | `null` — deletes one configured remote via `/config/delete`; fixed, secret-free errors |
 | `create_remote(name, provider, parameters)` | `null` — creates a remote via `/config/create`; `parameters` may carry credentials and is never logged, echoed or persisted |
+| `update_remote(name, parameters)` | `null` — merges parameters into one configured remote via `/config/update`; values are opaque and never logged, echoed or persisted |
 
-No endpoint, credential or raw RC payload crosses IPC. Mutations are limited to `remove_remote` (name only) and `create_remote` (name, provider and an opaque parameter map); `RemoteService::update` and `OverlayDecisionService` exist and are unit-tested but have **no production caller**.
+No endpoint, credential or raw RC payload crosses IPC. Mutations are limited to `remove_remote` (name only), `create_remote` (name, provider and an opaque parameter map) and `update_remote` (name and an opaque parameter map); `RemoteService::update` and `OverlayDecisionService` exist and are unit-tested but have **no production caller**.
 
 ## Key Directories
 
@@ -212,9 +213,9 @@ Constraints that are easy to break: don't bump the Tauri pins or toolchain casua
 | Layer | Runner | Command | Size |
 |---|---|---|---|
 | Domain + infra + root contract | cargo-nextest | `cargo nextest run --workspace --locked` | `libs/domain/tests` 7 files, `libs/infra/tests` 11 files, root 2 files |
-| Tauri IPC crate | `cargo test` | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | 7 files / 28 scenarios |
-| Frontend unit | Vitest (Node, SSR) | `npm --prefix apps/desktop run test:unit` | 13 files / 70 `it` |
-| Browser E2E | Playwright | `npm --prefix apps/desktop run test:e2e` | 5 files / 31 tests |
+| Tauri IPC crate | `cargo test` | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | 8 files / 33 scenarios |
+| Frontend unit | Vitest (Node, SSR) | `npm --prefix apps/desktop run test:unit` | 13 files / 74 `it` |
+| Browser E2E | Playwright | `npm --prefix apps/desktop run test:e2e` | 5 files / 33 tests |
 | Static frontend | svelte-check | `npm --prefix apps/desktop run check` | — |
 
 - **Vitest** picks up `src/**/*.spec.ts` (`vite.config.ts`) and excludes `tests/e2e`; components are rendered with `svelte/server` and asserted on markup/`data-testid`/ARIA, with `vi.useFakeTimers()` and `Promise.withResolvers` for concurrency.
