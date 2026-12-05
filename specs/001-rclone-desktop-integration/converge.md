@@ -96,3 +96,12 @@
 - **Evidência `[EV]`**: corrida completa local PASS (`screenshot rendered (1280x800, 108994B, mean=4869)`); inspeção visual do screenshot confirma o painel com as 3 entradas descobertas via IPC e degradação `Unavailable` honesta contra o daemon upstream real (shape fork → 404). CI no head do PR em `.specify/validations/tauri-real-smoke/evidence.md`.
 - **Impacto**: regressão de janela/IPC/transporte real passa a ser detectável no CI; continua `[NV]` estado fork contra daemon real, mount FUSE e p95.
 - **Pendências**: p95 com RC real, mount FUSE real, overlays (P2), Android (P4), R4/R7, release e deploy.
+
+### [2026-12-05] C009 — bundle instalável deb (M6; ciclo 046)
+
+- **Tipo**: implementação/evidência (config de bundle + CI; zero código de produto).
+- **Contexto**: `bundle.active = false` — o produto não tinha artefato instalável algum; o gap "bundle/instalador" constava em ROADMAP M6 e `OBJETIVO.md` §9.
+- **Decisão/Registro**: `bundle.active=true` no `tauri.conf.json`; CI constrói o `.deb` (debug, limitado a 20 min) materializando `frontendDist` do output do adapter-auto (mesma técnica do smoke do ciclo 045) e sobe o `.deb` como artefato do run. `release.yml` fica intocado: anexar o bundle à GitHub Release publicada segue decisão humana.
+- **Evidência `[EV]`**: build local produziu `rclone-desktop-integration_0.0.1-alpha_amd64.deb` (5.70 MiB); `dpkg-deb -I/-c` confirma pacote/binário/ícone/depends. CI no head do PR em `.specify/validations/deb-bundle/evidence.md`.
+- **Impacto**: instalador Debian existe e é provado a cada PR; instalação limpa medida (SC-005) e bundle release assinado seguem pendentes.
+- **Pendências**: SC-005 (instalação limpa ≤10 min), R4/R7, p95, FUSE, overlays, Android, deploy.
