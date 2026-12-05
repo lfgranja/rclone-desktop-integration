@@ -69,3 +69,12 @@
 - **Evidência `[EV]`**: workspace 167/167; Tauri 33/33 (11 suítes); `svelte-check` 246/0/0; Vitest 74/74; Playwright 33/33; sonda real `/config/update` com `rclone v1.75.2` em config `/tmp`; CI run 47456412261 SUCCESS; ACR `EditReviewer` `correct`. PR #223; reconciliação pós-222. Detalhe em `.specify/validations/edit-remote/evidence.md`.
 - **Impacto**: edição de parâmetros passa a existir no produto; valores são opacos e nunca exibidos, logados, ecoados ou persistidos pelo app. `main`/deploy seguem `[NV]`.
 - **Pendências**: conectar/desconectar (FR-010), reconexão (FR-018), R4/R7, release e deploy.
+
+### [2026-12-05] C006 — integração permanente com rclone rcd real (P1/FR-011/FR-018; ciclo 043)
+
+- **Tipo**: implementação/evidência.
+- **Contexto**: o adaptador `HttpRcClient` era provado só contra servidores falsos em loopback e fixtures; as sondas contra o binário real eram scripts manuais não versionados como teste. Faltava o teste de integração permanente com `rclone rcd` real (gap P1 do ROADMAP).
+- **Decisão/Registro**: novo `libs/infra/tests/real_rcd_integration.rs` com 3 testes `#[ignore]` (fora do gate rápido) que sobem o `rclone rcd` real autenticado em config temporária e exercitam o cliente de produto: CRUD de remote (`create/list/update/list_mounts/remove`), senha errada → `Unauthorized` sem segredo no erro, e disconnect → erro sem segredo → restart → remote persiste (fatia FR-018 no transporte). CI ganha step limitado que instala `rclone` e roda os ignorados.
+- **Evidência `[EV]`**: `cargo test --test real_rcd_integration -- --ignored` 3/3 com `rclone v1.75.2`; binário ausente falha explicitamente; suíte padrão inalterada (workspace 167/167, 3 skipped); clippy `-D warnings` limpo. RED/GREEN e CI no head do PR em `.specify/validations/real-rcd-integration/evidence.md`.
+- **Impacto**: regressão de protocolo contra o daemon real passa a ser detectável no CI; pós-ciclo-038, conecta/desconecta já estavam entregues (PR #232) — este registro apenas sincroniza o converge com o `STATE.md`. `main`/deploy seguem decisão humana.
+- **Pendências**: consulta real ponta a ponta no app Tauri, mount FUSE real, p95 com RC real, R4/R7, release e deploy.
