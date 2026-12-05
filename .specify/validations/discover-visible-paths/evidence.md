@@ -11,6 +11,6 @@ Venue: testes focados locais (0.8); gate agregado `verify.sh` + crate Tauri no C
 | 5 | `npm --prefix apps/desktop run test:e2e` (mock) | 37 passed — modo mock não chama descoberta; painéis vazios inalterados | PASS |
 | 6 | `cargo fmt --all -- --check`; `cargo nextest run --workspace --locked`; 4 gates SDD; `check_secrets.sh` | fmt limpo; 167 passed, 3 skipped; SDD/DAG/task-id/converge PASS; secrets 545/0 | PASS |
 | 7 | CI no head do PR | a observar no head exato antes do merge | `[NV]` até o run |
-| ACR | revisão independente em sessão distinta | a registrar no PR | `[NV]` até o parecer |
+| ACR | revisão independente em sessão distinta | `correct-with-findings`, zero blockers; 3 médios corrigidos antes do merge (race descoberta×edição manual: só aplica se a store continua vazia; nomes não-UTF8 descartados via `into_string()`; nomes com vírgula/espaço de borda excluídos — mesmo contrato do editor manual) e lows aceitos registrados no PR | PASS |
 
 O que isto **não** prova: a janela Tauri real executando a descoberta de ponta a ponta (provada por composição: comando Rust testado + cliente TS validado + hook guiado pelos mesmos stores dos e2e), nem consulta real ao `rcd` no app.

@@ -79,9 +79,14 @@ pub fn discover_entries(root: &Path, cap: usize) -> Vec<String> {
     let Ok(read_dir) = std::fs::read_dir(root) else {
         return Vec::new();
     };
+    // Non-UTF8 names are skipped instead of lossily mangled into paths that
+    // do not exist, and names the comma-separated `paths` contract cannot
+    // represent (contains `,` or edge whitespace) are excluded — the same
+    // restriction the manual path editor enforces.
     let mut names: Vec<String> = read_dir
         .flatten()
-        .map(|entry| entry.file_name().to_string_lossy().into_owned())
+        .filter_map(|entry| entry.file_name().into_string().ok())
+        .filter(|name| !name.contains(',') && name.trim() == name.as_str())
         .collect();
     names.sort();
     names.truncate(cap);
@@ -122,17 +127,34 @@ mod discover_tests {
     #[test]
     fn discover_entries_are_sorted_and_capped() {
         let root = fixture_dir("sorted");
-        for name in ["zeta.txt", "alpha.txt", "mid.txt"] {
+        for name in [
+            "zeta.txt",
+            "alpha.txt",
+            "mid.txt",
+            "a,b.txt",
+            " leading.txt",
+        ] {
             fs::write(root.join(name), b"").expect("fixture entry");
         }
         fs::create_dir(root.join("subdir")).expect("fixture subdir");
 
-        let found = discover_entries(&root, 2);
+        let capped = discover_entries(&root, 2);
+        assert_eq!(capped.len(), 2, "cap must truncate the sorted entries");
+        assert!(capped[0].ends_with("alpha.txt"), "sorted first: {capped:?}");
+        assert!(capped[1].ends_with("mid.txt"), "sorted second: {capped:?}");
+
+        let found = discover_entries(&root, 200);
         let _ = fs::remove_dir_all(&root);
 
-        assert_eq!(found.len(), 2, "cap must truncate the sorted entries");
-        assert!(found[0].ends_with("alpha.txt"), "sorted first: {found:?}");
-        assert!(found[1].ends_with("mid.txt"), "sorted second: {found:?}");
+        assert_eq!(
+            found.len(),
+            4,
+            "comma/edge-space names must be excluded: {found:?}"
+        );
+        assert!(
+            found.iter().all(|path| !path.contains(',')),
+            "no discovered path may carry a comma: {found:?}"
+        );
     }
 
     #[test]

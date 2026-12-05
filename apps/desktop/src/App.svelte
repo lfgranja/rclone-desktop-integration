@@ -136,7 +136,9 @@
     if (!isMock && untrack(() => initialPaths).length === 0) {
       void discoverPaths()
         .then((found) => {
-          if (found.length > 0) changePaths(found);
+          // An explicit path typed while discovery was in flight always wins:
+          // only apply the result when the store is still empty.
+          if (found.length > 0 && statusStore.paths.length === 0) changePaths(found);
         })
         .catch(() => {});
     }
