@@ -1,6 +1,7 @@
 /**
  * Monitored-path URL contract. Paths are a comma-separated `paths` query
- * parameter; the panel owns no filesystem discovery or persistence.
+ * parameter. Entry discovery happens only through the Tauri command (entry
+ * names under the configured mount root); nothing is persisted locally.
  */
 export function parsePaths(raw: string | null | undefined): string[] {
   if (!raw) return [];

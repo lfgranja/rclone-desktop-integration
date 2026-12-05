@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { createTauriStatusClient } from '../tauri';
+import { createTauriStatusClient, discoverPaths } from '../tauri';
 
 describe('TauriStatusClient', () => {
   it('invokes query_status and maps DTOs without falling back to the mock', async () => {
@@ -82,6 +82,27 @@ describe('TauriStatusClient', () => {
       expect(statuses[0]?.path).toBe('/mnt/photos/a.jpg');
       expect(statuses[0]).not.toHaveProperty('observedAt');
     }
+  });
+
+  it('discoverPaths invokes discover_paths and returns string entries', async () => {
+    const invoke = vi.fn().mockResolvedValue(['/mnt/rclone/a.txt', '/mnt/rclone/dir']);
+    await expect(discoverPaths(invoke)).resolves.toEqual([
+      '/mnt/rclone/a.txt',
+      '/mnt/rclone/dir',
+    ]);
+    expect(invoke).toHaveBeenCalledWith('discover_paths', {});
+  });
+
+  it('discoverPaths rejects non-array and non-string payloads', async () => {
+    await expect(discoverPaths(vi.fn().mockResolvedValue({ paths: [] }))).rejects.toThrow(
+      /invalid discovery payload/i,
+    );
+    await expect(discoverPaths(vi.fn().mockResolvedValue(['/ok', 42]))).rejects.toThrow(
+      /invalid discovery payload/i,
+    );
+    await expect(discoverPaths(vi.fn().mockResolvedValue(['']))).rejects.toThrow(
+      /invalid discovery payload/i,
+    );
   });
 
   it('leaves observedAt absent when the payload omits observed_at', async () => {

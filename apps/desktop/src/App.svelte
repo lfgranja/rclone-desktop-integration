@@ -7,7 +7,7 @@
   import RemoteManager from './lib/components/RemoteManager.svelte';
   import OverlayNotice from './lib/components/OverlayNotice.svelte';
   import PathManager from './lib/components/PathManager.svelte';
-  import { createTauriStatusClient } from './lib/api/tauri';
+  import { createTauriStatusClient, discoverPaths } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
   import {
     connectRemote,
@@ -127,6 +127,21 @@
     }
 
     void overlayStore.refresh();
+
+    // Without an explicit `paths` parameter (and outside mock mode), discover
+    // the mount's visible top-level entries once so a fresh launch monitors
+    // real files instead of an empty panel. Explicit paths always win, mock
+    // mode never calls IPC, and a discovery failure leaves the manual path
+    // editor as the working fallback.
+    if (!isMock && untrack(() => initialPaths).length === 0) {
+      void discoverPaths()
+        .then((found) => {
+          // An explicit path typed while discovery was in flight always wins:
+          // only apply the result when the store is still empty.
+          if (found.length > 0 && statusStore.paths.length === 0) changePaths(found);
+        })
+        .catch(() => {});
+    }
 
     const stopAutoRefresh = statusStore.startAutoRefresh(2000);
     // Removal is explicit, but a mount change must surface within the 5 s
