@@ -220,6 +220,12 @@ impl AppState {
         self
     }
 
+    /// The configured mount root, when one is set.
+    #[must_use]
+    pub(crate) fn mount_root(&self) -> Option<&std::path::Path> {
+        self.mount_root.as_deref()
+    }
+
     /// The mount point for one remote, when a root is configured.
     #[must_use]
     pub(crate) fn mount_point(&self, name: &str) -> Option<PathBuf> {

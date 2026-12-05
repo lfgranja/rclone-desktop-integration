@@ -1,3 +1,9 @@
+## 2026-12-05 — ciclo 044: descoberta automática de entradas visíveis (P1)
+
+- **session_title**: `rclone-desktop-integration - descoberta automática de entradas visíveis (ciclo 044)`. **session_id**: `20261205T215909Z-ciclo-044-discover`. Base `dev @ 262c4b7`; `main @ 0163362` (PR #243 fundido pelo SWE em 2026-12-05T21:57:43Z); `dev` 1 atrás de `main` apenas pelo merge commit da promoção.
+- **Abertura 0.b `[EV]`**: zero PRs abertos (drenagem vazia — #243 já fundido pelo SWE); checkout limpo; sem stashes/worktrees extras; preservadas `pr181` e `origin/revert-156-feature/015-rc-client`. Babysitter do ciclo 043 encerrado por cumprimento (promoção fundida); `release.yml` em push `main` configurado, efeito `[NV]`.
+- **Decisão 80/20 (Bloco 5)**: critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`/3125. Escolhido **A — descoberta automática das entradas visíveis** = `4×4×3×4×4 = 768` (smoke de janela Tauri real = 72, só verificação/capacidade incerta; bundle/instalador = 96). **DoD**: fora do mock e sem `?paths=`, ao montar o painel ele enumera as entradas top-level do mount root configurado (ordenado, cap 200), popula store e URL via contrato existente e as monitora; com `?paths=` ou `?mock=1`, comportamento inalterado. Fecha o item do backlog "descoberta automática das entradas visíveis" (ROADMAP M1/P1). Venue: testes focados locais + gate agregado no CI.
+
 ## 2026-12-05 — ciclo 043: integração permanente com rclone rcd real (P1/adaptadores)
 
 - **session_title**: `rclone-desktop-integration - integração permanente com rclone rcd real (ciclo 043)`. **session_id**: `20261205T212503Z-ciclo-043-real-rcd`. Base `dev @ 9f5493d` (= `origin/dev`, PR #240); `origin/main` ancestral de `dev` (`main...dev = 0 2`) `[EV]`. FONTE factory @ `f0967462` `[EV]` (HEAD local; `origin/dev` da factory `[NV]`).

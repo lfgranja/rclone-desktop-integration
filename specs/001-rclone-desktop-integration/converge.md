@@ -78,3 +78,12 @@
 - **Evidência `[EV]`**: `cargo test --test real_rcd_integration -- --ignored` 3/3 com `rclone v1.75.2`; binário ausente falha explicitamente; suíte padrão inalterada (workspace 167/167, 3 skipped); clippy `-D warnings` limpo. RED/GREEN e CI no head do PR em `.specify/validations/real-rcd-integration/evidence.md`.
 - **Impacto**: regressão de protocolo contra o daemon real passa a ser detectável no CI; pós-ciclo-038, conecta/desconecta já estavam entregues (PR #232) — este registro apenas sincroniza o converge com o `STATE.md`. `main`/deploy seguem decisão humana.
 - **Pendências**: consulta real ponta a ponta no app Tauri, mount FUSE real, p95 com RC real, R4/R7, release e deploy.
+
+### [2026-12-05] C007 — descoberta automática de entradas visíveis (FR-001/FR-003; ciclo 044)
+
+- **Tipo**: implementação/evidência.
+- **Contexto**: sem `?paths=`, o painel abria vazio e o usuário precisava digitar cada path no `PathManager` antes de ver qualquer estado (gap "descoberta automática das entradas visíveis", ROADMAP M1/P1).
+- **Decisão/Registro**: novo comando Tauri `discover_paths` (triplo registro: handler, `build.rs`, capabilities) que lista nomes top-level do mount root configurado (ordenado, cap 200, root ausente → vazio, nunca erro); cliente TS `discoverPaths` valida o payload; `App.svelte` chama uma única vez na montagem somente fora do mock e sem `initialPaths`, populando store+URL pelo contrato existente. Explícito sempre vence; mock nunca chama IPC; falha de descoberta mantém o editor manual como fallback.
+- **Evidência `[EV]`**: testes unitários Rust de ordenação/cap/root-ausente; crate Tauri 51/51 com clippy limpo; Vitest 82/82 (2 novos); `svelte-check` 0/0; Playwright 37/37 (mock inalterado); workspace 167/167. Detalhe em `.specify/validations/discover-visible-paths/evidence.md`.
+- **Impacto**: primeira abertura do app já monitora o conteúdo do mount; paths fora do mount continuam `Unmanaged` pelo classificador (descoberta lê só nomes, nunca estado).
+- **Pendências**: consulta real ponta a ponta no app Tauri (janela real), p95 com RC real, mount FUSE real, R4/R7, release e deploy.
