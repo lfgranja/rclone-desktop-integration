@@ -81,5 +81,15 @@ jobs:
           cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --locked -- -D warnings
           cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked
 
+      - name: Install rclone for real-RCD integration tests (bounded)
+        timeout-minutes: 10
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rclone
+
+      - name: Run real-RCD integration tests against the pinned adapter (bounded)
+        timeout-minutes: 10
+        run: cargo test -p rclone-infra --locked --test real_rcd_integration -- --ignored --nocapture
+
       - name: Run MDMV gate
         run: bash verify.sh
