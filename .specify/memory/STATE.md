@@ -1,3 +1,10 @@
+## 2026-12-05 — ciclo 046: bundle instalável deb (release M6)
+
+- **session_title**: `rclone-desktop-integration - bundle instalável deb (ciclo 046)`. **session_id**: `20261205T233213Z-ciclo-046-deb`. Base `dev @ b769a4e`; PR #249 (`dev → main`, ciclo 045) fundido pelo SWE em 2026-12-05T23:29:24Z.
+- **Abertura 0.b `[EV]`**: zero PRs abertos; checkout limpo; sem stashes/worktrees extras; preservadas `pr181`/`revert-156`. Babysitters dos ciclos 043–045 encerrados por cumprimento.
+- **Sonda de viabilidade `[EV]`**: `tauri build --debug --bundles deb` (via `./node_modules/.bin/tauri` em `apps/desktop`, com `dist` materializado do output do adapter-auto) produziu `rclone-desktop-integration_0.0.1-alpha_amd64.deb` (5.70 MiB) localmente; `dpkg-deb -I/-c` confirma pacote válido (binário em `/usr/bin`, ícone hicolor, Depends `libwebkit2gtk-4.1-0`, `libgtk-3-0`) — apesar de `bundle.active = false` no conf (override da CLI).
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — habilitar bundle + provar `.deb` na CI** = `4×5×3×4×4 = 960` (p95 com RC real = 162: só faz sentido com daemon fork; overlay Dolphin = capacidade). **DoD**: `bundle.active=true` no `tauri.conf.json`; `.deb` debug construído localmente e inspecionado; step limitado na CI sobe o artefato; sem tocar `release.yml` (anexar à release publicada segue decisão humana). Fecha o item "bundle/instalador" (ROADMAP M6/validação). Venue: build local focado + CI como prova permanente.
+
 ## 2026-12-05 — ciclo 045: smoke da janela Tauri real com rcd real (P1)
 
 - **session_title**: `rclone-desktop-integration - smoke da janela Tauri real com rcd real (ciclo 045)`. **session_id**: `20261205T224518Z-ciclo-045-tauri-smoke`. Base `dev @ afde9a0`; PR #246 (`dev → main`) aberto e GREEN na fila do SWE (`main...dev = 0 6`, ancestralidade íntegra) `[EV]`.
