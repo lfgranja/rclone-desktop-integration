@@ -14,7 +14,7 @@
 | 4 — Testes unitários | `npm --prefix apps/desktop run test:unit` | `Test Files 13 passed (13)`; `Tests 70 passed (70)` — +7 desde os 63 da base (store: sucesso, falha, rascunho vazio, sanitização e sobreposição redigida do mais longo para o mais curto; componente: formulário SSR e alerta de criação) | PASS | saída de terminal desta sessão |
 | 5 — E2E | `npm --prefix apps/desktop run test:e2e` | `31 passed` — +2: criação preenche nome/tipo, envia e a linha aparece sem reload; falha simulada mostra `remotes-create-error` e não cria linha | PASS | saída de terminal desta sessão |
 | 6 — Sonda RC real isolada | `rclone rcd --rc-addr 127.0.0.1:38107 --rc-no-auth --config /tmp/<tmp>/rclone.conf`; `POST /config/create {"name":"probe","type":"local","parameters":{}}`; `POST /config/listremotes`; `POST /config/delete {"name":"probe"}`; `POST /config/listremotes` | create: `{}`; listagem: `{"remotes":["probe"]}`; delete: `{}`; listagem final: `{"remotes":[]}`; `pgrep` final: `no orphans`. Config sob `/tmp`, removido ao final; nenhuma credencial usada | PASS | saída de terminal desta sessão |
-| 7 — UI com `?mock=1` | Playwright cobre o formulário `remote-create-form` (nome, provedor, parâmetros `chave=valor`), criação com sucesso e alerta `remotes-create-error` na falha; nome/provedor vazio é coberto por teste de store (sem chamada ao cliente), não por e2e; inspeção visual humana não executada | comportamento verificado por E2E determinístico e teste de store; sem captura humana (ambiente headless, sem canal de upload de imagem no harness) | PASS (automatizado) | `apps/desktop/tests/e2e/remotes.spec.ts`; `apps/desktop/src/lib/stores/tests/remotes_store.spec.ts` |
+| 7 — UI com `?mock=1` | Playwright cobre o formulário `remote-create-form` (nome, provedor, parâmetros `chave=valor`), criação com sucesso e alerta `remotes-create-error` na falha; nome/provedor vazio é coberto por teste de store (sem chamada ao cliente), não por e2e; inspeção visual humana não executada | comportamento verificado por E2E determinístico e teste de store; sem captura humana (ambiente headless, sem canal de upload de imagem no harness) | PASS (automatizado) | `apps/desktop/tests/e2e/remotes.spec.ts`; `apps/desktop/src/lib/stores/tests/remotes_store.spec.ts`; `docs/design-system/remotes-037-before.png` e `-after.png` |
 
 ## Notas de preenchimento
 
@@ -23,3 +23,9 @@
 - Nenhum nome ou valor de parâmetro aparece em erro, log ou evidência; a sonda usa `local` com `parameters:{}`.
 - O passo 6 registra explicitamente: `{}` de `/config/create`, presença de `"probe"` na listagem, `{}` de `/config/delete`, listagem final vazia, `--config` sob `/tmp` e ausência de `rclone rcd` remanescente.
 - `[NV]` remanescente: janela Tauri real, RC autenticado de produção, R4/R7, release e deploy.
+
+## Capturas antes/depois (adicionadas em 2026-12-04, pós-merge)
+
+- Antes: `docs/design-system/remotes-037-before.png` (base `faa009e`; painel com remoção, sem formulário).
+- Depois: `docs/design-system/remotes-037-after.png` (head `c5bded5`; formulário “Adicionar remote”).
+- Produzidas em Chromium headless com `?mock=1`, três remotes fixos (`alpha`/`s3`/`broken`) e captura do elemento `remotes-panel`; não houve inspeção visual humana.
