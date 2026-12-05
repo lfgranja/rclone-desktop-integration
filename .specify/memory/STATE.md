@@ -1,3 +1,14 @@
+## 2026-12-04 — ciclo 039: nome do remote legível em painel estreito (correção de UI)
+
+- **session_title**: `rclone-desktop-integration - layout estreito do painel de remotes (ciclo 039)`. **session_id**: `20261204T230000Z-ciclo-039`. Base `origin/dev @ 255d7d7`; `main @ 766fea1`; PR #225 (`dev → main`, ciclo 038) segue aberto e GREEN; PR #226 (`docs/remotes-ui-captures`) segue aberto e GREEN, porém sem ACR.
+- **Decisão 80/20 (antes da implementação)**: `CORREÇÃO` — nome do remote colapsava para 1,3 px e ações quebravam em linhas arbitrárias em 320 px; consumidor: usuário do painel `RemoteManager`. Critério `impacto×confiança×fechamento×esforço⁻¹×risco⁻¹`, denominador 3125: 4×5×2×5×5 = **1000/3125**. Alternativas: provider real via `/config/get` (400; não fecha item), teste com `rclone rcd` (640; sem mudança de produto), conectar/desconectar (bloqueado por escopo).
+- **DoD**: em 320 px o nome do remote tem caixa ≥ 40 px e o texto continua íntegro; `Editar` e `Remover` quebram juntos, alinhados à direita; teste e2e determinístico mede a caixa do nome e falha no código antigo.
+- **Evidência `[EV]` (2026-12-04)**: RED — teste novo contra o componente original falha com `Expected: >= 40, Received: 1.296875`; GREEN — `svelte-check` 246/0/0; Vitest 74/74; Playwright `remotes.spec.ts` 10/10 (novo teste incluso). Capturas antes/depois em 320/768/1440 em `docs/screenshots/remotes-039-*.png`; roteiro e tabela em `.specify/validations/remotes-narrow-row/`.
+- **PR**: #227 `fix(ui): keep remote name readable in narrow remotes panel`, head `339bd3b`.
+- **Bloqueio `[EV]`**: ACR por agente independente impossível neste ciclo — o provedor retornou `429 OpenCode Go usage limit reached (weekly, resets in 1d 22h)` e a sonda de modelo respondeu `Agent kind "task" has no available model for this session`. Sem ACR não há merge em `dev`; PR #226 fica igualmente retido.
+- **Decisão de venue (0.8)**: edição, gates focados e capturas na máquina local (worktree dedicada); sem gate agregado rodado localmente.
+- **[NV]**: janela Tauri real/WebKitGTK para este layout; status remoto do PR #227 após a abertura (CI observada como pendente no momento do push); R4/R7 e deploy.
+
 ## 2026-12-04 — ciclo 038: fechamento e promoção `dev → main`
 
 - **session_title**: `rclone-desktop-integration - edição de parâmetros de remote (ciclo 038)`. **session_id**: `20261204T220000Z-ciclo-038`. PR #223 MERGED em `dev` como `e4a809b` (head `22ea4e6`, CI `verify.sh` SUCCESS run 47456412261). A promoção do ciclo 037 (#222) foi mesclada pelo SWE em `766fea1`; reconciliação `main → dev` via PR `chore/reconcile-main-dev-post222`, com esta nota de fechamento.
