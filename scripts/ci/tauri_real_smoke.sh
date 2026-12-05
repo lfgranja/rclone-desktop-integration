@@ -4,8 +4,9 @@
 # on loopback, launches the app under Xvfb, and captures the window.
 #
 # Invariants: the generated password is never printed or written anywhere
-# except in-process env/stdin config; only fixed PASS/FAIL tokens reach the
-# log. A missing prerequisite fails loudly naming the binary — never a skip.
+# except in-process env/stdin config and its 0600 temp credential file
+# (removed on cleanup); only fixed PASS/FAIL tokens reach the log. A missing
+# prerequisite fails loudly naming the binary — never a skip.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -17,8 +18,43 @@ export SMOKE_OUT="$OUT"
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 pass() { printf '%s PASS %s\n' "$(ts)" "$*"; }
 fail() { printf '%s FAIL %s\n' "$(ts)" "$*" >&2; exit 1; }
-
 require() { command -v "$1" >/dev/null 2>&1 || fail "required binary not found: $1"; }
+
+XVFB_PID=; RCD_PID=; VITE_PID=; APP_PID=
+stop_group() {
+  # $1 leads its own process group (launched via setsid): TERM the group,
+  # escalate to KILL after a grace period, then reap the leader.
+  [ -n "${1:-}" ] || return 0
+  kill -TERM -- "-$1" 2>/dev/null || true
+  for _ in $(seq 1 20); do
+    kill -0 -- "-$1" 2>/dev/null || break
+    sleep 0.1
+  done
+  kill -KILL -- "-$1" 2>/dev/null || true
+  wait "$1" 2>/dev/null || true
+}
+stop_pid() {
+  [ -n "${1:-}" ] || return 0
+  kill -TERM "$1" 2>/dev/null || true
+  for _ in $(seq 1 20); do
+    kill -0 "$1" 2>/dev/null || break
+    sleep 0.1
+  done
+  kill -KILL "$1" 2>/dev/null || true
+  wait "$1" 2>/dev/null || true
+}
+cleanup() {
+  trap - EXIT
+  stop_group "$APP_PID"
+  stop_group "$VITE_PID"
+  stop_pid "$RCD_PID"
+  stop_pid "$XVFB_PID"
+  rm -f "$OUT/cred/rclone-rc"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
 require curl; require cargo; require npm; require python3; require Xvfb
 require import; require identify; require convert
 RCLONE_BIN="${RCLONE_BIN:-rclone}"
@@ -42,11 +78,13 @@ APP_BIN="$DESKTOP/src-tauri/target/debug/rclone-desktop"
 [ -x "$APP_BIN" ] || fail "tauri binary missing after build: $APP_BIN"
 pass "tauri binary built"
 
-# Throwaway RC credentials: file is 0600 in a temp root, password lives only
-# in process env / curl stdin config while the smoke runs.
+# Throwaway RC credentials: password lives only in process env / curl stdin
+# config while the smoke runs; the file is created under umask 077 and
+# removed again by cleanup.
 pass_bytes=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
 [ -n "$pass_bytes" ] || fail "password generation failed"
-printf 'lab:%s' "$pass_bytes" > "$OUT/cred/rclone-rc"; chmod 600 "$OUT/cred/rclone-rc"
+(umask 077; printf 'lab:%s' "$pass_bytes" > "$OUT/cred/rclone-rc")
+chmod 600 "$OUT/cred/rclone-rc"
 : > "$OUT/rclone.conf"
 touch "$OUT/mount/alpha.txt" "$OUT/mount/beta.txt" "$OUT/mount/subdir/gamma.txt"
 
@@ -57,21 +95,9 @@ for n in 99 98 97; do
   XVFB_PID=$!
   sleep 1
   if kill -0 "$XVFB_PID" 2>/dev/null && [ -S "/tmp/.X11-unix/X$n" ]; then DISPLAY_NUM=$n; break; fi
-  kill "$XVFB_PID" 2>/dev/null || true
+  stop_pid "$XVFB_PID"; XVFB_PID=
 done
 [ -n "$DISPLAY_NUM" ] || fail "no free Xvfb display among :99/:98/:97"
-
-RCD_PID=; VITE_PID=; APP_PID=
-cleanup() {
-  trap - EXIT
-  [ -n "$APP_PID" ] && kill -- "-$APP_PID" 2>/dev/null || true
-  [ -n "$VITE_PID" ] && kill -- "-$VITE_PID" 2>/dev/null || true
-  [ -n "$RCD_PID" ] && kill "$RCD_PID" 2>/dev/null || true
-  kill "$XVFB_PID" 2>/dev/null || true
-}
-trap cleanup EXIT
-trap 'exit 130' INT
-trap 'exit 143' TERM
 
 RCLONE_RC_USER=lab RCLONE_RC_PASS="$pass_bytes" "$RCLONE_BIN" rcd \
   --rc-addr "127.0.0.1:$PORT" --config "$OUT/rclone.conf" >"$OUT/rcd.log" 2>&1 &
@@ -87,7 +113,7 @@ done
 [ "$ready" = 1 ] || fail "real rcd did not become ready with auth"
 pass "real rcd authenticated on loopback (port $PORT)"
 
-setsid npm --prefix "$DESKTOP" run dev -- --port 5173 --host 127.0.0.1 >"$OUT/vite.log" 2>&1 &
+setsid npm --prefix "$DESKTOP" run dev -- --port 5173 --host 127.0.0.1 --strictPort >"$OUT/vite.log" 2>&1 &
 VITE_PID=$!
 ready=0
 for _ in $(seq 1 60); do
@@ -99,8 +125,9 @@ done
 pass "frontend dev server ready on 127.0.0.1:5173"
 
 # Software-rendering flags are required for WebKitGTK to present frames
-# under Xvfb (verified in the cycle-045 feasibility probe).
-DISPLAY=":$DISPLAY_NUM" \
+# under Xvfb (verified in the cycle-045 feasibility probe). setsid makes the
+# app a process-group leader so cleanup can reliably stop the whole tree.
+setsid env DISPLAY=":$DISPLAY_NUM" \
   WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 \
   LIBGL_ALWAYS_SOFTWARE=1 GDK_BACKEND=x11 \
   RCLONE_RC_ENDPOINT="http://127.0.0.1:$PORT" \
@@ -108,17 +135,28 @@ DISPLAY=":$DISPLAY_NUM" \
   RCLONE_DESKTOP_MOUNT_ROOT="$OUT/mount" \
   "$APP_BIN" >"$OUT/app.log" 2>&1 &
 APP_PID=$!
-sleep "${SMOKE_WAIT:-15}"
+sleep 5
 kill -0 "$APP_PID" 2>/dev/null || { cat "$OUT/app.log"; fail "tauri app exited during startup"; }
 pass "tauri window alive under Xvfb :$DISPLAY_NUM"
 
-DISPLAY=":$DISPLAY_NUM" import -window root "$OUT/shot.png" 2>"$OUT/import.err" \
-  || { cat "$OUT/import.err"; fail "screenshot capture failed"; }
-dims=$(identify -format '%wx%h' "$OUT/shot.png" 2>/dev/null || true)
-[ "$dims" = "1280x800" ] || fail "unexpected screenshot geometry: ${dims:-unknown}"
-size=$(stat -c%s "$OUT/shot.png")
-[ "$size" -gt 20000 ] || fail "screenshot too small to contain the rendered panel: ${size}B"
-mean=$(convert "$OUT/shot.png" -format '%[mean]' info: 2>/dev/null | cut -d. -f1)
-awk -v m="$mean" 'BEGIN{exit !(m>500 && m<60000)}' || fail "screenshot mean brightness out of band: $mean"
+# Poll the capture until the window has actually presented frames: a loaded
+# runner may need longer than any fixed sleep, and an unrendered window
+# captures black. Geometry is trivial (it is Xvfb's own config); size and
+# mean brightness are what distinguish a rendered panel from a blank root.
+shot_ok=0
+for _ in $(seq 1 15); do
+  if DISPLAY=":$DISPLAY_NUM" import -window root "$OUT/shot.png" 2>/dev/null; then
+    dims=$(identify -format '%wx%h' "$OUT/shot.png" 2>/dev/null || true)
+    size=$(stat -c%s "$OUT/shot.png" 2>/dev/null || echo 0)
+    mean=$(convert "$OUT/shot.png" -format '%[mean]' info: 2>/dev/null | cut -d. -f1)
+    if [ "$dims" = "1280x800" ] && [ "$size" -gt 20000 ] \
+       && awk -v m="${mean:-0}" 'BEGIN{exit !(m>500 && m<60000)}'; then
+      shot_ok=1; break
+    fi
+  fi
+  kill -0 "$APP_PID" 2>/dev/null || { cat "$OUT/app.log"; fail "tauri app died while rendering"; }
+  sleep 2
+done
+[ "$shot_ok" = 1 ] || fail "screenshot never rendered a panel (dims=${dims:-unknown} size=${size:-0} mean=${mean:-unknown})"
 pass "screenshot rendered (${dims}, ${size}B, mean=${mean}) at $OUT/shot.png"
-printf '%s PASS tauri_real_smoke window=rendered rcd=authenticated discovery=ipc screenshot=%sB\n' "$(ts)" "$size"
+printf '%s PASS tauri_real_smoke window=rendered rcd=authenticated ipc=alive screenshot=%sB\n' "$(ts)" "$size"
