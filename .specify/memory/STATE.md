@@ -1,3 +1,13 @@
+## 2026-12-05 — ciclo 041: drenagem concluída com ACR via OpenRouter
+
+- **session_title**: `rclone-desktop-integration - drenagem da fila com ACR externo (ciclo 041)`. **session_id**: `20261205T001500Z-ciclo-041`. Base `dev @ 828857b`; `main @ 828857b`.
+- **ACR `[EV]`**: com o pool do harness (opencode-go) em 429 semanal, o revisor independente foi executado via OpenRouter com `nvidia/nemotron-3-ultra-550b-a55b:free` (provider diferente do autor, contexto limpo, diff + arquivos completos). Pareceres: #226 `correct`, #227 `correct`, #228 `correct`, todos sem achados bloqueantes; comentários postados em cada PR (ex.: https://github.com/lfgranja/rclone-desktop-integration/pull/227#issuecomment-7430601773). O advisory de alvo de toque do #227 foi refutado com evidência (`--ds-touch-target: 2.75rem`).
+- **Merges `[EV]`**: #226 → `4f8ccf5`, #227 → `4fb665a`, #228 → `8fd5816` (todos `--match-head-commit`, CI `verify.sh` SUCCESS no head). `dev` em `8fd5816`.
+- **Conteúdo entregue**: capturas antes/depois dos ciclos 036–038; correção do nome do remote + agrupamento das ações em painel estreito, com teste e2e de 320 px; notas de estado dos ciclos 039–041.
+- **Fila**: zero PRs abertos para `dev/`.
+- **Próximo passo**: abrir a promoção `dev → main` do ciclo 039–041 e escalar a decisão ao SWE; deploy segue `[NV]`.
+- **[NV]**: janela Tauri/WebKitGTK; deploy/produção; status de CI do push em `dev` após o último merge.
+
 ## 2026-12-04 — ciclo 040: reconciliação `main → dev` e fila retida por quota de ACR
 
 - **session_title**: `rclone-desktop-integration - reconciliação de topologia e drenagem retida (ciclo 040)`. **session_id**: `20261204T234500Z-ciclo-040`. Abertura em `dev @ 255d7d7`; `main` já em `828857b` (merge do PR #225 pelo SWE), logo `main` deixou de ser ancestral de `dev`.
