@@ -289,6 +289,41 @@ impl RcClient for HttpRcClient {
         self.config_request("/config/delete", &body)?;
         Ok(())
     }
+
+    /// Mounts a remote via `/mount/mount`.
+    ///
+    /// The body carries the remote as `name:` and the absolute mount point;
+    /// mount options are left at rclone's defaults.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON.
+    async fn mount_remote(&self, name: &str, mount_point: &str) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let fs = format!("{name}:");
+        let body = serde_json::to_vec(&serde_json::json!({
+            "fs": fs,
+            "mountPoint": mount_point,
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/mount/mount", &body)?;
+        Ok(())
+    }
+
+    /// Unmounts a mount point via `/mount/unmount`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON.
+    async fn unmount_remote(&self, mount_point: &str) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "mountPoint": mount_point }))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/mount/unmount", &body)?;
+        Ok(())
+    }
 }
 
 impl StatusSource for HttpRcClient {

@@ -13,6 +13,8 @@ export interface RemotesClient {
   remove(name: string): Promise<void>;
   create(draft: RemoteDraft): Promise<void>;
   update(name: string, parameters: Record<string, string>): Promise<void>;
+  connect(name: string): Promise<void>;
+  disconnect(name: string): Promise<void>;
 }
 
 export interface RemotesPanelMock {
@@ -23,6 +25,10 @@ export interface RemotesPanelMock {
   setUpdateFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
+  setConnectFailure(message: string | null): void;
+  setDisconnectFailure(message: string | null): void;
+  connect(name: string): Promise<void>;
+  disconnect(name: string): Promise<void>;
 }
 
 export interface RemotesStore {
@@ -39,6 +45,14 @@ export interface RemotesStore {
   readonly updateError: string | null;
   /** Name of the remote whose parameters are being updated, if any. */
   readonly updating: string | null;
+  /** Outcome of the last connect or disconnect; cleared when a new one starts. */
+  readonly mountError: string | null;
+  /** Name of the remote being connected or disconnected, if any. */
+  readonly mounting: string | null;
+  /** Mounts one remote; returns false on a rejected or empty name. */
+  connect(name: string): Promise<boolean>;
+  /** Unmounts one remote; returns false on a rejected or empty name. */
+  disconnect(name: string): Promise<boolean>;
   /** Manual refresh; toggles `refreshing` unless it joins an in-flight poll. */
   refresh(): Promise<void>;
   /** Removes one remote; ignores calls while another removal is in flight. */
@@ -76,6 +90,8 @@ export class MockRemotesClient implements RemotesClient {
   #removeFailure: string | null = null;
   #createFailure: string | null = null;
   #updateFailure: string | null = null;
+  #connectFailure: string | null = null;
+  #disconnectFailure: string | null = null;
 
   setRemotes(remotes: RemoteLifecycleEntry[]): void {
     this.#remotes = cloneRemotes(remotes);
@@ -95,6 +111,14 @@ export class MockRemotesClient implements RemotesClient {
 
   setUpdateFailure(message: string | null): void {
     this.#updateFailure = message;
+  }
+
+  setConnectFailure(message: string | null): void {
+    this.#connectFailure = message;
+  }
+
+  setDisconnectFailure(message: string | null): void {
+    this.#disconnectFailure = message;
   }
 
   async lifecycles(): Promise<RemoteLifecycleEntry[]> {
@@ -132,6 +156,24 @@ export class MockRemotesClient implements RemotesClient {
     void name;
     void parameters;
   }
+
+  async connect(name: string): Promise<void> {
+    if (this.#connectFailure !== null) {
+      throw new Error(this.#connectFailure);
+    }
+    this.#remotes = this.#remotes.map((remote) =>
+      remote.name === name ? { ...remote, lifecycle: 'Connected' } : remote,
+    );
+  }
+
+  async disconnect(name: string): Promise<void> {
+    if (this.#disconnectFailure !== null) {
+      throw new Error(this.#disconnectFailure);
+    }
+    this.#remotes = this.#remotes.map((remote) =>
+      remote.name === name ? { ...remote, lifecycle: 'Disconnected' } : remote,
+    );
+  }
 }
 
 export function createRemotesStore(client: RemotesClient): RemotesStore {
@@ -144,6 +186,8 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
   let creating = $state(false);
   let updateError = $state<string | null>(null);
   let updating = $state<string | null>(null);
+  let mountError = $state<string | null>(null);
+  let mounting = $state<string | null>(null);
   let inFlight: Promise<void> | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   // Bumped whenever the local list changes under a poll's feet, so a query
@@ -292,6 +336,56 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     }
   }
 
+  async function connect(name: string): Promise<boolean> {
+    if (mounting !== null) return false;
+
+    const target = name.trim();
+    if (target === '') {
+      mountError = 'remote name is required';
+      return false;
+    }
+
+    mounting = target;
+    mountError = null;
+    try {
+      await client.connect(target);
+      revision += 1;
+      if (inFlight !== null) await inFlight;
+      await runRefresh(true);
+      return true;
+    } catch (cause) {
+      mountError = cause instanceof Error ? cause.message : String(cause);
+      return false;
+    } finally {
+      mounting = null;
+    }
+  }
+
+  async function disconnect(name: string): Promise<boolean> {
+    if (mounting !== null) return false;
+
+    const target = name.trim();
+    if (target === '') {
+      mountError = 'remote name is required';
+      return false;
+    }
+
+    mounting = target;
+    mountError = null;
+    try {
+      await client.disconnect(target);
+      revision += 1;
+      if (inFlight !== null) await inFlight;
+      await runRefresh(true);
+      return true;
+    } catch (cause) {
+      mountError = cause instanceof Error ? cause.message : String(cause);
+      return false;
+    } finally {
+      mounting = null;
+    }
+  }
+
   // Timers are only created on demand, so importing the module during SSR or
   // in tests never leaves a polling loop behind.
   function startAutoRefresh(intervalMs = 5000): () => void {
@@ -334,10 +428,18 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     get updating() {
       return updating;
     },
+    get mountError() {
+      return mountError;
+    },
+    get mounting() {
+      return mounting;
+    },
     refresh,
     remove,
     create,
     update,
+    connect,
+    disconnect,
     startAutoRefresh,
   };
 }

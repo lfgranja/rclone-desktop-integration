@@ -90,6 +90,21 @@ impl ErasedRcClient for FakeRcBridge {
         // The read-only listing command never exercises removal.
         Box::pin(async { Ok(()) })
     }
+
+    fn mount_remote<'a>(
+        &'a self,
+        _name: &'a str,
+        _mount_point: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Ok(()) })
+    }
+
+    fn unmount_remote<'a>(
+        &'a self,
+        _mount_point: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Ok(()) })
+    }
 }
 
 fn rc_config(endpoint: &str) -> RcConfig {

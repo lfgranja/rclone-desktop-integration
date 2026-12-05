@@ -119,6 +119,8 @@ describe('RemoteManager', () => {
       remove: async () => {},
       create: async () => {},
       update: async () => {},
+      connect: async () => {},
+      disconnect: async () => {},
     });
     await store.refresh();
 

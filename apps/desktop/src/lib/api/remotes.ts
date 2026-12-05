@@ -77,3 +77,13 @@ export async function remoteLifecycles(): Promise<RemoteLifecycleEntry[]> {
     return { name, lifecycle };
   });
 }
+
+/** Mounts a configured remote at its derived mount point through the Tauri bridge. */
+export async function connectRemote(name: string): Promise<void> {
+  await invoke('mount_remote', { name });
+}
+
+/** Unmounts the mount point derived for a configured remote through the Tauri bridge. */
+export async function disconnectRemote(name: string): Promise<void> {
+  await invoke('unmount_remote', { name });
+}
