@@ -87,3 +87,12 @@
 - **Evidência `[EV]`**: testes unitários Rust de ordenação/cap/root-ausente; crate Tauri 51/51 com clippy limpo; Vitest 82/82 (2 novos); `svelte-check` 0/0; Playwright 37/37 (mock inalterado); workspace 167/167. Detalhe em `.specify/validations/discover-visible-paths/evidence.md`.
 - **Impacto**: primeira abertura do app já monitora o conteúdo do mount; paths fora do mount continuam `Unmanaged` pelo classificador (descoberta lê só nomes, nunca estado).
 - **Pendências**: consulta real ponta a ponta no app Tauri (janela real), p95 com RC real, mount FUSE real, R4/R7, release e deploy.
+
+### [2026-12-05] C008 — smoke permanente da janela Tauri real com rcd real (P1; ciclo 045)
+
+- **Tipo**: implementação/evidência (infra de verificação; zero código de produto).
+- **Contexto**: a janela Tauri/WebKitGTK real nunca havia sido executada — todo o painel era provado em navegador mock/Vite e o transporte contra servidores falsos ou sondas manuais não versionadas. Faltavam os itens "janela Tauri real verificada" e "consulta real ponta a ponta no app" do P1.
+- **Decisão/Registro**: `scripts/ci/tauri_real_smoke.sh` versionado sobe `rclone rcd` real autenticado (credencial efêmera gerada em processo, arquivo `0600`), Vite dev na porta do `devUrl`, e o binário debug Tauri sob Xvfb com flags de software rendering do WebKitGTK; prova app vivo + screenshot 1280×800 com tamanho/estatística de brilho dentro da faixa, salva o PNG para artefato. CI ganha steps limitados (apt rclone/xvfb/imagemagick, script, upload-artifact do screenshot). Binário ausente falha explicitamente — nunca skip silencioso.
+- **Evidência `[EV]`**: corrida completa local PASS (`screenshot rendered (1280x800, 108994B, mean=4869)`); inspeção visual do screenshot confirma o painel com as 3 entradas descobertas via IPC e degradação `Unavailable` honesta contra o daemon upstream real (shape fork → 404). CI no head do PR em `.specify/validations/tauri-real-smoke/evidence.md`.
+- **Impacto**: regressão de janela/IPC/transporte real passa a ser detectável no CI; continua `[NV]` estado fork contra daemon real, mount FUSE e p95.
+- **Pendências**: p95 com RC real, mount FUSE real, overlays (P2), Android (P4), R4/R7, release e deploy.
