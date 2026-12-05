@@ -12,6 +12,7 @@ export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
   remove(name: string): Promise<void>;
   create(draft: RemoteDraft): Promise<void>;
+  update(name: string, parameters: Record<string, string>): Promise<void>;
 }
 
 export interface RemotesPanelMock {
@@ -19,6 +20,7 @@ export interface RemotesPanelMock {
   setDelay(ms: number): void;
   setRemoveFailure(message: string | null): void;
   setCreateFailure(message: string | null): void;
+  setUpdateFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
 }
@@ -33,6 +35,10 @@ export interface RemotesStore {
   /** Outcome of the last creation; cleared when a new creation starts. */
   readonly createError: string | null;
   readonly creating: boolean;
+  /** Outcome of the last update; cleared when a new update starts. */
+  readonly updateError: string | null;
+  /** Name of the remote whose parameters are being updated, if any. */
+  readonly updating: string | null;
   /** Manual refresh; toggles `refreshing` unless it joins an in-flight poll. */
   refresh(): Promise<void>;
   /** Removes one remote; ignores calls while another removal is in flight. */
@@ -42,6 +48,11 @@ export interface RemotesStore {
    * when the trimmed name or provider is empty.
    */
   create(draft: RemoteDraft): Promise<boolean>;
+  /**
+   * Updates a remote's parameters. Returns false without calling the client
+   * when the trimmed name is empty or no parameter key is non-empty.
+   */
+  update(name: string, parameters: Record<string, string>): Promise<boolean>;
   /**
    * Silently polls every `intervalMs` (default 5000) and returns an idempotent
    * stop function. The first poll starts immediately.
@@ -64,6 +75,7 @@ export class MockRemotesClient implements RemotesClient {
   #delayMs = 0;
   #removeFailure: string | null = null;
   #createFailure: string | null = null;
+  #updateFailure: string | null = null;
 
   setRemotes(remotes: RemoteLifecycleEntry[]): void {
     this.#remotes = cloneRemotes(remotes);
@@ -79,6 +91,10 @@ export class MockRemotesClient implements RemotesClient {
 
   setCreateFailure(message: string | null): void {
     this.#createFailure = message;
+  }
+
+  setUpdateFailure(message: string | null): void {
+    this.#updateFailure = message;
   }
 
   async lifecycles(): Promise<RemoteLifecycleEntry[]> {
@@ -107,6 +123,15 @@ export class MockRemotesClient implements RemotesClient {
       { name, lifecycle: 'Disconnected' },
     ];
   }
+
+  async update(name: string, parameters: Record<string, string>): Promise<void> {
+    if (this.#updateFailure !== null) {
+      throw new Error(this.#updateFailure);
+    }
+    // Parameters are opaque; the lifecycle projection only tracks names.
+    void name;
+    void parameters;
+  }
 }
 
 export function createRemotesStore(client: RemotesClient): RemotesStore {
@@ -117,6 +142,8 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
   let removing = $state<string | null>(null);
   let createError = $state<string | null>(null);
   let creating = $state(false);
+  let updateError = $state<string | null>(null);
+  let updating = $state<string | null>(null);
   let inFlight: Promise<void> | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   // Bumped whenever the local list changes under a poll's feet, so a query
@@ -184,9 +211,13 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     }
   }
 
-  // Creation errors may originate in the bridge, but a parameter name or
-  // value must never reach the UI or logs; scrub both from the message.
-  function sanitizeCreateError(cause: unknown, parameters: Record<string, string>): string {
+  // Bridge errors may carry a parameter name or value; neither may reach the
+  // UI or logs, so scrub both (longest secret first) from the message.
+  function sanitizeParameterError(
+    cause: unknown,
+    parameters: Record<string, string>,
+    fallback: string,
+  ): string {
     let message = cause instanceof Error ? cause.message : String(cause);
     const secrets = new Set<string>();
     for (const [key, value] of Object.entries(parameters)) {
@@ -197,7 +228,7 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
       message = message.split(secret).join('[redacted]');
     }
     message = message.trim();
-    return message.length > 0 ? message : 'unable to create rclone remote';
+    return message.length > 0 ? message : fallback;
   }
 
   async function create(draft: RemoteDraft): Promise<boolean> {
@@ -222,10 +253,42 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
       await runRefresh(true);
       return true;
     } catch (cause) {
-      createError = sanitizeCreateError(cause, draft.parameters);
+      createError = sanitizeParameterError(
+        cause,
+        draft.parameters,
+        'unable to create rclone remote',
+      );
       return false;
     } finally {
       creating = false;
+    }
+  }
+
+  async function update(name: string, parameters: Record<string, string>): Promise<boolean> {
+    if (updating !== null) return false;
+
+    const target = name.trim();
+    if (target === '') {
+      updateError = 'remote name is required';
+      return false;
+    }
+    const hasParameter = Object.keys(parameters).some((key) => key.trim() !== '');
+    if (!hasParameter) {
+      updateError = 'at least one parameter is required';
+      return false;
+    }
+
+    updating = target;
+    updateError = null;
+    try {
+      await client.update(target, parameters);
+      await runRefresh(true);
+      return true;
+    } catch (cause) {
+      updateError = sanitizeParameterError(cause, parameters, 'unable to update rclone remote');
+      return false;
+    } finally {
+      updating = null;
     }
   }
 
@@ -265,9 +328,16 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     get creating() {
       return creating;
     },
+    get updateError() {
+      return updateError;
+    },
+    get updating() {
+      return updating;
+    },
     refresh,
     remove,
     create,
+    update,
     startAutoRefresh,
   };
 }

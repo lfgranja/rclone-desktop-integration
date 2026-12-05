@@ -107,6 +107,18 @@ impl RcClient for FakeRcClient {
         Ok(())
     }
 
+    async fn update_remote_parameters(
+        &self,
+        _name: &str,
+        _parameters: &BTreeMap<String, String>,
+    ) -> Result<(), StatusError> {
+        ready(()).await;
+        if self.fail {
+            return Err(StatusError::Unauthorized);
+        }
+        Ok(())
+    }
+
     async fn remove_remote(&self, name: &str) -> Result<(), StatusError> {
         ready(()).await;
         if self.fail {

@@ -8,6 +8,7 @@
 
 #![forbid(unsafe_code)]
 
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
@@ -69,6 +70,15 @@ impl ErasedRcClient for FakeRcBridge {
         _config: &'a rclone_domain::RemoteConfig,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
         // The read-only lifecycle command never exercises creation.
+        Box::pin(async { Ok(()) })
+    }
+
+    fn update_remote_parameters<'a>(
+        &'a self,
+        _name: &'a str,
+        _parameters: &'a BTreeMap<String, String>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        // The read-only lifecycle command never exercises parameter updates.
         Box::pin(async { Ok(()) })
     }
 

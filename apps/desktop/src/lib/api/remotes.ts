@@ -38,6 +38,14 @@ export async function createRemote(draft: RemoteDraft): Promise<void> {
   });
 }
 
+/** Updates the parameters of a configured remote through the Tauri bridge. */
+export async function updateRemote(
+  name: string,
+  parameters: Record<string, string>,
+): Promise<void> {
+  await invoke('update_remote', { name, parameters });
+}
+
 /** Lists configured remote names through the read-only Tauri bridge. */
 export async function listRemotes(): Promise<string[]> {
   const result = await invoke<unknown>('list_remotes');

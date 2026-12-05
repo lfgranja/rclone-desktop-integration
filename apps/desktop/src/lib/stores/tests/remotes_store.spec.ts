@@ -34,6 +34,7 @@ describe('remotes store', () => {
       },
       remove: async () => {},
       create: async () => {},
+      update: async () => {},
     });
     await failing.refresh();
 
@@ -107,7 +108,12 @@ describe('remotes store', () => {
 
   it('drops a refresh that resolves after a removal', async () => {
     const { promise, resolve } = Promise.withResolvers<RemoteLifecycleEntry[]>();
-    const client = { lifecycles: () => promise, remove: async () => {}, create: async () => {} };
+    const client = {
+      lifecycles: () => promise,
+      remove: async () => {},
+      create: async () => {},
+      update: async () => {},
+    };
     const store = createRemotesStore(client);
 
     const pending = store.refresh();
@@ -127,6 +133,7 @@ describe('remotes store', () => {
       lifecycles: async () => [{ name: 'alpha', lifecycle: 'Connected' }],
       remove,
       create: async () => {},
+      update: async () => {},
     });
 
     const first = store.remove('alpha');
@@ -218,6 +225,7 @@ describe('remotes store', () => {
       lifecycles: async () => [],
       remove: async () => {},
       create,
+      update: async () => {},
     });
 
     expect(await store.create({ name: '   ', provider: 'local', parameters: {} })).toBe(false);
@@ -226,6 +234,62 @@ describe('remotes store', () => {
     expect(store.createError).toBe('remote provider is required');
     expect(create).not.toHaveBeenCalled();
     expect(store.creating).toBe(false);
+  });
+
+  it('updates a remote, trims the name and refreshes the list', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
+    const store = createRemotesStore(client);
+    await store.refresh();
+    const update = vi.spyOn(client, 'update');
+
+    const updated = await store.update('  alpha  ', { nounc: 'true' });
+
+    expect(updated).toBe(true);
+    expect(update).toHaveBeenCalledWith('alpha', { nounc: 'true' });
+    expect(store.updateError).toBeNull();
+    expect(store.updating).toBeNull();
+    expect(store.remotes).toEqual([{ name: 'alpha', lifecycle: 'Connected' }]);
+  });
+
+  it('exposes the sanitized update error and returns false when update fails', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Connected' }]);
+    client.setUpdateFailure('failed with region=eu-west-1 and endpoint=example.invalid');
+    const store = createRemotesStore(client);
+    await store.refresh();
+
+    const updated = await store.update('alpha', {
+      region: 'eu-west-1',
+      endpoint: 'example.invalid',
+    });
+
+    expect(updated).toBe(false);
+    expect(store.updateError).not.toContain('region');
+    expect(store.updateError).not.toContain('eu-west-1');
+    expect(store.updateError).not.toContain('endpoint');
+    expect(store.updateError).not.toContain('example.invalid');
+    expect(store.remotes).toEqual([{ name: 'alpha', lifecycle: 'Connected' }]);
+    expect(store.updating).toBeNull();
+  });
+
+  it('rejects an empty name or empty parameters without calling the client', async () => {
+    const update = vi.fn(async () => {});
+    const store = createRemotesStore({
+      lifecycles: async () => [],
+      remove: async () => {},
+      create: async () => {},
+      update,
+    });
+
+    expect(await store.update('   ', { nounc: 'true' })).toBe(false);
+    expect(store.updateError).toBe('remote name is required');
+    expect(await store.update('alpha', {})).toBe(false);
+    expect(store.updateError).toBe('at least one parameter is required');
+    expect(await store.update('alpha', { '   ': 'value' })).toBe(false);
+    expect(store.updateError).toBe('at least one parameter is required');
+    expect(update).not.toHaveBeenCalled();
+    expect(store.updating).toBeNull();
   });
 });
 
@@ -246,6 +310,7 @@ describe('remotes store auto refresh', () => {
       lifecycles: query,
       remove: async () => {},
       create: async () => {},
+      update: async () => {},
     });
 
     const stop = store.startAutoRefresh(1000);
@@ -282,6 +347,7 @@ describe('remotes store auto refresh', () => {
       lifecycles: query,
       remove: async () => {},
       create: async () => {},
+      update: async () => {},
     });
 
     const stop = store.startAutoRefresh(1000);
