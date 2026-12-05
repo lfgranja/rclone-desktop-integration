@@ -4,6 +4,7 @@ fn main() {
     tauri_build::try_build(
         Attributes::new().app_manifest(AppManifest::new().commands(&[
             "query_status",
+            "discover_paths",
             "remote_lifecycle",
             "list_remotes",
             "remote_lifecycles",

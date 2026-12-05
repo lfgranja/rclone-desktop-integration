@@ -49,6 +49,21 @@ function toStatus(value: unknown): PanelStatus {
   };
 }
 
+/**
+ * Discovers the visible top-level entries under the configured mount root.
+ * Used only when the user supplied no explicit `paths`; the manual path
+ * editor remains the fallback when discovery yields nothing.
+ */
+export async function discoverPaths(
+  invokeFn: Invoke = tauriInvoke as Invoke,
+): Promise<string[]> {
+  const result = await invokeFn('discover_paths', {});
+  if (!Array.isArray(result) || result.some((entry) => typeof entry !== 'string' || entry.length === 0)) {
+    throw new Error('invalid discovery payload');
+  }
+  return [...result];
+}
+
 /** Real IPC client; the mock client remains test-only behind `?mock=1`. */
 export function createTauriStatusClient(
   invokeFn: Invoke = tauriInvoke as Invoke,
