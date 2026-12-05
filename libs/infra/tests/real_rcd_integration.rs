@@ -64,7 +64,7 @@ impl RealRcd {
         HttpRcClient::new(config, USER, password, RcContractConfig::Upstream)
     }
 
-    fn spawn(&mut self) {
+    fn spawn(&mut self) -> Result<(), String> {
         let bin = std::env::var("RCLONE_BIN").unwrap_or_else(|_| "rclone".to_owned());
         let child = Command::new(&bin)
             .args([
@@ -80,17 +80,30 @@ impl RealRcd {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .unwrap_or_else(|error| panic!("failed to spawn real rclone rcd via {bin}: {error}"));
+            .map_err(|error| format!("failed to spawn real rclone rcd via {bin}: {error}"))?;
         self.child = Some(child);
 
         // Ready means the product client itself answers, auth included.
+        // Fail fast when the child exits during startup (e.g. it lost the
+        // ephemeral-port race) instead of burning the whole deadline.
         let client = self.client(PASS);
         let deadline = Instant::now() + Duration::from_secs(10);
         loop {
             if block_on(client.list_remotes()).is_ok() {
-                return;
+                return Ok(());
             }
-            assert!(Instant::now() < deadline, "rclone rcd did not become ready");
+            if let Some(child) = self.child.as_mut() {
+                match child.try_wait() {
+                    Ok(Some(status)) => {
+                        return Err(format!("rclone rcd exited during startup: {status}"));
+                    }
+                    Ok(None) => {}
+                    Err(error) => return Err(format!("failed to poll rclone rcd: {error}")),
+                }
+            }
+            if Instant::now() >= deadline {
+                return Err("rclone rcd did not become ready within 10s".to_owned());
+            }
             thread::sleep(Duration::from_millis(50));
         }
     }
@@ -120,13 +133,25 @@ fn free_port() -> u16 {
 fn start_rcd() -> RealRcd {
     let dir = tempdir().expect("tempdir for rcd config");
     std::fs::write(dir.path().join("rclone.conf"), "").expect("empty rclone config");
-    let mut rcd = RealRcd {
-        child: None,
-        dir,
-        port: free_port(),
-    };
-    rcd.spawn();
-    rcd
+    // The ephemeral port is released before rcd binds it, so another process
+    // can win the race. Retry with a fresh port instead of asserting.
+    let mut last_error = String::new();
+    for _ in 0..3 {
+        let mut rcd = RealRcd {
+            child: None,
+            dir: TempDir::new_in(dir.path()).expect("tempdir for rcd config retry"),
+            port: free_port(),
+        };
+        std::fs::write(rcd.config_path(), "").expect("empty rclone config");
+        match rcd.spawn() {
+            Ok(()) => return rcd,
+            Err(error) => {
+                last_error = error;
+                rcd.stop();
+            }
+        }
+    }
+    panic!("rclone rcd failed to start after 3 attempts: {last_error}")
 }
 
 fn params(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
@@ -197,7 +222,8 @@ fn real_rcd_disconnect_degrades_then_reconnect_recovers() {
         !format!("{error:?}").contains(PASS),
         "error must never carry the credential"
     );
-    rcd.spawn();
+    rcd.spawn()
+        .expect("rcd restarts on the same config and port");
     let remotes = block_on(client.list_remotes()).expect("rcd answers again after reconnect");
     assert_eq!(remotes, ["probe043"], "config must survive the restart");
 }

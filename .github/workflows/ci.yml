@@ -84,10 +84,10 @@ jobs:
       - name: Install rclone for real-RCD integration tests (bounded)
         timeout-minutes: 10
         run: |
-          sudo apt-get update
           sudo apt-get install -y --no-install-recommends rclone
+          rclone version
 
-      - name: Run real-RCD integration tests against the pinned adapter (bounded)
+      - name: Run real-RCD integration tests against the real daemon (bounded)
         timeout-minutes: 10
         run: cargo test -p rclone-infra --locked --test real_rcd_integration -- --ignored --nocapture
 
