@@ -5,7 +5,7 @@
 //! the remote-management methods mutate only in-memory state. No socket, rclone
 //! process or network access occurs here.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::future::Future;
 use std::sync::RwLock;
 
@@ -18,7 +18,7 @@ use rclone_domain::{
 pub struct InMemoryRcClient {
     config: RcConfig,
     statuses: Vec<PathStatus>,
-    remotes: RwLock<BTreeSet<String>>,
+    remotes: RwLock<BTreeMap<String, BTreeMap<String, String>>>,
     mounts: Vec<MountEntry>,
 }
 
@@ -29,7 +29,7 @@ impl InMemoryRcClient {
         Self {
             config,
             statuses,
-            remotes: RwLock::new(BTreeSet::new()),
+            remotes: RwLock::new(BTreeMap::new()),
             mounts: Vec::new(),
         }
     }
@@ -44,11 +44,22 @@ impl InMemoryRcClient {
         self.mounts = mounts;
     }
 
-    fn insert_remote(&self, name: &str) -> Result<(), StatusError> {
+    fn insert_remote(&self, remote: &RemoteConfig) -> Result<(), StatusError> {
         self.remotes
             .write()
-            .map(|mut names| {
-                names.insert(name.to_owned());
+            .map(|mut remotes| {
+                remotes.insert(remote.name().to_owned(), remote.parameters().clone());
+            })
+            .map_err(|_| StatusError::Unavailable)
+    }
+
+    fn add_remote_entry(&self, remote: &RemoteConfig) -> Result<(), StatusError> {
+        self.remotes
+            .write()
+            .map(|mut remotes| {
+                remotes
+                    .entry(remote.name().to_owned())
+                    .or_insert_with(|| remote.parameters().clone());
             })
             .map_err(|_| StatusError::Unavailable)
     }
@@ -58,7 +69,7 @@ impl Clone for InMemoryRcClient {
     fn clone(&self) -> Self {
         let remotes = match self.remotes.read() {
             Ok(names) => names.clone(),
-            Err(poisoned) => poisoned.into_inner().iter().cloned().collect(),
+            Err(poisoned) => poisoned.into_inner().clone(),
         };
         Self {
             config: self.config.clone(),
@@ -96,7 +107,7 @@ impl RcClient for InMemoryRcClient {
         let remotes: Result<Vec<String>, StatusError> = self
             .remotes
             .read()
-            .map(|names| names.iter().cloned().collect())
+            .map(|names| names.keys().cloned().collect())
             .map_err(|_| StatusError::Unavailable);
         async move {
             std::future::ready(()).await;
@@ -122,7 +133,7 @@ impl RcClient for InMemoryRcClient {
         &self,
         remote: &RemoteConfig,
     ) -> impl Future<Output = Result<(), StatusError>> + Send {
-        let inserted = self.insert_remote(remote.name());
+        let inserted = self.add_remote_entry(remote);
         async move {
             std::future::ready(()).await;
             inserted
@@ -138,10 +149,37 @@ impl RcClient for InMemoryRcClient {
         &self,
         remote: &RemoteConfig,
     ) -> impl Future<Output = Result<(), StatusError>> + Send {
-        let inserted = self.insert_remote(remote.name());
+        let inserted = self.insert_remote(remote);
         async move {
             std::future::ready(()).await;
             inserted
+        }
+    }
+
+    /// Merges the supplied parameters into the named remote.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when the remote is absent or the
+    /// in-memory state lock is poisoned.
+    fn update_remote_parameters(
+        &self,
+        name: &str,
+        parameters: &BTreeMap<String, String>,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let updated = self
+            .remotes
+            .write()
+            .map_err(|_| StatusError::Unavailable)
+            .and_then(|mut remotes| {
+                remotes
+                    .get_mut(name)
+                    .ok_or(StatusError::Unavailable)
+                    .map(|stored| stored.extend(parameters.clone()))
+            });
+        async move {
+            std::future::ready(()).await;
+            updated
         }
     }
 

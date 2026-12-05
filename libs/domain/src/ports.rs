@@ -1,5 +1,6 @@
 //! Ports implemented by adapters outside the domain.
 
+use std::collections::BTreeMap;
 use std::future::Future;
 
 use crate::error::{AuthError, OverlayError, StatusError, StoreError};
@@ -93,6 +94,21 @@ pub trait RcClient: Send + Sync {
     fn update_remote(
         &self,
         config: &RemoteConfig,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send;
+
+    /// Updates the parameters of the named remote.
+    ///
+    /// Parameters are opaque and forwarded verbatim; only the listed keys are
+    /// changed. An absent remote is reported as [`StatusError::Unavailable`].
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn update_remote_parameters(
+        &self,
+        name: &str,
+        parameters: &BTreeMap<String, String>,
     ) -> impl Future<Output = Result<(), StatusError>> + Send;
 
     /// Removes the named remote.

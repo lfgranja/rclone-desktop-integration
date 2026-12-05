@@ -1,8 +1,9 @@
 //! Remote-management commands for the Tauri bridge.
 //!
 //! These commands expose RC reads and pure lifecycle projection on the same
-//! `AppState`, plus creation and removal of a configured remote. No shell-out,
-//! credential material or persisted operational state crosses the IPC boundary.
+//! `AppState`, plus creation, update and removal of a configured remote. No
+//! shell-out, credential material or persisted operational state crosses the
+//! IPC boundary.
 
 use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -217,6 +218,64 @@ pub async fn create_remote_impl(
         .create_remote(&config)
         .await
         .map_err(|_| "unable to create rclone remote".to_owned())
+}
+
+/// Updates one rclone remote's parameters through the RC bridge.
+///
+/// The name and every parameter key are trimmed before use; keys that trim to
+/// empty are dropped. An empty name or a request without any non-empty key is
+/// rejected before any RC call. Values are opaque and forwarded unchanged, and
+/// no parameter name or value is ever echoed in an error.
+///
+/// # Errors
+///
+/// Returns `"remote name is required"` for an empty name,
+/// `"at least one parameter is required"` when no non-empty key remains,
+/// `"RC endpoint configuration is invalid"` when the endpoint cannot be used,
+/// and `"unable to update rclone remote"` for any bridge failure.
+#[tauri::command]
+pub async fn update_remote(
+    state: State<'_, AppState>,
+    name: String,
+    parameters: BTreeMap<String, String>,
+) -> Result<(), String> {
+    update_remote_impl(&state, name, parameters).await
+}
+
+/// Testable command body for [`update_remote`].
+///
+/// # Errors
+///
+/// See [`update_remote`]. Failures carry only fixed, secret-free strings.
+// `parameters` mirrors the owned IPC map even though the body only borrows it.
+#[allow(clippy::needless_pass_by_value)]
+pub async fn update_remote_impl(
+    state: &AppState,
+    name: String,
+    parameters: BTreeMap<String, String>,
+) -> Result<(), String> {
+    let name = name.trim();
+    if name.is_empty() {
+        return Err("remote name is required".to_owned());
+    }
+    let parameters: BTreeMap<String, String> = parameters
+        .into_iter()
+        .filter_map(|(key, value)| {
+            let key = key.trim();
+            (!key.is_empty()).then(|| (key.to_owned(), value))
+        })
+        .collect();
+    if parameters.is_empty() {
+        return Err("at least one parameter is required".to_owned());
+    }
+
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+    state
+        .update_remote(name, &parameters)
+        .await
+        .map_err(|_| "unable to update rclone remote".to_owned())
 }
 
 /// Removes one configured rclone remote through the RC bridge.

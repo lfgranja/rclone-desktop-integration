@@ -6,6 +6,7 @@
 //! [`fmt::Debug`] output.
 
 use std::borrow::Cow;
+use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -246,6 +247,29 @@ impl RcClient for HttpRcClient {
         let body = serde_json::to_vec(&serde_json::json!({
             "name": remote.name(),
             "parameters": remote.parameters(),
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/config/update", &body)?;
+        Ok(())
+    }
+
+    /// Updates the parameters of the named remote via `/config/update`.
+    ///
+    /// The body carries only the name and the supplied parameters.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON.
+    async fn update_remote_parameters(
+        &self,
+        name: &str,
+        parameters: &BTreeMap<String, String>,
+    ) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({
+            "name": name,
+            "parameters": parameters,
         }))
         .map_err(|_| StatusError::Unavailable)?;
         self.config_request("/config/update", &body)?;

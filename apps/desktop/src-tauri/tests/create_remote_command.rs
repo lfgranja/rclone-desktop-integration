@@ -96,6 +96,15 @@ impl ErasedRcClient for FakeRcBridge {
         Box::pin(async move { result })
     }
 
+    fn update_remote_parameters<'a>(
+        &'a self,
+        _name: &'a str,
+        _parameters: &'a BTreeMap<String, String>,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        // The creation command never exercises parameter updates.
+        Box::pin(async { Ok(()) })
+    }
+
     fn remove_remote<'a>(
         &'a self,
         _name: &'a str,

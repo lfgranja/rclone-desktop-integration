@@ -9,15 +9,15 @@
 | Item | Estado | Evidência |
 |---|---|---|
 | Checkout | checkout principal em `dev`; worktrees de ciclo sob `.specify/queue/worktrees/` (runtime, gitignored) | `git worktree list` |
-| `dev` | `faa009e` = `origin/dev` | `git rev-parse` |
-| `main` | `8c68833` (merge do PR #218); contém `dev` até `faa009e` — `dev` está 0 à frente e 1 merge commit atrás | `git rev-list --left-right --count origin/main...origin/dev` → `1 0` |
+| `dev` | `587ece3` = `origin/dev` | `git rev-parse` |
+| `main` | `8c68833` (merge do PR #218); ancestral de `dev` (`0 10`) | `git rev-list --left-right --count origin/main...origin/dev` → `0 10` |
 | Suíte Rust | **167/167** (workspace `libs/domain` + `libs/infra` + contratos raiz) | `cargo nextest run --workspace --locked` → `167 tests run: 167 passed` |
-| Crate Tauri | **28/28** em 10 suítes | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` |
+| Crate Tauri | **33/33** em 11 suítes | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` |
 | Frontend estático | **246 arquivos, 0 erros, 0 warnings** | `npm --prefix apps/desktop run check` |
-| Vitest | **70/70** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
-| Playwright | **31/31** | `npm --prefix apps/desktop run test:e2e` |
+| Vitest | **74/74** em 13 arquivos | `npm --prefix apps/desktop run test:unit` |
+| Playwright | **33/33** | `npm --prefix apps/desktop run test:e2e` |
 | Qualidade Rust | `fmt` limpo, `clippy` sem achados, `deny` (advisories/bans/licenses/sources) ok, `audit` rc=0 | comandos do `verify.sh` reexecutados em 2026-12-04 |
-| Gates determinísticos | SDD completeness, DAG (40 tarefas/62 arestas), task-ID, converge append-only e secrets (513 escaneados/0) PASS | `python3 scripts/ci/*` + `check_secrets.sh` |
+| Gates determinísticos | SDD completeness, DAG (40 tarefas/62 arestas), task-ID, converge append-only e secrets (523 escaneados/0) PASS | `python3 scripts/ci/*` + `check_secrets.sh` |
 | `verify.sh` completo | executado por etapas: todas as etapas passaram; `npm ci` omitido por dependências já instaladas | — |
 | Release/deploy | **não executados** | `[NV]`; `ci.yml` não tem job de deploy |
 | Tag `v0.1.0` | pertence ao legado Python (`bc9995d`, 2025-09-15), **não** a este produto | `git show -s v0.1.0` |
@@ -38,7 +38,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | P1 — Painel | ~85% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s, `PathManager` em `?paths=`, timestamp por arquivo, foco acessível no erro, aviso de overlay indisponível, mocks, e2e | consulta real ao `rclone rcd` ponta a ponta, descoberta das entradas visíveis, p95 medido, janela Tauri real |
 | Design system | implementado; R4/a11y pendente | tokens MDMV, temas, 10 estados, componentes, guia vivo, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido, axe/leitor de tela, janela Tauri real `[NV]` |
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro + agregação de capabilities + aviso FR-007 no painel | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin), zero contratos por SO, zero detecção real de capacidade |
-| P3 — Remotes | ~65% | `RemoteService`, CRUD no adaptador RC, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge no painel, **remoção** e **criação** pela GUI (`remove_remote`/`create_remote` via `/config/delete|create`) | editar, conectar e desconectar; fluxo de reconexão (FR-018) |
+| P3 — Remotes | ~75% | `RemoteService`, CRUD no adaptador RC, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge no painel, **criação, remoção e edição de parâmetros** pela GUI (`create_remote`/`remove_remote`/`update_remote`) | conectar e desconectar; fluxo de reconexão (FR-018) |
 | P4 — Android | 0% | — | `DocumentsProvider`/SAF, projeto Kotlin, ponte de status, testes de dispositivo |
 | Validação e release | ~15% | gates locais/CI, ledgers de evidência, R1/R3/R6, matriz bind/auth | R4 com capturas SC-001–SC-008, SC-005/SC-008, R7, bundle/instalador, deploy |
 
@@ -79,9 +79,9 @@ Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estado
 Concluído parcialmente: `OverlayDecisionService` puro e `OverlaySupport`; aviso FR-007 no painel quando nenhum adaptador está disponível.
 Falta: adaptadores Windows/macOS/Linux, contratos de overlay por gerenciador, detecção real de capacidade, atualização incremental por geração (FR-006), medição p95.
 
-### M3 — P3 Remotes (parcial, ~65%)
-Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge no painel, remoção de um remote pelo painel (`remove_remote`, confirmação) e criação pelo formulário (`create_remote`, nome/tipo/parâmetros `chave=valor`, erros fixos e sem segredo).
-Falta: editar, conectar e desconectar pela GUI; fluxo de reconexão por comando (FR-018).
+### M3 — P3 Remotes (parcial, ~75%)
+Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge no painel, criação pelo formulário (`create_remote`), remoção (`remove_remote`, confirmação) e edição de parâmetros por remote (`update_remote`, editor `chave=valor`, erros fixos e sem segredo).
+Falta: conectar e desconectar pela GUI; fluxo de reconexão por comando (FR-018).
 
 ### M4 — P4 Android (não iniciado)
 Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin.
