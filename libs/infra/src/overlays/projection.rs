@@ -134,7 +134,9 @@ pub struct ProjectionSnapshot {
     pub generated_at_ms: u64,
     /// Wall-clock expiry; readers treat `now > expires_at_ms` as no badge.
     pub expires_at_ms: u64,
-    /// Highest entry generation in this snapshot (0 when empty).
+    /// Monotonic high-water mark of generations ever published (0 when
+    /// none). Never regresses across eviction or app restart, so readers can
+    /// safely treat a smaller value as an outdated snapshot.
     pub generation: u64,
     /// Managed roots the entries belong to (lexical short-circuit for shells).
     pub roots: Vec<PathBuf>,
@@ -218,13 +220,22 @@ struct Retained {
 
 impl OverlayProjectionPublisher {
     /// Builds a publisher writing to `destination` with the default TTL.
+    ///
+    /// The generation high-water mark is seeded from an existing snapshot at
+    /// `destination` (best effort), so a restarted app never publishes a
+    /// smaller generation than the previous process left on disk.
     #[must_use]
     pub fn new(destination: impl Into<PathBuf>, roots: Vec<PathBuf>) -> Self {
+        let destination = destination.into();
+        let last_generation = existing_generation(&destination);
         Self {
-            destination: destination.into(),
+            destination,
             roots,
             ttl_ms: DEFAULT_TTL_MS,
-            retained: Mutex::new(Retained::default()),
+            retained: Mutex::new(Retained {
+                last_generation,
+                ..Retained::default()
+            }),
         }
     }
 
@@ -263,13 +274,14 @@ impl OverlayProjectionPublisher {
             .map(|entry| entry.generation)
             .max()
             .unwrap_or(0);
-        let last_generation = {
-            let retained = self.retained.lock().map_err(|_| OverlayError::Failed {
-                detail: "overlay projection state lock poisoned".to_owned(),
-            })?;
-            retained.last_generation
-        };
-        let generation = last_generation.max(entries_generation);
+        // One lock scope for the whole publish: concurrent publishes (the
+        // Tauri status and remotes commands share this publisher) must
+        // serialize, so the on-disk order matches the in-memory high-water
+        // mark. The atomic write happens under the lock on purpose.
+        let mut retained = self.retained.lock().map_err(|_| OverlayError::Failed {
+            detail: "overlay projection state lock poisoned".to_owned(),
+        })?;
+        let generation = retained.last_generation.max(entries_generation);
         let snapshot = ProjectionSnapshot {
             schema_version: PROJECTION_SCHEMA_VERSION,
             generated_at_ms: now_ms,
@@ -283,9 +295,6 @@ impl OverlayProjectionPublisher {
             OverlayError::Failed {
                 detail: format!("overlay projection write failed: {err}"),
             }
-        })?;
-        let mut retained = self.retained.lock().map_err(|_| OverlayError::Failed {
-            detail: "overlay projection state lock poisoned".to_owned(),
         })?;
         retained.last_generation = generation;
         retained.decisions = decisions;
@@ -393,6 +402,23 @@ impl OverlayProjectionPublisher {
         }
         Ok(None)
     }
+}
+
+/// Best-effort generation of an existing snapshot at `destination`.
+///
+/// A missing, unreadable or foreign file yields 0: seeding must never make
+/// the publisher fail to start.
+fn existing_generation(destination: &Path) -> u64 {
+    let Ok(bytes) = std::fs::read(destination) else {
+        return 0;
+    };
+    let Ok(value) = serde_json::from_slice::<serde_json::Value>(&bytes) else {
+        return 0;
+    };
+    value
+        .get("generation")
+        .and_then(serde_json::Value::as_u64)
+        .unwrap_or(0)
 }
 
 fn canonical_name(state: CanonicalState) -> &'static str {
@@ -707,6 +733,29 @@ mod tests {
     }
 
     #[test]
+    fn restarted_publisher_resumes_generation_from_disk() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let first = publisher(dir.path());
+        let published = first
+            .publish(&[status("/mnt/rclone/a.txt", CanonicalState::Error, 9)], 10)
+            .expect("first publish");
+        assert_eq!(published.generation, 9);
+        drop(first);
+        let second = publisher(dir.path());
+        let resumed = second
+            .publish(
+                &[status(
+                    "/mnt/rclone/b.txt",
+                    CanonicalState::LocalAvailable,
+                    2,
+                )],
+                20,
+            )
+            .expect("publish after restart");
+        assert_eq!(resumed.generation, 9);
+    }
+
+    #[test]
     fn oracle_rejects_foreign_schema_and_paths_outside_roots() {
         let dir = tempfile::tempdir().expect("tempdir");
         let publisher = publisher(dir.path());
@@ -724,6 +773,22 @@ mod tests {
                 11,
             )
             .expect("outside roots oracle"),
+            None
+        );
+        // The roots half alone must suppress a badge the entry map contains.
+        let planted = dir.path().join("planted.json");
+        std::fs::write(
+            &planted,
+            r#"{"schemaVersion":1,"generatedAtMs":1,"expiresAtMs":999999999,"generation":1,"roots":["/mnt/rclone"],"entries":[{"path":"/mnt/rclone-evil/a.txt","badge":"ok","state":"LocalAvailable","generation":1}]}"#,
+        )
+        .expect("write planted snapshot");
+        assert_eq!(
+            OverlayProjectionPublisher::read_badge_at(
+                &planted,
+                Path::new("/mnt/rclone-evil/a.txt"),
+                11,
+            )
+            .expect("planted oracle read"),
             None
         );
         let foreign = dir.path().join("foreign.json");
