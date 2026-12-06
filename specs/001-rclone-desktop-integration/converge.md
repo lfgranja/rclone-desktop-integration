@@ -97,6 +97,13 @@
 - **Impacto**: regressão de janela/IPC/transporte real passa a ser detectável no CI; continua `[NV]` estado fork contra daemon real, mount FUSE e p95.
 - **Pendências**: p95 com RC real, mount FUSE real, overlays (P2), Android (P4), R4/R7, release e deploy.
 
+### [2026-12-06] C010 — instalação limpa cronometrada + correção do embedding release (SC-005; ciclo 047)
+
+- **Tipo**: correção/evidência — bug real encontrado por sonda: binário release e `.deb` exibiam `asset not found: index.html` porque o `adapter-auto` não emite o shell SPA em `frontendDist` (o debug mascarava via `devUrl`).
+- **Decisão/Registro**: `@sveltejs/adapter-static@^3` com `fallback: 'index.html'` emitindo direto em `dist/`; removido o truque de copiar `.svelte-kit/output/client` (que produzia `dist` sem `index.html`) do smoke e do step de bundle; bundle da CI vira **release**; novo `scripts/ci/clean_install_probe.sh` instala o `.deb` em container Ubuntu 24.04 descartável, cronometra instalação→primeiro render contra o orçamento SC-005 de 600s e captura o screenshot do binário instalado.
+- **Evidência `[EV]`**: primeira corrida local `INSTALL_SECONDS=271`, `TOTAL_SECONDS=277`, screenshot inspecionado visualmente (painel completo do binário instalado, sem Vite). Mediana SC-005 segue `[NV]` até repetições. Detalhe em `.specify/validations/clean-install/evidence.md`.
+- **Pendências**: mediana SC-005, p95 com RC real, mount FUSE real, overlays (P2), Android (P4), R4/R7, anexar bundle à release publicada, deploy.
+
 ### [2026-12-05] C009 — bundle instalável deb (M6; ciclo 046)
 
 - **Tipo**: implementação/evidência (config de bundle + CI; zero código de produto).
