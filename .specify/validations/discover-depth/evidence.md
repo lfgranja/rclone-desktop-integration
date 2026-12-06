@@ -8,6 +8,6 @@
 | 4 | `SMOKE_OUT=/tmp/opencode/smoke050 bash scripts/ci/tauri_real_smoke.sh` + inspeção visual | PASS tokens completos; screenshot 110315B mean=4978 mostra **4 monitorados** incluindo `/tmp/opencode/smoke050/mount/subdir/gamma.txt` (profundidade 1 via IPC na janela real) | PASS |
 | 5 | Gates SDD baratos + secrets | a registrar no fechamento | `[NV]` até o run |
 | 6 | CI no head do PR (inclui smoke + instalação limpa) | a observar no head exato antes do merge | `[NV]` até o run |
-| ACR | revisão independente em sessão distinta | a registrar no PR | `[NV]` até o parecer |
+| ACR | revisão independente em sessão distinta | rodada 1 `correct-with-findings` (zero blockers): médio de enumeração sem limite antes do cap corrigido com coleta limitada documentada (8×cap); lows fechados com testes de symlink (unix), edge-space no nível 2, cap cruzando níveis e vetor completo ordenado; textos de capability/comentário atualizados | PASS |
 
 Symlinks de diretório não são seguidos (`file_type().is_dir()` é falso para links; só diretórios reais descem um nível) — a classificação de escape continua sendo do domínio, como no ciclo 044.
