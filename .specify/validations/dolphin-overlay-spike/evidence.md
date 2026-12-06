@@ -1,7 +1,7 @@
 # Evidence — dolphin-overlay-spike (ciclo 055)
 
 - **Data**: 2026-12-06 (execuções locais; Fedora 44 KDE, Dolphin 26.08.3, Qt 6.11.2, KIO 6.32.0, `DISPLAY=:0`)
-- **Âncora**: branch `feature/055-dolphin-overlay-spike`; a rodada 1 da ACR revisou o head `0f95b38` e os fixes abaixo estão no commit seguinte do mesmo PR.
+- **Âncora**: branch `feature/055-dolphin-overlay-spike`; a rodada 1 da ACR revisou `0f95b38` e a rodada 2 revisou `170a2ee` (fixes M1–M3, L1–L7, L9). O único item remanescente (M4, CMake) foi corrigido e verificado no configure mínimo (`LIBOUT` definido).
 - **Capturas**: `/tmp/opencode/dolphin-spike/shot{0,1b}.png` (sem/com plugin). Artefatos fora do git (imagens); as contagens estão abaixo.
 
 | Passo | Ação | Saída observada | Resultado |
