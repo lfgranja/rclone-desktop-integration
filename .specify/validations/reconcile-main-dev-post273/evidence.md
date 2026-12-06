@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 1 | `git merge-base --is-ancestor origin/main HEAD` | exit 0 (verificado após o merge, antes do push) | PASS |
 | 2 | `git diff origin/dev...HEAD --stat` | Somente `.specify/memory/STATE.md` (nota do topo) + `.specify/validations/reconcile-main-dev-post273/`; merge commit sem mudança de árvore | PASS |
-| 3 | gates baratos (SDD/task-id/converge/DAG) | rerodados no head do PR; saída no comentário do PR | PASS (local) |
+| 3 | gates baratos (SDD/task-id/converge/DAG) | `sdd-completeness: PASS (spec_dirs=2 gaps=0 baselined=0)`; `task-id-uniqueness: PASS (duplicates=0)`; `converge-append-only: PASS (files=2 baselined=2)`; `self-test: PASS (7/7)` — rerodados no head do PR (saída colada na sessão e no comentário de fixes) | PASS (local) |
 | 4 | CI remota `verify.sh` | `[NV]` até o run no head exato do PR; merge só após SUCCESS observado | PENDENTE no remoto |
 
 ## Contexto herdado
