@@ -112,6 +112,14 @@
 - **Evidência `[EV]`**: saídas impressas das durações/contagens em `.specify/validations/wire-batching/evidence.md`; latência é piso de loopback fake — p95 com VFS real segue `[NV]`.
 - **Pendências**: p95 real (SC-001/SC-007), daemon fork real, mount FUSE, overlays (P2), Android (P4), decisão R4 do SWE, R7/deploy.
 
+### [2026-12-06] C015 — prova formal de latência mudança→painel (SC-001; ciclo 052)
+
+- **Tipo**: implementação/evidência (infra de verificação; zero código de produto).
+- **Contexto**: o SC-001 formal (≤5s p95) só tinha evidência indireta (polling de 2s + testes de store); nada cronometrava uma mudança de estado de ponta a ponta até a tela.
+- **Decisão/Registro**: `scripts/ci/latency_probe.sh` — fake fork flipável por arquivo de controle, app real sob Xvfb/Vite, polling por screenshot+OCR do crop do painel; 3 flips local→remoto cronometradas contra o orçamento de 5s, com screenshot final como artefato na CI.
+- **Evidência `[EV]`**: corrida local completa PASS — transições refletidas em 2,76s/3,17s/3,19s (execução anterior com OCR full-frame mediu 5,40s e falhou honestamente; a correção foi na medição — crop nativo + cadência 0,25s — não no orçamento). Detalhe em `.specify/validations/latency-probe/evidence.md`.
+- **Pendências**: p95 com VFS/daemon reais e distribuição maior (SC-001 formal), parte overlay (P2), fork real/FUSE, Android (P4), decisão R4 do SWE, R7/deploy.
+
 ### [2026-12-06] C013 — descoberta um nível dentro dos subdiretórios (FR-001; ciclo 050)
 
 - **Tipo**: implementação/evidência.
