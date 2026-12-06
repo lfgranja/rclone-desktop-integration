@@ -15,7 +15,7 @@ use std::net::{TcpListener, TcpStream};
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::task::{Context, Poll, Waker};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
@@ -112,7 +112,14 @@ fn read_request(stream: &mut TcpStream) -> Vec<u8> {
 /// Starts a fake fork-contract server answering `expected` requests, each
 /// time echoing statuses only for the paths that request asked about.
 /// Returns the endpoint, the observed-request counter and the server thread.
-fn counting_server(expected: usize) -> (String, Arc<AtomicUsize>, JoinHandle<()>) {
+fn counting_server(
+    expected: usize,
+) -> (
+    String,
+    Arc<AtomicUsize>,
+    Arc<Mutex<Vec<usize>>>,
+    JoinHandle<()>,
+) {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake server");
     let endpoint = format!(
         "http://127.0.0.1:{}",
@@ -123,8 +130,10 @@ fn counting_server(expected: usize) -> (String, Arc<AtomicUsize>, JoinHandle<()>
         .expect("nonblocking listener");
     let counter = Arc::new(AtomicUsize::new(0));
     let server_counter = Arc::clone(&counter);
+    let batch_sizes = Arc::new(Mutex::new(Vec::new()));
+    let server_sizes = Arc::clone(&batch_sizes);
     let handle = thread::spawn(move || {
-        let deadline = Instant::now() + Duration::from_secs(20);
+        let deadline = Instant::now() + Duration::from_secs(10);
         let mut served = 0usize;
         while served < expected && Instant::now() < deadline {
             match listener.accept() {
@@ -132,7 +141,11 @@ fn counting_server(expected: usize) -> (String, Arc<AtomicUsize>, JoinHandle<()>
                     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
                     let request = read_request(&mut stream);
                     server_counter.fetch_add(1, Ordering::SeqCst);
-                    let payload = fork_payload(&requested_paths(&request));
+                    let asked = requested_paths(&request);
+                    if let Ok(mut sizes) = server_sizes.lock() {
+                        sizes.push(asked.len());
+                    }
+                    let payload = fork_payload(&asked);
                     let response = format!(
                         "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\
                          Content-Length: {}\r\nConnection: close\r\n\r\n{}",
@@ -149,7 +162,7 @@ fn counting_server(expected: usize) -> (String, Arc<AtomicUsize>, JoinHandle<()>
             }
         }
     });
-    (endpoint, counter, handle)
+    (endpoint, counter, batch_sizes, handle)
 }
 
 fn service_for(endpoint: &str) -> (HttpRcClient, PathClassifier) {
@@ -166,7 +179,7 @@ fn service_for(endpoint: &str) -> (HttpRcClient, PathClassifier) {
 #[test]
 fn wire_batching_ten_thousand_paths_is_four_requests() {
     let paths = drive_paths(10_000);
-    let (endpoint, counter, server) = counting_server(4);
+    let (endpoint, counter, batch_sizes, server) = counting_server(4);
     let (client, classifier) = service_for(&endpoint);
     let service = StatusService::new(
         &client,
@@ -186,6 +199,11 @@ fn wire_batching_ten_thousand_paths_is_four_requests() {
         "10k visible paths must collapse to four batched HTTP requests"
     );
     assert_eq!(
+        batch_sizes.lock().expect("batch sizes lock").as_slice(),
+        [50, 50, 50, 50],
+        "every wire request must carry exactly one 50-path batch"
+    );
+    assert_eq!(
         report.statuses().len(),
         200,
         "at most 4×50 statuses are presented per cycle"
@@ -201,7 +219,7 @@ fn wire_batching_ten_thousand_paths_is_four_requests() {
 fn wire_latency_hundred_paths_three_repetitions() {
     let paths = drive_paths(100);
     // 100 paths = 2 batches per cycle, three cycles.
-    let (endpoint, counter, server) = counting_server(6);
+    let (endpoint, counter, batch_sizes, server) = counting_server(6);
     let (client, classifier) = service_for(&endpoint);
     let service = StatusService::new(
         &client,
@@ -219,9 +237,14 @@ fn wire_latency_hundred_paths_three_repetitions() {
             100,
             "rep {rep} must present every queried path"
         );
+        assert_eq!(
+            report.retry_delays_ms().len(),
+            0,
+            "rep {rep} must be served by real responses, not retry synthetics"
+        );
         assert!(
             elapsed < Duration::from_secs(5),
-            "rep {rep} exceeded the 5s SC-001 budget: {elapsed:?}"
+            "rep {rep} exceeded the 5s transport budget: {elapsed:?}"
         );
         println!("wire_latency rep {rep}: presented=100 elapsed={elapsed:?}");
     }
@@ -231,5 +254,10 @@ fn wire_latency_hundred_paths_three_repetitions() {
         counter.load(Ordering::SeqCst),
         6,
         "three cycles of 100 paths must be two batched requests each"
+    );
+    assert_eq!(
+        batch_sizes.lock().expect("batch sizes lock").as_slice(),
+        [50, 50, 50, 50, 50, 50],
+        "every wire request must carry exactly one 50-path batch"
     );
 }
