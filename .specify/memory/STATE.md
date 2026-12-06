@@ -1,3 +1,9 @@
+## 2026-12-06 — ciclo 048: matriz SC-001–SC-008 consolidada para decisão R4 (P1/validação)
+
+- **session_title**: `rclone-desktop-integration - matriz SC e R4 consolidado (ciclo 048)`. **session_id**: `20261206T022003Z-ciclo-048-r4`. Base `dev @ 44625fd`; PR #255 (`dev → main`, ciclo 047) fundido pelo SWE em 2026-12-06T02:17:54Z.
+- **Abertura 0.b `[EV]`**: zero PRs abertos; checkout limpo; sem stashes/worktrees extras; preservadas `pr181`/`revert-156`. Babysitter do ciclo 047 encerrado por cumprimento.
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — consolidar a matriz SC-001–SC-008 no `validate.md` (R4) sobre as evidências acumuladas, sem auto-aprovação** = `4×5×3×5×5 = 1500`. Resultado honesto da matriz: SC-004/SC-006 `ATENDIDO` no escopo literal; SC-001/SC-005/SC-007/SC-008 `PARCIAL`; SC-002/SC-003 `[NV]` (superfícies P2/P4 ausentes). Suítes frescas no head `[EV]`: workspace 167/167 (3 skipped), Tauri 51/51. A aprovação do R4 permanece ato do SWE.
+
 ## 2026-12-06 — ciclo 047: instalação limpa cronometrada + correção do embedding release (SC-005)
 
 - **session_title**: `rclone-desktop-integration - instalação limpa cronometrada do deb (ciclo 047)`. **session_id**: `20261206T003748Z-ciclo-047-cleaninstall`. Base `dev @ 330f23d`; PR #252 (`dev → main`, ciclo 046) fundido pelo SWE em 2026-12-06T00:13:04Z.
