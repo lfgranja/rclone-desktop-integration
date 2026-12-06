@@ -93,7 +93,7 @@ jobs:
 
       - name: Install Tauri window smoke prerequisites (bounded)
         timeout-minutes: 10
-        run: sudo apt-get install -y --no-install-recommends rclone xvfb imagemagick
+        run: sudo apt-get install -y --no-install-recommends rclone xvfb imagemagick tesseract-ocr
 
       - name: Run real Tauri window smoke against real rcd (bounded)
         timeout-minutes: 20
