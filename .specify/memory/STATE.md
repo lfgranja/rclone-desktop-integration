@@ -1,3 +1,9 @@
+## 2026-12-06 — reconciliação pós-#273 e assess de overlays herdado (pré-ciclo 054)
+
+- **Herança/drenagem `[EV]`**: assess de integrações de overlay (5 artefatos + validação) não commitado na branch `docs/overlay-integrations-assess` foi assumido por esta sessão (`inherited_from: sessao-assess-overlay-20261206`), commitado, revisado (ACR 2 rodadas: rodada 1 `correct-with-findings` sem blockers — overclaim, snapshot×TTL/evicção e vereditos compostos corrigidos; rodada 2 `correct`) e fundido em `dev` como PR #274 (`8047ea5`, head `60286f5`, CI `verify.sh` SUCCESS run 47664297320). Decisões por plataforma em `.specify/assessments/overlay-integrations/decide.md` (Dolphin ADAPT-spike; Windows DEFER/3a AVOID/3b REJECT; macOS DEFER; Android ADAPT sequenciado; iOS REJECT-produto) sem marcar tarefa nem aprovar R4.
+- **Promoção `[EV]`**: PR #273 (`dev → main`, ciclo 053) fundido pelo SWE (`bac634b`); este fechamento mescla `origin/main` em `dev`, restaurando a ancestralidade `main → dev` (`origin/main...dev = 0/1` antes; ancestralidade verificada no roadmap). Babysitter do ciclo 053 encerrado por cumprimento.
+- **[NV] restantes**: decisão R4 do SWE; fork/p95/FUSE reais; packaging do plugin Dolphin por usuário e coexistência (gates do spike do ciclo 054); overlays P2 além do substrato de projeção; Android SAF (P4); R7/deploy.
+
 ## 2026-12-06 — ciclo 053: metadados e ícone reais do pacote deb (release M6)
 
 - **session_title**: `rclone-desktop-integration - metadados e ícone do pacote deb (ciclo 053)`. **session_id**: `20261206T133804Z-ciclo-053-bundle-meta`. Base `dev @ 523cdf6`; PR #270 (`dev → main`, ciclo 052) fundido pelo SWE em 2026-12-06T13:36:18Z.
