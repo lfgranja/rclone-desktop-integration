@@ -39,10 +39,12 @@ pub async fn query_status_impl(
         .collect())
 }
 
-/// Maximum number of top-level entries auto-discovery may surface.
+/// Maximum number of entries (top-level plus one level deep) auto-discovery
+/// may surface.
 pub const DISCOVER_CAP: usize = 200;
 
-/// Discovers the visible top-level entries under the configured mount root.
+/// Discovers the visible entries under the configured mount root: top-level
+/// entries plus one level into each top-level directory.
 ///
 /// The panel calls this only when the user supplied no `paths` parameter, so
 /// a fresh launch monitors the mount contents instead of an empty panel.
@@ -72,7 +74,9 @@ pub async fn discover_paths_impl(state: &AppState) -> Result<Vec<String>, String
     })
 }
 
-/// Lists the top-level entry paths under `root`, sorted by entry name and
+/// Lists the discoverable entry paths under `root`: the top-level entries
+/// plus, one level down, the entries inside each top-level *directory*
+/// (symlinked directories are not followed). Sorted by full path and
 /// truncated to `cap`. A missing or unreadable root yields an empty list.
 #[must_use]
 pub fn discover_entries(root: &Path, cap: usize) -> Vec<String> {
@@ -83,17 +87,48 @@ pub fn discover_entries(root: &Path, cap: usize) -> Vec<String> {
     // do not exist, and names the comma-separated `paths` contract cannot
     // represent (contains `,` or edge whitespace) are excluded — the same
     // restriction the manual path editor enforces.
-    let mut names: Vec<String> = read_dir
+    let mut top: Vec<(String, bool)> = read_dir
         .flatten()
-        .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| !name.contains(',') && name.trim() == name.as_str())
+        .filter_map(|entry| {
+            let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir());
+            entry
+                .file_name()
+                .into_string()
+                .ok()
+                .map(|name| (name, is_dir))
+        })
+        .filter(|(name, _)| !name.contains(',') && name.trim() == name.as_str())
         .collect();
-    names.sort();
-    names.truncate(cap);
-    names
-        .into_iter()
-        .map(|name| root.join(name).to_string_lossy().into_owned())
-        .collect()
+    top.sort_by(|left, right| left.0.cmp(&right.0));
+
+    let mut paths: Vec<String> = top
+        .iter()
+        .map(|(name, _)| root.join(name).to_string_lossy().into_owned())
+        .collect();
+    // Bounded collection: descending stops once candidates reach 8×cap, so a
+    // mount with enormous subdirectories cannot grow memory/latency without
+    // limit before the sort+truncate. Within the bound the result is exactly
+    // the global sort→truncate semantics; beyond it the smallest paths from
+    // later subdirectories may be missed (documented, deterministic).
+    let collect_cap = cap.saturating_mul(8).max(cap);
+    for (name, is_dir) in &top {
+        if !is_dir || paths.len() >= collect_cap {
+            continue;
+        }
+        let Ok(children) = std::fs::read_dir(root.join(name)) else {
+            continue;
+        };
+        paths.extend(
+            children
+                .flatten()
+                .filter_map(|entry| entry.file_name().into_string().ok())
+                .filter(|child| !child.contains(',') && child.trim() == child.as_str())
+                .map(|child| root.join(name).join(child).to_string_lossy().into_owned()),
+        );
+    }
+    paths.sort();
+    paths.truncate(cap);
+    paths
 }
 
 fn now_ms() -> u64 {
@@ -137,6 +172,10 @@ mod discover_tests {
             fs::write(root.join(name), b"").expect("fixture entry");
         }
         fs::create_dir(root.join("subdir")).expect("fixture subdir");
+        fs::write(root.join("subdir").join("inner.txt"), b"").expect("nested entry");
+        fs::write(root.join("subdir").join("a,b.txt"), b"").expect("nested comma entry");
+        fs::create_dir(root.join("subdir").join("deep")).expect("fixture deep subdir");
+        fs::write(root.join("subdir").join("deep").join("nested.txt"), b"").expect("depth-2 entry");
 
         let capped = discover_entries(&root, 2);
         assert_eq!(capped.len(), 2, "cap must truncate the sorted entries");
@@ -148,12 +187,105 @@ mod discover_tests {
 
         assert_eq!(
             found.len(),
-            4,
-            "comma/edge-space names must be excluded: {found:?}"
+            6,
+            "top-level plus one level deep, comma/edge-space excluded: {found:?}"
+        );
+        assert!(
+            found.iter().any(|path| path.ends_with("subdir/inner.txt")),
+            "one-level-deep entries must be discovered: {found:?}"
+        );
+        assert!(
+            !found.iter().any(|path| path.contains("nested.txt")),
+            "depth-2 entries must not be discovered: {found:?}"
         );
         assert!(
             found.iter().all(|path| !path.contains(',')),
             "no discovered path may carry a comma: {found:?}"
+        );
+        let prefix = format!("{}/", root.to_string_lossy());
+        let tails: Vec<&str> = found
+            .iter()
+            .map(|path| path.strip_prefix(&prefix).unwrap_or(path.as_str()))
+            .collect();
+        assert_eq!(
+            tails,
+            [
+                "alpha.txt",
+                "mid.txt",
+                "subdir",
+                "subdir/deep",
+                "subdir/inner.txt",
+                "zeta.txt"
+            ],
+            "full result must be globally sorted by path: {found:?}"
+        );
+    }
+
+    #[test]
+    fn discover_entries_cap_crosses_levels() {
+        let root = fixture_dir("capcross");
+        fs::write(root.join("a.txt"), b"").expect("entry a");
+        fs::create_dir(root.join("bdir")).expect("subdir b");
+        fs::write(root.join("bdir").join("c.txt"), b"").expect("child c");
+        fs::write(root.join("bdir").join("d.txt"), b"").expect("child d");
+        fs::write(root.join("z.txt"), b"").expect("entry z");
+
+        let found = discover_entries(&root, 3);
+        let _ = fs::remove_dir_all(&root);
+
+        assert_eq!(found.len(), 3, "cap must apply across levels: {found:?}");
+        assert!(found[0].ends_with("a.txt"), "first: {found:?}");
+        assert!(
+            found[1].ends_with("bdir"),
+            "subdir itself second: {found:?}"
+        );
+        assert!(
+            found[2].ends_with("bdir/c.txt"),
+            "one-level child must displace later top-level z.txt: {found:?}"
+        );
+    }
+
+    #[test]
+    fn discover_entries_excludes_edge_space_child() {
+        let root = fixture_dir("edgespace");
+        fs::create_dir(root.join("sub")).expect("subdir");
+        fs::write(root.join("sub").join("ok.txt"), b"").expect("ok child");
+        fs::write(root.join("sub").join(" bad.txt"), b"").expect("edge-space child");
+
+        let found = discover_entries(&root, 200);
+        let _ = fs::remove_dir_all(&root);
+
+        assert_eq!(
+            found.len(),
+            2,
+            "edge-space child must be excluded: {found:?}"
+        );
+        assert!(found.iter().all(|path| !path.contains(" bad")), "{found:?}");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn discover_entries_does_not_descend_symlinked_dir() {
+        let root = fixture_dir("symlink");
+        fs::create_dir(root.join("real")).expect("real subdir");
+        fs::write(root.join("real").join("inside.txt"), b"").expect("real child");
+        std::os::unix::fs::symlink(root.join("real"), root.join("linkdir"))
+            .expect("symlink to subdir");
+
+        let found = discover_entries(&root, 200);
+        let _ = fs::remove_dir_all(&root);
+
+        assert!(
+            found.iter().any(|path| path.ends_with("real/inside.txt")),
+            "real subdir child must be discovered: {found:?}"
+        );
+        assert!(
+            !found.iter().any(|path| path.contains("linkdir/")),
+            "symlinked dir must be listed by name only, never descended: {found:?}"
+        );
+        assert!(
+            found.iter().any(|path| path.ends_with("linkdir")),
+            "the symlink itself is listed: {found:?}"
         );
     }
 

@@ -129,8 +129,9 @@
     void overlayStore.refresh();
 
     // Without an explicit `paths` parameter (and outside mock mode), discover
-    // the mount's visible top-level entries once so a fresh launch monitors
-    // real files instead of an empty panel. Explicit paths always win, mock
+    // the mount's visible entries (top level plus one level deep) once so a
+    // fresh launch monitors real files instead of an empty panel. Explicit
+    // paths always win, mock
     // mode never calls IPC, and a discovery failure leaves the manual path
     // editor as the working fallback.
     if (!isMock && untrack(() => initialPaths).length === 0) {

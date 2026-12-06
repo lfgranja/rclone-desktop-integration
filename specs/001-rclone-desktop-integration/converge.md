@@ -104,6 +104,14 @@
 - **Evidência `[EV]`**: primeira corrida local `INSTALL_SECONDS=271`, `TOTAL_SECONDS=277`, screenshot inspecionado visualmente (painel completo do binário instalado, sem Vite). Mediana SC-005 segue `[NV]` até repetições. Detalhe em `.specify/validations/clean-install/evidence.md`.
 - **Pendências**: mediana SC-005, p95 com RC real, mount FUSE real, overlays (P2), Android (P4), R4/R7, anexar bundle à release publicada, deploy.
 
+### [2026-12-06] C013 — descoberta um nível dentro dos subdiretórios (FR-001; ciclo 050)
+
+- **Tipo**: implementação/evidência.
+- **Contexto**: a descoberta do ciclo 044 era só top-level — arquivos dentro dos subdiretórios do mount não eram monitorados por padrão.
+- **Decisão/Registro**: `discover_entries` inclui as entradas de profundidade 1 dos diretórios top-level (sem seguir symlinks de diretório), com os mesmos filtros de nome do ciclo 044, ordenação global por path e o mesmo cap total (200). Profundidade 2+ continua exigindo path manual.
+- **Evidência `[EV]`**: testes unitários (inclui/exclui profundidade, cap, inválidos); crate Tauri 51/51 com clippy limpo; smoke da janela real PASS com screenshot mostrando `subdir/gamma.txt` descoberto via IPC (4 monitorados). Detalhe em `.specify/validations/discover-depth/evidence.md`.
+- **Pendências**: decisão R4 do SWE; mediana SC-005 multi-plataforma; p95/fork/FUSE reais; overlays (P2), Android (P4); R7/deploy.
+
 ### [2026-12-06] C011 — matriz SC-001–SC-008 consolidada para decisão R4 (validação; ciclo 048)
 
 - **Tipo**: evidência/consolidação (zero código de produto, zero auto-aprovação).
