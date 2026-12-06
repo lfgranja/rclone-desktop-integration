@@ -93,7 +93,7 @@ jobs:
 
       - name: Install Tauri window smoke prerequisites (bounded)
         timeout-minutes: 10
-        run: sudo apt-get install -y --no-install-recommends rclone xvfb imagemagick
+        run: sudo apt-get install -y --no-install-recommends rclone xvfb imagemagick tesseract-ocr
 
       - name: Run real Tauri window smoke against real rcd (bounded)
         timeout-minutes: 20
@@ -140,6 +140,20 @@ jobs:
         with:
           name: clean-install-screenshot
           path: ${{ runner.temp }}/clean-install/shot.png
+          if-no-files-found: warn
+
+      - name: Run formal latency probe (bounded)
+        timeout-minutes: 15
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/latency-probe
+        run: bash scripts/ci/latency_probe.sh || bash scripts/ci/latency_probe.sh
+
+      - name: Upload latency probe screenshot
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: latency-probe-screenshot
+          path: ${{ runner.temp }}/latency-probe/latency-shot.png
           if-no-files-found: warn
 
       - name: Run MDMV gate
