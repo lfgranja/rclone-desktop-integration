@@ -152,3 +152,11 @@
 - **Decisão/Registro**: 8 amostras Ubuntu 24.04 extraídas dos logs dos runs 47590670867…47600955095 (totais 47–136s) → mediana **56,5s**, máximo 136s, 8/8 sem intervenção. Perna Ubuntu do SC-005 registrada como atendida no `validate.md`; demais plataformas seguem `[NV]`. R4 continua pendente do SWE.
 - **Evidência `[EV]`**: tabela run-a-run e cálculo em `.specify/validations/sc005-median/evidence.md`; cada `verify.sh` futuro adiciona uma amostra.
 - **Pendências**: mediana nas demais plataformas, decisão R4 do SWE, p95/fork/FUSE reais, overlays (P2), Android (P4), R7/deploy.
+
+### [2026-12-06] C016 — metadados e ícone reais do pacote deb (M6; ciclo 053)
+
+- **Tipo**: implementação/evidência (config de bundle + assets; zero código).
+- **Contexto**: `icons/icon.png` era um placeholder 1×1 de 70B do scaffold — o `.deb` instalava ícone invisível e `Description: (none)` (apontado pela ACR do ciclo 046, confirmado por `dpkg-deb`).
+- **Decisão/Registro**: fonte 1024×1024 desenhada programaticamente (anel ciano sobre fundo escuro + "VFS") rodada por `tauri icon` para o conjunto padrão em `src-tauri/icons` (sem `android/`/`ios/`, target é só deb); conf ganha lista de ícones padrão, `category: Utility`, `shortDescription` e `longDescription`.
+- **Evidência `[EV]`**: `.deb` reconstruído exibe Description preenchida e ícones hicolor 32/128/256@2 via `dpkg-deb -I/-c`; inspeção visual do `icon.png` (512×512) confirma desenho limpo. Detalhe em `.specify/validations/bundle-metadata/evidence.md`.
+- **Pendências**: bundle release anexado à release publicada (decisão humana), instalação limpa na máquina do usuário final, decisão R4 do SWE, mediana SC-005 nas demais plataformas, p95/fork/FUSE reais, overlays (P2), Android (P4), R7/deploy.
