@@ -61,14 +61,14 @@ RCLONE_BIN="${RCLONE_BIN:-rclone}"
 [ -x "$(command -v "$RCLONE_BIN" 2>/dev/null || true)" ] || fail "rclone binary not found: $RCLONE_BIN (set RCLONE_BIN)"
 pass "prerequisites present (rclone=$("$RCLONE_BIN" version 2>/dev/null | head -1))"
 
-# Frontend assets for the debug binary: adapter-auto emits no dist output in
-# a bare checkout, so materialize frontendDist from the client output.
+# Frontend assets: the static adapter emits dist/index.html directly (the
+# cycle-045 copy-from-client-output workaround is gone — it produced a
+# frontendDist without an HTML shell, breaking release binaries).
 if [ ! -d "$DESKTOP/node_modules" ]; then npm --prefix "$DESKTOP" ci >/dev/null; fi
-if [ ! -d "$DESKTOP/dist" ]; then
+if [ ! -f "$DESKTOP/dist/index.html" ]; then
   npm --prefix "$DESKTOP" run build >"$OUT/frontend-build.log" 2>&1 \
     || { cat "$OUT/frontend-build.log"; fail "frontend build failed"; }
-  [ -d "$DESKTOP/.svelte-kit/output/client" ] || fail "frontend client output missing"
-  cp -r "$DESKTOP/.svelte-kit/output/client" "$DESKTOP/dist"
+  [ -f "$DESKTOP/dist/index.html" ] || fail "frontend dist/index.html missing after build"
 fi
 pass "frontend assets ready"
 
