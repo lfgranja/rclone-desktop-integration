@@ -1,0 +1,29 @@
+cmake_minimum_required(VERSION 3.16)
+project(rcloneoverlay VERSION 0.1.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
+
+find_package(ECM REQUIRED NO_MODULE)
+list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+include(KDEInstallDirs)
+
+find_package(Qt6 REQUIRED COMPONENTS Core Gui)
+find_package(KF6 REQUIRED COMPONENTS CoreAddons KIOCore)
+
+kcoreaddons_add_plugin(rcloneoverlay
+    SOURCES rcloneoverlayplugin.cpp
+    INSTALL_NAMESPACE "kf6/overlayicon"
+)
+target_link_libraries(rcloneoverlay PRIVATE Qt6::Core Qt6::Gui KF6::KIOCore)
+
+install(FILES
+    icons/rclone-ok.svg
+    icons/rclone-remote.svg
+    icons/rclone-partial.svg
+    icons/rclone-syncing.svg
+    icons/rclone-error.svg
+    icons/rclone-unavailable.svg
+    DESTINATION ${KDE_INSTALL_ICONDIR}/hicolor/scalable/apps
+)
