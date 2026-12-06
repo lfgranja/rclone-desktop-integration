@@ -210,6 +210,10 @@ pub struct OverlayProjectionPublisher {
 struct Retained {
     decisions: Vec<OverlayDecision>,
     snapshot: Option<ProjectionSnapshot>,
+    /// Highest snapshot generation ever published by this publisher; the
+    /// snapshot `generation` never regresses even when the entry carrying
+    /// the maximum is evicted.
+    last_generation: u64,
 }
 
 impl OverlayProjectionPublisher {
@@ -254,15 +258,23 @@ impl OverlayProjectionPublisher {
     ) -> Result<ProjectionSnapshot, OverlayError> {
         let decisions = current_decisions(statuses, now_ms);
         let entries = entries_with_folder_aggregation(&decisions);
+        let entries_generation = entries
+            .iter()
+            .map(|entry| entry.generation)
+            .max()
+            .unwrap_or(0);
+        let last_generation = {
+            let retained = self.retained.lock().map_err(|_| OverlayError::Failed {
+                detail: "overlay projection state lock poisoned".to_owned(),
+            })?;
+            retained.last_generation
+        };
+        let generation = last_generation.max(entries_generation);
         let snapshot = ProjectionSnapshot {
             schema_version: PROJECTION_SCHEMA_VERSION,
             generated_at_ms: now_ms,
             expires_at_ms: now_ms.saturating_add(self.ttl_ms),
-            generation: entries
-                .iter()
-                .map(|entry| entry.generation)
-                .max()
-                .unwrap_or(0),
+            generation,
             roots: self.roots.clone(),
             entries,
         };
@@ -275,6 +287,7 @@ impl OverlayProjectionPublisher {
         let mut retained = self.retained.lock().map_err(|_| OverlayError::Failed {
             detail: "overlay projection state lock poisoned".to_owned(),
         })?;
+        retained.last_generation = generation;
         retained.decisions = decisions;
         retained.snapshot = Some(snapshot.clone());
         Ok(snapshot)
@@ -339,7 +352,31 @@ impl OverlayProjectionPublisher {
         if !(generated_at_ms <= now_ms && now_ms <= expires_at_ms) {
             return Ok(None);
         }
+        if value
+            .get("schemaVersion")
+            .and_then(serde_json::Value::as_u64)
+            != Some(PROJECTION_SCHEMA_VERSION)
+        {
+            return Err(OverlayError::Failed {
+                detail: "overlay projection schema version unsupported".to_owned(),
+            });
+        }
         let target = path.to_string_lossy();
+        let roots = value
+            .get("roots")
+            .and_then(serde_json::Value::as_array)
+            .ok_or_else(|| OverlayError::Failed {
+                detail: "overlay projection has no roots array".to_owned(),
+            })?;
+        let inside_roots = roots.iter().any(|root| {
+            root.as_str().is_some_and(|root| {
+                let root = root.trim_end_matches('/');
+                target.as_ref() == root || target.as_ref().starts_with(&format!("{root}/"))
+            })
+        });
+        if !inside_roots {
+            return Ok(None);
+        }
         let entries = value
             .get("entries")
             .and_then(serde_json::Value::as_array)
@@ -392,7 +429,13 @@ fn current_decisions(statuses: &[PathStatus], now_ms: u64) -> Vec<OverlayDecisio
     let service = OverlayDecisionService;
     let mut best: BTreeMap<&ManagedPath, &PathStatus> = BTreeMap::new();
     for status in statuses {
-        if status.current_state_as_of(now_ms).is_none() {
+        // Filter unpresentable observations *before* dedup (domain plan
+        // rule): a stale/future/unmanaged duplicate with a higher
+        // generation must never shadow a current managed observation.
+        let Some(state) = status.current_state_as_of(now_ms) else {
+            continue;
+        };
+        if state == CanonicalState::Unmanaged {
             continue;
         }
         let is_newer = match best.get(status.path()) {
@@ -621,6 +664,80 @@ mod tests {
             .expect("publish");
         assert_eq!(snapshot.entries.len(), 0);
         assert_eq!(snapshot.generation, 0);
+    }
+
+    #[test]
+    fn unmanaged_duplicate_never_shadows_current_managed_observation() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let publisher = publisher(dir.path());
+        let snapshot = publisher
+            .publish(
+                &[
+                    status("/mnt/rclone/a.txt", CanonicalState::Unmanaged, 9),
+                    status("/mnt/rclone/a.txt", CanonicalState::LocalAvailable, 3),
+                ],
+                10,
+            )
+            .expect("publish");
+        assert_eq!(
+            snapshot.badge_at(Path::new("/mnt/rclone/a.txt"), 11),
+            Some(BadgeVisual::Available)
+        );
+    }
+
+    #[test]
+    fn snapshot_generation_never_regresses_when_max_entry_is_evicted() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let publisher = publisher(dir.path());
+        let first = publisher
+            .publish(&[status("/mnt/rclone/a.txt", CanonicalState::Error, 9)], 10)
+            .expect("first publish");
+        let second = publisher
+            .publish(
+                &[status(
+                    "/mnt/rclone/b.txt",
+                    CanonicalState::LocalAvailable,
+                    2,
+                )],
+                20,
+            )
+            .expect("second publish");
+        assert_eq!(first.generation, 9);
+        assert_eq!(second.generation, 9);
+    }
+
+    #[test]
+    fn oracle_rejects_foreign_schema_and_paths_outside_roots() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let publisher = publisher(dir.path());
+        publisher
+            .publish(
+                &[status("/mnt/rclone/a.txt", CanonicalState::Partial, 1)],
+                10,
+            )
+            .expect("publish");
+        let destination = publisher.destination().to_path_buf();
+        assert_eq!(
+            OverlayProjectionPublisher::read_badge_at(
+                &destination,
+                Path::new("/mnt/rclone-evil/a.txt"),
+                11,
+            )
+            .expect("outside roots oracle"),
+            None
+        );
+        let foreign = dir.path().join("foreign.json");
+        std::fs::write(
+            &foreign,
+            r#"{"schemaVersion":99,"generatedAtMs":1,"expiresAtMs":999999999,"roots":["/mnt/rclone"],"entries":[{"path":"/mnt/rclone/a.txt","badge":"ok"}]}"#,
+        )
+        .expect("write foreign snapshot");
+        assert!(OverlayProjectionPublisher::read_badge_at(
+            &foreign,
+            Path::new("/mnt/rclone/a.txt"),
+            11,
+        )
+        .is_err());
     }
 
     #[cfg(unix)]
