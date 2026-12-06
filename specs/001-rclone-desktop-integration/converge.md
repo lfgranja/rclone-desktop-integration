@@ -104,6 +104,14 @@
 - **Evidência `[EV]`**: primeira corrida local `INSTALL_SECONDS=271`, `TOTAL_SECONDS=277`, screenshot inspecionado visualmente (painel completo do binário instalado, sem Vite). Mediana SC-005 segue `[NV]` até repetições. Detalhe em `.specify/validations/clean-install/evidence.md`.
 - **Pendências**: mediana SC-005, p95 com RC real, mount FUSE real, overlays (P2), Android (P4), R4/R7, anexar bundle à release publicada, deploy.
 
+### [2026-12-06] C014 — prova de lote/latência no fio HTTP (SC-001/SC-007; ciclo 051)
+
+- **Tipo**: implementação/evidência (teste hermético novo; zero código de produto).
+- **Contexto**: a regra ≤50/lote e ≤4/ciclo era provada só no domínio contra fonte fake em memória; nada contava as requisições HTTP reais que o `HttpRcClient` emite.
+- **Decisão/Registro**: `libs/infra/tests/wire_batching_probe.rs` com servidor TCP fake contador que ecoa statuses fork apenas para os paths pedidos: 10.000 paths ⇒ exatamente 4 requisições e 200 apresentados; 100 paths × 3 repetições ⇒ 2 requisições/ciclo, ~11ms/ciclo. Testes comuns (não ignorados) — entram no gate padrão.
+- **Evidência `[EV]`**: saídas impressas das durações/contagens em `.specify/validations/wire-batching/evidence.md`; latência é piso de loopback fake — p95 com VFS real segue `[NV]`.
+- **Pendências**: p95 real (SC-001/SC-007), daemon fork real, mount FUSE, overlays (P2), Android (P4), decisão R4 do SWE, R7/deploy.
+
 ### [2026-12-06] C013 — descoberta um nível dentro dos subdiretórios (FR-001; ciclo 050)
 
 - **Tipo**: implementação/evidência.
