@@ -5,7 +5,7 @@
 | 1 | `cargo test -p rclone-infra --locked --test wire_batching_probe` (10k paths) | servidor fake observou **4 requisições**, 200 apresentados, ciclo em 79ms (`wire_batching 10k paths: requests=4 presented=200 elapsed=79.46ms`) | PASS |
 | 2 | Mesmo comando (100 paths × 3 repetições) | 2 requisições/ciclo (6 total); 100 apresentados/ciclo; ciclos de 10,6–11,9ms — todos ≪5s | PASS |
 | 3 | `cargo clippy -p rclone-infra --all-targets --locked -- -D warnings` + fmt | limpo sob pedantic (correção de imports `rclone_domain::service`) | PASS |
-| 4 | `cargo nextest run --workspace --locked` | a registrar no fechamento (suíte passa a incluir os 2 testes novos, não ignorados) | `[NV]` até o run |
+| 4 | `cargo nextest run --workspace --locked` | `169 tests run: 169 passed, 3 skipped` (167 anteriores + 2 novos do fio, não ignorados) | PASS |
 | 5 | CI no head do PR | a observar no head exato antes do merge | `[NV]` até o run |
 | ACR | revisão independente em sessão distinta | a registrar no PR | `[NV]` até o parecer |
 
