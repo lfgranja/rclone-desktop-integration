@@ -39,10 +39,12 @@ pub async fn query_status_impl(
         .collect())
 }
 
-/// Maximum number of top-level entries auto-discovery may surface.
+/// Maximum number of entries (top-level plus one level deep) auto-discovery
+/// may surface.
 pub const DISCOVER_CAP: usize = 200;
 
-/// Discovers the visible top-level entries under the configured mount root.
+/// Discovers the visible entries under the configured mount root: top-level
+/// entries plus one level into each top-level directory.
 ///
 /// The panel calls this only when the user supplied no `paths` parameter, so
 /// a fresh launch monitors the mount contents instead of an empty panel.
@@ -72,7 +74,9 @@ pub async fn discover_paths_impl(state: &AppState) -> Result<Vec<String>, String
     })
 }
 
-/// Lists the top-level entry paths under `root`, sorted by entry name and
+/// Lists the discoverable entry paths under `root`: the top-level entries
+/// plus, one level down, the entries inside each top-level *directory*
+/// (symlinked directories are not followed). Sorted by full path and
 /// truncated to `cap`. A missing or unreadable root yields an empty list.
 #[must_use]
 pub fn discover_entries(root: &Path, cap: usize) -> Vec<String> {
@@ -83,17 +87,42 @@ pub fn discover_entries(root: &Path, cap: usize) -> Vec<String> {
     // do not exist, and names the comma-separated `paths` contract cannot
     // represent (contains `,` or edge whitespace) are excluded — the same
     // restriction the manual path editor enforces.
-    let mut names: Vec<String> = read_dir
+    let mut top: Vec<(String, bool)> = read_dir
         .flatten()
-        .filter_map(|entry| entry.file_name().into_string().ok())
-        .filter(|name| !name.contains(',') && name.trim() == name.as_str())
+        .filter_map(|entry| {
+            let is_dir = entry.file_type().is_ok_and(|kind| kind.is_dir());
+            entry
+                .file_name()
+                .into_string()
+                .ok()
+                .map(|name| (name, is_dir))
+        })
+        .filter(|(name, _)| !name.contains(',') && name.trim() == name.as_str())
         .collect();
-    names.sort();
-    names.truncate(cap);
-    names
-        .into_iter()
-        .map(|name| root.join(name).to_string_lossy().into_owned())
-        .collect()
+    top.sort_by(|left, right| left.0.cmp(&right.0));
+
+    let mut paths: Vec<String> = top
+        .iter()
+        .map(|(name, _)| root.join(name).to_string_lossy().into_owned())
+        .collect();
+    for (name, is_dir) in &top {
+        if !is_dir {
+            continue;
+        }
+        let Ok(children) = std::fs::read_dir(root.join(name)) else {
+            continue;
+        };
+        paths.extend(
+            children
+                .flatten()
+                .filter_map(|entry| entry.file_name().into_string().ok())
+                .filter(|child| !child.contains(',') && child.trim() == child.as_str())
+                .map(|child| root.join(name).join(child).to_string_lossy().into_owned()),
+        );
+    }
+    paths.sort();
+    paths.truncate(cap);
+    paths
 }
 
 fn now_ms() -> u64 {
@@ -137,6 +166,10 @@ mod discover_tests {
             fs::write(root.join(name), b"").expect("fixture entry");
         }
         fs::create_dir(root.join("subdir")).expect("fixture subdir");
+        fs::write(root.join("subdir").join("inner.txt"), b"").expect("nested entry");
+        fs::write(root.join("subdir").join("a,b.txt"), b"").expect("nested comma entry");
+        fs::create_dir(root.join("subdir").join("deep")).expect("fixture deep subdir");
+        fs::write(root.join("subdir").join("deep").join("nested.txt"), b"").expect("depth-2 entry");
 
         let capped = discover_entries(&root, 2);
         assert_eq!(capped.len(), 2, "cap must truncate the sorted entries");
@@ -148,8 +181,16 @@ mod discover_tests {
 
         assert_eq!(
             found.len(),
-            4,
-            "comma/edge-space names must be excluded: {found:?}"
+            6,
+            "top-level plus one level deep, comma/edge-space excluded: {found:?}"
+        );
+        assert!(
+            found.iter().any(|path| path.ends_with("subdir/inner.txt")),
+            "one-level-deep entries must be discovered: {found:?}"
+        );
+        assert!(
+            !found.iter().any(|path| path.contains("nested.txt")),
+            "depth-2 entries must not be discovered: {found:?}"
         );
         assert!(
             found.iter().all(|path| !path.contains(',')),

@@ -1,3 +1,10 @@
+## 2026-12-06 — ciclo 050: descoberta em profundidade no mount (P1)
+
+- **session_title**: `rclone-desktop-integration - descoberta em profundidade no mount (ciclo 050)`. **session_id**: `20261206T040816Z-ciclo-050-discover-depth`. Base `dev @ c55fe3f`; PR #261 (`dev → main`, ciclo 049) fundido pelo SWE em 2026-12-06T04:03:27Z.
+- **Abertura 0.b `[EV]`**: zero PRs abertos; checkout limpo; sem stashes/worktrees extras; preservadas `pr181`/`revert-156`. Babysitter do ciclo 049 encerrado por cumprimento.
+- **Pesquisa dirigida (overlay) `[EV]`**: Dolphin 26.08.3 não oferece API estável de emblemas de overlay (feature histórica; depende de componente KIO) — confiança mínima para P2 neste ciclo.
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — descoberta também um nível dentro dos subdiretórios top-level** = `3×5×2×4×4 = 480` (harness de latência = 288; overlay Dolphin = 20/capacidade). **DoD**: `discover_entries` inclui entradas de profundidade 1 (sem seguir symlinks de diretório), mesmos filtros (UTF-8, sem vírgula/espaço de borda), ordenação global por path e cap total 200; testes unitários cobrem profundidade, exclusão da profundidade 2 e cap; suítes verdes. Fecha o restante do item "descoberta automática das entradas visíveis" no escopo de profundidade 1.
+
 ## 2026-12-06 — ciclo 049: mediana SC-005 das instalações limpas na CI (Ubuntu)
 
 - **session_title**: `rclone-desktop-integration - mediana SC-005 de instalações limpas (ciclo 049)`. **session_id**: `20261206T031604Z-ciclo-049-sc005`. Base `dev @ 070f9bd`; PR #258 (`dev → main`, ciclo 048) aberto e GREEN na fila do SWE.
