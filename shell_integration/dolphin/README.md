@@ -28,8 +28,10 @@ ln -sf /usr/lib64/qt6/bin/qtpaths ../prefix/usr/lib64/qt6/bin/qtpaths
 
 The extracted CMake configs expect every Qt library file inside the prefix; for
 a one-file plugin it is simpler and more reliable to drive `moc` + `g++`
-directly (the CMake project in this directory works on a normal developer
-installation):
+directly. The CMake project in this directory follows KDE conventions
+(`ECM` + `KDECMakeSettings`) but **was not configured on this host** `[NV]`:
+the extracted prefix is not a complete Qt installation, so only the direct
+command below was verified here.
 
 ```sh
 P=/tmp/dolphin-spike/prefix/usr; B=/tmp/dolphin-spike/build; mkdir -p $B
@@ -46,8 +48,7 @@ g++ -std=c++20 -fPIC -shared -O2 -I$B \
 ```sh
 install -Dm755 /tmp/dolphin-spike/build/rcloneoverlay.so \
   ~/.local/share/qt6/plugins/kf6/overlayicon/rcloneoverlay.so
-install -Dm644 icons/rclone-*.svg \
-  ~/.local/share/icons/hicolor/scalable/apps/rclone-ok.svg   # repeat per icon
+install -Dm644 icons/rclone-*.svg -t ~/.local/share/icons/hicolor/scalable/apps/
 gtk-update-icon-cache -f -t ~/.local/share/icons/hicolor || true
 ```
 
@@ -62,7 +63,23 @@ export; the projection file expires by TTL on its own.
 
 ## Probe (diagnostic oracle)
 
-`probe/plugin_probe.cpp` loads the built plugin with `QPluginLoader` and prints
-`getOverlays()` per path, plus an optional `--bench` (100k calls). It asserts the
-badge mapping, the absence of badges outside the projection and the TTL (an
-expired snapshot yields no badges).
+`probe/plugin_probe.cpp` loads the built plugin with `QPluginLoader` and asserts
+the badge mapping for a fixed scenario; `--expect-expired` asserts that nothing
+is painted (expired/future/regressive snapshot); `--bench` times 100k calls in
+three repetitions. Build it like the plugin (same flags, linking
+`-lKF6KIOCore -lQt6Core`) and run:
+
+```sh
+plugin_probe ~/.local/share/qt6/plugins/kf6/overlayicon/rcloneoverlay.so
+plugin_probe ... --expect-expired
+plugin_probe ... --bench
+```
+
+## Trust boundary
+
+The projection is written by the same user into a `0700` runtime directory as a
+`0600` file, and contains display-only badge names. The plugin nevertheless
+whitelists the six badge families, requires `schemaVersion == 1`, rejects
+snapshots that are expired, future-dated or generation-regressive, and only
+paints paths inside the declared `roots`. A stale or forged projection can
+therefore at most paint a known badge on a managed path.

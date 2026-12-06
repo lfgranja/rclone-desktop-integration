@@ -7,7 +7,9 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(ECM REQUIRED NO_MODULE)
 list(APPEND CMAKE_MODULE_PATH ${ECM_MODULE_PATH})
+include(ECM)
 include(KDEInstallDirs)
+include(KDECMakeSettings)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Gui)
 find_package(KF6 REQUIRED COMPONENTS CoreAddons KIOCore)
