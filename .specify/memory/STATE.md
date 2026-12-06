@@ -1,3 +1,10 @@
+## 2026-12-06 — ciclo 049: mediana SC-005 das instalações limpas na CI (Ubuntu)
+
+- **session_title**: `rclone-desktop-integration - mediana SC-005 de instalações limpas (ciclo 049)`. **session_id**: `20261206T031604Z-ciclo-049-sc005`. Base `dev @ 070f9bd`; PR #258 (`dev → main`, ciclo 048) aberto e GREEN na fila do SWE.
+- **Abertura 0.b `[EV]`**: drenagem vazia exceto a promoção #258 (não mesclar); checkout limpo; sem stashes/worktrees extras; preservadas `pr181`/`revert-156`.
+- **Colheita `[EV]`**: o probe de instalação limpa roda em todo run `verify.sh` desde o ciclo 047 — 8 amostras Ubuntu 24.04 extraídas dos logs dos runs 47590670867, 47594577799, 47595780236, 47597783244, 47599295350, 47600156445, 47600970289, 47600955095: totais 136/47/56/51/95/57/68/47s → **mediana 56,5s**, máximo 136s, 8/8 sem intervenção. Amostras locais (mesma plataforma, host de trabalho) 173–393s corroboram a ordem de grandeza, fora da mediana formal por ambiente distinto.
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido registrar a mediana por plataforma no `validate.md` = `4×5×3×5×5 = 1500`. **DoD**: SC-005 atualizado para perna Ubuntu `ATENDIDO` (n=8 ≥5, mediana 56,5s <600s, 100% sem intervenção) com demais plataformas `[NV]`; R4 segue pendente do SWE. Nenhuma rodada nova de probe é necessária — a CI já produz a série a cada PR.
+
 ## 2026-12-06 — ciclo 048: matriz SC-001–SC-008 consolidada para decisão R4 (P1/validação)
 
 - **session_title**: `rclone-desktop-integration - matriz SC e R4 consolidado (ciclo 048)`. **session_id**: `20261206T022003Z-ciclo-048-r4`. Base `dev @ 44625fd`; PR #255 (`dev → main`, ciclo 047) fundido pelo SWE em 2026-12-06T02:17:54Z.
