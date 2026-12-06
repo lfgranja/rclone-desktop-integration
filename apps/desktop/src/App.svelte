@@ -180,10 +180,6 @@
         <Icon name="pulse" size={17} />
         <span>Visão geral</span>
       </a>
-      <a class="rail__link" href="/design-system">
-        <Icon name="grid" size={17} />
-        <span>Design System</span>
-      </a>
     </nav>
 
     <div class="rail__spacer"></div>
