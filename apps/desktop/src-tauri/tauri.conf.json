@@ -29,7 +29,14 @@
     "active": true,
     "targets": ["deb"],
     "icon": [
-      "icons/icon.png"
-    ]
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "Utility",
+    "shortDescription": "VFS Observatory — rclone status panel",
+    "longDescription": "Local-first desktop panel (Tauri + Svelte 5 over a pure Rust domain) that shows the canonical per-file state of rclone VFS mounts — local, remote-only, partial, pending/uploading, errors — and manages remotes through the loopback RC API, without duplicating rclone's operational state."
   }
 }

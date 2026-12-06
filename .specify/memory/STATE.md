@@ -1,3 +1,10 @@
+## 2026-12-06 — ciclo 053: metadados e ícone reais do pacote deb (release M6)
+
+- **session_title**: `rclone-desktop-integration - metadados e ícone do pacote deb (ciclo 053)`. **session_id**: `20261206T133804Z-ciclo-053-bundle-meta`. Base `dev @ 523cdf6`; PR #270 (`dev → main`, ciclo 052) fundido pelo SWE em 2026-12-06T13:36:18Z.
+- **Abertura 0.b `[EV]`**: zero PRs abertos; checkout limpo; sem stashes/worktrees extras; preservadas `pr181`/`revert-156`.
+- **Sonda `[EV]`**: `icons/icon.png` é um placeholder de **1×1 px (70B)** do scaffold; o `.deb` dos ciclos 046/047 instala ícone hicolor 1×1 e `Description: (none)` (conferido pela ACR via `dpkg-deb -I/-c`).
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — metadados + ícone reais** = `3×5×2×4×5 = 600` (overlay = 20, sem API estável; p95 formal = 288, depende de daemon fork). **DoD**: fonte 1024×1024 gerada programaticamente + `tauri icon` produz o conjunto em `src-tauri/icons`; conf com `targets=["deb"]`, lista de ícones padrão, `category`/`shortDescription`/`longDescription`; `.deb` reconstruído exibe Description preenchida e ícones dimensionados via `dpkg-deb -I/-c`; suítes verdes. Fecha o resíduo de metadados do item bundle (ciclo 046/047); anexar à release publicada segue decisão humana.
+
 ## 2026-12-06 — ciclo 052: prova formal de latência mudança→painel (SC-001)
 
 - **session_title**: `rclone-desktop-integration - prova formal de latência SC-001 (ciclo 052)`. **session_id**: `20261206T064215Z-ciclo-052-latency`. Base `dev @ 349489d`; PR #267 (`dev → main`, ciclo 051) aberto e GREEN na fila do SWE.
