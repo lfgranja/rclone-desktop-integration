@@ -128,9 +128,11 @@ jobs:
       - name: Run clean-install probe in disposable container (bounded)
         timeout-minutes: 20
         env:
-          DEB_PATH: ${{ github.workspace }}/apps/desktop/src-tauri/target/release/bundle/deb/rclone-desktop-integration_0.0.1-alpha_amd64.deb
           SMOKE_OUT: ${{ runner.temp }}/clean-install
-        run: bash scripts/ci/clean_install_probe.sh
+        run: |
+          DEB_PATH=$(find apps/desktop/src-tauri/target/release/bundle/deb -maxdepth 1 -name '*.deb' | head -1)
+          test -n "$DEB_PATH"
+          DEB_PATH="$DEB_PATH" bash scripts/ci/clean_install_probe.sh
 
       - name: Upload clean-install screenshot
         if: always()

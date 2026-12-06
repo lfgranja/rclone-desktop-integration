@@ -34,9 +34,10 @@ if [ -z "$DEB_PATH" ]; then
   [ -f "$DESKTOP/dist/index.html" ] || fail "frontend dist/index.html missing after build"
   (cd "$DESKTOP" && ./node_modules/.bin/tauri build --bundles deb >"$OUT/deb-build.log" 2>&1) \
     || { tail -20 "$OUT/deb-build.log"; fail "release deb build failed"; }
-  DEB_PATH=$(find "$DESKTOP/src-tauri/target/release/bundle/deb" -maxdepth 1 -name '*.deb' | head -1)
+  DEB_PATH=$(find "$DESKTOP/src-tauri/target/release/bundle/deb" -maxdepth 1 -name '*.deb' 2>/dev/null | head -1 || true)
 fi
 [ -n "$DEB_PATH" ] && [ -f "$DEB_PATH" ] || fail "deb artifact not found: ${DEB_PATH:-unset}"
+DEB_PATH=$(realpath "$DEB_PATH")
 pass "deb artifact ready ($(stat -c%s "$DEB_PATH")B)"
 
 docker image inspect "$IMAGE" >/dev/null 2>&1 || docker pull "$IMAGE" >/dev/null \
@@ -50,8 +51,8 @@ export DEBIAN_FRONTEND=noninteractive
 fail(){ printf 'INNER FAIL %s\n' "$*" >&2; exit 1; }
 T0=$(date +%s)
 apt-get update -qq >/tmp/apt.log 2>&1 || { tail -5 /tmp/apt.log; fail "apt update"; }
-apt-get install -y -qq /tmp/app.deb xvfb imagemagick rclone curl >>/tmp/apt.log 2>&1 \
-  || { tail -15 /tmp/apt.log; fail "apt install deb+deps"; }
+timeout 480 apt-get install -y -qq /tmp/app.deb xvfb imagemagick rclone curl tesseract-ocr >>/tmp/apt.log 2>&1 \
+  || { tail -15 /tmp/apt.log; fail "apt install deb+deps (timeout ou erro)"; }
 T1=$(date +%s)
 echo "INSTALL_SECONDS=$((T1-T0))"
 command -v rclone-desktop >/dev/null || fail "installed binary missing: rclone-desktop"
@@ -103,6 +104,9 @@ for _ in $(seq 1 15); do
   sleep 2
 done
 [ "$shot_ok" = 1 ] || fail "installed app never rendered a panel (size=${size:-0} mean=${mean:-unknown})"
+tesseract /tmp/w/shot.png stdout 2>/dev/null | grep -qiE 'VFS Observatory|monitorad' \
+  || fail "panel heading text not found in screenshot OCR"
+echo "PANEL_TEXT=found"
 T2=$(date +%s)
 echo "SHOT_SIZE=$size SHOT_MEAN=$mean"
 echo "TOTAL_SECONDS=$((T2-T0))"
@@ -114,12 +118,15 @@ trap cleanup_container EXIT
 docker run -d --name "$NAME" -v "$DEB_PATH:/tmp/app.deb:ro" "$IMAGE" sleep infinity >/dev/null \
   || fail "cannot start probe container"
 docker cp "$OUT/inner.sh" "$NAME:/tmp/inner.sh" >/dev/null
-START=$(date +%s)
-docker exec "$NAME" bash /tmp/inner.sh >"$OUT/inner.log" 2>&1 || { cat "$OUT/inner.log"; fail "clean-install probe failed inside container"; }
+set +e
+docker exec "$NAME" bash /tmp/inner.sh >"$OUT/inner.log" 2>&1
+INNER_RC=$?
+set -e
 cat "$OUT/inner.log"
-docker cp "$NAME:/tmp/w/shot.png" "$OUT/shot.png" >/dev/null 2>&1 \
-  || fail "screenshot copy-out failed"
-ELAPSED=$(( $(date +%s) - START ))
+docker cp "$NAME:/tmp/w/shot.png" "$OUT/shot.png" >/dev/null 2>&1 || true
+[ "$INNER_RC" = 0 ] || fail "clean-install probe failed inside container"
+grep -q 'PANEL_TEXT=found' "$OUT/inner.log" || fail "panel text assertion missing from probe output"
+[ -f "$OUT/shot.png" ] || fail "screenshot copy-out failed"
 INSTALL_SECONDS=$(grep -o 'INSTALL_SECONDS=[0-9]*' "$OUT/inner.log" | tail -1 | cut -d= -f2)
 TOTAL_SECONDS=$(grep -o 'TOTAL_SECONDS=[0-9]*' "$OUT/inner.log" | tail -1 | cut -d= -f2)
 [ -n "$INSTALL_SECONDS" ] && [ -n "$TOTAL_SECONDS" ] || fail "timing lines missing from probe output"
