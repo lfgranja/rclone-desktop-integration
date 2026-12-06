@@ -13,6 +13,7 @@
   "devDependencies": {
     "@playwright/test": "1.65.1",
     "@sveltejs/adapter-auto": "^3",
+    "@sveltejs/adapter-static": "^3.0.11",
     "@sveltejs/kit": "^2",
     "@sveltejs/vite-plugin-svelte": "^5",
     "@tauri-apps/api": "2.13.0",

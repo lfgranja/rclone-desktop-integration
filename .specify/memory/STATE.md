@@ -1,3 +1,10 @@
+## 2026-12-06 — ciclo 047: instalação limpa cronometrada + correção do embedding release (SC-005)
+
+- **session_title**: `rclone-desktop-integration - instalação limpa cronometrada do deb (ciclo 047)`. **session_id**: `20261206T003748Z-ciclo-047-cleaninstall`. Base `dev @ 330f23d`; PR #252 (`dev → main`, ciclo 046) fundido pelo SWE em 2026-12-06T00:13:04Z.
+- **Abertura 0.b `[EV]`**: zero PRs abertos; checkout limpo; sem stashes/worktrees extras; preservadas `pr181`/`revert-156`.
+- **Sonda `[EV]` (bug real)**: `.deb` release construído localmente e instalado em container Ubuntu 24.04 descartável: `apt install` concluiu em 214s com deps resolvidas (binário + `.desktop` presentes), mas o app instalado exibe **`asset not found: index.html`** — o `adapter-auto` não emite o shell SPA em `frontendDist`, então todo build não-dev (release/`tauri build`) está quebrado; o modo debug mascarava via `devUrl`. Em Debian 12 o mesmo binário nem inicia (glibc 2.39 > 2.36) — esperado para build na máquina/Ubuntu 24.04 da CI.
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — corrigir embedding (`@sveltejs/adapter-static`, fallback `index.html` → `dist`) + probe de instalação limpa cronometrado em container** = `5×4×4×2×4 = 640`. **DoD**: `tauri build --bundles deb` (release) gera `.deb` cujo binário instalado em container Ubuntu 24.04 descartável renderiza o painel (screenshot) com instalação+primeiro render < 600s, provado por script versionado local e na CI (artefato), sem o truque de copiar `.svelte-kit/output/client` para `dist`. Fecha SC-005 (instalação limpa ≤10 min, primeira medição) e o bug de embedding. Venue: build local + container local/CI.
+
 ## 2026-12-05 — ciclo 046: bundle instalável deb (release M6)
 
 - **session_title**: `rclone-desktop-integration - bundle instalável deb (ciclo 046)`. **session_id**: `20261205T233213Z-ciclo-046-deb`. Base `dev @ b769a4e`; PR #249 (`dev → main`, ciclo 045) fundido pelo SWE em 2026-12-05T23:29:24Z.

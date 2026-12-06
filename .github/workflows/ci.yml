@@ -109,22 +109,36 @@ jobs:
           path: ${{ runner.temp }}/tauri-smoke/shot.png
           if-no-files-found: warn
 
-      - name: Build deb bundle artifact (bounded, debug proof)
-        timeout-minutes: 20
+      - name: Build deb bundle artifact (bounded, release)
+        timeout-minutes: 30
         working-directory: apps/desktop
         run: |
           test -d node_modules || npm ci
           npm run build
-          rm -rf dist && cp -r .svelte-kit/output/client dist
-          ./node_modules/.bin/tauri build --debug --bundles deb
+          ./node_modules/.bin/tauri build --bundles deb
 
       - name: Upload deb bundle artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: deb-bundle
-          path: apps/desktop/src-tauri/target/debug/bundle/deb/*.deb
+          path: apps/desktop/src-tauri/target/release/bundle/deb/*.deb
           if-no-files-found: error
+
+      - name: Run clean-install probe in disposable container (bounded)
+        timeout-minutes: 20
+        env:
+          DEB_PATH: ${{ github.workspace }}/apps/desktop/src-tauri/target/release/bundle/deb/rclone-desktop-integration_0.0.1-alpha_amd64.deb
+          SMOKE_OUT: ${{ runner.temp }}/clean-install
+        run: bash scripts/ci/clean_install_probe.sh
+
+      - name: Upload clean-install screenshot
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: clean-install-screenshot
+          path: ${{ runner.temp }}/clean-install/shot.png
+          if-no-files-found: warn
 
       - name: Run MDMV gate
         run: bash verify.sh
