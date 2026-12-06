@@ -120,3 +120,11 @@
 - **Evidência `[EV]`**: build local produziu `rclone-desktop-integration_0.0.1-alpha_amd64.deb` (5.70 MiB); `dpkg-deb -I/-c` confirma pacote/binário/ícone/depends. CI no head do PR em `.specify/validations/deb-bundle/evidence.md`.
 - **Impacto**: instalador Debian existe e é provado a cada PR; instalação limpa medida (SC-005) e bundle release assinado seguem pendentes.
 - **Pendências**: SC-005 (instalação limpa ≤10 min), R4/R7, p95, FUSE, overlays, Android, deploy.
+
+### [2026-12-06] C012 — mediana SC-005 (perna Ubuntu) a partir das amostras da CI (ciclo 049)
+
+- **Tipo**: evidência/consolidação (zero código; o probe permanente do ciclo 047 já produz a série a cada `verify.sh`).
+- **Contexto**: a matriz do ciclo 048 deixou o SC-005 como `PARCIAL` com mediana `[NV]` por falta de repetições contadas; bastava colher os logs dos runs já executados.
+- **Decisão/Registro**: 8 amostras Ubuntu 24.04 extraídas dos logs dos runs 47590670867…47600955095 (totais 47–136s) → mediana **56,5s**, máximo 136s, 8/8 sem intervenção. Perna Ubuntu do SC-005 registrada como atendida no `validate.md`; demais plataformas seguem `[NV]`. R4 continua pendente do SWE.
+- **Evidência `[EV]`**: tabela run-a-run e cálculo em `.specify/validations/sc005-median/evidence.md`; cada `verify.sh` futuro adiciona uma amostra.
+- **Pendências**: mediana nas demais plataformas, decisão R4 do SWE, p95/fork/FUSE reais, overlays (P2), Android (P4), R7/deploy.
