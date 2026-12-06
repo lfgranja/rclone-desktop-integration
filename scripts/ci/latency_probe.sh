@@ -5,7 +5,7 @@
 # reflects the new state. Each local→remote transition must land in <5s.
 #
 # Measurement honesty: elapsed includes the app's 2s polling cycle and the
-# probe's 0.5s capture cadence, so numbers are an upper bound on the true
+# probe's capture cadence, so numbers are an upper bound on the true
 # change→paint latency — and a floor vs. a real VFS daemon (fake answers
 # instantly). Overlay latency remains unverified (P2 not implemented).
 set -euo pipefail
@@ -29,11 +29,18 @@ require import; require identify; require tesseract
 XVFB_PID=; FAKE_PID=; VITE_PID=; APP_PID=
 cleanup() {
   trap - EXIT
+  # Keep the last poll crop as the failure artifact too, not only on success.
+  [ -f "$OUT/poll-crop.png" ] && cp "$OUT/poll-crop.png" "$OUT/latency-shot.png" 2>/dev/null || true
   [ -n "$APP_PID" ] && kill -- "-$APP_PID" 2>/dev/null || true
   [ -n "$VITE_PID" ] && kill -- "-$VITE_PID" 2>/dev/null || true
   [ -n "$FAKE_PID" ] && kill "$FAKE_PID" 2>/dev/null || true
   [ -n "$XVFB_PID" ] && kill "$XVFB_PID" 2>/dev/null || true
   rm -f "$OUT/cred/rclone-rc"
+}
+set_state() {
+  # Atomic flip via tmp+mv: readers never observe a truncated control file.
+  printf '%s' "$1" > "$OUT/state.txt.tmp"
+  mv "$OUT/state.txt.tmp" "$OUT/state.txt"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -155,10 +162,11 @@ wait_text() {
   local pattern="$1" deadline="$2" start now
   start=$(date +%s.%N)
   while :; do
-    DISPLAY=":$DISPLAY_NUM" import -window root "$OUT/poll.png" 2>/dev/null || true
-    # OCR only the panel region, downscaled: full-frame tesseract costs
-    # ~1s per poll and would inflate the measurement it is taking.
-    convert "$OUT/poll.png" -crop 700x560+580+220 "$OUT/poll-crop.png" 2>/dev/null || true
+    rm -f "$OUT/poll.png" "$OUT/poll-crop.png"
+    # Capture only the panel region (import -crop): full-frame OCR costs
+    # ~1s per poll and would inflate the measurement it is taking. Failures
+    # remove the frame instead of re-reading a stale one.
+    DISPLAY=":$DISPLAY_NUM" import -window root -crop 700x560+580+220 "$OUT/poll-crop.png" 2>/dev/null || true
     if [ -f "$OUT/poll-crop.png" ] && tesseract "$OUT/poll-crop.png" - 2>/dev/null | grep -qiE "$pattern"; then
       now=$(date +%s.%N)
       python3 -c "print(f'{$now-$start:.2f}')"
@@ -175,10 +183,10 @@ wait_text() {
 
 MAX_SECS=0
 for rep in $(seq 1 "$REPS"); do
-  printf 'local' > "$OUT/state.txt"
+  set_state local
   settle=$(wait_text 'LOCALAVAILABLE|Disponível' 20) \
     || fail "rep $rep: panel never showed the local state"
-  printf 'remote' > "$OUT/state.txt"
+  set_state remote
   elapsed=$(wait_text 'REMOTEONLY|Somente no remoto' 20) \
     || fail "rep $rep: panel never showed the remote state"
   over=$(python3 -c "import sys; sys.exit(0 if float('$elapsed')>float('$BUDGET') else 1)" && echo 1 || echo 0)
@@ -186,5 +194,5 @@ for rep in $(seq 1 "$REPS"); do
   MAX_SECS=$(python3 -c "print(max(float('$MAX_SECS'), float('$elapsed')))")
   pass "rep $rep local->remote reflected in ${elapsed}s (settle ${settle}s)"
 done
-cp "$OUT/poll.png" "$OUT/latency-shot.png" 2>/dev/null || true
+DISPLAY=":$DISPLAY_NUM" import -window root "$OUT/latency-shot.png" 2>/dev/null || true
 printf '%s PASS latency_probe reps=%s max_change_to_panel=%ss budget=%ss\n' "$(ts)" "$REPS" "$MAX_SECS" "$BUDGET"

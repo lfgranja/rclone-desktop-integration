@@ -3,7 +3,7 @@
 - **session_title**: `rclone-desktop-integration - prova formal de latência SC-001 (ciclo 052)`. **session_id**: `20261206T064215Z-ciclo-052-latency`. Base `dev @ 349489d`; PR #267 (`dev → main`, ciclo 051) aberto e GREEN na fila do SWE.
 - **Abertura 0.b `[EV]`**: drenagem vazia exceto a promoção #267 (não mesclar); checkout limpo; sem stashes/worktrees extras; preservadas `pr181`/`revert-156`.
 - **Sonda manual `[EV]`**: servidor fake fork (flip por arquivo de controle) + app real sob Xvfb/Vite: transições local→remoto refletidas no painel em **3,80s / 3,63s / 4,45s** (3 repetições, polling de OCR a cada 0,5s) — todas <5s do SC-001. Latência inclui o ciclo de polling de 2s + cadência de captura/OCR do probe (declarado na evidência).
-- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — probe de latência versionado na CI** = `4×4×3×3×4 = 576` (overlay Dolphin = 20, sem API estável). **DoD**: `scripts/ci/latency_probe.sh` autônomo (fake fork interno, build se preciso, 3 flips cronometradas <5s cada com assertiva OCR do estado novo) PASS local e na CI com screenshot; fecha a metade "painel" do SC-001 formal (overlay segue `[NV]`).
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — probe de latência versionado na CI** = `4×4×3×3×4 = 576` (overlay Dolphin = 20, sem API estável). **DoD**: `scripts/ci/latency_probe.sh` autônomo (fake fork interno, build se preciso, 3 flips cronometradas <5s cada com assertiva OCR do estado novo) PASS local e na CI com screenshot; evidencia a metade "painel" do SC-001 (overlay segue `[NV]`; p95 formal sobre VFS real também `[NV]`).
 
 ## 2026-12-06 — ciclo 051: prova de lote e latência no fio HTTP (SC-001/SC-007)
 

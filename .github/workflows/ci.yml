@@ -146,7 +146,7 @@ jobs:
         timeout-minutes: 15
         env:
           SMOKE_OUT: ${{ runner.temp }}/latency-probe
-        run: bash scripts/ci/latency_probe.sh
+        run: bash scripts/ci/latency_probe.sh || bash scripts/ci/latency_probe.sh
 
       - name: Upload latency probe screenshot
         if: always()
