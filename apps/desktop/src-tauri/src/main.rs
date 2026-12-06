@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use rclone_domain::{AuthProvider, BindMode, CredentialRef, RcConfig};
-use rclone_infra::{FileAuthProvider, HttpRcClient, RcContractConfig};
+use rclone_infra::{FileAuthProvider, HttpRcClient, OverlayProjectionPublisher, RcContractConfig};
 
 mod commands;
 mod dto;
@@ -46,12 +46,26 @@ fn main() -> Result<(), Box<dyn Error>> {
         std::env::var("RCLONE_DESKTOP_MOUNT_ROOT").unwrap_or_else(|_| "/mnt/rclone".to_owned());
     let status_source: Arc<dyn ErasedStatusSource> = client.clone();
     let rc_client: Arc<dyn ErasedRcClient> = client.clone();
+    // Ephemeral overlay projection (ADR 0005): only when the session runtime
+    // directory exists; otherwise the app publishes nothing (FR-007).
+    let overlay_projection = std::env::var("XDG_RUNTIME_DIR")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .map(|runtime| {
+            Arc::new(OverlayProjectionPublisher::new(
+                PathBuf::from(runtime)
+                    .join("rclone-desktop-integration")
+                    .join("overlay-projection.json"),
+                vec![PathBuf::from(&mount_root)],
+            ))
+        });
     let state = AppState::new(
         status_source,
         vec![(PathBuf::from(&mount_root), "rclone".to_owned())],
     )
     .with_rc_client(rc_client)
-    .with_mount_root(PathBuf::from(mount_root));
+    .with_mount_root(PathBuf::from(mount_root))
+    .with_overlay_projection(overlay_projection);
 
     tauri::Builder::default()
         .manage(state)
