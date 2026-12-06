@@ -109,5 +109,22 @@ jobs:
           path: ${{ runner.temp }}/tauri-smoke/shot.png
           if-no-files-found: warn
 
+      - name: Build deb bundle artifact (bounded, debug proof)
+        timeout-minutes: 20
+        working-directory: apps/desktop
+        run: |
+          test -d node_modules || npm ci
+          npm run build
+          rm -rf dist && cp -r .svelte-kit/output/client dist
+          ./node_modules/.bin/tauri build --debug --bundles deb
+
+      - name: Upload deb bundle artifact
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: deb-bundle
+          path: apps/desktop/src-tauri/target/debug/bundle/deb/*.deb
+          if-no-files-found: error
+
       - name: Run MDMV gate
         run: bash verify.sh

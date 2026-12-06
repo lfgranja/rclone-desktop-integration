@@ -40,7 +40,7 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | P2 — Overlays | ~10% | `OverlayDecisionService` puro + agregação de capabilities + aviso FR-007 no painel | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin), zero contratos por SO, zero detecção real de capacidade |
 | P3 — Remotes | ~75% | `RemoteService`, CRUD no adaptador RC, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge no painel, criação/remoção/edição de parâmetros pela GUI (`create_remote`/`remove_remote`/`update_remote`) | conectar e desconectar; fluxo de reconexão (FR-018). WIP local não mesclado existe em `.specify/queue/worktrees/connect-disconnect` (`[NV]`) |
 | P4 — Android | 0% | — | `DocumentsProvider`/SAF, projeto Kotlin, ponte de status, testes de dispositivo |
-| Validação e release | ~15% | gates locais/CI, ledgers de evidência, R1/R3/R6, matriz bind/auth | R4 com capturas SC-001–SC-008, SC-005/SC-008, R7, bundle/instalador, deploy |
+| Validação e release | ~15% | gates locais/CI, ledgers de evidência, R1/R3/R6, matriz bind/auth, `.deb` debug provado na CI (ciclo 046) | R4 com capturas SC-001–SC-008, SC-005/SC-008, R7, anexar bundle à release, deploy |
 
 ## 3. Progresso por tarefa
 
@@ -91,7 +91,7 @@ Concluído: segurança de path/symlink, 0o600, bind/auth, secrets, supply chain,
 Falta: R4 com capturas SC-001–SC-008, matriz FUSE/rclone real, regressão tripla (SC-008), instalação limpa 4/4+3/3, matriz Windows/macOS, performance medida em produto.
 
 ### M6 — Release (não iniciado)
-Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vinculando FR/T/bug, rollback, comunicação, bundle/instalador (hoje `bundle.active = false`), decisão humana de `dev → main` e deploy. O tag `v0.1.0` existente é do legado Python.
+Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vinculando FR/T/bug, rollback, comunicação, anexar o bundle (hoje `bundle.active = true`, targets `["deb"]`, artefato debug na CI desde o ciclo 046) à release publicada, decisão humana de `dev → main` e deploy. O tag `v0.1.0` existente é do legado Python.
 
 ## 5. Próximos passos 80/20
 
