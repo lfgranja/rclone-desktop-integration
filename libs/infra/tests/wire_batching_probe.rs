@@ -112,14 +112,14 @@ fn read_request(stream: &mut TcpStream) -> Vec<u8> {
 /// Starts a fake fork-contract server answering `expected` requests, each
 /// time echoing statuses only for the paths that request asked about.
 /// Returns the endpoint, the observed-request counter and the server thread.
-fn counting_server(
-    expected: usize,
-) -> (
+type CountingServer = (
     String,
     Arc<AtomicUsize>,
     Arc<Mutex<Vec<usize>>>,
     JoinHandle<()>,
-) {
+);
+
+fn counting_server(expected: usize) -> CountingServer {
     let listener = TcpListener::bind("127.0.0.1:0").expect("bind fake server");
     let endpoint = format!(
         "http://127.0.0.1:{}",
