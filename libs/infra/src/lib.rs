@@ -6,10 +6,12 @@
 //! preferences atomically under `0o600`; operational state stays in rclone.
 
 pub mod fake;
+pub mod overlays;
 pub mod rc;
 pub mod storage;
 
 pub use fake::{FakeStatus, FakeStatusSource};
+pub use overlays::{BadgeVisual, OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot};
 pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use rc::FileAuthProvider;
 pub use rc::HttpRcClient;

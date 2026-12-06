@@ -9,6 +9,7 @@ use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
     ManagedPath, MountEntry, PathStatus, RcClient, RemoteConfig, StatusError, StatusSource,
 };
+use rclone_infra::OverlayProjectionPublisher;
 
 /// Object-safe bridge over the RPITIT [`StatusSource`] port.
 ///
@@ -190,6 +191,7 @@ pub struct AppState {
     policy: RetryPolicy,
     generation: Arc<AtomicU64>,
     mount_root: Option<PathBuf>,
+    overlay_projection: Option<Arc<OverlayProjectionPublisher>>,
 }
 
 impl AppState {
@@ -203,6 +205,7 @@ impl AppState {
             policy: RetryPolicy::default(),
             generation: Arc::new(AtomicU64::new(0)),
             mount_root: None,
+            overlay_projection: None,
         }
     }
 
@@ -217,6 +220,18 @@ impl AppState {
     #[must_use]
     pub fn with_mount_root(mut self, root: PathBuf) -> Self {
         self.mount_root = Some(root);
+        self
+    }
+
+    /// Attaches the ephemeral overlay projection publisher (ADR 0005), when a
+    /// runtime directory is available. Without one, queries simply publish
+    /// nothing and the panel keeps reporting the FR-007 limitation.
+    #[must_use]
+    pub fn with_overlay_projection(
+        mut self,
+        publisher: Option<Arc<OverlayProjectionPublisher>>,
+    ) -> Self {
+        self.overlay_projection = publisher;
         self
     }
 
@@ -359,6 +374,14 @@ impl AppState {
             self.policy,
             Arc::clone(&self.generation),
         );
-        service.query(paths, now).await.into_statuses()
+        let statuses = service.query(paths, now).await.into_statuses();
+        // Best-effort projection for shell extensions (ADR 0005): derived
+        // from this same cycle's statuses, never a new query. A publish
+        // failure must not degrade the panel, so the result is observed
+        // and intentionally not propagated into the IPC payload.
+        if let Some(publisher) = &self.overlay_projection {
+            let _published = publisher.publish(&statuses, now);
+        }
+        statuses
     }
 }

@@ -1,0 +1,13 @@
+//! Overlay projection adapters between the domain decisions and OS shells.
+//!
+//! Only the ephemeral projection publisher lives here (ADR 0005): it turns
+//! canonical statuses into the TTL-bound snapshot that thin per-shell
+//! extensions may read. Shell-facing plugins (Dolphin, GNOME family, …) are
+//! separate artifacts that consume this snapshot; they never query rclone.
+
+pub mod projection;
+
+pub use projection::{
+    BadgeVisual, OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot, DEFAULT_TTL_MS,
+    PROJECTION_SCHEMA_VERSION,
+};
