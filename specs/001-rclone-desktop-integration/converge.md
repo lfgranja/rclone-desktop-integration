@@ -104,6 +104,14 @@
 - **Evidência `[EV]`**: primeira corrida local `INSTALL_SECONDS=271`, `TOTAL_SECONDS=277`, screenshot inspecionado visualmente (painel completo do binário instalado, sem Vite). Mediana SC-005 segue `[NV]` até repetições. Detalhe em `.specify/validations/clean-install/evidence.md`.
 - **Pendências**: mediana SC-005, p95 com RC real, mount FUSE real, overlays (P2), Android (P4), R4/R7, anexar bundle à release publicada, deploy.
 
+### [2026-12-06] C011 — matriz SC-001–SC-008 consolidada para decisão R4 (validação; ciclo 048)
+
+- **Tipo**: evidência/consolidação (zero código de produto, zero auto-aprovação).
+- **Contexto**: o `validate.md` da feature 001 era um retrato da wave de especificação (2026-11-28) com a tabela de verificações planejadas; seis ciclos de evidência real depois (integração `rcd` real, descoberta, janela real, bundle, instalação limpa), o artefato não refletia o estado observado.
+- **Decisão/Registro**: seção append-only no `validate.md` com a matriz por SC (melhor evidência, status honesto, comando que converteria `[NV]` em `[EV]`), mantendo no cabeçalho o status *R4 pendente* — a aprovação continua ato do SWE sobre a matriz apresentada.
+- **Evidência `[EV]`**: suítes frescas no head (workspace 167/167+3 skipped; Tauri 51/51); cada linha da matriz aponta para validação/run existente dos ciclos 023–047. Detalhe em `.specify/validations/r4-matrix/evidence.md`.
+- **Pendências**: decisão R4 do SWE; mediana SC-005; P2/P4; p95/fork/FUSE reais; R7/deploy.
+
 ### [2026-12-05] C009 — bundle instalável deb (M6; ciclo 046)
 
 - **Tipo**: implementação/evidência (config de bundle + CI; zero código de produto).
