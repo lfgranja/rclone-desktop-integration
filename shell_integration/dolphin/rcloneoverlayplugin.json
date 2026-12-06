@@ -1,0 +1,9 @@
+{
+  "KPlugin": {
+    "Description": "Status badges from the rclone-desktop-integration ephemeral projection",
+    "Id": "rcloneoverlay",
+    "License": "MIT",
+    "Name": "rclone overlay",
+    "Version": "0.1.0"
+  }
+}
