@@ -1,3 +1,9 @@
+## 2026-12-06 — ciclo 051: prova de lote e latência no fio HTTP (SC-001/SC-007)
+
+- **session_title**: `rclone-desktop-integration - prova de lote e latência no fio HTTP (ciclo 051)`. **session_id**: `20261206T051352Z-ciclo-051-wire`. Base `dev @ 17a2cbf`; PR #264 (`dev → main`, ciclo 050) aberto e GREEN na fila do SWE.
+- **Abertura 0.b `[EV]`**: drenagem vazia exceto a promoção #264 (não mesclar); checkout limpo; sem stashes/worktrees extras; preservadas `pr181`/`revert-156`.
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — prova wire-level de batching/latência** = `3×4×3×3×4 = 432` (overlay Dolphin = 20, sem API estável de emblemas; colheita SC-008 = docs sobre docs após os ciclos 048/049). **DoD**: teste hermético novo com servidor TCP fake contador servindo o contrato fork — 10.000 paths ⇒ exatamente 4 requisições HTTP e 200 apresentados; 100 paths × 3 repetições ⇒ 2 requisições/ciclo e cada ciclo <5s — provando no fio (não só no domínio) a regra ≤50/lote e ≤4/ciclo do SC-007 e a metade transporte do SC-001. Latência é de loopback fake instantâneo: p95 com VFS real segue `[NV]`, declarado.
+
 ## 2026-12-06 — ciclo 050: descoberta em profundidade no mount (P1)
 
 - **session_title**: `rclone-desktop-integration - descoberta em profundidade no mount (ciclo 050)`. **session_id**: `20261206T040816Z-ciclo-050-discover-depth`. Base `dev @ c55fe3f`; PR #261 (`dev → main`, ciclo 049) fundido pelo SWE em 2026-12-06T04:03:27Z.
