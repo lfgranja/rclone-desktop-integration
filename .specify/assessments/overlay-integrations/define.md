@@ -12,7 +12,7 @@ O usuário que vive no gerenciador de arquivos não enxerga o estado canônico q
 
 Ordem de prioridade do operador (não negociável neste assess):
 
-1. **Dolphin (KDE)** — primeiro porque é per-user, sem admin, e tem mecanismo público de produção (`KOverlayIconPlugin`) com precedentes open-source diretos (Nextcloud/Insync).
+1. **Dolphin (KDE)** — primeiro porque tende a per-user sem admin (hipótese a confirmar no spike; packaging por usuário é `[NV]`) e tem mecanismo público de produção (`KOverlayIconPlugin`) com precedentes open-source diretos (Nextcloud/Insync).
 2. **Demais gerenciadores Linux** — Nautilus/Nemo/Caja primeiro (API dinâmica real); Thunar/PCManFM(-Qt) depois, como fallback honesto.
 3. **Windows Explorer** — mercado grande, mas overlay clássico é HKLM/in-process com 11 slots disputados; CFAPI é outro produto.
 4. **macOS Finder** — FinderSync é a única via para pasta existente, mas custa US$ 99/ano perpétuo + QA por versão.
