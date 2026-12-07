@@ -57,5 +57,8 @@ fn capabilities_are_unioned_across_adapters() {
 
 #[test]
 fn detection_without_plugin_directories_reports_unavailable() {
-    assert_eq!(overlay_support_impl(&detected_overlay_adapters(&[])), unsupported());
+    assert_eq!(
+        overlay_support_impl(&detected_overlay_adapters(&[])),
+        unsupported()
+    );
 }
