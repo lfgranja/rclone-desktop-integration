@@ -4,6 +4,13 @@
 //! promise only what exists. Detection is deliberately conservative and
 //! filesystem-only (no process spawn, no Qt introspection): a mechanism counts
 //! only when its plugin file is present in a plugin directory.
+//!
+//! An installed plugin is a **necessary, not sufficient**, condition for the
+//! overlay to work: on Fedora the per-user plugin directory is only scanned
+//! when `QT_PLUGIN_PATH` exports it (measured in
+//! `shell_integration/dolphin/README.md`), a Dolphin without overlay support
+//! would ignore it, and an ABI-incompatible plugin would not load. Detection
+//! therefore reports an **installed mechanism**, never "working end to end".
 
 use std::path::PathBuf;
 
@@ -38,18 +45,28 @@ pub fn detect_overlay_capabilities(qt_plugin_dirs: &[PathBuf]) -> OverlayCapabil
 /// are harmless: detection only checks the plugin file inside them.
 #[must_use]
 pub fn qt_plugin_dirs_from_env() -> Vec<PathBuf> {
-    let mut dirs = Vec::new();
+    let mut dirs: Vec<PathBuf> = Vec::new();
+    // Empty entries in QT_PLUGIN_PATH would become CWD-relative paths.
+    let mut push = |dir: PathBuf| {
+        if !dir.as_os_str().is_empty() && !dirs.contains(&dir) {
+            dirs.push(dir);
+        }
+    };
     if let Some(path) = std::env::var_os("QT_PLUGIN_PATH") {
-        dirs.extend(std::env::split_paths(&path));
+        for dir in std::env::split_paths(&path) {
+            push(dir);
+        }
     }
     if let Some(home) = std::env::var_os("HOME") {
-        dirs.push(PathBuf::from(home).join(".local/share/qt6/plugins"));
+        push(PathBuf::from(home).join(".local/share/qt6/plugins"));
     }
-    dirs.extend([
+    for dir in [
         PathBuf::from("/usr/lib64/qt6/plugins"),
         PathBuf::from("/usr/lib/x86_64-linux-gnu/qt6/plugins"),
         PathBuf::from("/usr/lib/qt6/plugins"),
-    ]);
+    ] {
+        push(dir);
+    }
     dirs
 }
 
