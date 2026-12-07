@@ -183,6 +183,42 @@ describe('status store disconnect invalidation (FR-018)', () => {
     expect(byPath.get('/mnt/rclone/demo/a.txt')?.state).toBe('Disconnected');
   });
 
+  it('holds the Disconnected presentation on later polls until cleared', async () => {
+    const client = new MockStatusClient();
+    client.setStatuses([
+      { path: '/mnt/rclone/demo/a.txt', state: 'LocalAvailable', observedAt: 123, generation: 1 },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    store.invalidateUnder('/mnt/rclone/demo');
+    expect(store.visibleStatuses[0]?.observedAt).toBeUndefined();
+
+    // The source keeps reporting the pre-unmount value: it must not resurface.
+    await store.refresh();
+    expect(store.visibleStatuses[0]?.state).toBe('Disconnected');
+
+    store.clearInvalidation();
+    await store.refresh();
+    expect(store.visibleStatuses[0]?.state).toBe('LocalAvailable');
+  });
+
+  it('normalizes Windows separators before matching', async () => {
+    const client = new MockStatusClient();
+    client.setStatuses([
+      { path: 'C:\\mnt\\rclone\\demo\\a.txt', state: 'LocalAvailable', generation: 1 },
+      { path: 'C:\\mnt\\rclone\\demo2\\b.txt', state: 'LocalAvailable', generation: 2 },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    store.invalidateUnder('C:\\mnt\\rclone\\demo\\');
+
+    const byPath = new Map(store.visibleStatuses.map((status) => [status.path, status]));
+    expect(byPath.get('C:\\mnt\\rclone\\demo\\a.txt')?.state).toBe('Disconnected');
+    expect(byPath.get('C:\\mnt\\rclone\\demo2\\b.txt')?.state).toBe('LocalAvailable');
+  });
+
   it('ignores an empty prefix and drops a query that predates the invalidation', async () => {
     let resolveQuery: ((statuses: PanelStatus[]) => void) | undefined;
     const query = vi

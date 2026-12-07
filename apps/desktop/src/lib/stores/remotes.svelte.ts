@@ -393,12 +393,13 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     mountError = null;
     try {
       const mountPoint = await client.disconnect(target);
+      // FR-018: the statuses under the unmounted root are not current
+      // anymore; notify before the list refresh so a slow RC cannot keep
+      // them on screen.
+      hooks.onDisconnected?.(mountPoint);
       revision += 1;
       if (inFlight !== null) await inFlight;
       await runRefresh(true);
-      // FR-018: the statuses under the unmounted root are not current
-      // anymore; the panel decides how to invalidate them.
-      hooks.onDisconnected?.(mountPoint);
       return mountPoint;
     } catch (cause) {
       mountError = cause instanceof Error ? cause.message : String(cause);

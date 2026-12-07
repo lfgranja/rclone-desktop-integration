@@ -70,7 +70,9 @@ test.describe('remote lifecycle (FR-018, mock client)', () => {
       'data-lifecycle',
       'Disconnected',
     );
-    await expect(page.getByTestId('status-state')).toHaveText('Disconnected');
+    // Below the 2 s poll interval: this proves the disconnect invalidation,
+    // not a lucky poll.
+    await expect(page.getByTestId('status-state')).toHaveText('Disconnected', { timeout: 1000 });
 
     // Reconnect: the panel is refreshed immediately, so the new truth shows
     // without waiting for the next poll.
@@ -82,6 +84,7 @@ test.describe('remote lifecycle (FR-018, mock client)', () => {
       'data-lifecycle',
       'Connected',
     );
-    await expect(page.getByTestId('status-state')).toHaveText('Partial');
+    // Below the 2 s poll interval: the reconnect hook must refresh eagerly.
+    await expect(page.getByTestId('status-state')).toHaveText('Partial', { timeout: 1000 });
   });
 });

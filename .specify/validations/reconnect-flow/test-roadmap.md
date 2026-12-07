@@ -7,7 +7,7 @@
 
 ## Passos
 
-1. **Invalidação no painel (Vitest)** — `invalidateUnder('/mnt/rclone/demo')` troca só os statuses sob o prefixo por `Disconnected` (sem percentual), preserva irmãos com prefixo textual parecido (`demo2`), ignora prefixo vazio e descarta uma consulta em voo iniciada antes.
+1. **Invalidação no painel (Vitest)** — `invalidateUnder('/mnt/rclone/demo')` troca só os statuses sob o prefixo por `Disconnected` (sem percentual nem `observedAt` antigo), preserva irmãos com prefixo textual parecido (`demo2`), normaliza separadores Windows, mantém a apresentação entre polls até `clearInvalidation`, ignora prefixo vazio e descarta uma consulta em voo iniciada antes.
 2. **Hooks de mount (Vitest)** — desconectar retorna o mount point e chama `onDisconnected`; falha não notifica; reconectar chama `onConnected`.
 3. **e2e (Playwright, mock)** — remote conectado + status local → desconectar → linha vira `Disconnected` (nunca o valor antigo) → reconectar com novo status → linha atualiza sem esperar o próximo poll.
 4. **Tauri (Rust)** — `unmount_remote_impl` retorna o mount point derivado; testes existentes de trim/escape/erro permanecem verdes.

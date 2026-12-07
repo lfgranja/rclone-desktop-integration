@@ -3,13 +3,32 @@ import { describe, expect, it, vi } from 'vitest';
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 
-import { listRemotes, remoteLifecycle, remoteLifecycles, removeRemote } from '../remotes';
+import {
+  disconnectRemote,
+  listRemotes,
+  remoteLifecycle,
+  remoteLifecycles,
+  removeRemote,
+} from '../remotes';
 
 describe('remotes api', () => {
   it('invokes remove_remote with the remote name and resolves', async () => {
     invoke.mockResolvedValueOnce(null);
     await expect(removeRemote('x')).resolves.toBeUndefined();
     expect(invoke).toHaveBeenCalledWith('remove_remote', { name: 'x' });
+  });
+
+  it('invokes unmount_remote and returns the validated mount point', async () => {
+    invoke.mockResolvedValueOnce('/mnt/rclone/demo');
+    await expect(disconnectRemote('demo')).resolves.toBe('/mnt/rclone/demo');
+    expect(invoke).toHaveBeenCalledWith('unmount_remote', { name: 'demo' });
+  });
+
+  it('rejects a malformed mount point payload', async () => {
+    for (const payload of [42, '', '   ', null]) {
+      invoke.mockResolvedValueOnce(payload);
+      await expect(disconnectRemote('demo')).rejects.toThrow('invalid mount point payload');
+    }
   });
 
   it('invokes remote_lifecycle and validates the outcome', async () => {

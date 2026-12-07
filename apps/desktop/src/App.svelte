@@ -76,7 +76,8 @@
   const remotesStore = createRemotesStore(remotesClient, {
     onDisconnected: (mountPoint) => statusStore.invalidateUnder(mountPoint),
     onConnected: () => {
-      void statusStore.refresh().catch(() => {});
+      statusStore.clearInvalidation();
+      void statusStore.forceRefresh();
     },
   });
 
