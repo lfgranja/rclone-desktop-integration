@@ -24,3 +24,7 @@ path = "../../tests/status_source_contract.rs"
 [[test]]
 name = "run_conformance"
 path = "../../tests/contract/run_conformance.rs"
+
+[[test]]
+name = "regression_suite"
+path = "../../tests/regression_suite.rs"
