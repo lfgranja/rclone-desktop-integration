@@ -120,7 +120,7 @@ describe('RemoteManager', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     });
     await store.refresh();
 

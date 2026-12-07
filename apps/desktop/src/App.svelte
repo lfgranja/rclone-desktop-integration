@@ -70,7 +70,15 @@
         connect: connectRemote,
         disconnect: disconnectRemote,
       };
-  const remotesStore = createRemotesStore(remotesClient);
+  // FR-018: after an unmount the statuses under the mount point are no longer
+  // current (invalidate, never keep old values); after a mount, refresh now
+  // instead of waiting for the next poll so the panel converges within 5 s.
+  const remotesStore = createRemotesStore(remotesClient, {
+    onDisconnected: (mountPoint) => statusStore.invalidateUnder(mountPoint),
+    onConnected: () => {
+      void statusStore.refresh().catch(() => {});
+    },
+  });
 
   const mockOverlayClient = new MockOverlaySupportClient();
   const overlayClient: OverlaySupportClient = isMock

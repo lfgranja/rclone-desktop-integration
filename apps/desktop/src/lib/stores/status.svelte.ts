@@ -59,6 +59,11 @@ export interface StatusStore {
   /** Replace the monitored paths and refresh immediately. */
   setPaths(paths: readonly string[]): Promise<void>;
   /**
+   * Marks every presented status under `prefix` as `Disconnected` (FR-018)
+   * and drops any in-flight query that predates the invalidation.
+   */
+  invalidateUnder(prefix: string): void;
+  /**
    * Silently polls the status endpoint every `intervalMs` (default 2000).
    * Background polls never toggle `refreshing`. Returns an idempotent stop
    * function. Safe to call more than once; the active timer is reused.
@@ -162,6 +167,9 @@ export function createStatusStore(
   let refreshing = $state(false);
   let timer: ReturnType<typeof setInterval> | null = null;
   let inFlight: Promise<void> | null = null;
+  // Bumped whenever presented state is locally invalidated, so a query that
+  // started before the invalidation cannot overwrite it with older truth.
+  let revision = 0;
 
   function stopAutoRefresh(): void {
     if (timer !== null) {
@@ -201,13 +209,18 @@ export function createStatusStore(
 
     if (markBusy) refreshing = true;
 
+    const startedAt = revision;
     const attempt = (async (): Promise<void> => {
       try {
         const next = await client.query(paths);
+        // Invalidated while the query was in flight: its snapshot predates
+        // the local invalidation, so drop it instead of resurrecting states.
+        if (startedAt !== revision) return;
         statuses = cloneStatuses(next);
         visibleStatuses = statuses.filter(isPresentable).map(presentationCopy);
         error = null;
       } catch (cause) {
+        if (startedAt !== revision) return;
         clearPresentedState(cause);
         throw cause;
       } finally {
@@ -222,6 +235,24 @@ export function createStatusStore(
 
   function refresh(): Promise<void> {
     return runRefresh(true);
+  }
+
+  /**
+   * Marks every presented status under `prefix` as `Disconnected` (FR-018):
+   * after a remote is unmounted its previous states are no longer current and
+   * must never be shown as if they were. Paths outside the prefix are kept.
+   */
+  function invalidateUnder(prefix: string): void {
+    const root = prefix.trim().replace(/\/+$/, '');
+    if (root === '') return;
+    revision += 1;
+    const under = (path: string): boolean => path === root || path.startsWith(`${root}/`);
+    statuses = statuses.map((status) =>
+      under(status.path)
+        ? { ...status, state: 'Disconnected', stale: false, percentage: undefined }
+        : status,
+    );
+    visibleStatuses = statuses.filter(isPresentable).map(presentationCopy);
   }
 
   async function setPaths(nextPaths: readonly string[]): Promise<void> {
@@ -254,6 +285,7 @@ export function createStatusStore(
     },
     refresh,
     setPaths,
+    invalidateUnder,
     startAutoRefresh,
   };
 }

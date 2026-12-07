@@ -83,7 +83,15 @@ export async function connectRemote(name: string): Promise<void> {
   await invoke('mount_remote', { name });
 }
 
-/** Unmounts the mount point derived for a configured remote through the Tauri bridge. */
-export async function disconnectRemote(name: string): Promise<void> {
-  await invoke('unmount_remote', { name });
+/**
+ * Unmounts the mount point derived for a configured remote through the Tauri
+ * bridge. Resolves with that mount point so callers can invalidate the
+ * statuses shown under it (FR-018).
+ */
+export async function disconnectRemote(name: string): Promise<string> {
+  const result = await invoke<unknown>('unmount_remote', { name });
+  if (typeof result !== 'string' || result.trim() === '') {
+    throw new Error('invalid mount point payload');
+  }
+  return result;
 }

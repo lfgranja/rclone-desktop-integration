@@ -178,3 +178,12 @@
 - **Evidência `[EV]`**: oráculo 6/6 PASS (5 paths do cenário + fora do mount); projeção vencida ⇒ todos NOP, restaurada ⇒ PASS; `--bench` 100k chamadas = 0,24 µs (5 entradas) e 0,26 µs (10.004 entradas); capturas com/sem plugin: cores dos badges 0 → 164/134/144 (somente com plugin); coexistência com `mountedisooverlay.so`; Fedora 44 exige `QT_PLUGIN_PATH` para o diretório de usuário. Detalhe em `.specify/validations/dolphin-overlay-spike/evidence.md`.
 - **Impacto**: metade shell do FR-005 ganha um mecanismo funcional com custo constante; `COMPILED_OVERLAY_ADAPTERS` segue vazio (o plugin não é instalado/empacotado pelo app) e o FR-007 continua honesto.
 - **Pendências**: instalação per-user sem env em outra(s) distro(s) `[NV]`; latência p95 ≤5 s `[NV]`; coexistência com `dolphin-plugins` reais; T026 não marcado; R4/deploy seguem com o SWE.
+
+### [2026-12-07] C019 — invalidação na desconexão e refresh na reconexão (FR-018; ciclo 056)
+
+- **Tipo**: implementação/evidência (Tauri + Svelte; sem novo estado persistido).
+- **Contexto**: desconectar um remote atualizava apenas a lista de remotes; os estados do painel sob o mount point podiam permanecer na tela como se fossem vigentes (violação do FR-018: “MUST NOT apresentar estados anteriores como vigentes”), e a reconexão dependia do próximo poll.
+- **Decisão/Registro**: `unmount_remote` passa a retornar o mount point desmontado; o remotes store ganha hooks injetados (`onDisconnected`/`onConnected`) para não acoplar ao status store; o status store ganha `invalidateUnder(prefix)` (marca `Disconnected` só sob o prefixo, remove percentual, incrementa revisão e descarta consulta em voo anterior). `App.svelte` liga os hooks: invalidação na desconexão e refresh imediato na reconexão.
+- **Evidência `[EV]`**: Vitest focado 47/47 (invalidação por prefixo exato `demo`×`demo2`, drop de consulta em voo, hooks notify/no-notify); Playwright `remote_lifecycle.spec.ts` 1/1 (desconectar → `Disconnected`, reconectar → novo estado sem esperar poll); `svelte-check` 0/0; Rust do crate Tauri pelo CI do ALVO. Detalhe em `.specify/validations/reconnect-flow/evidence.md`.
+- **Impacto**: FR-018 ganha comportamento observável no painel; T031/T032 parcialmente cobertos (não marcados, política B9). Nenhuma preferência nova é persistida.
+- **Pendências**: prova contra daemon fork/VFS reais (`[NV]`); R4/deploy com o SWE.

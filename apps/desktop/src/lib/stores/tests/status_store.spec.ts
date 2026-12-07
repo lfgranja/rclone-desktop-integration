@@ -147,6 +147,71 @@ describe('status store auto refresh', () => {
   });
 });
 
+describe('status store disconnect invalidation (FR-018)', () => {
+  it('marks only the statuses under the unmounted root as Disconnected', async () => {
+    const client = new MockStatusClient();
+    client.setStatuses([
+      { path: '/mnt/rclone/demo/a.txt', state: 'Uploading', percentage: 40, generation: 1 },
+      { path: '/mnt/rclone/demo/sub/b.txt', state: 'LocalAvailable', generation: 2 },
+      { path: '/mnt/rclone/other/c.txt', state: 'LocalAvailable', generation: 3 },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    store.invalidateUnder('/mnt/rclone/demo/');
+
+    const byPath = new Map(store.visibleStatuses.map((status) => [status.path, status]));
+    expect(byPath.get('/mnt/rclone/demo/a.txt')?.state).toBe('Disconnected');
+    expect(byPath.get('/mnt/rclone/demo/a.txt')?.percentage).toBeUndefined();
+    expect(byPath.get('/mnt/rclone/demo/sub/b.txt')?.state).toBe('Disconnected');
+    expect(byPath.get('/mnt/rclone/other/c.txt')?.state).toBe('LocalAvailable');
+  });
+
+  it('never matches a sibling sharing the prefix text', async () => {
+    const client = new MockStatusClient();
+    client.setStatuses([
+      { path: '/mnt/rclone/demo2/a.txt', state: 'LocalAvailable', generation: 1 },
+      { path: '/mnt/rclone/demo/a.txt', state: 'LocalAvailable', generation: 2 },
+    ]);
+    const store = createStatusStore(client);
+    await store.refresh();
+
+    store.invalidateUnder('/mnt/rclone/demo');
+
+    const byPath = new Map(store.visibleStatuses.map((status) => [status.path, status]));
+    expect(byPath.get('/mnt/rclone/demo2/a.txt')?.state).toBe('LocalAvailable');
+    expect(byPath.get('/mnt/rclone/demo/a.txt')?.state).toBe('Disconnected');
+  });
+
+  it('ignores an empty prefix and drops a query that predates the invalidation', async () => {
+    let resolveQuery: ((statuses: PanelStatus[]) => void) | undefined;
+    const query = vi
+      .fn<(paths: readonly string[]) => Promise<PanelStatus[]>>()
+      .mockResolvedValueOnce([
+        { path: '/mnt/rclone/demo/a.txt', state: 'LocalAvailable', generation: 1 },
+      ])
+      .mockImplementationOnce(
+        () =>
+          new Promise<PanelStatus[]>((resolve) => {
+            resolveQuery = resolve;
+          }),
+      );
+    const store = createStatusStore({ query });
+    await store.refresh();
+    store.invalidateUnder('   ');
+    expect(store.visibleStatuses[0]?.state).toBe('LocalAvailable');
+
+    const pending = store.refresh();
+    store.invalidateUnder('/mnt/rclone/demo');
+    resolveQuery?.([
+      { path: '/mnt/rclone/demo/a.txt', state: 'Uploading', percentage: 10, generation: 2 },
+    ]);
+    await pending;
+
+    expect(store.visibleStatuses[0]?.state).toBe('Disconnected');
+  });
+});
+
 describe('status store failure handling', () => {
   beforeEach(() => {
     vi.useFakeTimers();

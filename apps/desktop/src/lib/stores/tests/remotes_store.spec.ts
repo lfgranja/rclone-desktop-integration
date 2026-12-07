@@ -2,6 +2,41 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockRemotesClient, createRemotesStore } from '../remotes.svelte';
 import type { RemoteLifecycleEntry } from '../../api/remotes';
 
+describe('remotes store mount hooks (FR-018)', () => {
+  it('reports the unmounted mount point and notifies after a reconnect', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+    const disconnected: string[] = [];
+    const connected: string[] = [];
+    const store = createRemotesStore(client, {
+      onDisconnected: (mountPoint) => disconnected.push(mountPoint),
+      onConnected: (name) => connected.push(name),
+    });
+    await store.refresh();
+
+    const mountPoint = await store.disconnect('demo');
+    expect(mountPoint).toBe('/mnt/rclone/demo');
+    expect(disconnected).toEqual(['/mnt/rclone/demo']);
+
+    await store.connect('demo');
+    expect(connected).toEqual(['demo']);
+  });
+
+  it('does not notify when the disconnect fails', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+    client.setDisconnectFailure('unable to unmount rclone remote');
+    const disconnected: string[] = [];
+    const store = createRemotesStore(client, {
+      onDisconnected: (mountPoint) => disconnected.push(mountPoint),
+    });
+    await store.refresh();
+
+    expect(await store.disconnect('demo')).toBeNull();
+    expect(disconnected).toEqual([]);
+  });
+});
+
 describe('remotes store', () => {
   it('populates lifecycle entries after a refresh', async () => {
     const client = new MockRemotesClient();
@@ -36,7 +71,7 @@ describe('remotes store', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     });
     await failing.refresh();
 
@@ -116,7 +151,7 @@ describe('remotes store', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     };
     const store = createRemotesStore(client);
 
@@ -139,7 +174,7 @@ describe('remotes store', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     });
 
     const first = store.remove('alpha');
@@ -233,7 +268,7 @@ describe('remotes store', () => {
       create,
       update: async () => {},
       connect: async () => {},
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     });
 
     expect(await store.create({ name: '   ', provider: 'local', parameters: {} })).toBe(false);
@@ -289,7 +324,7 @@ describe('remotes store', () => {
       create: async () => {},
       update,
       connect: async () => {},
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     });
 
     expect(await store.update('   ', { nounc: 'true' })).toBe(false);
@@ -322,7 +357,7 @@ describe('remotes store auto refresh', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     });
 
     const stop = store.startAutoRefresh(1000);
@@ -361,7 +396,7 @@ describe('remotes store auto refresh', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     });
 
     const stop = store.startAutoRefresh(1000);
@@ -438,9 +473,9 @@ describe('remotes store auto refresh', () => {
     await store.refresh();
     const disconnect = vi.spyOn(client, 'disconnect');
 
-    const ok = await store.disconnect('  s3  ');
+    const mountPoint = await store.disconnect('  s3  ');
 
-    expect(ok).toBe(true);
+    expect(mountPoint).toBe('/mnt/rclone/s3');
     expect(disconnect).toHaveBeenCalledTimes(1);
     expect(disconnect).toHaveBeenCalledWith('s3');
     expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Disconnected' }]);
@@ -455,9 +490,9 @@ describe('remotes store auto refresh', () => {
     const store = createRemotesStore(client);
     await store.refresh();
 
-    const ok = await store.disconnect('s3');
+    const mountPoint = await store.disconnect('s3');
 
-    expect(ok).toBe(false);
+    expect(mountPoint).toBeNull();
     expect(store.remotes).toEqual([{ name: 's3', lifecycle: 'Connected' }]);
     expect(store.mountError).toBe('falha ao desconectar');
     expect(store.mounting).toBeNull();
@@ -465,7 +500,7 @@ describe('remotes store auto refresh', () => {
 
   it('rejects blank connect/disconnect names before calling the client', async () => {
     const connect = vi.fn(async () => {});
-    const disconnect = vi.fn(async () => {});
+    const disconnect = vi.fn(async () => "/mnt/rclone/mock");
     const store = createRemotesStore({
       lifecycles: async () => [],
       remove: async () => {},
@@ -476,7 +511,7 @@ describe('remotes store auto refresh', () => {
     });
 
     expect(await store.connect('   ')).toBe(false);
-    expect(await store.disconnect('')).toBe(false);
+    expect(await store.disconnect('')).toBeNull();
     expect(store.mountError).toBe('remote name is required');
     expect(connect).not.toHaveBeenCalled();
     expect(disconnect).not.toHaveBeenCalled();
@@ -491,7 +526,7 @@ describe('remotes store auto refresh', () => {
       create: async () => {},
       update: async () => {},
       connect,
-      disconnect: async () => {},
+      disconnect: async () => "/mnt/rclone/mock",
     });
 
     const first = store.connect('s3');
