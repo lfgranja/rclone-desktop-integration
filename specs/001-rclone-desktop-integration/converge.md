@@ -214,3 +214,12 @@
 - **Evidência `[EV]`**: `svelte-check` 0/0; Vitest 8/8 (store + API); Playwright `overlay_setup.spec.ts` 2/2 com screenshot; CI `verify.sh` SUCCESS no head do PR. Detalhe em `.specify/validations/overlay-setup-ui/evidence.md`.
 - **Impacto**: primeira fatia do assess no frontend (ativação/desativação visível), mantendo o estado por item no disco e nenhuma chave nova em `Preference`.
 - **Pendências**: embarcar o payload no bundle (sem ele o botão Ativar falha em produção com erro fixo); “Pular”/seção em Settings, aviso de `QT_PLUGIN_PATH` e estado “nenhum detectado” do assess; mock acoplado ao suporte; demais gerenciadores (GNOME family/gvfs); 2ª distro; R4/deploy.
+
+### [2026-12-07] C023 — harness de regressão tripla (SC-008; ciclo 060)
+
+- **Tipo**: implementação/evidência (validação; sem mudança de comportamento de produto).
+- **Contexto**: SC-008 exige três execuções consecutivas da regressão sem regressão funcional; não havia harness versionado nem teste que provasse determinismo entre execuções.
+- **Decisão/Registro**: `tests/regression_suite.rs` (alvo `[[test]] regression_suite` em `libs/infra`) roda o pipeline canônico e a projeção de overlay 3× com entradas determinísticas e exige saídas idênticas; `scripts/ci/regression_runs.sh` executa um comando 3× e exige sumário nextest idêntico e sem falhas, rejeitando `RUNS<2`, comando vermelho e divergência. Opt-in (ligá-lo ao `verify.sh` triplicaria a CI).
+- **Evidência `[EV]`: `rclone-infra` 92 passed/3 skipped; harness PASS em 3 runs idênticos, e FAIL nos modos divergência/comando vermelho/`RUNS=1`; clippy pedantic limpo. Detalhe em `.specify/validations/regression-harness/evidence.md`.
+- **Impacto**: T038 tem harness e prova de determinismo; SC-008 passa a ter comando reproduzível (a execução tripla do gate completo segue no CI/venue).
+- **Pendências**: rodar o harness sobre o gate completo (3× `verify.sh`) em venue com capacidade; R4/deploy.
