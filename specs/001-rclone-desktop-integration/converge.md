@@ -187,3 +187,12 @@
 - **Evidência `[EV]`**: Vitest focado 47/47 (invalidação por prefixo exato `demo`×`demo2`, drop de consulta em voo, hooks notify/no-notify); Playwright `remote_lifecycle.spec.ts` 1/1 (desconectar → `Disconnected`, reconectar → novo estado sem esperar poll); `svelte-check` 0/0; crate Tauri coberto pelo CI do ALVO no head do PR (o `verify` da raiz não o inclui). Detalhe em `.specify/validations/reconnect-flow/evidence.md`.
 - **Impacto**: FR-018 ganha comportamento observável no painel; T031/T032 parcialmente cobertos (não marcados, política B9). Nenhuma preferência nova é persistida.
 - **Pendências**: prova contra daemon fork/VFS reais (`[NV]`); R4/deploy com o SWE.
+
+### [2026-12-07] C020 — detecção real de capacidade de overlay (FR-007/T026; ciclo 057)
+
+- **Tipo**: implementação/evidência (infra + Tauri; sem novo estado persistido).
+- **Contexto**: com o plugin Dolphin instalado, o painel continuava anunciando “overlay indisponível” porque `COMPILED_OVERLAY_ADAPTERS` era o único insumo — o aviso do FR-007 podia ser falso em instalações com integração presente. Faltava a “detecção real de capacidade” do T026.
+- **Decisão/Registro**: `libs/infra/src/overlays/capability.rs` detecta somente o que existe no disco (plugin `<qt dir>/kf6/overlayicon/rcloneoverlay.so`), agrega dirs de `QT_PLUGIN_PATH`, `~/.local/share/qt6/plugins` e caminhos usuais de sistema; `overlay_support` combina adaptadores compilados + detectados. `percentage` permanece falso (ícone não carrega número). Sem mecanismo instalado, o aviso FR-007 continua.
+- **Evidência `[EV]`**: testes unitários do detector (presente/ausente/nome estranho/diretório em vez de arquivo/lista vazia) e da agregação no comando; workspace verde; clippy pedantic limpo. Detalhe em `.specify/validations/overlay-capability/evidence.md`.
+- **Impacto**: T026 tem detecção real; o painel passa a refletir a instalação em vez do registro vazio. T026 não marcado (política B9); a extensão em si segue não empacotada pelo app.
+- **Pendências**: pacote/instalação do plugin pelo app; shims GNOME; R4/deploy.

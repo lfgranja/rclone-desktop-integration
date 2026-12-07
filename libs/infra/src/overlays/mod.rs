@@ -5,8 +5,12 @@
 //! extensions may read. Shell-facing plugins (Dolphin, GNOME family, …) are
 //! separate artifacts that consume this snapshot; they never query rclone.
 
+pub mod capability;
 pub mod projection;
 
+pub use capability::{
+    detect_overlay_capabilities, qt_plugin_dirs_from_env, DOLPHIN_OVERLAY_PLUGIN,
+};
 pub use projection::{
     BadgeVisual, OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot, DEFAULT_TTL_MS,
     PROJECTION_SCHEMA_VERSION,
