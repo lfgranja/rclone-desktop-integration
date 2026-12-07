@@ -1,3 +1,12 @@
+## 2026-12-07 — ciclo 059: tela de integrações no painel (T026)
+
+- **session_title**: `rclone-desktop-integration - tela de integrações (ciclo 059)`. **session_id**: `20261206T214500Z-ciclo-055-dolphin` (orquestração contínua). Base `dev @ e5b3a3d`; promoção #294 (ciclo 058) fundida pelo SWE; zero PRs abertos na abertura.
+- **Abertura 0.b `[EV]`**: sem PRs abertos; checkout limpo; sem stashes; preservadas `pr181`/`revert-156`; worktree `overlay-setup-ui` herdada desta sessão com UI implementada e testada, mas não commitada → assumida e finalizada (`inherited_from` desta mesma sessão).
+- **Decisão 80/20 (Bloco 5)**: `I×C×F×E⁻¹×R⁻¹`/3125. Escolhido **A — tela de integrações (frontend) do assess `overlay-setup-ux`** = `4×4×3×4×4 = 768` (continuação do núcleo do ciclo 058; shims GNOME sem gerenciador instalado).
+- **Entrega `[EV]`**: PR #295 `feat(overlay): integration setup section with enable/disable (T026)` MERGED em `dev` como `eed3ae1` (head `3dea670`); CI `verify.sh` SUCCESS runs 47834809267 (`0df19b8`, 7m24s) e 47840138779 (`3dea670`, 10m14s). ACR rodada 1 `correct-with-findings` sem blockers (1 médio: payload não empacotado ⇒ botão Ativar pode falhar em produção; lows: rótulo “Ativa” overclaim, erro de suporte invisível, a11y, teste da API ausente, mock parcial, evidência, escopo do converge) com fixes em `3dea670` (rótulo “Instalada”, alerta+retry, aria-label/aria-busy/região viva, teste da API, evidência e converge) e pendências registradas (payload, mock parcial).
+- **Evidência `[EV]`**: `svelte-check` 0/0; Vitest 8/8 (store+API); Playwright `overlay_setup.spec.ts` 2/2 com screenshot (gitignored); gates SDD PASS.
+- **[NV] restantes**: payload embarcado no bundle; “Pular”/Settings, aviso de `QT_PLUGIN_PATH` e estado “nenhum detectado” do assess; mock acoplado ao suporte; demais gerenciadores; 2ª distro; p95; fork/FUSE reais; R4; Android SAF; release/deploy.
+
 ## 2026-12-07 — ciclo 058: núcleo de ativação de integrações per-user (T026)
 
 - **session_title**: `rclone-desktop-integration - núcleo de ativação de integrações (ciclo 058)`. **session_id**: `20261206T214500Z-ciclo-055-dolphin` (sessão de orquestração contínua). Base `dev @ 4dcf17c`; PR #289 (`dev → main`, ciclo 057) aberto e GREEN na fila do SWE.
