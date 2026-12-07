@@ -196,3 +196,12 @@
 - **Evidência `[EV]`**: testes unitários do detector (presente/ausente/nome estranho/diretório em vez de arquivo/lista vazia) e da agregação no comando; root workspace verde; clippy pedantic limpo na infra; suíte do crate Tauri pelo CI do ALVO, com `overlay_support_command` hermético reexecutado neste host (plugin instalado): 5/5. Detalhe em `.specify/validations/overlay-capability/evidence.md`.
 - **Impacto**: T026 tem detecção real; o painel passa a refletir a instalação em vez do registro vazio. T026 não marcado (política B9); a extensão em si segue não empacotada pelo app.
 - **Pendências**: pacote/instalação do plugin pelo app; shims GNOME; R4/deploy.
+
+### [2026-12-07] C021 — instalação/remoção per-user da integração Dolphin (T026; ciclo 058)
+
+- **Tipo**: implementação/evidência (infra + Tauri; sem novo estado persistido).
+- **Contexto**: o assess `overlay-setup-ux` decidiu a lista de integrações opt-in com payload embarcado e instalação por usuário; faltava o núcleo executável que efetivamente copia/remove os arquivos e expõe isso por IPC.
+- **Decisão/Registro**: `libs/infra/src/overlays/setup.rs` instala atomicamente (tmp+rename) só os nossos arquivos em `~/.local/share/qt6/plugins/kf6/overlayicon` (plugin `0755`) e `~/.local/share/icons/hicolor/scalable/apps` (ícones `0644`), rejeita payload incompleto ou ícone de nome desconhecido, e remove exatamente os nomes conhecidos preservando arquivos estranhos. Comandos Tauri `install_dolphin_overlay`/`remove_dolphin_overlay` (payload por `RCLONE_OVERLAY_PAYLOAD_DIR`, home por `HOME`; erros fixos sem path/segredo), registrados nos três pontos. UI da tela fica para o próximo ciclo.
+- **Evidência `[EV]`**: `rclone-infra` 90 passed/3 skipped + clippy limpo; `overlay_setup_command` 2/2 (round-trip e fail-closed). Detalhe em `.specify/validations/overlay-setup-core/evidence.md`.
+- **Impacto**: o app passa a poder instalar/remover a extensão por usuário sem root (primeira fatia do assess); nenhuma preferência nova; sem elevação.
+- **Pendências**: tela de integrações no frontend; payload embarcado no bundle; advertência de `QT_PLUGIN_PATH`; R4/deploy.

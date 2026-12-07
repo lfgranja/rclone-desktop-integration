@@ -12,8 +12,9 @@ pub mod storage;
 
 pub use fake::{FakeStatus, FakeStatusSource};
 pub use overlays::{
-    detect_overlay_capabilities, qt_plugin_dirs_from_env, BadgeVisual, OverlayProjectionPublisher,
-    ProjectionEntry, ProjectionSnapshot,
+    detect_overlay_capabilities, install_overlay_payload, qt_plugin_dirs_from_env,
+    uninstall_overlay, BadgeVisual, OverlayInstallPaths, OverlayPayload,
+    OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot, OVERLAY_ICON_FILES,
 };
 pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use rc::FileAuthProvider;

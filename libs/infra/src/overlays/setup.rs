@@ -1,0 +1,270 @@
+//! Per-user installation of shell overlay integrations (assess
+//! `overlay-setup-ux`).
+//!
+//! Installs only our own files into the user's data directories: never the
+//! system tree, never with privilege escalation, and removing exactly what we
+//! installed. Payload files are copied atomically (temporary file plus rename
+//! in the destination directory) with explicit modes: the shell plugin is a
+//! shared object (`0o755`) and icons are data (`0o644`).
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+
+use rclone_domain::OverlayError;
+
+use super::capability::DOLPHIN_OVERLAY_PLUGIN;
+
+/// Icon files shipped alongside the Dolphin overlay plugin.
+pub const OVERLAY_ICON_FILES: [&str; 6] = [
+    "rclone-ok.svg",
+    "rclone-remote.svg",
+    "rclone-partial.svg",
+    "rclone-syncing.svg",
+    "rclone-error.svg",
+    "rclone-unavailable.svg",
+];
+
+static TEMP_NONCE: AtomicU64 = AtomicU64::new(0);
+
+/// Per-user destinations of the overlay integration files.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverlayInstallPaths {
+    /// Qt plugin directory that Dolphin scans for `kf6/overlayicon`.
+    pub plugin_dir: PathBuf,
+    /// Icon theme directory (hicolor, scalable apps).
+    pub icon_dir: PathBuf,
+}
+
+impl OverlayInstallPaths {
+    /// Conventional per-user locations for the Dolphin/KF6 overlay.
+    #[must_use]
+    pub fn for_home(home: &Path) -> Self {
+        Self {
+            plugin_dir: home
+                .join(".local/share/qt6/plugins")
+                .join("kf6")
+                .join("overlayicon"),
+            icon_dir: home.join(".local/share/icons/hicolor/scalable/apps"),
+        }
+    }
+}
+
+/// Source files of the integration payload bundled with the app.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OverlayPayload {
+    plugin: PathBuf,
+    icons: Vec<PathBuf>,
+}
+
+impl OverlayPayload {
+    /// Builds a payload from the plugin file and its icon files.
+    #[must_use]
+    pub fn new(plugin: impl Into<PathBuf>, icons: Vec<PathBuf>) -> Self {
+        Self {
+            plugin: plugin.into(),
+            icons,
+        }
+    }
+}
+
+/// Copies the payload into the per-user destinations.
+///
+/// Only the plugin and icons whose file name is one of [`OVERLAY_ICON_FILES`]
+/// are installed; anything else is rejected instead of being copied into the
+/// user's directories. Returns the installed file paths in install order.
+///
+/// # Errors
+///
+/// Returns [`OverlayError::Failed`] when the payload is incomplete, has an
+/// unknown icon, or cannot be written; the detail never contains file content.
+pub fn install_overlay_payload(
+    payload: &OverlayPayload,
+    paths: &OverlayInstallPaths,
+) -> Result<Vec<PathBuf>, OverlayError> {
+    require_file(&payload.plugin, "overlay plugin payload is missing")?;
+    for icon in &payload.icons {
+        let name = icon
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("");
+        if !OVERLAY_ICON_FILES.contains(&name) {
+            return Err(failed("overlay payload contains an unknown icon"));
+        }
+        require_file(icon, "overlay icon payload is missing")?;
+    }
+
+    let mut installed = Vec::with_capacity(1 + payload.icons.len());
+    let plugin_target = paths.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN);
+    copy_atomic(&payload.plugin, &plugin_target, 0o755)?;
+    installed.push(plugin_target);
+    for icon in &payload.icons {
+        let file_name = icon
+            .file_name()
+            .ok_or_else(|| failed("overlay icon payload has no file name"))?;
+        let target = paths.icon_dir.join(file_name);
+        copy_atomic(icon, &target, 0o644)?;
+        installed.push(target);
+    }
+    Ok(installed)
+}
+
+/// Removes exactly the files this integration owns, leaving foreign files in
+/// the same directories untouched. Missing files are not an error.
+///
+/// Returns the removed file paths.
+///
+/// # Errors
+///
+/// Returns [`OverlayError::Failed`] when a file exists but cannot be removed.
+pub fn uninstall_overlay(paths: &OverlayInstallPaths) -> Result<Vec<PathBuf>, OverlayError> {
+    let mut candidates = vec![paths.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN)];
+    candidates.extend(
+        OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| paths.icon_dir.join(name)),
+    );
+    let mut removed = Vec::new();
+    for candidate in candidates {
+        match fs::remove_file(&candidate) {
+            Ok(()) => removed.push(candidate),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(failed(format!("overlay file cannot be removed: {err}"))),
+        }
+    }
+    Ok(removed)
+}
+
+fn require_file(path: &Path, message: &'static str) -> Result<(), OverlayError> {
+    if path.is_file() {
+        Ok(())
+    } else {
+        Err(failed(message))
+    }
+}
+
+fn copy_atomic(source: &Path, destination: &Path, mode: u32) -> Result<(), OverlayError> {
+    let bytes =
+        fs::read(source).map_err(|err| failed(format!("overlay payload read failed: {err}")))?;
+    let parent = destination
+        .parent()
+        .ok_or_else(|| failed("overlay destination has no parent directory"))?;
+    fs::create_dir_all(parent)
+        .map_err(|err| failed(format!("overlay directory creation failed: {err}")))?;
+    let file_name = destination
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| failed("overlay destination has no file name"))?;
+    let nonce = TEMP_NONCE.fetch_add(1, Ordering::Relaxed);
+    let temp = parent.join(format!(".{file_name}.{}-{nonce}.tmp", std::process::id()));
+
+    let written = (|| -> std::io::Result<()> {
+        fs::write(&temp, &bytes)?;
+        #[cfg(unix)]
+        fs::set_permissions(&temp, fs::Permissions::from_mode(mode))?;
+        #[cfg(not(unix))]
+        let _ = mode;
+        fs::rename(&temp, destination)
+    })();
+    if let Err(err) = written {
+        let _ = fs::remove_file(&temp);
+        return Err(failed(format!("overlay file write failed: {err}")));
+    }
+    Ok(())
+}
+
+fn failed(detail: impl Into<String>) -> OverlayError {
+    OverlayError::Failed {
+        detail: detail.into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    fn payload(root: &Path) -> OverlayPayload {
+        let plugin = root.join("payload").join(DOLPHIN_OVERLAY_PLUGIN);
+        fs::create_dir_all(plugin.parent().expect("payload parent")).expect("payload dir");
+        fs::write(&plugin, b"plugin").expect("plugin");
+        let icons = OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| {
+                let icon = root.join("payload").join(name);
+                fs::write(&icon, name.as_bytes()).expect("icon");
+                icon
+            })
+            .collect();
+        OverlayPayload::new(plugin, icons)
+    }
+
+    #[cfg(unix)]
+    fn mode(path: &Path) -> u32 {
+        fs::metadata(path).expect("metadata").permissions().mode() & 0o777
+    }
+
+    #[test]
+    fn installs_plugin_and_icons_with_expected_modes() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let home = temp.path().join("home");
+        let payload = payload(temp.path());
+        let paths = OverlayInstallPaths::for_home(&home);
+
+        let installed = install_overlay_payload(&payload, &paths).expect("install");
+
+        assert_eq!(installed.len(), 7);
+        let plugin = paths.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN);
+        assert!(plugin.is_file());
+        #[cfg(unix)]
+        {
+            assert_eq!(mode(&plugin), 0o755);
+            assert_eq!(mode(&paths.icon_dir.join("rclone-ok.svg")), 0o644);
+        }
+        // Idempotent: a second install replaces the same files.
+        assert_eq!(
+            install_overlay_payload(&payload, &paths)
+                .expect("reinstall")
+                .len(),
+            7
+        );
+    }
+
+    #[test]
+    fn uninstall_removes_only_our_files_and_is_idempotent() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let home = temp.path().join("home");
+        let payload = payload(temp.path());
+        let paths = OverlayInstallPaths::for_home(&home);
+        install_overlay_payload(&payload, &paths).expect("install");
+        let foreign = paths.icon_dir.join("other-app.svg");
+        fs::write(&foreign, b"foreign").expect("foreign file");
+
+        let removed = uninstall_overlay(&paths).expect("uninstall");
+
+        assert_eq!(removed.len(), 7);
+        assert!(foreign.is_file(), "foreign files must survive");
+        assert!(!paths.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN).exists());
+        assert_eq!(
+            uninstall_overlay(&paths).expect("second uninstall").len(),
+            0
+        );
+    }
+
+    #[test]
+    fn rejects_incomplete_payload_and_unknown_icons() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let paths = OverlayInstallPaths::for_home(&temp.path().join("home"));
+        let missing = OverlayPayload::new(temp.path().join("absent.so"), Vec::new());
+        assert!(install_overlay_payload(&missing, &paths).is_err());
+
+        let mut payload = payload(temp.path());
+        let unknown = temp.path().join("payload").join("evil.so");
+        fs::write(&unknown, b"x").expect("unknown icon");
+        payload.icons.push(unknown);
+        assert!(install_overlay_payload(&payload, &paths).is_err());
+    }
+}

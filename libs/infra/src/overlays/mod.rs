@@ -7,6 +7,7 @@
 
 pub mod capability;
 pub mod projection;
+pub mod setup;
 
 pub use capability::{
     detect_overlay_capabilities, qt_plugin_dirs_from_env, DOLPHIN_OVERLAY_PLUGIN,
@@ -14,4 +15,8 @@ pub use capability::{
 pub use projection::{
     BadgeVisual, OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot, DEFAULT_TTL_MS,
     PROJECTION_SCHEMA_VERSION,
+};
+pub use setup::{
+    install_overlay_payload, uninstall_overlay, OverlayInstallPaths, OverlayPayload,
+    OVERLAY_ICON_FILES,
 };

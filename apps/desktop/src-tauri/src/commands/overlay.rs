@@ -1,7 +1,10 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use rclone_domain::{OverlayCapabilities, OverlaySupport};
-use rclone_infra::{detect_overlay_capabilities, qt_plugin_dirs_from_env};
+use rclone_infra::{
+    detect_overlay_capabilities, install_overlay_payload, qt_plugin_dirs_from_env,
+    uninstall_overlay, OverlayInstallPaths, OverlayPayload, OVERLAY_ICON_FILES,
+};
 
 use crate::dto::OverlaySupportDto;
 
@@ -35,6 +38,76 @@ pub fn overlay_support() -> OverlaySupportDto {
     let mut adapters = COMPILED_OVERLAY_ADAPTERS.to_vec();
     adapters.extend(detected_overlay_adapters(&qt_plugin_dirs_from_env()));
     overlay_support_impl(&adapters)
+}
+
+/// Installs the per-user Dolphin overlay integration.
+///
+/// Reads the bundled payload from `RCLONE_OVERLAY_PAYLOAD_DIR` and the user
+/// home from `HOME`, then copies only our files into the user's data dirs.
+/// Returns the installed file paths (plain local paths, never secrets).
+///
+/// # Errors
+///
+/// Returns a fixed message when the payload or home is unavailable or the
+/// copy fails.
+#[tauri::command]
+pub fn install_dolphin_overlay() -> Result<Vec<String>, String> {
+    let payload_dir = std::env::var("RCLONE_OVERLAY_PAYLOAD_DIR")
+        .map_err(|_| "overlay payload is not available".to_owned())?;
+    let home = std::env::var("HOME").map_err(|_| "home directory is not available".to_owned())?;
+    install_dolphin_overlay_impl(Path::new(&payload_dir), Path::new(&home))
+}
+
+/// Testable command body for [`install_dolphin_overlay`].
+///
+/// # Errors
+///
+/// See [`install_dolphin_overlay`]. Failures carry only fixed strings.
+pub fn install_dolphin_overlay_impl(
+    payload_dir: &Path,
+    home: &Path,
+) -> Result<Vec<String>, String> {
+    let payload = OverlayPayload::new(
+        payload_dir.join("rcloneoverlay.so"),
+        OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| payload_dir.join(name))
+            .collect(),
+    );
+    let paths = OverlayInstallPaths::for_home(home);
+    let installed = install_overlay_payload(&payload, &paths)
+        .map_err(|_| "unable to install overlay integration".to_owned())?;
+    Ok(installed
+        .iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect())
+}
+
+/// Removes the per-user Dolphin overlay integration (only our files).
+///
+/// Returns how many files were removed. Foreign files in the same
+/// directories are never touched.
+///
+/// # Errors
+///
+/// Returns a fixed message when the home is unavailable or a file cannot be
+/// removed.
+#[tauri::command]
+pub fn remove_dolphin_overlay() -> Result<usize, String> {
+    let home = std::env::var("HOME").map_err(|_| "home directory is not available".to_owned())?;
+    remove_dolphin_overlay_impl(Path::new(&home))
+}
+
+/// Testable command body for [`remove_dolphin_overlay`].
+///
+/// # Errors
+///
+/// See [`remove_dolphin_overlay`]. Failures carry only fixed strings.
+pub fn remove_dolphin_overlay_impl(home: &Path) -> Result<usize, String> {
+    let paths = OverlayInstallPaths::for_home(home);
+    uninstall_overlay(&paths)
+        .map(|removed| removed.len())
+        .map_err(|_| "unable to remove overlay integration".to_owned())
 }
 
 #[cfg(test)]

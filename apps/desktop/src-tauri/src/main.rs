@@ -11,7 +11,7 @@ mod commands;
 mod dto;
 mod state;
 
-use commands::overlay::overlay_support;
+use commands::overlay::{install_dolphin_overlay, overlay_support, remove_dolphin_overlay};
 use commands::remotes::{
     create_remote, list_remotes, mount_remote, remote_lifecycle, remote_lifecycles, remove_remote,
     unmount_remote, update_remote,
@@ -80,7 +80,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             update_remote,
             mount_remote,
             unmount_remote,
-            overlay_support
+            overlay_support,
+            install_dolphin_overlay,
+            remove_dolphin_overlay
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)
