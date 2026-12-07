@@ -11,7 +11,12 @@
   let { support, setup }: Props = $props();
 </script>
 
-<section class="ds-panel overlay-setup" aria-labelledby="overlay-setup-title" data-testid="overlay-setup">
+<section
+  class="ds-panel overlay-setup"
+  aria-labelledby="overlay-setup-title"
+  aria-busy={setup.busy}
+  data-testid="overlay-setup"
+>
   <div class="ds-panel__header">
     <h2 class="ds-panel__title" id="overlay-setup-title">
       <Icon name="cloud" size={16} />
@@ -19,20 +24,38 @@
     </h2>
   </div>
   <div class="ds-panel__body overlay-setup__body">
-    {#if support.support === null}
+    {#if support.support === null && support.error !== null}
+      <p class="overlay-setup__error" role="alert" data-testid="overlay-setup-support-error">
+        Não foi possível verificar as integrações: {support.error}
+      </p>
+      <button
+        class="ds-button ds-button--ghost"
+        type="button"
+        data-testid="overlay-setup-support-retry"
+        onclick={() => void support.refresh()}
+      >
+        Tentar de novo
+      </button>
+    {:else if support.support === null}
       <p data-testid="overlay-setup-loading">Verificando integrações…</p>
     {:else}
       <ul class="overlay-setup__list">
         <li class="overlay-setup__item" data-testid="integration-dolphin">
           <span class="overlay-setup__name">Dolphin (KDE)</span>
           {#if support.support.badge}
-            <span class="ds-badge" data-tone="success" data-testid="integration-dolphin-state" data-state="installed">
-              Ativa
+            <span
+              class="ds-badge"
+              data-tone="success"
+              data-testid="integration-dolphin-state"
+              data-state="installed"
+            >
+              Instalada
             </span>
             <button
               class="ds-button ds-button--ghost"
               type="button"
               data-testid="integration-dolphin-remove"
+              aria-label="Remover integração com o Dolphin"
               disabled={setup.busy}
               onclick={() => void setup.remove()}
             >
@@ -46,6 +69,7 @@
               class="ds-button"
               type="button"
               data-testid="integration-dolphin-install"
+              aria-label="Instalar integração com o Dolphin"
               disabled={setup.busy}
               onclick={() => void setup.install()}
             >
@@ -54,14 +78,21 @@
           {/if}
         </li>
       </ul>
+      <p class="overlay-setup__hint">
+        “Instalada” significa que o plugin está no disco; o gerenciador só o carrega quando o
+        diretório de plugins está no caminho do Qt.
+      </p>
     {/if}
+    <p
+      class="overlay-setup__message"
+      role="status"
+      data-testid="overlay-setup-live"
+      aria-live="polite"
+    >
+      {setup.message ?? ''}
+    </p>
     {#if setup.error !== null}
       <p class="overlay-setup__error" role="alert" data-testid="overlay-setup-error">{setup.error}</p>
-    {/if}
-    {#if setup.message !== null}
-      <p class="overlay-setup__message" role="status" data-testid="overlay-setup-message">
-        {setup.message}
-      </p>
     {/if}
   </div>
 </section>
@@ -96,11 +127,18 @@
     color: var(--ds-color-text);
   }
 
+  .overlay-setup__hint {
+    margin: 0;
+    color: var(--ds-color-text-muted);
+    font-size: var(--ds-text-small);
+  }
+
   .overlay-setup__error {
     color: var(--ds-color-danger);
   }
 
   .overlay-setup__message {
+    min-height: 1em;
     color: var(--ds-color-success);
   }
 </style>

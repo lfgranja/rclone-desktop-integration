@@ -33,7 +33,7 @@ test.describe('overlay integration setup (mock client)', () => {
     );
 
     await page.getByTestId('integration-dolphin-install').click();
-    await expect(page.getByTestId('overlay-setup-message')).toHaveText('7 arquivo(s) instalado(s)');
+    await expect(page.getByTestId('overlay-setup-live')).toHaveText('7 arquivo(s) instalado(s)');
 
     // The real disk changed; in mock mode the capability is flipped by hand.
     await page.evaluate(async () => {
@@ -49,7 +49,7 @@ test.describe('overlay integration setup (mock client)', () => {
     await page.screenshot({ path: 'test-results/overlay-setup-installed.png' });
 
     await page.getByTestId('integration-dolphin-remove').click();
-    await expect(page.getByTestId('overlay-setup-message')).toHaveText('7 arquivo(s) removido(s)');
+    await expect(page.getByTestId('overlay-setup-live')).toHaveText('7 arquivo(s) removido(s)');
   });
 
   test('shows a bridge failure as an alert', async ({ page }) => {
