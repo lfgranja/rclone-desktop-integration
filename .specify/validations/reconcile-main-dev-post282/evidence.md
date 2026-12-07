@@ -12,5 +12,5 @@
 
 ## Contexto
 
-- PR #282 (`dev → main`, ciclo 055) fundido pelo SWE (head `95f9a03`), deixando `main` 1 commit à frente de `dev` (`main...dev = 1 0` antes da reconciliação).
+- PR #282 (`dev → main`, ciclo 055) fundido pelo SWE (head `95f9a03`): em `95f9a03` o placar era `main...dev = 1 0`; após o #283, `1 3` (observado).
 - PR #283 (FR-018, ciclo 056) fundido em `dev` como `a3b5bba`.
