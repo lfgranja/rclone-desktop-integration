@@ -14,6 +14,11 @@
 | 4 | `cargo clippy -p rclone-infra --all-targets --locked -- -D warnings` + `cargo fmt --all -- --check` | `cargo clippy: No issues found`; fmt limpo | PASS |
 | 5 | CI remota `verify.sh` + ACR | observadas no PR | ver PR |
 
-## Nota de correção
+## Nota de correção (ACR rodada 1)
 
-A primeira versão do parsing mantinha o tempo do sumário do nextest (linha com espaços à esquerda), gerando falso FAIL entre runs idênticos; corrigido para remover `[[:space:]]*Summary [...]` antes de comparar.
+Três bugs reais foram encontrados na revisão e corrigidos:
+- o parsing mantinha o tempo do sumário (linha com espaços à esquerda) → falso FAIL entre runs idênticos;
+- sumário ausente (comando não-nextest) era tratado como sucesso → agora `FAIL (run N produced no nextest Summary line)`;
+- a comparação só por contagem não detectava rotação de testes → agora compara também as linhas normalizadas por teste (sem tempos e sem o contador de conclusão `(NN/MM)`, que varia com o escalonamento paralelo), já que `OUT_DIR` padrão é limpo via trap.
+
+Reexecução final: positivo `PASS (3 identical runs: 92 tests run: 92 passed, 3 skipped)`; `true` (sem sumário), divergência e comando vermelho → exit 1; `RUNS=1` → exit 2.

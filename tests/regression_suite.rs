@@ -76,6 +76,10 @@ fn overlay_projection_is_identical_across_three_runs() {
     let statuses = pipeline_once();
 
     let first = publisher.publish(&statuses, NOW).expect("first publish");
+    assert!(
+        !first.entries.is_empty(),
+        "the scenario must produce projection entries"
+    );
     for run in 1..RUNS {
         let next = publisher.publish(&statuses, NOW).expect("next publish");
         assert_eq!(next, first, "run {run} diverged from run 0");
