@@ -6,11 +6,6 @@ interface OverlaySupport {
   percentage: boolean;
 }
 
-interface OverlayPanelMock {
-  setSupport(support: OverlaySupport): void;
-  refresh(): Promise<void>;
-}
-
 interface OverlaySetupPanelMock {
   setFailure(message: string | null): void;
 }
@@ -35,13 +30,7 @@ test.describe('overlay integration setup (mock client)', () => {
     await page.getByTestId('integration-dolphin-install').click();
     await expect(page.getByTestId('overlay-setup-live')).toHaveText('7 arquivo(s) instalado(s)');
 
-    // The real disk changed; in mock mode the capability is flipped by hand.
-    await page.evaluate(async () => {
-      const panel = (window as Window & { __overlayPanel?: OverlayPanelMock }).__overlayPanel;
-      if (!panel) return;
-      panel.setSupport({ available: true, badge: true, percentage: false });
-      await panel.refresh();
-    });
+    // Mock parity: the support mock follows the setup mock automatically.
     await expect(page.getByTestId('integration-dolphin-state')).toHaveAttribute(
       'data-state',
       'installed',
@@ -50,6 +39,17 @@ test.describe('overlay integration setup (mock client)', () => {
 
     await page.getByTestId('integration-dolphin-remove').click();
     await expect(page.getByTestId('overlay-setup-live')).toHaveText('7 arquivo(s) removido(s)');
+  });
+
+  test('skips and reopens the inline list, and shows the empty state', async ({ page }) => {
+    await openMockPanel(page);
+    await expect(page.getByTestId('overlay-setup-empty')).toBeVisible();
+
+    await page.getByTestId('overlay-setup-skip').click();
+    await expect(page.getByTestId('overlay-setup')).toHaveCount(0);
+
+    await page.getByTestId('overlay-setup-show').click();
+    await expect(page.getByTestId('overlay-setup')).toBeVisible();
   });
 
   test('shows a bridge failure as an alert', async ({ page }) => {

@@ -9,8 +9,22 @@
   }
 
   let { support, setup }: Props = $props();
+  // "Pular" only hides the inline list for this session; with no persisted
+  // dismissal (assess: needs an ADR), it reappears on the next launch and is
+  // always reopenable here.
+  let dismissed = $state(false);
 </script>
 
+{#if dismissed}
+  <button
+    class="ds-button ds-button--ghost"
+    type="button"
+    data-testid="overlay-setup-show"
+    onclick={() => (dismissed = false)}
+  >
+    Mostrar integrações
+  </button>
+{:else}
 <section
   class="ds-panel overlay-setup"
   aria-labelledby="overlay-setup-title"
@@ -39,6 +53,11 @@
     {:else if support.support === null}
       <p data-testid="overlay-setup-loading">Verificando integrações…</p>
     {:else}
+      {#if !support.support.badge}
+        <p data-testid="overlay-setup-empty">
+          Nenhuma integração de gerenciador ativa. Ative abaixo se o gerenciador estiver instalado.
+        </p>
+      {/if}
       <ul class="overlay-setup__list">
         <li class="overlay-setup__item" data-testid="integration-dolphin">
           <span class="overlay-setup__name">Dolphin (KDE)</span>
@@ -82,6 +101,16 @@
         “Instalada” significa que o plugin está no disco; o gerenciador só o carrega quando o
         diretório de plugins está no caminho do Qt.
       </p>
+      {#if !support.support.badge}
+        <button
+          class="ds-button ds-button--ghost"
+          type="button"
+          data-testid="overlay-setup-skip"
+          onclick={() => (dismissed = true)}
+        >
+          Pular
+        </button>
+      {/if}
     {/if}
     <p
       class="overlay-setup__message"
@@ -96,6 +125,7 @@
     {/if}
   </div>
 </section>
+{/if}
 
 <style>
   .overlay-setup__body {
