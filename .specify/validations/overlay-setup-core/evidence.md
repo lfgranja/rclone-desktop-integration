@@ -10,6 +10,7 @@
 | 1–3 | `cargo clippy -p rclone-infra --all-targets --locked -- -D warnings` | `Finished` sem achados | PASS |
 | 4 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --test overlay_setup_command` | `2 passed; 0 failed` (round-trip install/remove; fail-closed) | PASS |
 | 5 | inspeção das três registrações | `main.rs` (`generate_handler!`), `build.rs` (`AppManifest`), `capabilities/default.json` (`allow-install-dolphin-overlay`, `allow-remove-dolphin-overlay`) | PASS |
+| 6 | `cargo deny check` + `cargo audit` após `cargo update -p serde_json` (1.0.154 → 1.0.157) nos dois workspaces | `advisories ok, bans ok, licenses ok, sources ok`; audit sem vulnerabilidades. Motivo: RUSTSEC-2026-0649/-0650 (patch ≥1.0.157) passaram a bloquear todo PR; correção de lockfile, não de baseline | PASS |
 | 6 | CI remota `verify.sh` + ACR | observadas no PR | ver PR |
 
 ## Notas
