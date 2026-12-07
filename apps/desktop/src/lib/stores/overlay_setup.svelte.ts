@@ -37,9 +37,21 @@ declare global {
   }
 }
 
+export interface MockOverlaySetupHooks {
+  /** Called when the mock "installs" so the support mock can follow. */
+  onInstalled?: () => void;
+  /** Called when the mock "removes" so the support mock can follow. */
+  onRemoved?: () => void;
+}
+
 export class MockOverlaySetupClient implements OverlaySetupClient {
   #failure: string | null = null;
   #installed = 0;
+  #hooks: MockOverlaySetupHooks;
+
+  constructor(hooks: MockOverlaySetupHooks = {}) {
+    this.#hooks = hooks;
+  }
 
   setFailure(message: string | null): void {
     this.#failure = message;
@@ -48,6 +60,7 @@ export class MockOverlaySetupClient implements OverlaySetupClient {
   async install(): Promise<string[]> {
     if (this.#failure !== null) throw new Error(this.#failure);
     this.#installed = 7;
+    this.#hooks.onInstalled?.();
     return Array.from({ length: 7 }, (_, index) => `/mnt/mock/overlay/file-${index}`);
   }
 
@@ -55,6 +68,7 @@ export class MockOverlaySetupClient implements OverlaySetupClient {
     if (this.#failure !== null) throw new Error(this.#failure);
     const removed = this.#installed;
     this.#installed = 0;
+    this.#hooks.onRemoved?.();
     return removed;
   }
 }
