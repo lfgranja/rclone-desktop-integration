@@ -19,7 +19,7 @@
 |---|---|
 | `OverlayAdapter` é push por lote; `OverlayDecisionService` puro; projeção efêmera (ADR 0005) publicada pelo app com TTL de 5 s. | `[EV]` `libs/domain/src/ports.rs`, `service/overlay_decision.rs`, `libs/infra/src/overlays/projection.rs` |
 | O plugin Dolphin é um spike versionado em `shell_integration/dolphin/` (não empacotado pelo app); instalação per-user exige `QT_PLUGIN_PATH` no Fedora 44. | `[EV]` README do spike; probe `scripts/ci/dolphin_overlay_probe.sh` |
-| Detecção real de capacidade em PR #286 (em voo nesta sessão): lê `<qt dir>/kf6/overlayicon/rcloneoverlay.so`; sem mecanismo, o painel mostra o aviso FR-007. | `[EV]` PR #286 / `libs/infra/src/overlays/capability.rs` |
+| Detecção real de capacidade mergeada como `6530a93` (PR #286): lê `<qt dir>/kf6/overlayicon/rcloneoverlay.so`; sem mecanismo, o painel mostra o aviso FR-007. | `[EV]` `libs/infra/src/overlays/capability.rs`; `git log` |
 | `COMPILED_OVERLAY_ADAPTERS` é vazio; nenhuma integração é instalada pelo app; nenhuma preferência nova é persistida (6 chaves). | `[EV]` `apps/desktop/src-tauri/src/commands/overlay.rs`; `model.rs` |
 | Neste host só o Dolphin está instalado (Fedora 44 KDE, Wayland + X11); nenhum Nautilus/Nemo/Caja/Thunar/PCManFM; `QT_PLUGIN_PATH` unset. | `[EV]` sonda local 2026-12-07 |
 | Bundle `.deb` existe; workflow de release existe com efeito `[NV]`; nada anexado a release. | `[EV]` `.github/workflows/ci.yml`; `[NV]` efeito de release |

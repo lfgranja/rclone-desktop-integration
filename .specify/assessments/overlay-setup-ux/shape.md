@@ -9,20 +9,22 @@
 primeiro run / Settings → "Integrações"
    │  detecção (3 eixos: instalado · rodando · extensível)
    ▼
-lista inline: [x] Dolphin            disponível
-              [ ] Nautilus           indisponível: instale python3-nautilus
+lista inline (mock genérico; na máquina real só aparecem os detectados):
+              [x] Dolphin            disponível
+              [ ] Nautilus           não instalado / indisponível: instale python3-nautilus
               [ ] Thunar             sem mecanismo de emblema
-              [ ] Explorer           só com admin (Windows) — indisponível aqui
+              [ ] Explorer           só com admin (Windows) — outra plataforma
    botões:  Aplicar   Pular   Abrir Settings
    │
    ▼ (por item ligado, sem root)
 ~/.local/share/qt6/plugins/kf6/overlayicon/rcloneoverlay.so  + ícones hicolor
    │
    ▼
-capacity detection (T026) → aviso FR-007 some; desligar remove e aviso volta
+capacity detection (T026, presença) → aviso FR-007 some; desligar remove e aviso volta
+(carga real do plugin pelo shell continua [NV]: presença ≠ funcionando)
 ```
 
-O primeiro run mostra a lista **uma vez**; depois disso ela vive em Settings (reaberta a qualquer momento). A escolha por item é o próprio estado do disco (plugin instalado ou não); não há nova chave em `Preference` na v1.
+O primeiro run mostra a lista como seção **inline e dispensável** (“Pular” a recolhe na sessão); sem memória persistida, ela volta no launch seguinte enquanto nada estiver instalado, e vive permanentemente em Settings. A escolha por item é o próprio estado do disco (plugin instalado ou não); não há nova chave em `Preference` na v1 (`overlay_enabled` hoje não é consumido por nenhuma superfície e não ganha semântica de “já perguntei” sem mudança de spec/ADR).
 
 ## Opções consideradas
 
@@ -72,7 +74,7 @@ Regra: a UI classifica em **Disponível / Indisponível com motivo / Sem mecanis
 ## Persistência
 
 - **Estado por item** = existência do plugin instalado (verdade do disco, reconstruível, sem chave nova).
-- **“Pular”** = válido para a sessão; a seção continua em Settings (sem re-pergunta a cada launch na v1).
+- **“Pular”** = válido para a sessão; sem memória persistida a seção reaparece no próximo launch até algo ser instalado, por isso é inline/dispensável e também vive em Settings.
 - Memória de “dispensado” entre launches exigiria um segundo store local → **DEFER** até ADR que emende a leitura da constituição VII (mesma tensão resolvida pela ADR 0005 para a projeção, mas aqui não há TTL natural).
 
 ## Versionamento e remoção

@@ -21,7 +21,7 @@ O produto deve, no primeiro contato (instalador ou first-run):
 
 ## Origin & Context
 
-- **Trigger de produto**: o assess de overlays (PR #274) aprovou só o spike Dolphin; o plugin existe em `shell_integration/dolphin/` (ciclo 055/#280) e a detecção real de capacidade entrou no ciclo 057 (#286). O próximo passo natural é o **fluxo de ativação** pedido pelo operador.
+- **Trigger de produto**: o assess de overlays (PR #274) aprovou o spike Dolphin **e** o publicador da projeção; o plugin existe em `shell_integration/dolphin/` (ciclo 055/#280) e a detecção real de capacidade foi mergeada como `6530a93` (#286). O próximo passo natural é o **fluxo de ativação** pedido pelo operador.
 - **Trigger de distribuição**: hoje `COMPILED_OVERLAY_ADAPTERS` é vazio e o plugin **não** é empacotado pelo app; instalar é manual e requer `QT_PLUGIN_PATH` no Fedora `[EV]` README do spike. O bundle `.deb` existe (ciclos 046/047/053) e há workflow de release (efeito `[NV]`).
 - **Autoridade**: constituição v1.3.0 (VII: sem duplicar estado, sem segredo; FR-007 degradação honesta), `specs/001-rclone-desktop-integration/spec.md` (FR-005–FR-007, SC-002/SC-003), ADR 0005 (projeção) e assess `overlay-integrations` (Windows DEFER/AVOID COM, macOS DEFER, Android P4).
 - **Restrição de ambiente**: só Dolphin está instalado neste host; Windows/macOS/Android não têm ambiente local.

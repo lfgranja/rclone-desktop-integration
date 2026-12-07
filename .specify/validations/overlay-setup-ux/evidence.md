@@ -10,7 +10,8 @@
 | 1 | `grep -n "Veredito: go" .specify/assessments/overlay-setup-ux/decide.md` | veredito restrito à fatia mínima | PASS |
 | 2 | gates SDD | `sdd-completeness: PASS`; `task-id-uniqueness: PASS`; `converge-append-only: PASS`; `self-test: PASS (7/7)` | PASS |
 | 3 | `git status --short` | somente os diretórios do assess | PASS |
-| 4 | CI remota `verify.sh` + ACR | observadas no PR | ver PR |
+| 4 | CI remota `verify.sh` @ `5f2201c` | SUCCESS (run 47757266015) | PASS |
+| 4 | ACR independente | `correct-with-findings` sem blockers (2 médios + 3 lows + 1 info), corrigidos no commit seguinte deste PR | PASS |
 
 ## Insumos `[EXT]` (resumo)
 

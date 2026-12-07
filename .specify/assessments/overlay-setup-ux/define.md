@@ -20,7 +20,7 @@ O usuário não tem como descobrir, escolher e ativar as integrações de shell 
 - **G1 — Detectar honestamente**: numa máquina real, a UI mostra apenas gerenciadores presentes, em três eixos (instalado, rodando, extensível), com o motivo concreto quando presente mas não utilizável (pacote hospedeiro ausente, Flatpak, ABI, `QT_PLUGIN_PATH`, extensão do SO desabilitada). Nunca promete o que o host não carrega.
 - **G2 — Consentir explicitamente**: nada é instalado sem ação do usuário; cada integração é um toggle individual, default desligado, reversível, com "Pular" sempre disponível e a seção reabrível em Settings.
 - **G3 — Aprovisionar de forma verificável**: o payload vai embarcado (funciona offline); o registro por host é feito por usuário quando o host permite. Download em runtime só existiria com manifesto assinado e chave fixada no app — nunca hash servido pelo mesmo canal nem TOFU.
-- **G4 — Refletir no painel**: o aviso do FR-007 some exatamente quando uma integração real está ativa, e volta quando é desligada; a projeção continua expirando por TTL.
+- **G4 — Refletir no painel (presença, não prova de carga)**: o aviso do FR-007 segue o **mecanismo detectado** (plugin presente num diretório pesquisado) e volta quando é desligado; ele pode sumir mesmo que o shell não carregue o plugin (Fedora sem `QT_PLUGIN_PATH`, ABI) — limitação documentada em `capability.rs`. A projeção continua expirando por TTL.
 - **G5 — Não tocar o que é do SO**: sem `sudo`, sem alterar configuração do gerenciador, sem reiniciar o gerenciador à força; quando o SO exige consentimento próprio (macOS), explicar e abrir a tela.
 - **G6 — Contrato de versão**: plugin e app declaram faixa de schema/versão suportada; mismatch é mensagem clara, não degradação silenciosa.
 
@@ -54,10 +54,10 @@ O usuário não tem como descobrir, escolher e ativar as integrações de shell 
 
 ## Critérios de aceite da fatia mínima (quando implementar)
 
-1. Em Fedora KDE com Dolphin instalado e `QT_PLUGIN_PATH` unset: a tela lista Dolphin com o motivo “diretório de plugins de usuário não está no caminho” e oferece “Ativar mesmo assim” (instala e explica a variável) ou “Configurar caminho”.
+1. Em Fedora KDE com Dolphin instalado e `QT_PLUGIN_PATH` unset: a tela lista Dolphin com o motivo “diretório de plugins de usuário não está no caminho” e oferece “Ativar mesmo assim” (instala e explica a variável) ou “Configurar caminho”. Após “Ativar mesmo assim”, o aviso do FR-007 some (detecção por presença), mas a tela continua mostrando o aviso de que o Dolphin pode não carregar até `QT_PLUGIN_PATH` ser definido.
 2. Em máquina sem nenhum gerenciador suportado: a tela mostra “nenhum detectado” com os nomes checados, sem toggle falso.
 3. Ativar cria `.so` + ícones por usuário (`0700`/`0644`), desativar remove só o que é nosso, o aviso FR-007 acompanha, e a projeção expira por TTL.
-4. Escolhas sobrevivem ao restart; “Pular” não reaparece no mesmo run nem a cada launch (sem nova persistência: só a seção de Settings).
+4. Escolhas sobrevivem ao restart (o estado por item é o plugin no disco). “Pular” apenas recolhe a seção **nesta sessão**: sem nova persistência, a lista volta no próximo launch enquanto nada estiver instalado, por isso ela é **inline e dispensável** (não um modal) e a seção vive também em Settings. `Preference.overlay_enabled` hoje não é usado por nenhuma superfície; ele não ganha semântica de “já perguntei” sem mudança de spec/ADR.
 5. Nada chama `sudo`; nenhum arquivo em `/usr`; nenhum processo novo; testes determinísticos (tempdir) para detecção/instalação/remoção.
 
 ## Perguntas que `shape`/`decide` devem fechar

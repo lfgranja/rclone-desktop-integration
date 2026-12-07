@@ -2,7 +2,7 @@
 
 - **Slug**: overlay-setup-ux
 - **Decided**: 2026-12-07
-- **Veredito: go** — para a fatia mínima (lista de integrações no primeiro run + Settings, detecção multi-sinal, instalação/remoção per-user do Dolphin); os demais hosts herdam DEFER/P4
+- **Veredito: go** — para a fatia mínima (lista de integrações no primeiro run + Settings, detecção multi-sinal, instalação/remoção per-user do Dolphin); os demais hosts mantêm os vereditos do assess #274 (Nautilus/Nemo/Caja e Thunar/PCManFM **ADAPT** sequenciados; Windows/macOS **DEFER**; Android **ADAPT** como P4)
 - **Artifacts reviewed**: intake.md (sim) | research.md (sim) | define.md (sim) | shape.md (sim)
 
 ## Decisões por proposta
@@ -17,11 +17,12 @@
 | 6 | **Baixar na hora dos releases do GitHub** | **DEFER** | GitHub Releases é canal mutável sem autenticidade por si; exigiria manifesto assinado + chave fixada + hash antes de carregar; o webgui do rclone mostra o anti-padrão. Nenhuma necessidade medida na v1. | Só com manifesto assinado, chave embutida e razão medida (ex.: canal sem subpacote). |
 | 7 | **Instalar por usuário, sem root** | **ADOPT** | Dirs de usuário (`~/.local/share/...`) são o padrão no Linux; macOS/Windows exigem consentimento do SO em tela separada. | Implementar cópia/remoção per-user; nunca `sudo`. |
 | 8 | Instalar tudo que for detectado por padrão | **REJECT** | Extensão roda no processo do gerenciador; consentimento é princípio; multiusuário. | Default desligado, opt-in por item. |
-| 9 | **Lembrar a escolha e re-detectar em silêncio** | **ADAPT** | Estado por item = plugin no disco; “Pular” vale a sessão; re-pergunta só se ambiente mudar materialmente ou em Settings. Memória de “dispensado” entre launches exigiria 2º store → DEFER até ADR. | Implementar sem nova chave; ADR se quiser lembrar o dismiss. |
+| 9 | **Lembrar a escolha e re-detectar em silêncio** | **ADAPT** | Estado por item = plugin no disco; “Pular” vale a sessão (a seção é inline/dispensável e volta no launch seguinte até algo ser instalado, sem modal); re-pergunta só se ambiente mudar materialmente ou em Settings. Memória de “dispensado” entre launches exigiria 2º store → DEFER até ADR; `overlay_enabled` não é reaproveitado sem mudança de spec. | Implementar sem nova chave; ADR se quiser lembrar o dismiss. |
 | 10 | Re-perguntar automaticamente quando um novo gerenciador aparecer | **DEFER** | Nenhum precedente documentado implementa; watcher de ambiente é custo sem demanda medida. | Re-detectar ao abrir Settings; watcher só com demanda. |
 | 11 | **Windows Explorer overlay** | **DEFER** (3a **AVOID** COM clássico; 3b **REJECT** CFAPI) | Herda o assess `overlay-integrations`: HKLM, 11 slots, crash in-process; CFAPI é outro produto. | Reabrir só com instalador assinado sustentável. |
 | 12 | **macOS FinderSync** | **DEFER** | Herda: appex + US$ 99/ano + QA por versão; sem sponsor/Mac. | Gatilhos do assess anterior. |
-| 13 | **Android/iOS** | **DEFER**/REJECT | P4 é DocumentsProvider (toolchain ausente); iOS produto REJECT sem backend. | P4 própria. |
+| 13a | **Android** — `DocumentsProvider` (SAF) | **ADAPT** (mantido do #274; sequenciado como P4) | É a integração real do Android; toolchain/emulador ausentes neste host. | Story P4 própria. |
+| 13b | **iOS** — File Provider como produto | **REJECT** (mantido do #274) | US$ 99/ano, Mac, provisioning; open-source sem backend não distribui. | Só com backend + sponsor. |
 | 14 | **Mount como pasta** (alternativa mais robusta) | **ADOPT** (já é o produto) | RcloneView/Mountain Duck mostram que montar/embutir é o caminho robusto; overlay é conveniência. | Manter o painel/mount como núcleo; integração como extra. |
 | 15 | Ativação lazy no ponto de uso (menu “mostrar no gerenciador”) | **ADAPT** (fase 2) | Precedente SeaDrive/Google Drive; complementa a lista sem substituí-la. | Só depois da lista funcionar. |
 
