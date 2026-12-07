@@ -6,7 +6,7 @@
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
 | 1 | `git merge-base --is-ancestor origin/main HEAD` | exit 0 após o merge | PASS |
-| 2 | `git diff origin/dev...HEAD --stat` | somente a linha de promoção em `.specify/memory/STATE.md` | PASS |
+| 2 | `git diff origin/dev...HEAD --stat` | somente a linha de promoção em `.specify/memory/STATE.md` e este arquivo de evidência | PASS |
 | 3 | gates SDD | PASS (checados na sessão) | PASS (local) |
 | 4 | CI remota + ACR | observadas no PR | ver PR |
 
