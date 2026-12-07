@@ -6,6 +6,7 @@
 - **Entrega `[EV]`**: PR #295 `feat(overlay): integration setup section with enable/disable (T026)` MERGED em `dev` como `eed3ae1` (head `3dea670`); CI `verify.sh` SUCCESS runs 47834809267 (`0df19b8`, 7m24s) e 47840138779 (`3dea670`, 10m14s). ACR rodada 1 `correct-with-findings` sem blockers (1 médio: payload não empacotado ⇒ botão Ativar pode falhar em produção; lows: rótulo “Ativa” overclaim, erro de suporte invisível, a11y, teste da API ausente, mock parcial, evidência, escopo do converge) com fixes em `3dea670` (rótulo “Instalada”, alerta+retry, aria-label/aria-busy/região viva, teste da API, evidência e converge) e pendências registradas (payload, mock parcial).
 - **Evidência `[EV]`**: `svelte-check` 0/0; Vitest 8/8 (store+API); Playwright `overlay_setup.spec.ts` 2/2 com screenshot (gitignored); gates SDD PASS.
 - **[NV] restantes**: payload embarcado no bundle; “Pular”/Settings, aviso de `QT_PLUGIN_PATH` e estado “nenhum detectado” do assess; mock acoplado ao suporte; demais gerenciadores; 2ª distro; p95; fork/FUSE reais; R4; Android SAF; release/deploy.
+- **Promoção `[EV]`**: PR #294 (`dev → main`, ciclo 058) fundido pelo SWE; este fechamento mescla `origin/main` em `dev` (`1 5` → ancestral), restaurando a topologia.
 
 ## 2026-12-07 — ciclo 058: núcleo de ativação de integrações per-user (T026)
 
