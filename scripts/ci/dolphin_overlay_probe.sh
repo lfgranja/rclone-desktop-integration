@@ -56,7 +56,8 @@ done
 if [ "$dev_found" -eq 0 ]; then
     echo "dev headers: [NV] Qt6/KF6 development modules not found on this machine;"
     echo "  building the C++ plugin here needs the distro -devel packages"
-    echo "  (Fedora: qt6-qtbase-devel kf6-kio-devel) or an extracted local prefix."
+    echo "  (Fedora: qt6-qtbase-devel kf6-kio-devel) or an extracted local prefix"
+    echo "  (see shell_integration/dolphin/README.md for the rootless workflow)."
     echo "DOLPHIN_PROBE: packaging=[NV] dev-headers=absent coexistence-baseline=see-above"
 else
     echo "DOLPHIN_PROBE: packaging=dev-headers-present (per-user load still requires the spike)"

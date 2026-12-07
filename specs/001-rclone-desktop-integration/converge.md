@@ -169,3 +169,12 @@
 - **Evidência `[EV]`**: `cargo nextest run -p rclone-infra` 80 passed (incl. mapeamento total, proptest de agregação, evicção/TTL, `0600`/segredo/oráculo); clippy pedantic limpo em infra; probe local: Dolphin 26.08.3, baseline `mountedisooverlay.so`, headers dev **ausentes** ⇒ packaging `[NV]` (sem sudo sem senha; pacotes `dnf` existem). CI no head do PR em `.specify/validations/overlay-projection/evidence.md`.
 - **Impacto**: FR-005 ganha o substrato de projeção (metade “publisher”); nenhum shell exibe emblema ainda — `COMPILED_OVERLAY_ADAPTERS` segue vazio e o FR-007 honesto. T026 não é marcado.
 - **Pendências**: plugin Dolphin compilado/carregado (headers `[NV]`), shims GNOME, decisão R4 do SWE, p95/fork/FUSE reais, Android (P4), R7/deploy.
+
+### [2026-12-06] C018 — spike Dolphin: plugin KOverlayIconPlugin sobre a projeção (P2; ciclo 055)
+
+- **Tipo**: implementação/experimento (shell Linux; zero mudança em domínio/contrato Rust).
+- **Contexto**: o assess (C-prev) aprovou apenas o spike Dolphin, cujo substrato (projeção efêmera) foi entregue no ciclo 054. Faltava provar o mecanismo real no shell: instalação por usuário, coexistência e custo O(1) por pintura.
+- **Decisão/Registro**: plugin Qt6/C++ `KOverlayIconPlugin` (namespace `kf6/overlayicon`) que lê a projeção do ADR 0005 com `QFileSystemWatcher` + cache em memória; `getOverlays` só faz lookup de hash + checagem de TTL; ícones hicolor próprios; oráculo `probe/plugin_probe.cpp` (mapeamento por path, TTL, bench). Headers dev obtidos **sem root** por `dnf download --resolve` + extração em prefixo local.
+- **Evidência `[EV]`**: oráculo 6/6 PASS (5 paths do cenário + fora do mount); projeção vencida ⇒ todos NOP, restaurada ⇒ PASS; `--bench` 100k chamadas = 0,24 µs (5 entradas) e 0,26 µs (10.004 entradas); capturas com/sem plugin: cores dos badges 0 → 164/134/144 (somente com plugin); coexistência com `mountedisooverlay.so`; Fedora 44 exige `QT_PLUGIN_PATH` para o diretório de usuário. Detalhe em `.specify/validations/dolphin-overlay-spike/evidence.md`.
+- **Impacto**: metade shell do FR-005 ganha um mecanismo funcional com custo constante; `COMPILED_OVERLAY_ADAPTERS` segue vazio (o plugin não é instalado/empacotado pelo app) e o FR-007 continua honesto.
+- **Pendências**: instalação per-user sem env em outra(s) distro(s) `[NV]`; latência p95 ≤5 s `[NV]`; coexistência com `dolphin-plugins` reais; T026 não marcado; R4/deploy seguem com o SWE.
