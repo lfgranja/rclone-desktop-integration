@@ -6,6 +6,7 @@
   import StatusBar from './lib/components/StatusBar.svelte';
   import RemoteManager from './lib/components/RemoteManager.svelte';
   import OverlayNotice from './lib/components/OverlayNotice.svelte';
+  import OverlaySetup from './lib/components/OverlaySetup.svelte';
   import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient, discoverPaths } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
@@ -18,6 +19,7 @@
     updateRemote,
   } from './lib/api/remotes';
   import { overlaySupport } from './lib/api/overlay';
+  import { installDolphinOverlay, removeDolphinOverlay } from './lib/api/overlay_setup';
   import {
     MockStatusClient,
     createStatusStore,
@@ -36,6 +38,12 @@
     type OverlaySupportClient,
     type OverlayPanelMock,
   } from './lib/stores/overlay.svelte';
+  import {
+    MockOverlaySetupClient,
+    createOverlaySetupStore,
+    type OverlaySetupClient,
+    type OverlaySetupPanelMock,
+  } from './lib/stores/overlay_setup.svelte';
 
   interface Props {
     initialPaths?: string[];
@@ -87,6 +95,17 @@
     : { support: overlaySupport };
   const overlayStore = createOverlaySupportStore(overlayClient);
 
+  const mockOverlaySetupClient = new MockOverlaySetupClient();
+  const overlaySetupClient: OverlaySetupClient = isMock
+    ? mockOverlaySetupClient
+    : { install: installDolphinOverlay, remove: removeDolphinOverlay };
+  // After an install/removal the capability state changed on disk: re-read it.
+  const overlaySetupStore = createOverlaySetupStore(overlaySetupClient, {
+    onChanged: () => {
+      void overlayStore.refresh();
+    },
+  });
+
   let visible = $derived(statusStore.visibleStatuses);
   let uploading = $derived(
     visible.filter(
@@ -133,6 +152,11 @@
         refresh: () => overlayStore.refresh(),
       };
       window.__overlayPanel = overlayPanel;
+
+      const overlaySetupPanel: OverlaySetupPanelMock = {
+        setFailure: (message) => mockOverlaySetupClient.setFailure(message),
+      };
+      window.__overlaySetupPanel = overlaySetupPanel;
     }
 
     void overlayStore.refresh();
@@ -248,6 +272,7 @@
   <aside class="aside" aria-label="Configuração e contexto">
     <RemoteManager store={remotesStore} />
     <OverlayNotice store={overlayStore} />
+    <OverlaySetup support={overlayStore} setup={overlaySetupStore} />
     <PathManager paths={paths} onchange={changePaths} />
 
     <section class="ds-panel method" aria-labelledby="method-title">

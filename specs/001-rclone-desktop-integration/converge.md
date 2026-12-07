@@ -205,3 +205,12 @@
 - **Evidência `[EV]`**: `rclone-infra` 90 passed/3 skipped + clippy limpo; `overlay_setup_command` 2/2 (round-trip e fail-closed). Detalhe em `.specify/validations/overlay-setup-core/evidence.md`.
 - **Impacto**: o app passa a poder instalar/remover a extensão por usuário sem root (primeira fatia do assess); nenhuma preferência nova; sem elevação.
 - **Pendências**: tela de integrações no frontend; payload embarcado no bundle; advertência de `QT_PLUGIN_PATH`; R4/deploy.
+
+### [2026-12-07] C022 — tela de integrações no painel (T026; ciclo 059)
+
+- **Tipo**: implementação/evidência (frontend Svelte 5; sem novo estado persistido).
+- **Contexto**: o assess `overlay-setup-ux` decidiu lista inline opt-in e o ciclo 058 expôs `install_dolphin_overlay`/`remove_dolphin_overlay`; faltava a superfície onde a pessoa vê e escolhe.
+- **Decisão/Registro**: `OverlaySetup.svelte` mostra a linha Dolphin com estado (“Ativa”/“Não ativada”) e ação Ativar/Desativar; `overlay_setup.svelte.ts` mantém `busy`/`error`/`message` e um hook `onChanged` que re-lê o suporte (aviso FR-007 acompanha); `api/overlay_setup.ts` valida os payloads da ponte; o e2e mocka a ponte e captura a tela. A seção vive no aside do painel.
+- **Evidência `[EV]`**: `svelte-check` 0/0; Vitest do store 4/4; Playwright `overlay_setup.spec.ts` 2/2 com screenshot. Detalhe em `.specify/validations/overlay-setup-ui/evidence.md`.
+- **Impacto**: fecha a fatia mínima do assess no frontend (ativação/desativação visível), mantendo o estado por item no disco e nenhuma chave nova em `Preference`.
+- **Pendências**: embarcar o payload no bundle; demais gerenciadores (GNOME family/gvfs); instalação sem env em 2ª distro; R4/deploy.
