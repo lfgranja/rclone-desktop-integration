@@ -1,11 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
 
-interface OverlaySupport {
-  available: boolean;
-  badge: boolean;
-  percentage: boolean;
-}
-
 interface OverlaySetupPanelMock {
   setFailure(message: string | null): void;
 }
@@ -39,6 +33,10 @@ test.describe('overlay integration setup (mock client)', () => {
 
     await page.getByTestId('integration-dolphin-remove').click();
     await expect(page.getByTestId('overlay-setup-live')).toHaveText('7 arquivo(s) removido(s)');
+    await expect(page.getByTestId('integration-dolphin-state')).toHaveAttribute(
+      'data-state',
+      'available',
+    );
   });
 
   test('skips and reopens the inline list, and shows the empty state', async ({ page }) => {

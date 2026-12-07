@@ -15,3 +15,7 @@
 
 - O mock de setup agora atualiza o mock de suporte via hooks; o e2e deixou de inverter a capacidade à mão.
 - Sem persistência de “dispensado”: “Pular” vale a sessão e a lista reabre pelo botão ou no próximo launch (assess: memória exigiria ADR).
+
+## Correções da ACR rodada 1
+
+Sete lows corrigidos em commit subsequente: interface morta removida do e2e; asserção de estado após remover; estado vazio e “Pular” condicionados a `available` (não a `badge`); texto “instalada” em vez de “ativa”; “Pular” desabilitado durante ação; mock de suporte preserva as demais flags; `aria-expanded`/`aria-controls` no botão de reabrir. Reexecução: `svelte-check` 0/0; Vitest do store ok; Playwright `overlay_setup.spec.ts` 3/3 (34,5 s).

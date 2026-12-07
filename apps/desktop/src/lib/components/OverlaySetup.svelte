@@ -20,12 +20,15 @@
     class="ds-button ds-button--ghost"
     type="button"
     data-testid="overlay-setup-show"
+    aria-expanded={!dismissed}
+    aria-controls="overlay-setup"
     onclick={() => (dismissed = false)}
   >
     Mostrar integrações
   </button>
 {:else}
 <section
+  id="overlay-setup"
   class="ds-panel overlay-setup"
   aria-labelledby="overlay-setup-title"
   aria-busy={setup.busy}
@@ -53,9 +56,10 @@
     {:else if support.support === null}
       <p data-testid="overlay-setup-loading">Verificando integrações…</p>
     {:else}
-      {#if !support.support.badge}
+      {#if !support.support.available}
         <p data-testid="overlay-setup-empty">
-          Nenhuma integração de gerenciador ativa. Ative abaixo se o gerenciador estiver instalado.
+          Nenhuma integração de gerenciador instalada. Ative abaixo se o gerenciador estiver
+          instalado.
         </p>
       {/if}
       <ul class="overlay-setup__list">
@@ -101,11 +105,12 @@
         “Instalada” significa que o plugin está no disco; o gerenciador só o carrega quando o
         diretório de plugins está no caminho do Qt.
       </p>
-      {#if !support.support.badge}
+      {#if !support.support.available}
         <button
           class="ds-button ds-button--ghost"
           type="button"
           data-testid="overlay-setup-skip"
+          disabled={setup.busy}
           onclick={() => (dismissed = true)}
         >
           Pular

@@ -98,8 +98,18 @@
   const mockOverlaySetupClient = new MockOverlaySetupClient({
     // Mock parity: the support mock follows the setup mock, so the e2e never
     // flips capability by hand.
-    onInstalled: () => mockOverlayClient.setSupport({ available: true, badge: true, percentage: false }),
-    onRemoved: () => mockOverlayClient.setSupport({ available: false, badge: false, percentage: false }),
+    onInstalled: () =>
+      mockOverlayClient.setSupport({
+        ...(overlayStore.support ?? { percentage: false }),
+        available: true,
+        badge: true,
+      }),
+    onRemoved: () =>
+      mockOverlayClient.setSupport({
+        ...(overlayStore.support ?? { percentage: false }),
+        available: false,
+        badge: false,
+      }),
   });
   const overlaySetupClient: OverlaySetupClient = isMock
     ? mockOverlaySetupClient
