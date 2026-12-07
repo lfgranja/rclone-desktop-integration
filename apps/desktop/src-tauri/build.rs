@@ -14,6 +14,8 @@ fn main() {
             "mount_remote",
             "unmount_remote",
             "overlay_support",
+            "install_dolphin_overlay",
+            "remove_dolphin_overlay",
         ])),
     )
     .expect("valid Tauri build manifest");
