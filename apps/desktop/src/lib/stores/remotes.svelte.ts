@@ -14,7 +14,19 @@ export interface RemotesClient {
   create(draft: RemoteDraft): Promise<void>;
   update(name: string, parameters: Record<string, string>): Promise<void>;
   connect(name: string): Promise<void>;
-  disconnect(name: string): Promise<void>;
+  /** Resolves with the unmounted mount point (FR-018). */
+  disconnect(name: string): Promise<string>;
+}
+
+/**
+ * Side effects the panel wires around a successful mount/unmount, so the
+ * remotes store stays independent from the status store (FR-018).
+ */
+export interface RemotesHooks {
+  /** Called with the mount point whose statuses are no longer current. */
+  onDisconnected?: (mountPoint: string) => void;
+  /** Called after a remote was mounted again. */
+  onConnected?: (name: string) => void;
 }
 
 export interface RemotesPanelMock {
@@ -28,7 +40,7 @@ export interface RemotesPanelMock {
   setConnectFailure(message: string | null): void;
   setDisconnectFailure(message: string | null): void;
   connect(name: string): Promise<void>;
-  disconnect(name: string): Promise<void>;
+  disconnect(name: string): Promise<string>;
 }
 
 export interface RemotesStore {
@@ -51,8 +63,11 @@ export interface RemotesStore {
   readonly mounting: string | null;
   /** Mounts one remote; returns false on a rejected or empty name. */
   connect(name: string): Promise<boolean>;
-  /** Unmounts one remote; returns false on a rejected or empty name. */
-  disconnect(name: string): Promise<boolean>;
+  /**
+   * Unmounts one remote; resolves with the mount point on success (so its
+   * statuses can be invalidated) or null on a rejected/empty name or error.
+   */
+  disconnect(name: string): Promise<string | null>;
   /** Manual refresh; toggles `refreshing` unless it joins an in-flight poll. */
   refresh(): Promise<void>;
   /** Removes one remote; ignores calls while another removal is in flight. */
@@ -166,17 +181,20 @@ export class MockRemotesClient implements RemotesClient {
     );
   }
 
-  async disconnect(name: string): Promise<void> {
+  async disconnect(name: string): Promise<string> {
     if (this.#disconnectFailure !== null) {
       throw new Error(this.#disconnectFailure);
     }
     this.#remotes = this.#remotes.map((remote) =>
       remote.name === name ? { ...remote, lifecycle: 'Disconnected' } : remote,
     );
+    // The panel does not know the real mount root in mock mode; the e2e
+    // scenario uses this deterministic prefix.
+    return `/mnt/rclone/${name}`;
   }
 }
 
-export function createRemotesStore(client: RemotesClient): RemotesStore {
+export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = {}): RemotesStore {
   let remotes = $state<RemoteLifecycleEntry[]>([]);
   let refreshing = $state(false);
   let error = $state<string | null>(null);
@@ -352,6 +370,7 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
       revision += 1;
       if (inFlight !== null) await inFlight;
       await runRefresh(true);
+      hooks.onConnected?.(target);
       return true;
     } catch (cause) {
       mountError = cause instanceof Error ? cause.message : String(cause);
@@ -361,26 +380,30 @@ export function createRemotesStore(client: RemotesClient): RemotesStore {
     }
   }
 
-  async function disconnect(name: string): Promise<boolean> {
-    if (mounting !== null) return false;
+  async function disconnect(name: string): Promise<string | null> {
+    if (mounting !== null) return null;
 
     const target = name.trim();
     if (target === '') {
       mountError = 'remote name is required';
-      return false;
+      return null;
     }
 
     mounting = target;
     mountError = null;
     try {
-      await client.disconnect(target);
+      const mountPoint = await client.disconnect(target);
+      // FR-018: the statuses under the unmounted root are not current
+      // anymore; notify before the list refresh so a slow RC cannot keep
+      // them on screen.
+      hooks.onDisconnected?.(mountPoint);
       revision += 1;
       if (inFlight !== null) await inFlight;
       await runRefresh(true);
-      return true;
+      return mountPoint;
     } catch (cause) {
       mountError = cause instanceof Error ? cause.message : String(cause);
-      return false;
+      return null;
     } finally {
       mounting = null;
     }
