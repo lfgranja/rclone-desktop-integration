@@ -53,8 +53,13 @@ pub fn overlay_support() -> OverlaySupportDto {
 #[tauri::command]
 pub fn install_dolphin_overlay() -> Result<Vec<String>, String> {
     let payload_dir = std::env::var("RCLONE_OVERLAY_PAYLOAD_DIR")
-        .map_err(|_| "overlay payload is not available".to_owned())?;
-    let home = std::env::var("HOME").map_err(|_| "home directory is not available".to_owned())?;
+        .ok()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "overlay payload is not available".to_owned())?;
+    let home = std::env::var("HOME")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "home directory is not available".to_owned())?;
     install_dolphin_overlay_impl(Path::new(&payload_dir), Path::new(&home))
 }
 
@@ -68,7 +73,7 @@ pub fn install_dolphin_overlay_impl(
     home: &Path,
 ) -> Result<Vec<String>, String> {
     let payload = OverlayPayload::new(
-        payload_dir.join("rcloneoverlay.so"),
+        payload_dir.join(rclone_infra::DOLPHIN_OVERLAY_PLUGIN),
         OVERLAY_ICON_FILES
             .iter()
             .map(|name| payload_dir.join(name))
@@ -94,7 +99,10 @@ pub fn install_dolphin_overlay_impl(
 /// removed.
 #[tauri::command]
 pub fn remove_dolphin_overlay() -> Result<usize, String> {
-    let home = std::env::var("HOME").map_err(|_| "home directory is not available".to_owned())?;
+    let home = std::env::var("HOME")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "home directory is not available".to_owned())?;
     remove_dolphin_overlay_impl(Path::new(&home))
 }
 

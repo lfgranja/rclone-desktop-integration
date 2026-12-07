@@ -6,6 +6,14 @@
 //! installed. Payload files are copied atomically (temporary file plus rename
 //! in the destination directory) with explicit modes: the shell plugin is a
 //! shared object (`0o755`) and icons are data (`0o644`).
+//!
+//! Trust boundary: everything here runs as the invoking user inside that
+//! user's own home. A compromised `$HOME` or a hostile same-UID process is out
+//! of scope (it already has the user's privileges); the goal is to never
+//! write outside the two documented directories and to never remove foreign
+//! files. The Dolphin/KF6 integration is Linux-only; on non-Unix targets the
+//! mode bits are not applied. Uninstall removes files but leaves the
+//! (possibly created) directories in place.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -86,6 +94,7 @@ pub fn install_overlay_payload(
     paths: &OverlayInstallPaths,
 ) -> Result<Vec<PathBuf>, OverlayError> {
     require_file(&payload.plugin, "overlay plugin payload is missing")?;
+    let mut names: Vec<&str> = Vec::with_capacity(payload.icons.len());
     for icon in &payload.icons {
         let name = icon
             .file_name()
@@ -94,20 +103,38 @@ pub fn install_overlay_payload(
         if !OVERLAY_ICON_FILES.contains(&name) {
             return Err(failed("overlay payload contains an unknown icon"));
         }
+        names.push(name);
         require_file(icon, "overlay icon payload is missing")?;
+    }
+    // A partial icon set would leave a painted plugin without its glyphs.
+    names.sort_unstable();
+    let mut expected = OVERLAY_ICON_FILES.to_vec();
+    expected.sort_unstable();
+    if names != expected {
+        return Err(failed("overlay payload is incomplete"));
     }
 
     let mut installed = Vec::with_capacity(1 + payload.icons.len());
-    let plugin_target = paths.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN);
-    copy_atomic(&payload.plugin, &plugin_target, 0o755)?;
-    installed.push(plugin_target);
-    for icon in &payload.icons {
-        let file_name = icon
-            .file_name()
-            .ok_or_else(|| failed("overlay icon payload has no file name"))?;
-        let target = paths.icon_dir.join(file_name);
-        copy_atomic(icon, &target, 0o644)?;
-        installed.push(target);
+    let outcome = (|| -> Result<(), OverlayError> {
+        let plugin_target = paths.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN);
+        copy_atomic(&payload.plugin, &plugin_target, 0o755)?;
+        installed.push(plugin_target);
+        for icon in &payload.icons {
+            let file_name = icon
+                .file_name()
+                .ok_or_else(|| failed("overlay icon payload has no file name"))?;
+            let target = paths.icon_dir.join(file_name);
+            copy_atomic(icon, &target, 0o644)?;
+            installed.push(target);
+        }
+        Ok(())
+    })();
+    if let Err(error) = outcome {
+        // Never leave a half-installed integration behind.
+        for path in &installed {
+            let _ = fs::remove_file(path);
+        }
+        return Err(error);
     }
     Ok(installed)
 }
@@ -219,10 +246,13 @@ mod tests {
         assert_eq!(installed.len(), 7);
         let plugin = paths.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN);
         assert!(plugin.is_file());
+        assert_eq!(fs::read(&plugin).expect("plugin bytes"), b"plugin");
         #[cfg(unix)]
         {
             assert_eq!(mode(&plugin), 0o755);
-            assert_eq!(mode(&paths.icon_dir.join("rclone-ok.svg")), 0o644);
+            let icon = paths.icon_dir.join("rclone-ok.svg");
+            assert_eq!(mode(&icon), 0o644);
+            assert_eq!(fs::read(&icon).expect("icon bytes"), b"rclone-ok.svg");
         }
         // Idempotent: a second install replaces the same files.
         assert_eq!(
@@ -240,7 +270,8 @@ mod tests {
         let payload = payload(temp.path());
         let paths = OverlayInstallPaths::for_home(&home);
         install_overlay_payload(&payload, &paths).expect("install");
-        let foreign = paths.icon_dir.join("other-app.svg");
+        // Same prefix as our icons: a prefix-based removal would delete it.
+        let foreign = paths.icon_dir.join("rclone-ok.svg.bak");
         fs::write(&foreign, b"foreign").expect("foreign file");
 
         let removed = uninstall_overlay(&paths).expect("uninstall");
@@ -266,5 +297,14 @@ mod tests {
         fs::write(&unknown, b"x").expect("unknown icon");
         payload.icons.push(unknown);
         assert!(install_overlay_payload(&payload, &paths).is_err());
+
+        // A partial icon set is rejected too, and nothing is written.
+        let mut partial = payload;
+        partial.icons.truncate(1);
+        assert!(install_overlay_payload(&partial, &paths).is_err());
+        assert!(
+            !paths.plugin_dir.exists(),
+            "rejection must not create paths"
+        );
     }
 }
