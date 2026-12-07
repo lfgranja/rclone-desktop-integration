@@ -368,7 +368,7 @@ pub async fn mount_remote_impl(state: &AppState, name: String) -> Result<(), Str
 /// Returns a fixed, secret-free message for an empty or invalid name, an
 /// invalid RC endpoint, a missing mount root or a bridge failure.
 #[tauri::command]
-pub async fn unmount_remote(state: State<'_, AppState>, name: String) -> Result<(), String> {
+pub async fn unmount_remote(state: State<'_, AppState>, name: String) -> Result<String, String> {
     unmount_remote_impl(&state, name).await
 }
 
@@ -377,9 +377,13 @@ pub async fn unmount_remote(state: State<'_, AppState>, name: String) -> Result<
 /// # Errors
 ///
 /// See [`unmount_remote`]. Failures carry only fixed, secret-free strings.
+///
+/// On success returns the mount point that was unmounted, so the presentation
+/// can invalidate the statuses living under it (FR-018) instead of keeping
+/// pre-disconnection values on screen.
 // `name` mirrors the owned IPC parameter even though the body only borrows it.
 #[allow(clippy::needless_pass_by_value)]
-pub async fn unmount_remote_impl(state: &AppState, name: String) -> Result<(), String> {
+pub async fn unmount_remote_impl(state: &AppState, name: String) -> Result<String, String> {
     let name = validate_remote_name(&name)?;
 
     state
@@ -392,5 +396,6 @@ pub async fn unmount_remote_impl(state: &AppState, name: String) -> Result<(), S
     state
         .unmount_remote(&mount_point)
         .await
-        .map_err(|_| "unable to unmount rclone remote".to_owned())
+        .map_err(|_| "unable to unmount rclone remote".to_owned())?;
+    Ok(mount_point)
 }

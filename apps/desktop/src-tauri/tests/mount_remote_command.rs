@@ -327,9 +327,14 @@ async fn unmount_trims_name_derives_mount_point_and_calls_bridge_once() {
         Some(root.clone()),
     );
 
-    unmount_remote_impl(&state, "  s3  ".to_owned())
+    let mount_point = unmount_remote_impl(&state, "  s3  ".to_owned())
         .await
         .expect("unmount of a trimmed name must succeed");
+    assert_eq!(
+        mount_point,
+        root.join("s3").to_string_lossy().to_string(),
+        "the command must report the invalidated mount point"
+    );
 
     let calls = calls.lock().expect("call log must not be poisoned");
     assert_eq!(calls.validate, 1);
