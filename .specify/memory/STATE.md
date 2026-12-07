@@ -7,6 +7,7 @@
 - **Supply-chain `[EV]`**: `cargo update -p serde_json` (1.0.154 → 1.0.157) nos dois workspaces por RUSTSEC-2026-0649/-0650; `cargo deny check` → `advisories ok, bans ok, licenses ok, sources ok`; `cargo audit` sem vulnerabilidades.
 - **Evidência local `[EV]`**: `cargo nextest run -p rclone-infra` 90 passed/3 skipped; clippy pedantic limpo; crate Tauri `overlay_setup_command` 2/2 (round-trip e fail-closed); gates SDD (completeness/task-id/converge/DAG) PASS.
 - **[NV] restantes**: tela de integrações (UI) e payload embarcado no bundle; advertência visual de `QT_PLUGIN_PATH`; shims GNOME/gvfs; p95 de overlay; fork/FUSE reais; efeito de deploy; decisão R4 do SWE; Android SAF (P4); release/R7.
+- **Promoção `[EV]`**: PR #289 (`dev → main`, ciclo 057) fundido pelo SWE em 2026-12-07T08:19:28Z (`a059aaa`, head `4dcf17c`); este fechamento mescla `origin/main` em `dev`, restaurando a ancestralidade. Nova promoção do ciclo 058 será aberta em seguida.
 
 ## 2026-12-07 — ciclo 057: detecção de capacidade de overlay + assess de ativação (P2)
 
