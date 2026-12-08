@@ -46,7 +46,16 @@ test.describe('overlay integration setup (mock client)', () => {
     await page.getByTestId('overlay-setup-skip').click();
     await expect(page.getByTestId('overlay-setup')).toHaveCount(0);
 
+    // ADR 0006: the dismissal survives a relaunch until explicitly reopened.
+    await page.reload();
+    await expect(page.getByTestId('overlay-setup')).toHaveCount(0);
+    await expect(page.getByTestId('overlay-setup-show')).toBeVisible();
+
     await page.getByTestId('overlay-setup-show').click();
+    await expect(page.getByTestId('overlay-setup')).toBeVisible();
+
+    // Reopening must remove the stored key, not only hide the list.
+    await page.reload();
     await expect(page.getByTestId('overlay-setup')).toBeVisible();
   });
 
