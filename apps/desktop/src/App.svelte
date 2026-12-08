@@ -7,6 +7,7 @@
   import RemoteManager from './lib/components/RemoteManager.svelte';
   import OverlayNotice from './lib/components/OverlayNotice.svelte';
   import OverlaySetup from './lib/components/OverlaySetup.svelte';
+  import OverlayHosts from './lib/components/OverlayHosts.svelte';
   import PathManager from './lib/components/PathManager.svelte';
   import { createTauriStatusClient, discoverPaths } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
@@ -20,6 +21,7 @@
   } from './lib/api/remotes';
   import { overlaySupport } from './lib/api/overlay';
   import { installDolphinOverlay, removeDolphinOverlay } from './lib/api/overlay_setup';
+  import { overlayAvailability } from './lib/api/overlay_availability';
   import {
     MockStatusClient,
     createStatusStore,
@@ -44,6 +46,12 @@
     type OverlaySetupClient,
     type OverlaySetupPanelMock,
   } from './lib/stores/overlay_setup.svelte';
+  import {
+    MockOverlayAvailabilityClient,
+    createOverlayAvailabilityStore,
+    type OverlayAvailabilityClient,
+    type OverlayAvailabilityPanelMock,
+  } from './lib/stores/overlay_availability.svelte';
 
   interface Props {
     initialPaths?: string[];
@@ -115,9 +123,16 @@
     ? mockOverlaySetupClient
     : { install: installDolphinOverlay, remove: removeDolphinOverlay };
   // After an install/removal the capability state changed on disk: re-read it.
+  const mockOverlayAvailabilityClient = new MockOverlayAvailabilityClient();
+  const overlayAvailabilityClient: OverlayAvailabilityClient = isMock
+    ? mockOverlayAvailabilityClient
+    : { list: overlayAvailability };
+  const overlayAvailabilityStore = createOverlayAvailabilityStore(overlayAvailabilityClient);
+
   const overlaySetupStore = createOverlaySetupStore(overlaySetupClient, {
     onChanged: () => {
       void overlayStore.refresh();
+    void overlayAvailabilityStore.refresh();
     },
   });
 
@@ -172,9 +187,17 @@
         setFailure: (message) => mockOverlaySetupClient.setFailure(message),
       };
       window.__overlaySetupPanel = overlaySetupPanel;
+
+      const overlayAvailabilityPanel: OverlayAvailabilityPanelMock = {
+        setHosts: (hosts) => mockOverlayAvailabilityClient.setHosts(hosts),
+        setFailure: (message) => mockOverlayAvailabilityClient.setFailure(message),
+        refresh: () => overlayAvailabilityStore.refresh(),
+      };
+      window.__overlayAvailabilityPanel = overlayAvailabilityPanel;
     }
 
     void overlayStore.refresh();
+    void overlayAvailabilityStore.refresh();
 
     // Without an explicit `paths` parameter (and outside mock mode), discover
     // the mount's visible entries (top level plus one level deep) once so a
@@ -288,6 +311,7 @@
     <RemoteManager store={remotesStore} />
     <OverlayNotice store={overlayStore} />
     <OverlaySetup support={overlayStore} setup={overlaySetupStore} />
+    <OverlayHosts store={overlayAvailabilityStore} />
     <PathManager paths={paths} onchange={changePaths} />
 
     <section class="ds-panel method" aria-labelledby="method-title">
