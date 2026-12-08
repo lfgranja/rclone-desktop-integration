@@ -304,3 +304,11 @@
 - **Evidência `[EV]`: `svelte-check` 0/0; Playwright `overlay_setup.spec.ts` 3/3 incluindo Pular → reload → continua dispensada → Mostrar reabre. Detalhe em `.specify/validations/dismiss-memory/evidence.md`.
 - **Impacto**: fecha o critério de memória do assess (por ADR), sem novo estado operacional; T026 não marcado.
 - **Pendências**: payload do plugin; aviso de `QT_PLUGIN_PATH`; demais gerenciadores; R4/deploy.
+### [2026-12-08] C033 — orçamento e retries do apt nos pré-requisitos da CI (ciclo 071)
+
+- **Tipo**: CI (robustez de infraestrutura; sem mudança de gate).
+- **Contexto**: o passo “Install Tauri Linux prerequisites” estourou o timeout de 10 min duas vezes (runs 48085447532 e 48104398610), deixando PRs com check vermelho por falha do mirror do apt, não do código.
+- **Decisão/Registro**: `timeout-minutes: 20` justificado (orçamento de instalação de pré-requisitos, não relaxamento de check) e `apt-get -o Acquire::Retries=5` em `update`/`install` dos três passos apt do workflow (pré-requisitos do Tauri, rclone e xvfb/imagemagick/tesseract). Nada mais no gate mudou: `verify.sh`, contexto required e ordem dos checks intactos.
+- **Evidência `[EV]`: YAML válido; retries presentes; o efeito no tempo do run é `[NV]` até este PR rodar. Detalhe em `.specify/validations/ci-apt-retries/evidence.md`.
+- **Impacto**: reduz a taxa de PRs vermelhos por flake de infraestrutura; a Fase A2 do assess segue como próximo passo.
+- **Pendências**: observar runs futuros (se o mirror voltar a estourar 20 min, partir para cache de pacotes apt/venue alternativa); Fase A2; R4/deploy.
