@@ -13,3 +13,9 @@
 ## Nota
 
 - O log do run 1 do dispatch está preservado no artefato `regression-logs` do run 47959128002; o `verify.sh` verde nele prova que a falha era de parsing, não do gate.
+
+## Rodada 2 da ACR (portabilidade e cobertura)
+
+- Strip ANSI agora usa ESC literal (`printf '\033'`) e CSI genérico `[0-9;?]*[A-Za-z]` — funciona também com sed BSD e cobre cursor/erase, não só SGR/`K`.
+- Provas novas: artefato real `run-1.log` → `PASS (3 identical runs: 188 tests run: 188 passed, 3 skipped)`; linhas ANSI por teste sintéticas → PASS; conjunto de testes alternado entre runs → `FAIL (run 2 ran a different test set)`; `\x1b[?25l` removido; sem sumário → exit 1; comando vermelho → exit 1.
+- A atribuição do ANSI a `CARGO_TERM_COLOR=always` é `[INF]` (ambiente do runner), não um comando reproduzido.
