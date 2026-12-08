@@ -12,6 +12,8 @@
 - **Promoção `[EV]`**: PR #294 (`dev → main`, ciclo 058) fundido pelo SWE; este fechamento mescla `origin/main` em `dev` (`1 5` → ancestral), restaurando a topologia.
 - **Promoção `[EV]` (2ª)**: PR #298 (`dev → main`, ciclo 059) fundido pelo SWE (`3b553b0`); nova reconciliação `main → dev` restaura a ancestralidade antes da promoção do ciclo 060.
 
+- **Promoção `[EV]` (6ª)**: PR #310 (`dev → main`, ciclo 064) fundido pelo SWE (`dd2573c`); reconciliação final restaura a ancestralidade.
+
 ## 2026-12-07 — ciclo 058: núcleo de ativação de integrações per-user (T026)
 
 - **session_title**: `rclone-desktop-integration - núcleo de ativação de integrações (ciclo 058)`. **session_id**: `20261206T214500Z-ciclo-055-dolphin` (sessão de orquestração contínua). Base `dev @ 4dcf17c`; PR #289 (`dev → main`, ciclo 057) aberto e GREEN na fila do SWE.
