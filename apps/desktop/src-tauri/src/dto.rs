@@ -1,6 +1,7 @@
 use rclone_domain::{
     CanonicalState, OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry,
 };
+use rclone_infra::OverlayHostStatus;
 use serde::Serialize;
 
 /// Sanitized status payload crossing the IPC boundary.
@@ -69,6 +70,31 @@ impl From<OverlaySupport> for OverlaySupportDto {
             available: support.available(),
             badge: support.badge(),
             percentage: support.percentage(),
+        }
+    }
+}
+
+/// One file manager with its overlay availability crossing the IPC boundary.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OverlayHostAvailabilityDto {
+    /// Stable host identifier (for example `dolphin`).
+    pub host: &'static str,
+    /// Human-readable manager name.
+    pub name: &'static str,
+    /// Stable availability identifier (for example `needs-configuration`).
+    pub availability: &'static str,
+    /// Fixed explanation when an action is needed; never a path or secret.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub reason: Option<&'static str>,
+}
+
+impl From<OverlayHostStatus> for OverlayHostAvailabilityDto {
+    fn from(status: OverlayHostStatus) -> Self {
+        Self {
+            host: status.host().id(),
+            name: status.host().name(),
+            availability: status.availability().id(),
+            reason: status.reason(),
         }
     }
 }

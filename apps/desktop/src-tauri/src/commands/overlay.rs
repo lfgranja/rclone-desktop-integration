@@ -2,11 +2,12 @@ use std::path::{Path, PathBuf};
 
 use rclone_domain::{OverlayCapabilities, OverlaySupport};
 use rclone_infra::{
-    detect_overlay_capabilities, install_overlay_payload, qt_plugin_dirs_from_env,
-    uninstall_overlay, OverlayInstallPaths, OverlayPayload, OVERLAY_ICON_FILES,
+    detect_overlay_capabilities, install_overlay_payload, probe_overlay_hosts,
+    qt_plugin_dirs_from_env, uninstall_overlay, HostProbe, OverlayInstallPaths, OverlayPayload,
+    OVERLAY_ICON_FILES,
 };
 
-use crate::dto::OverlaySupportDto;
+use crate::dto::{OverlayHostAvailabilityDto, OverlaySupportDto};
 
 /// Overlay adapters compiled into this binary.
 ///
@@ -38,6 +39,19 @@ pub fn overlay_support() -> OverlaySupportDto {
     let mut adapters = COMPILED_OVERLAY_ADAPTERS.to_vec();
     adapters.extend(detected_overlay_adapters(&qt_plugin_dirs_from_env()));
     overlay_support_impl(&adapters)
+}
+
+/// Per-manager overlay availability with actionable reasons (read-only).
+///
+/// Detection is best-effort and filesystem-only: a missing entry means "not
+/// found", never "absent".
+#[tauri::command]
+#[must_use]
+pub fn overlay_availability() -> Vec<OverlayHostAvailabilityDto> {
+    probe_overlay_hosts(&HostProbe::from_env())
+        .into_iter()
+        .map(OverlayHostAvailabilityDto::from)
+        .collect()
 }
 
 /// Installs the per-user Dolphin overlay integration.
@@ -139,6 +153,13 @@ mod tests {
         assert!(support.available);
         assert!(support.badge);
         assert!(!support.percentage);
+    }
+
+    #[test]
+    fn availability_reports_every_host_once() {
+        let hosts = overlay_availability();
+        assert_eq!(hosts.len(), 6);
+        assert_eq!(hosts[0].host, "dolphin");
     }
 
     #[test]
