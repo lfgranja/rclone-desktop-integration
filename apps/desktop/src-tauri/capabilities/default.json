@@ -18,6 +18,7 @@
     "allow-unmount-remote",
     "allow-overlay-support",
     "allow-install-dolphin-overlay",
-    "allow-remove-dolphin-overlay"
+    "allow-remove-dolphin-overlay",
+    "allow-overlay-availability"
   ]
 }
