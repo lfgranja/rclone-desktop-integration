@@ -27,14 +27,16 @@ export async function overlayAvailability(): Promise<OverlayHostAvailability[]> 
   if (!Array.isArray(result)) {
     throw new Error('invalid overlay availability payload');
   }
+  const seen = new Set<string>();
   return result.map((item) => {
     if (typeof item !== 'object' || item === null) {
       throw new Error('invalid overlay availability payload');
     }
     const { host, name, availability, reason } = item as Record<string, unknown>;
-    if (typeof host !== 'string' || host.length === 0) {
+    if (typeof host !== 'string' || host.length === 0 || seen.has(host)) {
       throw new Error('invalid overlay availability payload');
     }
+    seen.add(host);
     if (typeof name !== 'string' || name.length === 0) {
       throw new Error('invalid overlay availability payload');
     }

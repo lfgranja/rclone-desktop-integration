@@ -38,7 +38,9 @@
         Tentar de novo
       </button>
     {:else if store.hosts === null}
-      <p data-testid="overlay-hosts-loading">Verificando gerenciadores…</p>
+      <p data-testid="overlay-hosts-loading" role="status" aria-live="polite">
+        Verificando gerenciadores…
+      </p>
     {:else}
       {@const present = store.hosts.filter((host) => host.availability !== 'not-installed')}
       {#if present.length === 0}

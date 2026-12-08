@@ -68,7 +68,16 @@ test.describe('overlay host availability (mock client)', () => {
       panel.setFailure('bridge offline');
       await panel.refresh();
     });
-    await expect(page.getByTestId('overlay-hosts-error')).toContainText('bridge offline');
-    await expect(page.getByTestId('overlay-hosts-retry')).toBeVisible();
+    await expect(page.getByRole('alert')).toContainText('bridge offline');
+
+    await page.evaluate(async () => {
+      const panel = (window as Window & { __overlayAvailabilityPanel?: OverlayAvailabilityPanelMock })
+        .__overlayAvailabilityPanel;
+      if (!panel) return;
+      panel.setHosts([]);
+      panel.setFailure(null);
+    });
+    await page.getByTestId('overlay-hosts-retry').click();
+    await expect(page.getByTestId('overlay-hosts-empty')).toBeVisible();
   });
 });

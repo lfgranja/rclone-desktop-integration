@@ -51,6 +51,8 @@ describe('overlay availability store', () => {
     const second = store.refresh();
     expect(second).toBe(first);
 
+    // The client call is deferred by one microtask (single-flight safety).
+    await Promise.resolve();
     resolveList?.([]);
     await first;
     expect(store.hosts).toEqual([]);

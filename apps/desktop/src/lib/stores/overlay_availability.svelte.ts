@@ -2,8 +2,9 @@
  * Per-manager overlay availability store.
  *
  * This module performs no IO: the client is injected. It only reads the
- * bridge payload and keeps the last good list; a failed read is surfaced
- * explicitly instead of leaving an old list looking current.
+ * bridge payload and keeps the last good list until a failure clears it;
+ * a failed read is surfaced explicitly instead of leaving an old list
+ * looking current.
  */
 
 import type { OverlayHostAvailability } from '../api/overlay_availability';
@@ -19,7 +20,7 @@ export interface OverlayAvailabilityPanelMock {
 }
 
 export interface OverlayAvailabilityStore {
-  /** Last successfully read list, or null before the first success. */
+  /** Last good list, or null before the first success and after a failure. */
   readonly hosts: OverlayHostAvailability[] | null;
   /** Message from the last failed read; cleared on the next success. */
   readonly error: string | null;
@@ -64,17 +65,21 @@ export function createOverlayAvailabilityStore(
   function runRefresh(): Promise<void> {
     if (inFlight !== null) return inFlight;
 
-    const attempt = (async (): Promise<void> => {
-      try {
-        hosts = cloneHosts(await client.list());
+    // Deferred so a client that throws synchronously cannot settle the
+    // promise before it is cached (which would wedge the single-flight).
+    const attempt = Promise.resolve()
+      .then(() => client.list())
+      .then((list) => {
+        hosts = cloneHosts(list);
         error = null;
-      } catch (cause) {
+      })
+      .catch((cause: unknown) => {
         hosts = null;
         error = cause instanceof Error ? cause.message : String(cause);
-      } finally {
+      })
+      .finally(() => {
         inFlight = null;
-      }
-    })();
+      });
 
     inFlight = attempt;
     return attempt;
