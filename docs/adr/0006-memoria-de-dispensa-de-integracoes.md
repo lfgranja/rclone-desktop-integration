@@ -25,7 +25,7 @@ O assess `overlay-setup-ux` decidiu que “Pular” vale a sessão na v1 e que l
 
 ## Evidência
 
-- `[EV]` precedente de `localStorage` para tema (`apps/desktop/src/lib/design/ThemeToggle.svelte`).
+- `[EV]` precedente de `localStorage` para tema (`apps/desktop/src/lib/design/ThemeToggle.svelte`); nota: o tema também é uma das 6 chaves do `Preference`, então esse precedente é uma divergência pré-existente (duplicação), não um padrão endossado.
 - `[EV]` assess `overlay-setup-ux/decide.md`: memória de “dispensado” exigiria ADR.
 - `[EV]` e2e do painel em modo mock (Playwright) é a superfície de prova.
 

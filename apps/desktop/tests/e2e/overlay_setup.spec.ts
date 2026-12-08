@@ -53,6 +53,10 @@ test.describe('overlay integration setup (mock client)', () => {
 
     await page.getByTestId('overlay-setup-show').click();
     await expect(page.getByTestId('overlay-setup')).toBeVisible();
+
+    // Reopening must remove the stored key, not only hide the list.
+    await page.reload();
+    await expect(page.getByTestId('overlay-setup')).toBeVisible();
   });
 
   test('shows a bridge failure as an alert', async ({ page }) => {
