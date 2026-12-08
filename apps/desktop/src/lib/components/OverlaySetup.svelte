@@ -12,7 +12,39 @@
   // "Pular" only hides the inline list for this session; with no persisted
   // dismissal (assess: needs an ADR), it reappears on the next launch and is
   // always reopenable here.
-  let dismissed = $state(false);
+  const DISMISS_KEY = 'vfs-observatory-overlay-setup-dismissed';
+
+  function readDismissed(): boolean {
+    try {
+      return window.localStorage.getItem(DISMISS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function writeDismissed(value: boolean): void {
+    try {
+      if (value) {
+        window.localStorage.setItem(DISMISS_KEY, '1');
+      } else {
+        window.localStorage.removeItem(DISMISS_KEY);
+      }
+    } catch {
+      // Storage unavailable: the list simply reappears next launch (ADR 0006).
+    }
+  }
+
+  let dismissed = $state(readDismissed());
+
+  function dismiss(): void {
+    dismissed = true;
+    writeDismissed(true);
+  }
+
+  function show(): void {
+    dismissed = false;
+    writeDismissed(false);
+  }
 </script>
 
 {#if dismissed}
@@ -22,7 +54,7 @@
     data-testid="overlay-setup-show"
     aria-expanded={!dismissed}
     aria-controls="overlay-setup"
-    onclick={() => (dismissed = false)}
+    onclick={show}
   >
     Mostrar integrações
   </button>
@@ -111,7 +143,7 @@
           type="button"
           data-testid="overlay-setup-skip"
           disabled={setup.busy}
-          onclick={() => (dismissed = true)}
+          onclick={dismiss}
         >
           Pular
         </button>
