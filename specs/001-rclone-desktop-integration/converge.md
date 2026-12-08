@@ -241,3 +241,21 @@
 - **Evidência `[EV]`**: YAML parseia; pins idênticos ao `ci.yml`; gates SDD PASS. O efeito do workflow é `[NV]` até um dispatch real.
 - **Impacto**: B6 do INBOX ganha caminho executável; SC-008 pode ser provado por dispatch + artefato.
 - **Pendências**: primeiro dispatch real (efeito `[NV]`); R4/deploy.
+
+### [2026-12-07] C026 — parsing ANSI do harness de regressão (SC-008; ciclo 063)
+
+- **Tipo**: correção (CI/validação; sem mudança de produto).
+- **Contexto**: o primeiro dispatch real do workflow de regressão (run 47959128002) falhou com “run 1 produced no nextest Summary line” apesar de o `verify.sh` do run 1 ter terminado `verify: PASS`: a CI define `CARGO_TERM_COLOR=always`, e o nextest emite escapes ANSI entre `Summary` e `[`.
+- **Decisão/Registro**: o harness grava uma cópia normalizada (ANSI removido) por run e faz o parsing (sumário e linhas por teste) sobre ela; log bruto preservado.
+- **Evidência `[EV]`: log ANSI sintético → `PASS (3 identical runs: …)`; log sem ANSI → PASS; comando vermelho → exit 1; artefato do run com `verify: PASS` no run 1. Detalhe em `.specify/validations/regression-ansi/evidence.md`.
+- **Impacto**: o dispatch do workflow passa a refletir o gate real em vez de falhar por formatação.
+- **Pendências**: re-dispatch do workflow para provar o efeito fim-a-fim; R4/deploy.
+
+### [2026-12-07] C027 — primeiro dispatch real do workflow de regressão tripla (SC-008; ciclo 064)
+
+- **Tipo**: evidência (CI; sem mudança de produto).
+- **Contexto**: C025 criou o workflow e C026 corrigiu o parsing ANSI revelado pelo primeiro dispatch; faltava provar o efeito fim-a-fim.
+- **Decisão/Registro**: dispatch manual em `dev` (run [47962721076](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/47962721076)) executou `bash verify.sh` 3× com sucesso; artefato `regression-logs` inspecionado: três runs com `188 tests run: 188 passed, 3 skipped` idênticos e `verify: PASS` em cada.
+- **Evidência `[EV]`: run SUCCESS (job 2m48s `[EV]`; a explicação de que os runs seguintes reutilizam o build do primeiro é `[INF]`), sumários idênticos no artefato. Detalhe em `.specify/validations/regression-dispatch/evidence.md`.
+- **Impacto**: B6 do INBOX fechado no eixo “prova tripla do gate completo”; SC-008 tem execução real registrada.
+- **Pendências**: sem verificação automática contínua (workflow é opt-in/semanal); R4/deploy.

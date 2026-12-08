@@ -48,7 +48,13 @@ while [ "$run" -lt "$RUNS" ]; do
         tail -20 "$log"
         exit 1
     fi
-    current=$(grep -E 'Summary \[' "$log" | tail -1 | sed -E 's/^[[:space:]]*Summary \[[^]]*\] //')
+    # CI sets CARGO_TERM_COLOR=always: strip ANSI CSI escapes before parsing.
+    # A literal ESC keeps this working with BSD/macOS sed too; OSC sequences
+    # are not emitted by nextest and are left untouched.
+    clean="$OUT_DIR/run-$run.clean.log"
+    esc=$(printf '\033')
+    sed -E "s/${esc}\[[0-9;?]*[A-Za-z]//g" "$log" >"$clean"
+    current=$(grep -E 'Summary \[' "$clean" | tail -1 | sed -E 's/^[[:space:]]*Summary \[[^]]*\] //')
     if [ -z "$current" ]; then
         echo "regression: FAIL (run $run produced no nextest Summary line)"
         exit 1
@@ -63,7 +69,7 @@ while [ "$run" -lt "$RUNS" ]; do
     # that keep the same counts.
     # Drop timing brackets and the (done/total) completion counter, which
     # depends on parallel scheduling order.
-    current_tests=$(grep -E '^[[:space:]]*(PASS|FAIL|LEAK|SKIP) ' "$log" \
+    current_tests=$(grep -E '^[[:space:]]*(PASS|FAIL|LEAK|SKIP) ' "$clean" \
         | sed -E 's/^[[:space:]]*//; s/\[[^]]*\]//g; s/\([[:space:]]*[0-9]+\/[0-9]+\)//g; s/[[:space:]]+/ /g' \
         | sort)
     if [ -z "$per_test" ]; then
