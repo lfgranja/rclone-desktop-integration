@@ -67,17 +67,12 @@ pub fn overlay_availability() -> Vec<OverlayHostAvailabilityDto> {
 #[tauri::command]
 pub fn install_dolphin_overlay() -> Result<Vec<String>, String> {
     let env_override = std::env::var("RCLONE_OVERLAY_PAYLOAD_DIR").ok();
-    let data_home = std::env::var("XDG_DATA_HOME")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .filter(|value| !value.is_empty())
-                .map(|home| PathBuf::from(home).join(".local/share"))
-        });
-    let payload_dir = resolve_payload_dir(env_override.as_deref(), data_home.as_deref())
+    let data_dirs = payload_search_dirs(
+        std::env::var("XDG_DATA_HOME").ok().as_deref(),
+        std::env::var("XDG_DATA_DIRS").ok().as_deref(),
+        std::env::var("HOME").ok().as_deref(),
+    );
+    let payload_dir = resolve_payload_dir(env_override.as_deref(), &data_dirs)
         .ok_or_else(|| "overlay payload is not available".to_owned())?;
     let home = std::env::var("HOME")
         .ok()
@@ -89,22 +84,60 @@ pub fn install_dolphin_overlay() -> Result<Vec<String>, String> {
 /// Payload location a distribution subpackage (or a dev build) can populate.
 pub const OVERLAY_PAYLOAD_DIR: &str = "rclone-desktop-integration/overlay-payload";
 
+/// Builds the payload search order: `XDG_DATA_HOME` (or `~/.local/share`),
+/// then `XDG_DATA_DIRS` (or the spec defaults). This is what lets both a
+/// user-local install and a distribution subpackage under `/usr/share`
+/// deliver the payload.
+#[must_use]
+pub fn payload_search_dirs(
+    xdg_data_home: Option<&str>,
+    xdg_data_dirs: Option<&str>,
+    home: Option<&str>,
+) -> Vec<PathBuf> {
+    let mut dirs = Vec::new();
+    match xdg_data_home
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        Some(value) => dirs.push(PathBuf::from(value)),
+        None => {
+            if let Some(home) = home.map(str::trim).filter(|value| !value.is_empty()) {
+                dirs.push(PathBuf::from(home).join(".local/share"));
+            }
+        }
+    }
+    match xdg_data_dirs
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        Some(value) => dirs.extend(std::env::split_paths(value)),
+        None => {
+            dirs.push(PathBuf::from("/usr/local/share"));
+            dirs.push(PathBuf::from("/usr/share"));
+        }
+    }
+    dirs
+}
+
 /// Resolves the overlay payload directory.
 ///
-/// `RCLONE_OVERLAY_PAYLOAD_DIR` wins when non-empty (an explicit override is
-/// used verbatim; its contents are validated by the installer). Otherwise
-/// `<data home>/rclone-desktop-integration/overlay-payload` is used only when
-/// it exists, so a missing payload keeps the fixed unavailable error.
+/// `RCLONE_OVERLAY_PAYLOAD_DIR` wins when non-empty and trimmed (an explicit
+/// override is used verbatim; the installer validates the expected file names
+/// and completeness, and trusts the plugin binary as user-owned code).
+/// Otherwise the first `<data dir>/rclone-desktop-integration/overlay-payload`
+/// that exists is used, so a missing payload keeps the fixed unavailable error.
 #[must_use]
-pub fn resolve_payload_dir(
-    env_override: Option<&str>,
-    data_home: Option<&Path>,
-) -> Option<PathBuf> {
-    if let Some(dir) = env_override.filter(|value| !value.is_empty()) {
+pub fn resolve_payload_dir(env_override: Option<&str>, data_dirs: &[PathBuf]) -> Option<PathBuf> {
+    if let Some(dir) = env_override
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
         return Some(PathBuf::from(dir));
     }
-    let candidate = data_home?.join(OVERLAY_PAYLOAD_DIR);
-    candidate.is_dir().then_some(candidate)
+    data_dirs
+        .iter()
+        .map(|dir| dir.join(OVERLAY_PAYLOAD_DIR))
+        .find(|candidate| candidate.is_dir())
 }
 
 /// Testable command body for [`install_dolphin_overlay`].
@@ -197,26 +230,44 @@ mod tests {
         std::fs::create_dir_all(&payload).expect("payload dir");
 
         assert_eq!(
-            resolve_payload_dir(Some("/opt/payload"), Some(&data_home)),
+            resolve_payload_dir(Some("/opt/payload"), &[data_home.clone()]),
             Some(PathBuf::from("/opt/payload")),
             "the explicit override wins verbatim"
         );
         assert_eq!(
-            resolve_payload_dir(Some(""), Some(&data_home)),
+            resolve_payload_dir(Some("  "), &[data_home.clone()]),
             Some(payload.clone()),
-            "an empty override is ignored"
+            "a blank override is ignored"
         );
         assert_eq!(
-            resolve_payload_dir(None, Some(&data_home)),
+            resolve_payload_dir(None, &[temp.clone(), data_home.clone()]),
             Some(payload),
-            "the data home is used when the payload exists"
+            "the first existing data dir wins"
         );
         assert_eq!(
-            resolve_payload_dir(None, Some(&temp)),
+            resolve_payload_dir(None, &[temp.clone()]),
             None,
             "a missing payload is not invented"
         );
-        assert_eq!(resolve_payload_dir(None, None), None);
+        assert_eq!(resolve_payload_dir(None, &[]), None);
+
+        assert_eq!(
+            payload_search_dirs(Some("/custom"), Some("/a:/b"), Some("/home/u")),
+            vec![
+                PathBuf::from("/custom"),
+                PathBuf::from("/a"),
+                PathBuf::from("/b")
+            ]
+        );
+        assert_eq!(
+            payload_search_dirs(None, None, Some("/home/u")),
+            vec![
+                PathBuf::from("/home/u/.local/share"),
+                PathBuf::from("/usr/local/share"),
+                PathBuf::from("/usr/share")
+            ],
+            "distro installs land in XDG_DATA_DIRS"
+        );
         let _ = std::fs::remove_dir_all(&temp);
     }
 

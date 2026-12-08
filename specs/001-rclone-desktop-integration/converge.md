@@ -317,7 +317,7 @@
 
 - **Tipo**: implementação/evidência (Tauri; sem novo estado persistido).
 - **Contexto**: o comando de instalação só aceitava o payload por `RCLONE_OVERLAY_PAYLOAD_DIR`, impossibilitando um subpacote da distro entregar o plugin sem env.
-- **Decisão/Registro**: `resolve_payload_dir(env_override, data_home)` em `overlay.rs`: override explícito vence (verbatim, validado pelo instalador), senão `<data home>/rclone-desktop-integration/overlay-payload` quando existe; `XDG_DATA_HOME` tem precedência sobre `~/.local/share`; ausente ⇒ erro fixo inalterado. O `.so` continua fornecido por dev/subpacote (build na pipeline é decisão de release).
+- **Decisão/Registro**: `resolve_payload_dir(env_override, data_home)` em `overlay.rs`: override explícito vence (verbatim, validado pelo instalador), senão o primeiro `<data dir>/rclone-desktop-integration/overlay-payload` existente na ordem `XDG_DATA_HOME` (ou `~/.local/share`) e `XDG_DATA_DIRS` (ou `/usr/local/share:/usr/share`) — cobrindo instalação local e subpacote da distro; ausente ⇒ erro fixo inalterado. O `.so` continua fornecido por dev/subpacote (build na pipeline é decisão de release).
 - **Evidência `[EV]`: crate Tauri lib 10/10 (5 casos de resolução), fmt limpo; clippy e suíte completa pelo CI do ALVO. Detalhe em `.specify/validations/payload-resolution/evidence.md`.
 - **Impacto**: B1 deixa de exigir variável de ambiente para o payload estar presente; a UI “Ativar” passa a funcionar quando o payload existir em local padrão.
 - **Pendências**: build/assinatura do `.so` na pipeline; aviso visual de `QT_PLUGIN_PATH`; R4/deploy.
