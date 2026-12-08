@@ -48,9 +48,12 @@ while [ "$run" -lt "$RUNS" ]; do
         tail -20 "$log"
         exit 1
     fi
-    # CI sets CARGO_TERM_COLOR=always: strip ANSI escapes before parsing.
+    # CI sets CARGO_TERM_COLOR=always: strip ANSI CSI escapes before parsing.
+    # A literal ESC keeps this working with BSD/macOS sed too; OSC sequences
+    # are not emitted by nextest and are left untouched.
     clean="$OUT_DIR/run-$run.clean.log"
-    sed -E 's/\x1b\[[0-9;]*[mK]//g' "$log" >"$clean"
+    esc=$(printf '\033')
+    sed -E "s/${esc}\[[0-9;?]*[A-Za-z]//g" "$log" >"$clean"
     current=$(grep -E 'Summary \[' "$clean" | tail -1 | sed -E 's/^[[:space:]]*Summary \[[^]]*\] //')
     if [ -z "$current" ]; then
         echo "regression: FAIL (run $run produced no nextest Summary line)"
