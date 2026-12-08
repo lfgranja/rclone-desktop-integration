@@ -286,3 +286,12 @@
 - **Evidência `[EV]`: self-test 12/12; YAML com 2 jobs e `verify.needs=changes`. O escopo observado no run do PR é registrado no próprio PR (`[NV]` até lá). Detalhe em `.specify/validations/changes-classifier/evidence.md`.
 - **Impacto**: primeira peça da Fase A entregue sem reduzir confiabilidade; o próximo passo (aggregator + jobs condicionais) exige os canários docs-only/shared/vermelho/contexto-ausente.
 - **Pendências**: condicionar jobs + agregador único preservando o nome do contexto; canários; R4/deploy.
+
+### [2026-12-08] C031 — painel exibe a disponibilidade por gerenciador (T026/G1; ciclo 069)
+
+- **Tipo**: implementação/evidência (frontend Svelte 5; sem novo estado persistido).
+- **Contexto**: o comando `overlay_availability` (C028) existia sem consumidor; o assess exige que a pessoa veja por gerenciador o estado e o motivo.
+- **Decisão/Registro**: `api/overlay_availability.ts` valida o payload (hosts, estados conhecidos, motivo opcional); `stores/overlay_availability.svelte.ts` mantém última lista boa, erro explícito e single-flight; `components/OverlayHosts.svelte` lista só gerenciadores presentes com rótulo e motivo, estado vazio e retry; `App.svelte` injeta real/mock, expõe `__overlayAvailabilityPanel` só em mock e atualiza após install/remove.
+- **Evidência `[EV]`: `svelte-check` 0/0; Vitest 3/3; Playwright `overlay_availability.spec.ts` 2/2 com screenshot. Detalhe em `.specify/validations/availability-ui/evidence.md`.
+- **Impacto**: G1 fechado no frontend; T026 não marcado (política B9).
+- **Pendências**: demais critérios do assess (Settings, payload); hosts GNOME/Flatpak reais; R4/deploy.
