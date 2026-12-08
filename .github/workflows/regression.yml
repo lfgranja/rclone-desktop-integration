@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   regression:
     name: verify.sh x3 (SC-008)
@@ -56,6 +60,7 @@ jobs:
           cache-dependency-path: apps/desktop/package-lock.json
 
       - name: Install Playwright Chromium
+        timeout-minutes: 15
         run: npx --yes playwright@1.65.1 install --with-deps chromium
         working-directory: apps/desktop
 
@@ -64,7 +69,9 @@ jobs:
           KEEP_LOGS: "1"
           OUT_DIR: ${{ runner.temp }}/regression-logs
           REGRESSION_COMMAND: bash verify.sh
-        run: sh scripts/ci/regression_runs.sh
+        run: |
+          mkdir -p "$OUT_DIR"
+          sh scripts/ci/regression_runs.sh
 
       - name: Upload regression logs
         if: always()
