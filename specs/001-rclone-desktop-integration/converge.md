@@ -232,3 +232,12 @@
 - **Evidência `[EV]`: `svelte-check` 0/0; Vitest do store ok; Playwright `overlay_setup.spec.ts` 3/3 (instalar/remover, Pular/reabrir + estado vazio, falha como alerta). Detalhe em `.specify/validations/overlay-setup-polish/evidence.md`.
 - **Impacto**: fecha os critérios de UX restantes do assess no frontend; T026 continua não marcado (política B9).
 - **Pendências**: payload embarcado no bundle; aviso visual de `QT_PLUGIN_PATH`; demais gerenciadores; R4/deploy.
+
+### [2026-12-07] C025 — workflow dedicado de regressão tripla (SC-008; ciclo 062)
+
+- **Tipo**: CI/governança (workflow opt-in; sem mudança de produto).
+- **Contexto**: o harness do ciclo 060 (`scripts/ci/regression_runs.sh`) é opt-in e não tinha venue versionada para rodar o gate completo 3× sem triplicar o tempo do `ci.yml` em todo PR.
+- **Decisão/Registro**: `.github/workflows/regression.yml` com `workflow_dispatch` + agenda semanal, mesmos pins de actions do `ci.yml`, `REGRESSION_COMMAND='bash verify.sh'` via harness e logs como artefato sempre. Autorização expressa do SWE para a mudança de CI registrada nesta sessão.
+- **Evidência `[EV]`**: YAML parseia; pins idênticos ao `ci.yml`; gates SDD PASS. O efeito do workflow é `[NV]` até um dispatch real.
+- **Impacto**: B6 do INBOX ganha caminho executável; SC-008 pode ser provado por dispatch + artefato.
+- **Pendências**: primeiro dispatch real (efeito `[NV]`); R4/deploy.
