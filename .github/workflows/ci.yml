@@ -15,10 +15,46 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  changes:
+    name: classify changed scope
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.classify.outputs.scope }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Self-test the classifier
+        run: sh scripts/ci/classify_changes.sh --self-test
+
+      - name: Classify changed files
+        id: classify
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            # --no-renames: a rename must expose both the old and the new path.
+            git diff --name-only --no-renames "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/changed.txt"
+            scope=$(sh scripts/ci/classify_changes.sh "$RUNNER_TEMP/changed.txt")
+          else
+            scope=full
+          fi
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+          echo "changed scope: $scope"
+
   verify:
     name: verify.sh (MDMV satellite gate)
+    needs: changes
     runs-on: ubuntu-latest
     steps:
+      - name: Report changed scope (classification only, nothing is skipped yet)
+        run: |
+          echo "changed scope: ${{ needs.changes.outputs.scope }}"
+
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
