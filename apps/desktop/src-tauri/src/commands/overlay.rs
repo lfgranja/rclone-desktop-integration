@@ -106,15 +106,14 @@ pub fn payload_search_dirs(
             }
         }
     }
-    match xdg_data_dirs
+    if let Some(value) = xdg_data_dirs
         .map(str::trim)
         .filter(|value| !value.is_empty())
     {
-        Some(value) => dirs.extend(std::env::split_paths(value)),
-        None => {
-            dirs.push(PathBuf::from("/usr/local/share"));
-            dirs.push(PathBuf::from("/usr/share"));
-        }
+        dirs.extend(std::env::split_paths(value));
+    } else {
+        dirs.push(PathBuf::from("/usr/local/share"));
+        dirs.push(PathBuf::from("/usr/share"));
     }
     dirs
 }
@@ -230,12 +229,12 @@ mod tests {
         std::fs::create_dir_all(&payload).expect("payload dir");
 
         assert_eq!(
-            resolve_payload_dir(Some("/opt/payload"), &[data_home.clone()]),
+            resolve_payload_dir(Some("/opt/payload"), std::slice::from_ref(&data_home)),
             Some(PathBuf::from("/opt/payload")),
             "the explicit override wins verbatim"
         );
         assert_eq!(
-            resolve_payload_dir(Some("  "), &[data_home.clone()]),
+            resolve_payload_dir(Some("  "), std::slice::from_ref(&data_home)),
             Some(payload.clone()),
             "a blank override is ignored"
         );
@@ -245,7 +244,7 @@ mod tests {
             "the first existing data dir wins"
         );
         assert_eq!(
-            resolve_payload_dir(None, &[temp.clone()]),
+            resolve_payload_dir(None, std::slice::from_ref(&temp)),
             None,
             "a missing payload is not invented"
         );
