@@ -1,6 +1,6 @@
 # Instrução obrigatória — repaginada do CI/CD (próximo ciclo 80/20)
 
-- **Origem**: assess `ci-cd-repaginacao-zero-path-aware` no HQ (MDMV-Autonoma/dark-factory), veredito `go` faseado. Este arquivo o traz para o ALVO; o assess no HQ é a referência completa.
+- **Origem**: assess `ci-cd-repaginacao-zero-path-aware` em `projetos/mdmv-dark-factory/.specify/assessments/ci-cd-repaginacao-zero-path-aware/decision.md`, veredito `go` faseado. Este arquivo o traz para o ALVO; o assess no HQ é a referência completa.
 - **Obrigatória**: o próximo ciclo 80/20 deste repositório deve executar esta repaginada (fases A→B→C) antes de qualquer feature nova.
 - **Invariante de ouro**: otimizar **sem reduzir confiabilidade**. Nunca relaxar check, nunca filtrar trigger de workflow requerido, nunca force-merge.
 
@@ -8,8 +8,8 @@
 
 Workflow filtrado por `paths:` que não dispara **não cria status**: o contexto required fica `pending` para sempre e trava o merge (comportamento do Forgejo; o risco vale para qualquer provider). Em push, path filter já causou falso-verde de deploy neste portfólio. Portanto:
 
-- **REJECT**: `paths:` no trigger de workflow requerido; `cargo test -p` sem fecho reverso; testmon como gate sem replay; ML preditivo neste ciclo; Bazel/Buildkite/Earthly; workflows gêmeos inversos.
-- **ADOPT como base**: disparar sempre → job `changes` determinístico decide dentro → jobs por domínio condicionais → **um único agregador `if: always()` como required**, com o nome de contexto preservado (`verify.sh (MDMV satellite gate)` neste repo); conjunto `shared ⇒ full` versionado (lockfiles, gate/policy, workflows, toolchain); deploy só com prova de gate do mesmo SHA; full pós-merge/nightly permanente.
+- **REJECT** (neste ciclo; a matriz do assess separa ADOPT/ADAPT/DEFER/AVOID/REJECT): `paths:` no trigger de workflow requerido; `cargo test -p` sem fecho reverso; testmon como gate sem replay; ML preditivo; Bazel; Buildkite; Earthly; workflows gêmeos inversos.
+- **ADOPT como base**: disparar sempre → job `changes` determinístico decide dentro → jobs por domínio condicionais → **um único agregador `if: always()` como required**, com o nome de contexto preservado (`verify.sh (MDMV satellite gate)` neste repo) e **semântica antifalso-verde**: o agregador falha se qualquer job necessário estiver vermelho, cancelado ou inesperadamente `skipped` (nunca basta sair 0 após skips); conjunto `shared ⇒ full` versionado (lockfiles, gate/policy, workflows, toolchain); deploy só com prova de gate do mesmo SHA; full pós-merge/nightly permanente.
 
 ## Fase A (neste repo, primeiro ciclo após esta instrução)
 
@@ -37,5 +37,5 @@ Workflow filtrado por `paths:` que não dispara **não cria status**: o contexto
 ## Regras de execução
 
 - Cada fase com canários observados vira `[EV]`; o que não foi observado fica `[NV]`.
-- Mudança de `ci.yml` protegido é Tier 4 por repo: exige a autorização do SWE (já registrada no ciclo corrente para as frentes necessárias).
+- Mudança de `ci.yml` protegido é Tier 4 por repo: exige a autorização do SWE; a autorização desta rodada está registrada no PR #316 e no C029.
 - O gate autoritativo continua sendo `verify.sh`; a repaginada reorganiza onde/quando ele roda, nunca o que ele verifica.

@@ -274,6 +274,6 @@
 - **Tipo**: CI/governança (sem mudança de produto).
 - **Contexto**: o assess `ci-cd-repaginacao-zero-path-aware` (HQ) decidiu `go` faseado: nunca filtrar trigger de workflow requerido; otimizar com `changes` + agregador único, caches e sharding medidos.
 - **Decisão/Registro**: `.github/workflows/ci.yml` ganha `concurrency` (cancela runs superados de PR; pushes preservados) e caches persistentes do registro/git cargo (chave por lockfile) e dos browsers Playwright (versão fixa), com `actions/cache` pinado por SHA. A instrução obrigatória da repaginada completa (fases A–C com canários) foi materializada em `.specify/instructions/ci-cd-repaving-80-20.md` para o próximo ciclo.
-- **Evidência `[EV]`: YAML válido e pins por SHA; o ganho de tempo no run do PR é observado no próprio PR. Detalhe em `.specify/validations/ci-optimization/evidence.md`.
+- **Evidência `[EV]`: YAML válido e pins por SHA. Ganho de tempo: `[NV]` até o run do PR. Detalhe em `.specify/validations/ci-optimization/evidence.md`.
 - **Impacto**: menos tempo de CI por PR sem reduzir confiabilidade (mesmo gate, mesmo contexto required, nenhum check relaxado).
 - **Pendências**: fases A–C do assess (job `changes`, agregador único, canários) no próximo ciclo; efeito de cache `[NV]` até observar runs.
