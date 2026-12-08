@@ -295,3 +295,12 @@
 - **Evidência `[EV]`: `svelte-check` 0/0; Vitest 3/3; Playwright `overlay_availability.spec.ts` 2/2 com screenshot. Detalhe em `.specify/validations/availability-ui/evidence.md`.
 - **Impacto**: G1 fechado no frontend; T026 não marcado (política B9).
 - **Pendências**: demais critérios do assess (Settings, payload); hosts GNOME/Flatpak reais; R4/deploy.
+
+### [2026-12-08] C032 — memória de dispensa da lista de integrações (T026; ciclo 070)
+
+- **Tipo**: implementação/evidência (frontend Svelte 5 + ADR).
+- **Contexto**: “Pular” valia só a sessão; o assess condicionou a memória entre launches a uma ADR (o `Preference` Rust tem 6 chaves fixas).
+- **Decisão/Registro**: ADR 0006 decide guardar a dispensa como preferência de apresentação em `localStorage` (`vfs-observatory-overlay-setup-dismissed`), com precedente do tema, sem mudar `Preference` nem cruzar IPC; “Mostrar integrações” apaga a chave; leitura tolera storage indisponível. `OverlaySetup.svelte` passa a inicializar/salvar essa memória.
+- **Evidência `[EV]`: `svelte-check` 0/0; Playwright `overlay_setup.spec.ts` 3/3 incluindo Pular → reload → continua dispensada → Mostrar reabre. Detalhe em `.specify/validations/dismiss-memory/evidence.md`.
+- **Impacto**: fecha o critério de memória do assess (por ADR), sem novo estado operacional; T026 não marcado.
+- **Pendências**: payload do plugin; aviso de `QT_PLUGIN_PATH`; demais gerenciadores; R4/deploy.
