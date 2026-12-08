@@ -95,7 +95,22 @@
     : { support: overlaySupport };
   const overlayStore = createOverlaySupportStore(overlayClient);
 
-  const mockOverlaySetupClient = new MockOverlaySetupClient();
+  const mockOverlaySetupClient = new MockOverlaySetupClient({
+    // Mock parity: the support mock follows the setup mock, so the e2e never
+    // flips capability by hand.
+    onInstalled: () =>
+      mockOverlayClient.setSupport({
+        ...(overlayStore.support ?? { percentage: false }),
+        available: true,
+        badge: true,
+      }),
+    onRemoved: () =>
+      mockOverlayClient.setSupport({
+        ...(overlayStore.support ?? { percentage: false }),
+        available: false,
+        badge: false,
+      }),
+  });
   const overlaySetupClient: OverlaySetupClient = isMock
     ? mockOverlaySetupClient
     : { install: installDolphinOverlay, remove: removeDolphinOverlay };

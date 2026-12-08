@@ -223,3 +223,12 @@
 - **Evidência `[EV]`: `rclone-infra` 92 passed/3 skipped; harness PASS em 3 runs idênticos, e FAIL nos modos divergência/comando vermelho/`RUNS=1`; clippy pedantic limpo. Detalhe em `.specify/validations/regression-harness/evidence.md`.
 - **Impacto**: T038 tem harness e prova de determinismo; SC-008 passa a ter comando reproduzível (a execução tripla do gate completo segue no CI/venue).
 - **Pendências**: rodar o harness sobre o gate completo (3× `verify.sh`) em venue com capacidade; R4/deploy.
+
+### [2026-12-07] C024 — critérios restantes da tela de integrações (T026; ciclo 061)
+
+- **Tipo**: implementação/evidência (frontend Svelte 5; sem novo estado persistido).
+- **Contexto**: o assess `overlay-setup-ux` pede “Pular”, estado “nenhum detectado” e que o mock acompanhe o suporte; a tela do ciclo 059 não os tinha e o e2e invertia o suporte à mão.
+- **Decisão/Registro**: `OverlaySetup.svelte` ganha “Pular” (recolhe a lista na sessão) com “Mostrar integrações” para reabrir e o texto de estado vazio quando não há integração ativa; `MockOverlaySetupClient` recebe hooks que atualizam o mock de suporte, então o e2e não manipula a capacidade diretamente. Sem memória persistida de “dispensado” (exigiria ADR); a lista é inline e reabrível.
+- **Evidência `[EV]`: `svelte-check` 0/0; Vitest do store ok; Playwright `overlay_setup.spec.ts` 3/3 (instalar/remover, Pular/reabrir + estado vazio, falha como alerta). Detalhe em `.specify/validations/overlay-setup-polish/evidence.md`.
+- **Impacto**: fecha os critérios de UX restantes do assess no frontend; T026 continua não marcado (política B9).
+- **Pendências**: payload embarcado no bundle; aviso visual de `QT_PLUGIN_PATH`; demais gerenciadores; R4/deploy.
