@@ -268,3 +268,12 @@
 - **Evidência `[EV]`: `rclone-infra` 98 passed/3 skipped; clippy pedantic e fmt limpos; crate Tauri lib 9/9. Detalhe em `.specify/validations/overlay-availability/evidence.md`.
 - **Impacto**: a UI pode listar cada gerenciador com estado e motivo (próximo ciclo), fechando G1 no backend; T026 não marcado (política B9).
 - **Pendências**: tela consumindo o comando; verificação em hosts GNOME/Flatpak reais; R4/deploy.
+
+### [2026-12-08] C029 — otimização segura do CI/CD e instrução obrigatória da repaginada (ciclo 066)
+
+- **Tipo**: CI/governança (sem mudança de produto).
+- **Contexto**: o assess `ci-cd-repaginacao-zero-path-aware` (HQ) decidiu `go` faseado: nunca filtrar trigger de workflow requerido; otimizar com `changes` + agregador único, caches e sharding medidos.
+- **Decisão/Registro**: `.github/workflows/ci.yml` ganha `concurrency` (cancela runs superados de PR; pushes preservados) e caches persistentes do registro/git cargo (chave por lockfile) e dos browsers Playwright (versão fixa), com `actions/cache` pinado por SHA. A instrução obrigatória da repaginada completa (fases A–C com canários) foi materializada em `.specify/instructions/ci-cd-repaving-80-20.md` para o próximo ciclo.
+- **Evidência `[EV]`: YAML válido e pins por SHA; o ganho de tempo no run do PR é observado no próprio PR. Detalhe em `.specify/validations/ci-optimization/evidence.md`.
+- **Impacto**: menos tempo de CI por PR sem reduzir confiabilidade (mesmo gate, mesmo contexto required, nenhum check relaxado).
+- **Pendências**: fases A–C do assess (job `changes`, agregador único, canários) no próximo ciclo; efeito de cache `[NV]` até observar runs.
