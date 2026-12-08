@@ -1,0 +1,82 @@
+name: MDMV satellite regression (triple)
+
+# Opt-in triple run of the authoritative gate (SC-008): the same verify.sh
+# three times with an identical, failure-free summary. Kept out of ci.yml so
+# normal PR feedback is not tripled; dispatch it before a release or let the
+# weekly schedule catch drift.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: regression-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  regression:
+    name: verify.sh x3 (SC-008)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Read pinned Rust toolchain from rust-toolchain.toml
+        id: rust
+        run: echo "channel=$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ steps.rust.outputs.channel }}
+          components: clippy, rustfmt
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
+        with:
+          tool: nextest@0.9.149
+
+      - name: Install supply-chain tools
+        uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2
+        with:
+          tool: cargo-deny@0.20.2,cargo-audit@0.22.2
+
+      - name: Set up Node.js 22 with npm cache
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Install Playwright Chromium
+        timeout-minutes: 15
+        run: npx --yes playwright@1.65.1 install --with-deps chromium
+        working-directory: apps/desktop
+
+      - name: Run the authoritative gate three times
+        env:
+          KEEP_LOGS: "1"
+          OUT_DIR: ${{ runner.temp }}/regression-logs
+          REGRESSION_COMMAND: bash verify.sh
+        run: |
+          mkdir -p "$OUT_DIR"
+          sh scripts/ci/regression_runs.sh
+
+      - name: Upload regression logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: regression-logs
+          path: ${{ runner.temp }}/regression-logs
+          if-no-files-found: warn
