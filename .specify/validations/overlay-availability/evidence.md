@@ -19,3 +19,10 @@
 ## Correção (CI)
 
 O CI reprovou o binário: faltava `overlay_availability` no `use commands::overlay::{...}` do `main.rs` (o `cargo test --lib` local não compila o binário). Corrigido com o import; `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` passa. Lição registrada: ao tocar registrações Tauri, rodar `cargo check` do crate, não só `--lib`.
+
+## Correções da ACR rodada 1
+
+- **Médio (Flatpak global)**: a sonda passou a registrar marcadores **por gerenciador** (`~/.var/app/<app>` cujo nome contém o binário), não um booleano global; teste cobre “Flatpak de outro gerenciador não afeta”.
+- **Médio (loader só em dirs de usuário)**: `from_env` também procura `/usr/share/<fm>-python`.
+- **Lows**: bit de execução exigido no PATH (Unix); testes tabelados para Nautilus/Nemo/Caja com motivos; mapeamento host→binário unificado; motivo “(or empty)” para `QT_PLUGIN_PATH` vazio.
+- Reexecução: `rclone-infra` 98 passed/3 skipped; clippy pedantic limpo.

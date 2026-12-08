@@ -67,6 +67,17 @@ impl OverlayHost {
         }
     }
 
+    const fn binary(self) -> &'static str {
+        match self {
+            Self::Dolphin => "dolphin",
+            Self::Nautilus => "nautilus",
+            Self::Nemo => "nemo",
+            Self::Caja => "caja",
+            Self::Thunar => "thunar",
+            Self::PcmanfmQt => "pcmanfm-qt",
+        }
+    }
+
     const fn loader(self) -> Option<&'static str> {
         match self {
             Self::Nautilus => Some("nautilus-python"),
@@ -134,7 +145,7 @@ impl OverlayHostStatus {
     pub fn reason(&self) -> Option<&'static str> {
         match (self.host, self.availability) {
             (OverlayHost::Dolphin, OverlayAvailability::NeedsConfiguration) => {
-                Some("QT_PLUGIN_PATH is not set: Dolphin may not load per-user plugins")
+                Some("QT_PLUGIN_PATH is not set (or empty): Dolphin may not load per-user plugins")
             }
             (OverlayHost::Nautilus, OverlayAvailability::NeedsHostPackage) => {
                 Some("install python3-nautilus (nautilus-python)")
@@ -164,7 +175,7 @@ pub struct HostProbe {
     extension_loaders: Vec<String>,
     qt_plugin_dirs: Vec<PathBuf>,
     qt_plugin_path_set: bool,
-    flatpak: bool,
+    flatpak_hosts: Vec<String>,
 }
 
 impl HostProbe {
@@ -202,11 +213,17 @@ impl HostProbe {
         self
     }
 
-    /// Records whether the file managers run sandboxed.
+    /// Records a file manager that runs sandboxed (for example `nautilus`).
     #[must_use]
-    pub const fn with_flatpak(mut self, flatpak: bool) -> Self {
-        self.flatpak = flatpak;
+    pub fn with_flatpak_host(mut self, host: impl Into<String>) -> Self {
+        self.flatpak_hosts.push(host.into());
         self
+    }
+
+    fn is_flatpak(&self, host: OverlayHost) -> bool {
+        self.flatpak_hosts
+            .iter()
+            .any(|entry| entry == host.binary())
     }
 
     fn has_executable(&self, name: &str) -> bool {
@@ -225,30 +242,37 @@ impl HostProbe {
     pub fn from_env() -> Self {
         let mut probe = Self::new();
         for host in OverlayHost::ALL {
-            let binary = match host {
-                OverlayHost::Dolphin => "dolphin",
-                OverlayHost::Nautilus => "nautilus",
-                OverlayHost::Nemo => "nemo",
-                OverlayHost::Caja => "caja",
-                OverlayHost::Thunar => "thunar",
-                OverlayHost::PcmanfmQt => "pcmanfm-qt",
-            };
-            if executable_in_path(binary) {
-                probe = probe.with_executable(binary);
+            if executable_in_path(host.binary()) {
+                probe = probe.with_executable(host.binary());
             }
         }
         if let Some(home) = std::env::var_os("HOME") {
             let home = PathBuf::from(home);
-            for (loader, dir) in [
-                ("nautilus-python", home.join(".local/share/nautilus-python")),
-                ("nemo-python", home.join(".local/share/nemo-python")),
-                ("python-caja", home.join(".local/share/caja-python")),
+            for (loader, name) in [
+                ("nautilus-python", "nautilus-python"),
+                ("nemo-python", "nemo-python"),
+                ("python-caja", "caja-python"),
             ] {
-                if dir.is_dir() {
+                if home.join(".local/share").join(name).is_dir()
+                    || PathBuf::from("/usr/share").join(name).is_dir()
+                {
                     probe = probe.with_extension_loader(loader);
                 }
             }
-            probe = probe.with_flatpak(home.join(".var/app").is_dir());
+            // Per-manager markers only: ~/.var/app existing means *some* app
+            // is a Flatpak, not that the file manager is sandboxed.
+            if let Ok(entries) = std::fs::read_dir(home.join(".var/app")) {
+                for entry in entries.flatten() {
+                    let name = entry.file_name().to_string_lossy().to_lowercase();
+                    for host in OverlayHost::ALL {
+                        if name.contains(host.binary())
+                            && !probe.flatpak_hosts.iter().any(|seen| seen == host.binary())
+                        {
+                            probe.flatpak_hosts.push(host.binary().to_owned());
+                        }
+                    }
+                }
+            }
         }
         probe = probe.with_qt_plugin_dirs(super::capability::qt_plugin_dirs_from_env());
         let qt_plugin_path_set =
@@ -261,7 +285,21 @@ fn executable_in_path(binary: &str) -> bool {
     let Some(path) = std::env::var_os("PATH") else {
         return false;
     };
-    std::env::split_paths(&path).any(|dir| dir.join(binary).is_file())
+    std::env::split_paths(&path).any(|dir| {
+        let candidate = dir.join(binary);
+        let Ok(metadata) = candidate.metadata() else {
+            return false;
+        };
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            metadata.is_file() && metadata.permissions().mode() & 0o111 != 0
+        }
+        #[cfg(not(unix))]
+        {
+            metadata.is_file()
+        }
+    })
 }
 
 /// Computes availability for every supported host from the probe.
@@ -277,14 +315,7 @@ pub fn probe_overlay_hosts(probe: &HostProbe) -> Vec<OverlayHostStatus> {
 }
 
 fn availability_of(host: OverlayHost, probe: &HostProbe) -> OverlayAvailability {
-    let binary = match host {
-        OverlayHost::Dolphin => "dolphin",
-        OverlayHost::Nautilus => "nautilus",
-        OverlayHost::Nemo => "nemo",
-        OverlayHost::Caja => "caja",
-        OverlayHost::Thunar => "thunar",
-        OverlayHost::PcmanfmQt => "pcmanfm-qt",
-    };
+    let binary = host.binary();
     if !probe.has_executable(binary) {
         return OverlayAvailability::NotInstalled;
     }
@@ -301,7 +332,7 @@ fn availability_of(host: OverlayHost, probe: &HostProbe) -> OverlayAvailability 
         }
         OverlayHost::Thunar | OverlayHost::PcmanfmQt => OverlayAvailability::NoMechanism,
         OverlayHost::Nautilus | OverlayHost::Nemo | OverlayHost::Caja => {
-            if probe.flatpak {
+            if probe.is_flatpak(host) {
                 OverlayAvailability::Sandboxed
             } else if host.loader().is_some_and(|loader| probe.has_loader(loader)) {
                 OverlayAvailability::Available
@@ -364,30 +395,54 @@ mod tests {
 
     #[test]
     fn gnome_family_needs_its_loader_and_is_sandboxed_in_flatpak() {
-        let probe = HostProbe::new()
-            .with_executable("nautilus")
-            .with_executable("nemo")
-            .with_executable("caja");
-        let hosts = probe_overlay_hosts(&probe);
-        assert_eq!(
-            status(&hosts, OverlayHost::Nautilus),
-            OverlayAvailability::NeedsHostPackage
-        );
-        let loaded = HostProbe::new()
-            .with_executable("nautilus")
-            .with_extension_loader("nautilus-python");
-        assert_eq!(
-            status(&probe_overlay_hosts(&loaded), OverlayHost::Nautilus),
-            OverlayAvailability::Available
-        );
-        let sandboxed = HostProbe::new()
-            .with_executable("nautilus")
-            .with_extension_loader("nautilus-python")
-            .with_flatpak(true);
-        assert_eq!(
-            status(&probe_overlay_hosts(&sandboxed), OverlayHost::Nautilus),
-            OverlayAvailability::Sandboxed
-        );
+        for (host, binary, loader) in [
+            (OverlayHost::Nautilus, "nautilus", "nautilus-python"),
+            (OverlayHost::Nemo, "nemo", "nemo-python"),
+            (OverlayHost::Caja, "caja", "python-caja"),
+        ] {
+            let bare = HostProbe::new().with_executable(binary);
+            let hosts = probe_overlay_hosts(&bare);
+            assert_eq!(
+                status(&hosts, host),
+                OverlayAvailability::NeedsHostPackage,
+                "{binary} without its loader"
+            );
+            let reason = hosts
+                .iter()
+                .find(|entry| entry.host() == host)
+                .and_then(OverlayHostStatus::reason)
+                .unwrap_or_default();
+            assert!(reason.contains("install"), "{binary}: {reason}");
+
+            let loaded = HostProbe::new()
+                .with_executable(binary)
+                .with_extension_loader(loader);
+            assert_eq!(
+                status(&probe_overlay_hosts(&loaded), host),
+                OverlayAvailability::Available,
+                "{binary} with {loader}"
+            );
+
+            let sandboxed = HostProbe::new()
+                .with_executable(binary)
+                .with_extension_loader(loader)
+                .with_flatpak_host(binary);
+            assert_eq!(
+                status(&probe_overlay_hosts(&sandboxed), host),
+                OverlayAvailability::Sandboxed,
+                "{binary} in Flatpak"
+            );
+            // A sandbox for a different manager must not affect this one.
+            let other = HostProbe::new()
+                .with_executable(binary)
+                .with_extension_loader(loader)
+                .with_flatpak_host("thunar");
+            assert_eq!(
+                status(&probe_overlay_hosts(&other), host),
+                OverlayAvailability::Available,
+                "{binary} with an unrelated Flatpak host"
+            );
+        }
     }
 
     #[test]
