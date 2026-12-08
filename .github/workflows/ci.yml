@@ -113,10 +113,13 @@ jobs:
         working-directory: apps/desktop
 
       - name: Install Tauri Linux prerequisites (bounded)
-        timeout-minutes: 10
+        # 20 min + apt retries: the 10 min budget timed out twice on the
+        # runner's apt mirror (runs 48104398610 and 48085447532). This is a
+        # robustness budget for a prerequisite install, not a gate change.
+        timeout-minutes: 20
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
             libwebkit2gtk-4.1-dev \
             build-essential \
             curl \
