@@ -27,6 +27,9 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Self-test the classifier
+        run: sh scripts/ci/classify_changes.sh --self-test
+
       - name: Classify changed files
         id: classify
         env:
@@ -34,7 +37,8 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: |
           if [ "$EVENT_NAME" = "pull_request" ]; then
-            git diff --name-only "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/changed.txt"
+            # --no-renames: a rename must expose both the old and the new path.
+            git diff --name-only --no-renames "origin/${BASE_REF}...HEAD" > "$RUNNER_TEMP/changed.txt"
             scope=$(sh scripts/ci/classify_changes.sh "$RUNNER_TEMP/changed.txt")
           else
             scope=full

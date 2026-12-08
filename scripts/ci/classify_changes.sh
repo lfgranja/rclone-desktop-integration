@@ -26,6 +26,11 @@ is_shared() {
             return 0 ;;
         .github/workflows/* | scripts/ci/*)
             return 0 ;;
+        # Gate-parsed or protected files that live inside docs-like trees.
+        specs/*/tasks.md | specs/*/converge.md | docs/governance/*)
+            return 0 ;;
+        .specify/memory/* | .specify/scripts/*)
+            return 0 ;;
         *)
             return 1 ;;
     esac
@@ -41,13 +46,20 @@ is_docs() {
 }
 
 classify() {
+    saw_file=0
     while IFS= read -r file; do
         [ -z "$file" ] && continue
+        saw_file=1
         if is_shared "$file" || ! is_docs "$file"; then
             echo "full"
             return 0
         fi
     done
+    # An empty list is not proof that nothing executable changed.
+    if [ "$saw_file" -eq 0 ]; then
+        echo "full"
+        return 0
+    fi
     echo "docs-only"
 }
 
@@ -78,7 +90,17 @@ docs/notes.md
 '
     check full 'apps/desktop/src/lib/App.svelte
 '
-    check docs-only ''
+    check full 'specs/001-x/tasks.md
+'
+    check full 'docs/governance/sdd-completeness-baseline.json
+'
+    check full '.specify/memory/constitution.md
+'
+    check full '.github/workflows/notes.md
+'
+    check docs-only 'README.md
+'
+    check full ''
     if [ "$failures" -ne 0 ]; then
         echo "SELF-TEST: FAIL ($failures)"
         return 1

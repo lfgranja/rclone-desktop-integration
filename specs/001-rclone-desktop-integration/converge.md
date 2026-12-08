@@ -283,6 +283,6 @@
 - **Tipo**: CI/governança (sem mudança de produto).
 - **Contexto**: a Fase A da repaginada exige um job `changes` determinístico antes de condicionar jobs; nunca filtrar o trigger do workflow requerido.
 - **Decisão/Registro**: `scripts/ci/classify_changes.sh` classifica uma lista de paths em `docs-only`/`full` (shared ⇒ full: lockfiles, `verify.sh`, workflows, `scripts/ci`, toolchain/policy, config do Tauri; allowlist de docs pequena) e tem `--self-test`. O `ci.yml` ganha o job `changes` (diff do PR via `git diff origin/base...HEAD`; push ⇒ full) e o `verify` passa a depender dele e **apenas ecoar** o escopo: nenhum job é pulado, nenhum check muda de nome ou deixa de rodar.
-- **Evidência `[EV]`: self-test 7/7; YAML com 2 jobs e `verify.needs=changes`. O escopo observado no run do PR é registrado no próprio PR (`[NV]` até lá). Detalhe em `.specify/validations/changes-classifier/evidence.md`.
+- **Evidência `[EV]`: self-test 12/12; YAML com 2 jobs e `verify.needs=changes`. O escopo observado no run do PR é registrado no próprio PR (`[NV]` até lá). Detalhe em `.specify/validations/changes-classifier/evidence.md`.
 - **Impacto**: primeira peça da Fase A entregue sem reduzir confiabilidade; o próximo passo (aggregator + jobs condicionais) exige os canários docs-only/shared/vermelho/contexto-ausente.
 - **Pendências**: condicionar jobs + agregador único preservando o nome do contexto; canários; R4/deploy.
