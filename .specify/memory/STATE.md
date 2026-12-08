@@ -7,6 +7,7 @@
 - **Evidência `[EV]`**: `svelte-check` 0/0; Vitest 8/8 (store+API); Playwright `overlay_setup.spec.ts` 2/2 com screenshot (gitignored); gates SDD PASS.
 - **Promoção `[EV]` (3ª)**: PR #301 (`dev → main`, ciclo 060) fundido pelo SWE (`d3ce6b7`); nova reconciliação restaura a ancestralidade.
 - **Promoção `[EV]` (4ª)**: PR #304 (`dev → main`, ciclo 061) fundido pelo SWE (`bbec17d`); reconciliação final restaura a ancestralidade.
+- **Promoção `[EV]` (5ª)**: PR #307 (`dev → main`, ciclo 062) fundido pelo SWE (`6d68f01`); nova reconciliação restaura a ancestralidade antes da promoção do ciclo 064.
 - **[NV] restantes**: payload embarcado no bundle; “Pular”/Settings, aviso de `QT_PLUGIN_PATH` e estado “nenhum detectado” do assess; mock acoplado ao suporte; demais gerenciadores; 2ª distro; p95; fork/FUSE reais; R4; Android SAF; release/deploy.
 - **Promoção `[EV]`**: PR #294 (`dev → main`, ciclo 058) fundido pelo SWE; este fechamento mescla `origin/main` em `dev` (`1 5` → ancestral), restaurando a topologia.
 - **Promoção `[EV]` (2ª)**: PR #298 (`dev → main`, ciclo 059) fundido pelo SWE (`3b553b0`); nova reconciliação `main → dev` restaura a ancestralidade antes da promoção do ciclo 060.
