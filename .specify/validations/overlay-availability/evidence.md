@@ -15,3 +15,7 @@
 
 - Sinais injetados via `HostProbe` (binários, loaders, dirs Qt, QT_PLUGIN_PATH, Flatpak); `from_env` é heurística best-effort documentada (ausência = não encontrado, nunca 'não existe').
 - Disponibilidade descreve o **mecanismo**, não prova de plugin carregado.
+
+## Correção (CI)
+
+O CI reprovou o binário: faltava `overlay_availability` no `use commands::overlay::{...}` do `main.rs` (o `cargo test --lib` local não compila o binário). Corrigido com o import; `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` passa. Lição registrada: ao tocar registrações Tauri, rodar `cargo check` do crate, não só `--lib`.
