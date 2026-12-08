@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
+
   import type { OverlaySupportStore } from '../stores/overlay.svelte';
   import type { OverlaySetupStore } from '../stores/overlay_setup.svelte';
   import Icon from '../design/Icon.svelte';
@@ -9,10 +11,47 @@
   }
 
   let { support, setup }: Props = $props();
-  // "Pular" only hides the inline list for this session; with no persisted
-  // dismissal (assess: needs an ADR), it reappears on the next launch and is
-  // always reopenable here.
+  // "Pular" hides the inline list and remembers it across launches as a
+  // presentation-only preference (ADR 0006); "Mostrar integrações" reopens it.
+  const DISMISS_KEY = 'vfs-observatory-overlay-setup-dismissed';
+
+  function readDismissed(): boolean {
+    try {
+      return window.localStorage.getItem(DISMISS_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  function writeDismissed(value: boolean): void {
+    try {
+      if (value) {
+        window.localStorage.setItem(DISMISS_KEY, '1');
+      } else {
+        window.localStorage.removeItem(DISMISS_KEY);
+      }
+    } catch {
+      // Storage unavailable: the list simply reappears next launch (ADR 0006).
+    }
+  }
+
+  // Read after mount: during SSR `window` does not exist and the stored
+  // value would only cause a hydration mismatch (same reason as the theme).
   let dismissed = $state(false);
+
+  onMount(() => {
+    dismissed = readDismissed();
+  });
+
+  function dismiss(): void {
+    dismissed = true;
+    writeDismissed(true);
+  }
+
+  function show(): void {
+    dismissed = false;
+    writeDismissed(false);
+  }
 </script>
 
 {#if dismissed}
@@ -22,7 +61,7 @@
     data-testid="overlay-setup-show"
     aria-expanded={!dismissed}
     aria-controls="overlay-setup"
-    onclick={() => (dismissed = false)}
+    onclick={show}
   >
     Mostrar integrações
   </button>
@@ -111,7 +150,7 @@
           type="button"
           data-testid="overlay-setup-skip"
           disabled={setup.busy}
-          onclick={() => (dismissed = true)}
+          onclick={dismiss}
         >
           Pular
         </button>
