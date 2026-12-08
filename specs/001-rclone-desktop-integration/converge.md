@@ -259,3 +259,12 @@
 - **Evidência `[EV]`: run SUCCESS (job 2m48s `[EV]`; a explicação de que os runs seguintes reutilizam o build do primeiro é `[INF]`), sumários idênticos no artefato. Detalhe em `.specify/validations/regression-dispatch/evidence.md`.
 - **Impacto**: B6 do INBOX fechado no eixo “prova tripla do gate completo”; SC-008 tem execução real registrada.
 - **Pendências**: sem verificação automática contínua (workflow é opt-in/semanal); R4/deploy.
+
+### [2026-12-08] C028 — disponibilidade de overlay por gerenciador com motivo (T026/G1; ciclo 065)
+
+- **Tipo**: implementação/evidência (infra + Tauri; sem novo estado persistido).
+- **Contexto**: a detecção existente respondia só “há algum mecanismo” (booleano agregado); o assess `overlay-setup-ux` (G1) exige, por gerenciador, instalado/extensível e um motivo acionável quando não é utilizável.
+- **Decisão/Registro**: `libs/infra/src/overlays/availability.rs` define `OverlayHost` (Dolphin, Nautilus, Nemo, Caja, Thunar, PCManFM-Qt), `OverlayAvailability` (available, needs-host-package, needs-configuration, sandboxed, no-mechanism, not-installed) e `probe_overlay_hosts(&HostProbe)` puro; `HostProbe::from_env` é heurística best-effort (PATH, dirs de loader, dirs Qt, `QT_PLUGIN_PATH`, Flatpak). Comando Tauri `overlay_availability` registrado nos três pontos com DTO fixo, sem path/segredo.
+- **Evidência `[EV]`: `rclone-infra` 98 passed/3 skipped; clippy pedantic e fmt limpos; crate Tauri lib 9/9. Detalhe em `.specify/validations/overlay-availability/evidence.md`.
+- **Impacto**: a UI pode listar cada gerenciador com estado e motivo (próximo ciclo), fechando G1 no backend; T026 não marcado (política B9).
+- **Pendências**: tela consumindo o comando; verificação em hosts GNOME/Flatpak reais; R4/deploy.

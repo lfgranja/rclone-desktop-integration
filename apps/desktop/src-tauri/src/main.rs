@@ -82,7 +82,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             unmount_remote,
             overlay_support,
             install_dolphin_overlay,
-            remove_dolphin_overlay
+            remove_dolphin_overlay,
+            overlay_availability
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)

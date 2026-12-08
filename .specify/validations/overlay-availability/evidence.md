@@ -1,0 +1,17 @@
+# Evidence — overlay-availability (ciclo 065)
+
+- **Data**: 2026-12-08
+- **Âncora**: branch `feature/065-overlay-availability` @ `origin/dev` (`74f8d4b`)
+- **Capturas**: dispensadas — sem UI nova; prova unitária.
+
+| Passo | Comando | Saída observada | Resultado |
+|---|---|---|---|
+| 1 | `cargo nextest run -p rclone-infra --locked` | `98 tests run: 98 passed, 3 skipped` (inclui: probe vazio → nada instalado; Dolphin sem QT_PLUGIN_PATH → needs-configuration com motivo; plugin detectado → available; família GNOME sem loader → needs-host-package, com Flatpak → sandboxed; Thunar/PCManFM → no-mechanism) | PASS |
+| 2 | `cargo clippy -p rclone-infra --all-targets --locked -- -D warnings` + fmt | limpo | PASS |
+| 3 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib` | `9 passed` (inclui availability_reports_every_host_once) | PASS |
+| 4 | CI remota + ACR | observadas no PR | ver PR |
+
+## Notas
+
+- Sinais injetados via `HostProbe` (binários, loaders, dirs Qt, QT_PLUGIN_PATH, Flatpak); `from_env` é heurística best-effort documentada (ausência = não encontrado, nunca 'não existe').
+- Disponibilidade descreve o **mecanismo**, não prova de plugin carregado.

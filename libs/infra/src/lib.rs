@@ -12,8 +12,9 @@ pub mod storage;
 
 pub use fake::{FakeStatus, FakeStatusSource};
 pub use overlays::{
-    detect_overlay_capabilities, install_overlay_payload, qt_plugin_dirs_from_env,
-    uninstall_overlay, BadgeVisual, OverlayInstallPaths, OverlayPayload,
+    detect_overlay_capabilities, install_overlay_payload, probe_overlay_hosts,
+    qt_plugin_dirs_from_env, uninstall_overlay, BadgeVisual, HostProbe, OverlayAvailability,
+    OverlayHost, OverlayHostStatus, OverlayInstallPaths, OverlayPayload,
     OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot, DOLPHIN_OVERLAY_PLUGIN,
     OVERLAY_ICON_FILES,
 };
