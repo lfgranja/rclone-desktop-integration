@@ -256,6 +256,6 @@
 - **Tipo**: evidência (CI; sem mudança de produto).
 - **Contexto**: C025 criou o workflow e C026 corrigiu o parsing ANSI revelado pelo primeiro dispatch; faltava provar o efeito fim-a-fim.
 - **Decisão/Registro**: dispatch manual em `dev` (run [47962721076](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/47962721076)) executou `bash verify.sh` 3× com sucesso; artefato `regression-logs` inspecionado: três runs com `188 tests run: 188 passed, 3 skipped` idênticos e `verify: PASS` em cada.
-- **Evidência `[EV]`: run SUCCESS (job 2m48s; runs seguintes reutilizam o build do primeiro), sumários idênticos no artefato. Detalhe em `.specify/validations/regression-dispatch/evidence.md`.
+- **Evidência `[EV]`: run SUCCESS (job 2m48s `[EV]`; a explicação de que os runs seguintes reutilizam o build do primeiro é `[INF]`), sumários idênticos no artefato. Detalhe em `.specify/validations/regression-dispatch/evidence.md`.
 - **Impacto**: B6 do INBOX fechado no eixo “prova tripla do gate completo”; SC-008 tem execução real registrada.
 - **Pendências**: sem verificação automática contínua (workflow é opt-in/semanal); R4/deploy.

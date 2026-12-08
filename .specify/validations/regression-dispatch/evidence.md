@@ -7,7 +7,7 @@
 |---|---|---|---|
 | 1 | `gh workflow run regression.yml --ref dev` | run 47962721076 disparado | PASS |
 | 2 | `gh run watch 47962721076` | job `verify.sh x3 (SC-008)` SUCCESS, 2m48s | PASS |
-| 3 | `gh run download 47962721076 -n regression-logs` | run-1/2/3.log com `verify: PASS` e `188 tests run: 188 passed, 3 skipped` idênticos; cópias `.clean.log` parseáveis | PASS |
+| 3 | `gh run download 47962721076 -n regression-logs` | run-1/2/3.log terminam em `verify: PASS`; o sumário `188 tests run: 188 passed, 3 skipped` aparece ANSI-wrapped nos logs brutos e idêntico nas cópias `.clean.log` | PASS |
 
 ## Nota
 
