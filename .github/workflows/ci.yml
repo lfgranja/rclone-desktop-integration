@@ -9,6 +9,11 @@ on:
 permissions:
   contents: read
 
+# Superseded PR runs are cancelled; pushes to dev/main keep the full history.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   verify:
     name: verify.sh (MDMV satellite gate)
@@ -23,6 +28,16 @@ jobs:
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
+
+      - name: Cache cargo registry
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: cargo-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ runner.os }}-
 
       - name: Read pinned Rust toolchain from rust-toolchain.toml
         id: rust
@@ -50,6 +65,12 @@ jobs:
           node-version: "22"
           cache: "npm"
           cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('apps/desktop/package-lock.json') }}
 
       - name: Install Playwright Chromium
         run: npx --yes playwright@1.65.1 install --with-deps chromium
