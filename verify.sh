@@ -12,10 +12,8 @@ cargo deny check
 cargo audit
 
 # Deterministic document gates; each fails the run on non-zero exit.
-python3 scripts/ci/check_sdd_completeness.py --root .
-python3 scripts/ci/check_work_order_dag.py --root . specs/001-rclone-desktop-integration/tasks.md
-python3 scripts/ci/check_task_id_uniqueness.py --root .
-python3 scripts/ci/check_converge_append_only.py --root .
+# Shared with the docs-only CI path so the two lists cannot drift.
+sh scripts/ci/docs_gates.sh
 
 npm --prefix apps/desktop ci
 npm --prefix apps/desktop run check
