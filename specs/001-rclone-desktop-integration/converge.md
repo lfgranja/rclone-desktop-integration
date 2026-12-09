@@ -312,3 +312,12 @@
 - **Evidência `[EV]`: YAML válido; retries presentes; o efeito no tempo do run é `[NV]` até este PR rodar. Detalhe em `.specify/validations/ci-apt-retries/evidence.md`.
 - **Impacto**: reduz a taxa de PRs vermelhos por flake de infraestrutura; a Fase A2 do assess segue como próximo passo.
 - **Pendências**: observar runs futuros (se o mirror voltar a estourar 20 min, partir para cache de pacotes apt/venue alternativa); Fase A2; R4/deploy.
+
+### [2026-12-08] C034 — resolução do payload de overlay sem variável de ambiente obrigatória (B1; ciclo 073)
+
+- **Tipo**: implementação/evidência (Tauri; sem novo estado persistido).
+- **Contexto**: o comando de instalação só aceitava o payload por `RCLONE_OVERLAY_PAYLOAD_DIR`, impossibilitando um subpacote da distro entregar o plugin sem env.
+- **Decisão/Registro**: `resolve_payload_dir(env_override, data_home)` em `overlay.rs`: override explícito vence (verbatim, validado pelo instalador), senão o primeiro `<data dir>/rclone-desktop-integration/overlay-payload` existente na ordem `XDG_DATA_HOME` (ou `~/.local/share`) e `XDG_DATA_DIRS` (ou `/usr/local/share:/usr/share`) — cobrindo instalação local e subpacote da distro; ausente ⇒ erro fixo inalterado. O `.so` continua fornecido por dev/subpacote (build na pipeline é decisão de release).
+- **Evidência `[EV]`: crate Tauri lib 10/10 (5 casos de resolução), fmt limpo; clippy e suíte completa pelo CI do ALVO. Detalhe em `.specify/validations/payload-resolution/evidence.md`.
+- **Impacto**: B1 deixa de exigir variável de ambiente para o payload estar presente; a UI “Ativar” passa a funcionar quando o payload existir em local padrão.
+- **Pendências**: build/assinatura do `.so` na pipeline; aviso visual de `QT_PLUGIN_PATH`; R4/deploy.

@@ -2,7 +2,7 @@
 
 Cross-platform desktop GUI for rclone (Tauri 2 + Svelte 5) exposing a canonical read-only view of rclone VFS/cache/upload state. Product contract: `specs/001-rclone-desktop-integration/spec.md`; design contract: `specs/002-design-system/spec.md` ("VFS Observatory", `/design-system` route is the living guide).
 
-- **Ignore `README.md` and the Python/GTK tree** (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): legacy, out of scope, not in `verify.sh`. Trust code/config over prose.
+- **Ignore `README.md` and the Python/GTK tree** (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): legacy, out of scope, not in `verify.sh`. Trust code/config over prose. `.pre-commit-config.yaml` hooks target that legacy tree (ruff/typos/poetry pytest/mypy), not the Rust/Svelte gate. `shell_integration/` (Dolphin KOverlayIconPlugin, C++/Qt/CMake) is active but also **outside the gate** — build it only with its own CMake, never expect `verify.sh` coverage.
 - Operational truth stays in rclone config/RC/cache. The app persists only GUI `Preference` (exactly 6 keys: `theme`, `rclone_config_path`, `overlay_enabled`, `last_remote_id`, `contract`, `credential_ref`) via `StateStore` — never duplicate DB/cache/upload/credential values locally.
 
 ## Architecture
@@ -42,6 +42,7 @@ Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` (fork/upstream) →
 - Svelte 5 runes only (`$state/$derived/$props/$effect`); no `export let`, no legacy stores. Stores are getter objects from `create*Store(client,…)`; `runRefresh(markBusy)` single-flights — background polls must not toggle `refreshing`, failures clear presented state.
 - Mock mode is explicit: `?mock=1` selects deterministic mock clients and installs `window.__statusPanel/__remotesPanel/__overlayPanel` (Playwright e2e depends on these). Production never falls back to mock.
 - `App.svelte` auto-refreshes status/remotes every 2s; overlay is fetched once. Paths come from `?paths=` (comma-separated, deduped, order-preserved via `lib/paths.ts`); URL updates use `history.replaceState`, no reload.
+- Playwright (`apps/desktop/playwright.config.ts`) has `reuseExistingServer: true` on `127.0.0.1:4173` — if another project already serves that port, e2e silently runs against the wrong app and fails confusingly. Kill the squatter before rerunning.
 - API clients in `lib/api/*.ts` validate untrusted Tauri payloads (shape/state/generation/percentage/stale/observedAt) before returning — don't trust `invoke` results blindly.
 - Styling: `--ds-*` tokens only (`lib/styles/tokens.css`; `:root` dark, `[data-theme="light"]`). No raw hex in components, no parallel palette, no new font. **Tailwind v4 is normative in the stack but not wired** (no plugin/config) — don't add it casually. Every canonical state carries text+icon+tone (`lib/design/states.ts`); 44px targets, visible focus, `prefers-reduced-motion`.
 
@@ -75,9 +76,9 @@ npm --prefix apps/desktop run dev        # vite dev; e2e reuses 127.0.0.1:4173
 python3 scripts/ci/check_work_order_dag.py --self-test
 ```
 
-- Toolchain is pinned: Rust `1.100.0` (`rust-toolchain.toml`, also `msrv` in `clippy.toml`), `rustfmt.max_width = 100`, `clippy::pedantic = "deny"` + `-D warnings`. Don't bump pins casually. CI pins `nextest@0.9.149`, `cargo-deny@0.20.2`, `cargo-audit@0.22.2`, Node 22, Playwright 1.65.1.
+- Toolchain is pinned: Rust `1.100.0` (`rust-toolchain.toml`, also `msrv` in `clippy.toml`), `rustfmt.max_width = 100`, `clippy::pedantic = "deny"` + `-D warnings`. Don't bump pins casually. CI pins `nextest@0.9.149`, `cargo-deny@0.20.2`, `cargo-audit@0.22.2`, Node 22, Playwright 1.65.1. Tauri is exact-pinned and must stay in sync across `apps/desktop/src-tauri/Cargo.toml` (`tauri = "=2.13.0"`, `tauri-build = "=2.8.0"`) and `apps/desktop/package.json` (`@tauri-apps/api`/`@tauri-apps/cli` `2.13.0`).
 - npm only (`npm ci`); never pnpm/yarn/bun here. No ESLint/Prettier — `svelte-check` is the static gate. No coverage gate configured; contract/property tests are the quality bar.
-- `scripts/ci/rc_lab_probe*.sh` are opt-in lab probes (need `rclone`/`curl`), never part of the default gate.
+- `scripts/ci/*probe*.sh`, `tauri_real_smoke.sh` and `regression_runs.sh` are opt-in lab tooling (need `rclone`/`curl`/Qt/Xvfb), never part of the default gate. `.github/workflows/regression.yml` dispatches the SC-008 triple `verify.sh` run weekly/on demand; `release.yml` is the release path.
 
 ## Conventions & governance
 
