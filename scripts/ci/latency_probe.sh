@@ -16,11 +16,22 @@ OUT="${SMOKE_OUT:-$(mktemp -d /tmp/rclone-latency-probe.XXXXXX)}"
 mkdir -p "$OUT/mount/subdir" "$OUT/cred"
 export SMOKE_OUT="$OUT"
 BUDGET="${LATENCY_BUDGET:-5}"
-REPS="${LATENCY_REPS:-3}"
+# SC-001/SC-007 ask for a p95 over repeated transitions. Three samples cannot
+# express a percentile; the default is now 5. The hard per-sample guard below
+# keeps enforcing max <= budget (the historical gate); p95 is reported and
+# checked after all samples, but a sample above budget still fails early. With
+# n=5 the p95 is dominated by the worst sample (weight 0.8), so treat it as
+# provisional until the Xvfb+OCR harness sustains longer runs.
+REPS="${LATENCY_REPS:-5}"
 
 ts() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 pass() { printf '%s PASS %s\n' "$(ts)" "$*"; }
 fail() { printf '%s FAIL %s\n' "$(ts)" "$*" >&2; exit 1; }
+
+case "$REPS" in
+  ''|*[!0-9]*) fail "LATENCY_REPS must be an integer >= 5" ;;
+esac
+[ "$REPS" -ge 5 ] || fail "LATENCY_REPS=$REPS below the minimum of 5 samples"
 
 require() { command -v "$1" >/dev/null 2>&1 || fail "required binary not found: $1"; }
 require curl; require cargo; require npm; require python3; require Xvfb
@@ -181,6 +192,8 @@ wait_text() {
   done
 }
 
+SAMPLES="$OUT/samples.txt"
+: > "$SAMPLES"
 MAX_SECS=0
 for rep in $(seq 1 "$REPS"); do
   set_state local
@@ -191,8 +204,34 @@ for rep in $(seq 1 "$REPS"); do
     || fail "rep $rep: panel never showed the remote state"
   over=$(python3 -c "import sys; sys.exit(0 if float('$elapsed')>float('$BUDGET') else 1)" && echo 1 || echo 0)
   [ "$over" = 0 ] || fail "rep $rep: change->panel ${elapsed}s exceeds ${BUDGET}s budget"
+  printf '%s\n' "$elapsed" >> "$SAMPLES"
   MAX_SECS=$(python3 -c "print(max(float('$MAX_SECS'), float('$elapsed')))")
   pass "rep $rep local->remote reflected in ${elapsed}s (settle ${settle}s)"
 done
+STATS=$(python3 - "$SAMPLES" "$BUDGET" <<'PY'
+import sys
+from pathlib import Path
+
+samples = sorted(float(line) for line in Path(sys.argv[1]).read_text().splitlines() if line.strip())
+budget = float(sys.argv[2])
+
+def percentile(values, fraction):
+    if len(values) == 1:
+        return values[0]
+    rank = fraction * (len(values) - 1)
+    low = int(rank)
+    high = min(low + 1, len(values) - 1)
+    return values[low] + (values[high] - values[low]) * (rank - low)
+
+p95 = percentile(samples, 0.95)
+median = percentile(samples, 0.5)
+# Compare the same rounded value that is printed, so a 5.004 sample cannot
+# print "p95=5.00" and still fail. The raw value stays in the failure message.
+p95_rounded = round(p95, 2)
+print(f"n={len(samples)} min={samples[0]:.2f} median={median:.2f} p95={p95_rounded:.2f} max={samples[-1]:.2f}")
+sys.exit(0 if p95_rounded <= budget else 3)
+PY
+) || fail "p95 over $REPS samples exceeds ${BUDGET}s: $STATS"
 DISPLAY=":$DISPLAY_NUM" import -window root "$OUT/latency-shot.png" 2>/dev/null || true
-printf '%s PASS latency_probe reps=%s max_change_to_panel=%ss budget=%ss\n' "$(ts)" "$REPS" "$MAX_SECS" "$BUDGET"
+printf '%s PASS latency_probe %s reps=%s max_change_to_panel=%ss budget=%ss\n' \
+    "$(ts)" "$STATS" "$REPS" "$MAX_SECS" "$BUDGET"

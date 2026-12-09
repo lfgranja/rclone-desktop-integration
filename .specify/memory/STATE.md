@@ -1,3 +1,13 @@
+## 2026-12-09 — ciclo 081: p95 estatístico no probe de latência
+
+- **session_title**: `rclone-desktop-integration - p95 estatístico no probe de latência (ciclo 081)`. **session_id**: `20261209T193000Z-ciclo-081-latency-p95`. Base `dev @ 8363f6d`; PR #350 dev->main GREEN na fila do SWE; sem herança; preservadas `pr181`/`revert-156`.
+- **Decisão 80/20 `[EV]`**: `CORREÇÃO` da lacuna apontada pela ACR do R4-1 (SC-001/007 com só 3 amostras). Consumidor: decisão R4 do SWE. Score `3×5×3×(1/2)×(1/2) = 11,25/3125`. DoD: probe reporta min/median/p95/max, rejeita amostras <5 e falha se p95>5s; PR full verde; backlog p95 → parcialmente fechado.
+- **Entrega `[EV]`**: `latency_probe.sh` agora reporta `n/min/median/p95/max`, default 5 repetições, validação fail-closed de `LATENCY_REPS`, comparação do valor arredondado e linha PASS compatível (`reps=`, `max_change_to_panel=`).
+- **Achado real `[EV]`**: amostra histórica de 3 era otimista — com 10 repetições ocorreu transição de **6,97 s** (acima do orçamento de 5 s). A proposta R4-1 deve ser corrigida com este dado.
+- **`blocked` `[EV]`**: medição no head do PR com os defaults falhou por OCR preso no estado anterior (`state.txt=remote`, crop lendo `LOCALAVAILABLE`); com 12 repetições o app parou de responder ao OCR. A mostra de 5 com orçamento 15 s (só cauda) deu p95 4,62 s. O orçamento do gate continua **5 s** e o gate continua **max-based**; p95 é informativo/provisório (n=5 weight 0,8).
+- **Oportunidade de automação**: crop ancorado/espera por condição no OCR ou leitura do DTO por IPC, para substituir screenshot preso.
+- **Promoção**: PR dev->main a atualizar via #350; R4 proposto, não aprovado; nenhum deploy.
+
 ## 2026-12-09 — ciclo 080: consolidação do R4-1
 
 - **session_title**: `rclone-desktop-integration - consolidação do R4-1 (ciclo 080)`. **session_id**: `20261209T180000Z-ciclo-080-r4-1`. Base `dev @ a59fe0f`; PR #350 (`dev → main` do ciclo 079) GREEN na fila do SWE; sem herança; preservadas `pr181`/`revert-156`.
