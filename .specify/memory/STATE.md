@@ -1,3 +1,11 @@
+## 2026-12-09 — ciclo 080: consolidação do R4-1
+
+- **session_title**: `rclone-desktop-integration - consolidação do R4-1 (ciclo 080)`. **session_id**: `20261209T180000Z-ciclo-080-r4-1`. Base `dev @ a59fe0f`; PR #350 (`dev → main` do ciclo 079) GREEN na fila do SWE; sem herança; preservadas `pr181`/`revert-156`.
+- **Decisão do SWE `[TRANS]`**: D1 = R4 por estágio, R4-1 = painel + remotes no desktop Linux. Natureza `validate` do SDD (não consome o teto de GOVERNANÇA); consumidor = decisão de release do SWE. DoD: `validate.md` com seção R4-1, tabela de SCs medida, fronteira explícita e veredito **proposto**, nunca aprovado por agente.
+- **Entrega `[EV]`**: `.specify/validations/r4-1/{test-roadmap,evidence}.md` e adendo append-only em `.specify/validations/rclone-desktop-integration/validate.md`. SC-004/006/008 atendidos no escopo; SC-001/005/007 atendidos por amostra/perna Ubuntu com p95 estatístico e demais plataformas `[NV]`; SC-002/003 e P4 fora do R4-1.
+- **Aprovação `[NV]`**: nenhum agente emitiu R4; cabeçalho do `validate.md` permanece "pendente" até decisão do SWE.
+- **[NV] restantes**: SC-002/003, P4, upstream #8779, axe/leitor, FUSE real, release/deploy, gate remoto deste PR.
+
 ## 2026-12-09 — ciclo 079: validação real do overlay Dolphin
 
 - **session_title**: `rclone-desktop-integration - validação real do overlay Dolphin (ciclo 079)`. **session_id**: `20261209T143000Z-ciclo-079-dolphin`. Base `dev @ ad58592`; o SWE instalou `kf6-kio-devel` e `qt6-qtbase-devel` (D2 = A: validar o Dolphin real primeiro); zero PRs abertos na abertura; sem herança; preservadas `pr181`/`revert-156`; disco 88%.

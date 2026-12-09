@@ -135,3 +135,38 @@ Adendo append-only de consolidação: reúne, por critério de sucesso, a melhor
 | SC-008 | P1–P4 sem regressão em 3 execuções consecutivas após cada entrega | `verify.sh` verde em dezenas de merges consecutivos (P1/P3 escopo: workspace 167, Tauri 51, Vitest 82, Playwright 37 — reexecutados no ciclo 048: 167/167+3 skipped, 51/51) | `PARCIAL` — P2/P4 fora da suíte (não implementados); contagem formal de 3× por entrega: `[NV]` |
 
 **Leitura para a decisão R4**: 2 SCs atendidos no escopo literal (SC-004 contrato, SC-006 segurança/varredura), 4 parciais com evidência real acumulada (SC-001, SC-005, SC-007, SC-008), 2 `[NV]` por superfície inteira ausente (SC-002 plataformas/gerenciadores, SC-003 overlays). Esta matriz substitui, para fins de decisão atual, as linhas históricas de status por SC acima onde divergirem. O que converteria cada `[NV]` em `[EV]`: SC-001 — harness p95 com mudança real no VFS (≥3 repetições) + overlay P2; SC-002 — matriz de execução em macOS/Windows/Android + contratos Nemo/Nautilus/Dolphin; SC-003 — 100 cenários de contrato de overlay por plataforma desktop; SC-005 — acumular ≥5 instalações limpas nas demais plataformas e computar a mediana por plataforma (Ubuntu 24.04 já atendida: mediana CI 56,5s, n=8); SC-007 — medição de p95 com RC real no fixture 10k/200; SC-008 — três execuções formais da suíte P1–P4 por entrega. Nenhum exige retrabalho de código exceto P2/P4 (implementação) e daemon fork (ambiente). **O R4 continua pendente de aprovação do SWE**; este adendo não o emite.
+
+## Consolidação R4-1 — painel + remotes no desktop Linux (2026-12-09)
+
+Adendo append-only. Origem: decisão **D1 do SWE** nesta data — R4 por estágio; R4-1 cobre
+somente **P1 painel + P3 remotes no desktop Linux**. SC-002/003 e P4 Android ficam
+explicitamente fora deste estágio e não são promovidos a `[EV]` por inferência.
+
+**Status deste adendo: VEREDITO PROPOSTO AO SWE — não aprovado.** Nenhum agente aprova a
+própria saída; a mudança do cabeçalho para "aprovado" depende de decisão humana.
+
+| Critério no escopo do R4-1 | Evidência `[EV]` observada | Resultado |
+|---|---|---|
+| SC-004 — contrato duplo | `cargo nextest run --workspace --locked`: 194 passed/3 skipped; `run_conformance both_contracts_converge_on_twenty_canonical_statuses` PASS | **ATENDIDO** |
+| SC-006 — loopback/auth, zero segredos | suíte `cargo test -p rclone-infra --test real_rcd_integration` (3/3, contém `real_rcd_wrong_password_is_unauthorized`) + varredura `check_secrets.sh` (número exato não capturado nesta consolidação: `[NV]`) | **ATENDIDO (matriz); contagem de arquivos `[NV]`** |
+| SC-008 — três execuções sem regressão | run [48318582175](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/48318582175): `verify.sh`×3 em 3m20s no head `ad58592` (anterior ao head R4-1 `a59fe0f`) | **ATENDIDO em `ad58592`; por entrega no head R4-1 `[NV]`** |
+| SC-001 — painel ≤5 s | `.specify/validations/latency-probe/evidence.md:6,10`: reexecução local head `6951e3f` 2,21/1,97/2,01 s; CI head `faae46f` 2,61/2,00/1,98 s (máx 2,61 < 5 s, n=3) | **`PARCIAL` (taxonomia de :124): amostra n=3, p95 estatístico `[NV]`** |
+| SC-007 — lotes e consultas | `cargo nextest run --workspace --locked`: `wire_batching_ten_thousand_paths_is_four_requests` PASS (parte dos 194 passed) | **`PARCIAL` (taxonomia de :124): consultas cobertas; p95 real `[NV]`** |
+| SC-005 — instalação limpa | `.specify/validations/rclone-desktop-integration/validate.md` matriz ciclo 048: Ubuntu 24.04 mediana 56,5 s em n=8, 8/8 sem intervenção | **`PARCIAL` (taxonomia de :124): perna Ubuntu atendida; demais plataformas `[NV]`** |
+| Painel e remotes (P1/P3) | gates dos ciclos 078–079: Tauri 73/73 (ciclo 077), Vitest 110/110 (ciclo 078), Playwright 52 passed + 1 flake conhecido `.specify/validations/contrast-audit/evidence.md:14` | **PASS (P1/P3); flake `overlay_setup` isolado 3/3** |
+| Contraste WCAG 2.2 AA (tokens) | `.specify/validations/contrast-audit/evidence.md`: matriz `contrast.spec.ts` 10/10 nos dois temas | **PASS (tokens); axe/leitor `[NV]`** |
+
+**Fronteira explícita — fora do R4-1:** SC-002 (4 plataformas/3 gerenciadores), SC-003 (p95
+de overlay), P4 Android (0%; SDK/Gradle/Kotlin ausentes), contrato upstream real
+(rclone#8779 aberta), axe/leitor de tela, FUSE real em produção, release/deploy. O overlay
+Dolphin foi validado como spike no ciclo 079 (`.specify/validations/dolphin-real-validation/`),
+mas isso **não** converte SC-002/003 em `[EV]`.
+
+**Precedência e taxonomia:** esta tabela prevalece sobre a matriz do ciclo 048 e sobre os
+bloqueios de `:112-113` **apenas para P1/P3 no desktop Linux**. Os rótulos qualificados
+(`PARCIAL`, `ATENDIDO em ...; ... [NV]`) seguem a taxonomia de `:124`: uma parte demonstrada
+não é critério inteiro atendido. Nenhuma linha desta seção converte SC-002/003 ou P4 em `[EV]`.
+
+**Proposta ao SWE:** aprovar o R4-1 no escopo acima, registrando a decisão neste arquivo com
+data. Isso destrava R7 para o núcleo verificado sem declarar o que não existe. O texto acima
+é proposta, não atestado: o cabeçalho permanece "R4 pendente" até sua decisão.
