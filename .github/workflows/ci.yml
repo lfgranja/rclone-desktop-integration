@@ -5,6 +5,11 @@ on:
     branches: ["dev", "main"]
   pull_request:
     branches: ["dev", "main"]
+  # Permanent net (CI repaving): run the full gate even on a day without a push.
+  # No `paths:` filter is ever allowed here: the workflow must always start so
+  # the aggregator can report a status for the protected context.
+  schedule:
+    - cron: "0 4 * * *"
 
 permissions:
   contents: read
@@ -46,15 +51,39 @@ jobs:
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "changed scope: $scope"
 
-  verify:
-    name: verify.sh (MDMV satellite gate)
+  # docs-only changes never touch executable, packaged or gated artifacts, so
+  # they skip the heavy matrix. This light path still guards secrets and the
+  # deterministic SDD document gates, which are exactly the checks a docs PR
+  # can break.
+  verify_light:
+    name: docs-only checks
     needs: changes
+    if: needs.changes.outputs.scope == 'docs-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Scan for secrets
+        run: bash scripts/ci/check_secrets.sh
+
+      - name: Run SDD document gates
+        run: |
+          python3 scripts/ci/check_sdd_completeness.py --root .
+          python3 scripts/ci/check_work_order_dag.py --root . specs/001-rclone-desktop-integration/tasks.md
+          python3 scripts/ci/check_task_id_uniqueness.py --root .
+          python3 scripts/ci/check_converge_append_only.py --root .
+
+  # The complete gate: unchanged from the pre-repaving job, now conditional.
+  verify_heavy:
+    name: verify.sh (heavy gate)
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     steps:
-      - name: Report changed scope (classification only, nothing is skipped yet)
-        run: |
-          echo "changed scope: ${{ needs.changes.outputs.scope }}"
-
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -218,3 +247,29 @@ jobs:
 
       - name: Run MDMV gate
         run: bash verify.sh
+
+  # Single aggregator, always evaluated, keeping the historical context name.
+  # It is the only job a protected branch should require; today `dev`/`main`
+  # have no protection or ruleset, so making it required would be a Tier 4
+  # governance change, out of scope for this cycle.
+  verify:
+    name: verify.sh (MDMV satellite gate)
+    needs: [changes, verify_light, verify_heavy]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aggregate path-aware results
+        run: |
+          set -eu
+          echo "changes=${{ needs.changes.result }} docs=${{ needs.verify_light.result }} heavy=${{ needs.verify_heavy.result }}"
+          test "${{ needs.changes.result }}" = "success"
+          docs="${{ needs.verify_light.result }}"
+          heavy="${{ needs.verify_heavy.result }}"
+          if [ "$docs" = "success" ] && { [ "$heavy" = "success" ] || [ "$heavy" = "skipped" ]; }; then
+            echo "docs-only path verified"
+          elif [ "$heavy" = "success" ] && { [ "$docs" = "success" ] || [ "$docs" = "skipped" ]; }; then
+            echo "full path verified"
+          else
+            echo "no successful verification path (docs=$docs heavy=$heavy)"
+            exit 1
+          fi
