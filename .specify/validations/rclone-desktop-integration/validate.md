@@ -3,8 +3,8 @@
 - **Slug**: `rclone-desktop-integration`
 - **Data**: 2026-11-28
 - **Diretório da funcionalidade**: `specs/001-rclone-desktop-integration/`
-- **Status**: **em execução; R4 pendente**
-- **Resultado da validação de entrega (R4)**: não emitido — R4 está **pendente**; nenhuma aprovação é inferida neste documento.
+- **Status**: **R4-1 aprovado com ressalva pelo SWE (2026-12-09); R4 completo pendente**
+- **Resultado da validação de entrega (R4)**: R4 completo não emitido. O estágio **R4-1** (P1 painel + P3 remotes, desktop Linux) foi **aprovado pelo SWE** em 2026-12-09 com ressalva explícita registrada abaixo; nenhuma aprovação além do R4-1 é inferida.
 
 Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Os passos de produção ainda não executados — 1, 2, 5, 7 e 9–16 (Rust/`nextest` de EXPECT RED, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF e gates de implementação) — estão `[NV]`; os passos 0, 3, 4, 6 e 8 e as portarias R1/R3/R6 têm captura `[EV]` em `evidence.md` (R6 em A8 e em `.specify/validations/rclone-desktop-integration/r6-mapping.md`). **Exceção:** o passo 7 do auto-refresh tem evidência dedicada em `.specify/validations/panel-auto-refresh/evidence.md` (Vitest 15/15 e Playwright 6/6 no ciclo 027); o ledger principal permanece histórico `[NV]` para o ciclo anterior. O `[EV]` do passo 4 cobre apenas os testes inline std-only creditados a T011 (#107); T010 (#104) e T028 (#124) são parciais `[NV]` por faltar `proptest`/`tempfile` e RED capturado. A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
 
@@ -170,3 +170,12 @@ não é critério inteiro atendido. Nenhuma linha desta seção converte SC-002/
 **Proposta ao SWE:** aprovar o R4-1 no escopo acima, registrando a decisão neste arquivo com
 data. Isso destrava R7 para o núcleo verificado sem declarar o que não existe. O texto acima
 é proposta, não atestado: o cabeçalho permanece "R4 pendente" até sua decisão.
+
+
+## Aprovação R4-1 (SWE, 2026-12-09) — append-only
+
+- **Decisão**: `[TRANS]` SWE confirmou no chat: “confirmo R4-1”.
+- **Escopo aprovado**: estágio R4-1 — P1 painel + P3 remotes no desktop Linux.
+- **Ressalva explícita (registrada conforme confirmação do SWE)**:
+  > Aprovação R4-1 (SWE, 2026-12-09): aprovado o estágio R4-1 (painel + remotes no desktop Linux). Ressalva explícita: SC-001 tem p95 2.15 s em amostra estável de 10 (2.10 s em 12) via projeção; uma transição de 5.89 s foi observada em corrida anterior, acima do limite pontual de 5 s. A medição longa deixou de estar `blocked` com a estabilização do instrumento. SC-002/SC-003, P4, upstream real, axe/FUSE e release/deploy permanecem fora do R4-1. R4 completo segue pendente.
+- **Limites**: esta aprovação não cobre SC-002/SC-003, P4 Android, upstream real (#8779), axe/FUSE real, release/deploy, nem o R4 completo. O cabeçalho foi atualizado apenas para refletir esta decisão do SWE; nenhum agente aprovou a própria saída.

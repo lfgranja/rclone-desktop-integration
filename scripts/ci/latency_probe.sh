@@ -16,6 +16,11 @@ OUT="${SMOKE_OUT:-$(mktemp -d /tmp/rclone-latency-probe.XXXXXX)}"
 mkdir -p "$OUT/mount/subdir" "$OUT/cred"
 export SMOKE_OUT="$OUT"
 BUDGET="${LATENCY_BUDGET:-5}"
+ACQUIRE="${LATENCY_ACQUIRE:-projection}"
+case "$ACQUIRE" in
+  projection|ocr) ;;
+  *) printf '%s FAIL LATENCY_ACQUIRE must be projection or ocr, got: %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$ACQUIRE" >&2; exit 1 ;;
+esac
 # SC-001/SC-007 ask for a p95 over repeated transitions. Three samples cannot
 # express a percentile; the default is now 5. The hard per-sample guard below
 # keeps enforcing max <= budget (the historical gate); p95 is reported and
@@ -161,27 +166,68 @@ setsid env DISPLAY=":$DISPLAY_NUM" \
   RCLONE_CREDENTIAL_ROOT="$OUT/cred" \
   RCLONE_DESKTOP_MOUNT_ROOT="$OUT/mount" \
   RCLONE_RC_CONTRACT=Fork \
+  XDG_RUNTIME_DIR="$OUT" \
   "$APP_BIN" >"$OUT/app.log" 2>&1 &
 APP_PID=$!
 sleep 3
 kill -0 "$APP_PID" 2>/dev/null || { cat "$OUT/app.log"; fail "tauri app exited during startup"; }
 pass "app alive against fake fork RC (port $PORT)"
 
-# wait_text <grep-pattern> <deadline-seconds>: polls screenshots until OCR
-# matches; echoes elapsed seconds. Returns non-zero past the deadline.
+# wait_text <state-token> <deadline-seconds>: waits for the app to reflect a
+# canonical state. Primary acquisition reads the ephemeral projection JSON the
+# app itself writes on each status cycle (ADR 0005); this is deterministic and
+# does not depend on OCR of a screenshot. The screenshot/OCR path remains as
+# an explicit fallback (LATENCY_ACQUIRE=ocr) for hosts where the projection is
+# unavailable. Echoes elapsed seconds; returns non-zero past the deadline.
+PROJECTION="$OUT/rclone-desktop-integration/overlay-projection.json"
+# The CI step retries the probe with the same SMOKE_OUT. A projection left by
+# the first attempt must never be readable by the second (ADR 0005: stale is
+# "no badge", never "current").
+rm -f "$PROJECTION"
+
 wait_text() {
-  local pattern="$1" deadline="$2" start now
+  local pattern="$1" deadline="$2" start now expected state
   start=$(date +%s.%N)
+  case "$pattern" in
+    *LOCALAVAILABLE*) expected="LocalAvailable" ;;
+    *REMOTEONLY*) expected="RemoteOnly" ;;
+    *) expected="" ;;
+  esac
   while :; do
-    rm -f "$OUT/poll.png" "$OUT/poll-crop.png"
-    # Capture only the panel region (import -crop): full-frame OCR costs
-    # ~1s per poll and would inflate the measurement it is taking. Failures
-    # remove the frame instead of re-reading a stale one.
-    DISPLAY=":$DISPLAY_NUM" import -window root -crop 700x560+580+220 "$OUT/poll-crop.png" 2>/dev/null || true
-    if [ -f "$OUT/poll-crop.png" ] && tesseract "$OUT/poll-crop.png" - 2>/dev/null | grep -qiE "$pattern"; then
-      now=$(date +%s.%N)
-      python3 -c "print(f'{$now-$start:.2f}')"
-      return 0
+    if [ "$ACQUIRE" = projection ] && [ -n "$expected" ]; then
+      state=$(python3 - "$PROJECTION" "$OUT/mount" <<'PY' 2>/dev/null || true
+import json, sys, time
+try:
+    data = json.load(open(sys.argv[1]))
+    # ADR 0005 contract: a stale, future-dated, wrong-schema or out-of-roots
+    # snapshot is "no badge", never a current observation.
+    if data.get("schemaVersion") != 1:
+        raise ValueError("schema")
+    now = int(time.time() * 1000)
+    if not (int(data.get("generatedAtMs", 0)) <= now <= int(data.get("expiresAtMs", 0))):
+        raise ValueError("expired or future")
+    roots = [str(r) for r in data.get("roots", [])]
+    entries = [e for e in data.get("entries", []) if str(e.get("path", "")).startswith(tuple(roots))]
+    states = [e.get("state", "") for e in entries]
+    states = [s for s in states if s]
+    print(states[0] if states and len(set(states)) == 1 else "")
+except Exception:
+    pass
+PY
+)
+      if [ "$state" = "$expected" ]; then
+        now=$(date +%s.%N)
+        python3 -c "print(f'{$now-$start:.2f}')"
+        return 0
+      fi
+    else
+      rm -f "$OUT/poll.png" "$OUT/poll-crop.png"
+      DISPLAY=":$DISPLAY_NUM" import -window root -crop 700x560+580+220 "$OUT/poll-crop.png" 2>/dev/null || true
+      if [ -f "$OUT/poll-crop.png" ] && tesseract "$OUT/poll-crop.png" - 2>/dev/null | grep -qiE "$pattern"; then
+        now=$(date +%s.%N)
+        python3 -c "print(f'{$now-$start:.2f}')"
+        return 0
+      fi
     fi
     kill -0 "$APP_PID" 2>/dev/null || return 1
     now=$(date +%s.%N)
