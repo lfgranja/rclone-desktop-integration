@@ -1,3 +1,13 @@
+## 2026-12-09 — ciclo 076: paridade dos gates de docs no CI
+
+- **session_title**: `rclone-desktop-integration - paridade dos gates de docs no CI (ciclo 076)`. **session_id**: `20261209T054000Z-ciclo-076-ci-docs-gate-parity`. Base `dev @ e549758`; o SWE mesclou a promoção #338 (`a27a6f6`, 04:20Z) no início do ciclo, exigindo reconciliação `main → dev` (PR #339); zero PRs para `dev`; sem stashes/worktrees herdadas; preservadas `pr181`/`revert-156`.
+- **Decisão 80/20 `[EV]`**: `CORREÇÃO` nos dois lows restantes da repaginação (classificador aceitava extensões executáveis sob árvores de docs; lista de gates SDD duplicada entre `verify.sh` e o caminho leve). Consumidor: jobs `changes`/`verify_light`. Score `I×C×F×E⁻¹×R⁻¹` = 3×5×3×(1/2)×(1/2) = **11,25 / 3125** (esforço 2, risco 2; 5 = alto), registrado no ledger antes da execução. DoD: `docs/tool`, `docs/data.json`, `specs/x/example.rs` e `docs/Tool.SH` → full; `docs_gates.sh` como definição única chamada por `verify.sh` e `ci.yml`; self-test PASS; PR full verde. Backlog: ACR-low-1 + low-2 → fechados.
+- **Entrega `[EV]`**: `is_docs` passou a allowlist de conteúdo inerte (md/txt/rst/adoc/imagens/LICENSE) com bit executável forçando `full`; novo `scripts/ci/docs_gates.sh` centraliza os 4 gates SDD e é chamado por `verify.sh` e pelo caminho leve do CI. Self-test 22/22 PASS; gates SDD 4× PASS; YAML válido.
+- **ACR `[EV]`**: rodada 1 `correct-with-findings` em contexto limpo, sem blocker/high/medium; low L1 (denylist incompleta/case-sensitive/sem bit executável) corrigido antes do push com a inversão para allowlist e novos casos.
+- **Preflight lights-out `[EV]` (recusado)**: P1 sem supervisor nomeado, P2/P4/P7/PH sem `jobs.db`, P6 `/home` 87%, P11/P12 e PA pendentes. P9: **`main` É protegido** com required check `verify.sh (MDMV satellite gate)` e `enforce_admins`; `dev` não é protegido. Nenhuma ativação foi simulada.
+- **Promoção**: PR `dev → main` a abrir após o #339 e o gate deste ciclo; R4 NÃO aprovado; nenhum deploy.
+- **[NV] restantes**: gate remoto deste PR, execução real do noturno, cache trust-pool, prova de gate de deploy, R4, Android SAF, overlays não-Dolphin, FUSE/janela Tauri reais.
+
 ## 2026-12-09 — ciclo 075: endurecimento da resolução do payload de overlay
 
 - **session_title**: `rclone-desktop-integration - endurece resolução do payload de overlay (ciclo 075)`. **session_id**: `20261209T042000Z-ciclo-075-overlay-payload`. Base `dev @ 5e3293d`; única pendência herdada = PR #334 (`dev → main`) GREEN na fila do SWE (não mesclada por agente); zero PRs para `dev`; sem stashes/worktrees; preservadas `pr181`/`revert-156`.
