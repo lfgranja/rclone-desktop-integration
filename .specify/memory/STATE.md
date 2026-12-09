@@ -1,3 +1,12 @@
+## 2026-12-09 — ciclo 077: payload de overlay legível
+
+- **session_title**: `rclone-desktop-integration - payload de overlay legível (ciclo 077)`. **session_id**: `20261209T110000Z-ciclo-077-overlay-payload-readable`. Base `dev @ 438b2ed`; o SWE mesclou a promoção #341 (`a61562a`, 10:46Z) no início do ciclo, exigindo reconciliação `main → dev` (PR #342, `a7db288`); zero PRs para `dev`; sem stashes/worktrees herdadas; preservadas `pr181`/`revert-156`.
+- **Decisão 80/20 `[EV]`**: `CORREÇÃO` do info restante da ACR do ciclo 075 — um payload completo porém ilegível sombreava um payload saudável de distro e falhava no copy com erro genérico. Consumidor: comando `install_dolphin_overlay`. Score `I×C×F×E⁻¹×R⁻¹` = 2×5×2×(1/2)×(1/2) = **5 / 3125** (esforço 2, risco 2; 5 = alto), registrado no ledger antes da execução. DoD: `payload_is_complete` exige arquivo regular legível; teste com `chmod 000` seguido de payload saudável escolhe o saudável (auto-skip se root); PR full verde.
+- **Entrega `[EV]`**: `is_readable_file` em `libs/infra/src/overlays/setup.rs` (regular file + abertura); teste `payload_resolution_skips_unreadable_candidates`. Crate Tauri 73 passed (13 suítes); workspace 194 passed/3 skipped; clippy e fmt limpos nos dois workspaces.
+- **ACR `[EV]`**: rodada 1 `correct-with-findings` em contexto limpo, sem blocker/high/medium; low (doc "Copies the payload…" reancorada no helper errado) corrigido, e o skip do teste como root agora imprime aviso. Infos aceitos: corrida stat→open de FIFO (ator same-UID fora do modelo de ameaça), override verbatim ainda com erro genérico, symlinks seguidos de forma consistente, limpeza não panic-safe (sem `tempfile` no crate).
+- **Promoção**: PR `dev → main` a abrir após o #342 e o gate deste ciclo; R4 NÃO aprovado; nenhum deploy.
+- **[NV] restantes**: gate remoto deste PR, instalação real no Dolphin, R4, Android SAF, overlays não-Dolphin, FUSE/janela Tauri reais.
+
 ## 2026-12-09 — ciclo 076: paridade dos gates de docs no CI
 
 - **session_title**: `rclone-desktop-integration - paridade dos gates de docs no CI (ciclo 076)`. **session_id**: `20261209T054000Z-ciclo-076-ci-docs-gate-parity`. Base `dev @ e549758`; o SWE mesclou a promoção #338 (`a27a6f6`, 04:20Z) no início do ciclo, exigindo reconciliação `main → dev` (PR #339); zero PRs para `dev`; sem stashes/worktrees herdadas; preservadas `pr181`/`revert-156`.

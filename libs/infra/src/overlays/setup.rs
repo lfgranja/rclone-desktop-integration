@@ -79,23 +79,32 @@ impl OverlayPayload {
     }
 }
 
-/// Copies the payload into the per-user destinations.
+/// True when `path` is a regular file this process can open for reading.
 ///
-/// True when `dir` contains the Dolphin plugin and every expected icon.
+/// `is_file` rules out FIFOs and devices (opening those could block), and the
+/// open catches unreadable modes before a payload is selected.
+fn is_readable_file(path: &Path) -> bool {
+    path.is_file() && fs::File::open(path).is_ok()
+}
+
+/// True when `dir` contains the readable Dolphin plugin and every expected icon.
 ///
 /// This is the cheap pre-check a resolver uses before choosing a payload
 /// directory; [`install_overlay_payload`] still validates names and copies.
 /// Keeping both on the same constants is what prevents a directory accepted
-/// here from being rejected there.
+/// here from being rejected there, and the readability check stops an
+/// unreadable user-local payload from shadowing a healthy distribution one.
 #[must_use]
 pub fn payload_is_complete(dir: &Path) -> bool {
     dir.is_dir()
-        && dir.join(DOLPHIN_OVERLAY_PLUGIN).is_file()
+        && is_readable_file(&dir.join(DOLPHIN_OVERLAY_PLUGIN))
         && OVERLAY_ICON_FILES
             .iter()
-            .all(|icon| dir.join(icon).is_file())
+            .all(|icon| is_readable_file(&dir.join(icon)))
 }
 
+/// Copies the payload into the per-user destinations.
+///
 /// Only the plugin and icons whose file name is one of [`OVERLAY_ICON_FILES`]
 /// are installed; anything else is rejected instead of being copied into the
 /// user's directories. Returns the installed file paths in install order.
