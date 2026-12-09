@@ -1,3 +1,21 @@
+## 2026-12-09 — ciclo 080: consolidação do R4-1
+
+- **session_title**: `rclone-desktop-integration - consolidação do R4-1 (ciclo 080)`. **session_id**: `20261209T180000Z-ciclo-080-r4-1`. Base `dev @ a59fe0f`; PR #350 (`dev → main` do ciclo 079) GREEN na fila do SWE; sem herança; preservadas `pr181`/`revert-156`.
+- **Decisão do SWE `[TRANS]`**: D1 = R4 por estágio, R4-1 = painel + remotes no desktop Linux. Natureza `validate` do SDD (não consome o teto de GOVERNANÇA); consumidor = decisão de release do SWE. DoD: `validate.md` com seção R4-1, tabela de SCs medida, fronteira explícita e veredito **proposto**, nunca aprovado por agente.
+- **Entrega `[EV]`**: `.specify/validations/r4-1/{test-roadmap,evidence}.md` e adendo append-only em `.specify/validations/rclone-desktop-integration/validate.md`. SC-004/006/008 atendidos no escopo; SC-001/005/007 atendidos por amostra/perna Ubuntu com p95 estatístico e demais plataformas `[NV]`; SC-002/003 e P4 fora do R4-1.
+- **Aprovação `[NV]`**: nenhum agente emitiu R4; cabeçalho do `validate.md` permanece "pendente" até decisão do SWE.
+- **[NV] restantes**: SC-002/003, P4, upstream #8779, axe/leitor, FUSE real, release/deploy, gate remoto deste PR.
+
+## 2026-12-09 — ciclo 079: validação real do overlay Dolphin
+
+- **session_title**: `rclone-desktop-integration - validação real do overlay Dolphin (ciclo 079)`. **session_id**: `20261209T143000Z-ciclo-079-dolphin`. Base `dev @ ad58592`; o SWE instalou `kf6-kio-devel` e `qt6-qtbase-devel` (D2 = A: validar o Dolphin real primeiro); zero PRs abertos na abertura; sem herança; preservadas `pr181`/`revert-156`; disco 88%.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO/CORREÇÃO` do spike Dolphin (P2): transformar a validação manual em oráculo reproduzível e provar no Dolphin real. Consumidor: Dolphin/GUI e R4-2. Score `I×C×F×E⁻¹×R⁻¹` = 4×4×3×(1/2)×(1/2) = **12 / 3125** (esforço 2, risco 2; 5 = alto), registrado no ledger antes da execução. DoD: `dolphin_overlay_validate.sh [--gui]` com build, mapping, expiry, bench e prova gráfica; PR full verde; item P2-Dolphin do backlog fechado.
+- **Entrega `[EV]`**: plugin compilado com Qt6/KF6 reais; `plugin_probe` fresco 6/6, expirado 6/6, mediana **2,25 µs/chamada** (100k ×3); prova gráfica no Dolphin sob Xvfb: controle (reescrita idêntica) **0 px**, expiração **487,6 px** em componentes conexos 20×20 nas posições dos ícones; `scripts/ci/dolphin_overlay_validate.sh` reproduzível (exit 77 sem toolchain) e README atualizado.
+- **ACR `[EV]`**: rodada 1 `correct-with-findings` em contexto limpo, sem blocker/high; médios M1 (métrica inválida do `compare` podia virar 0 px) e M2 (guard de `roots` não era exercitado) corrigidos, mais L1/L2/L3/L5/L7/L8/L9; L4/L6/L10 aceitos e registrados.
+- **Limitação medida `[EV]`**: no Fedora, Dolphin só varre `~/.local/share/qt6/plugins` com `QT_PLUGIN_PATH` exportado; o harness `--gui` exporta a variável.
+- **Promoção**: PR `dev → main` a abrir após o gate; R4 NÃO aprovado; nenhum deploy.
+- **[NV] restantes**: outros gerenciadores Linux, Windows/macOS, Dolphin em sessão real do usuário, R4 completo, Android SAF, FUSE real, gate remoto.
+
 ## 2026-12-09 — ciclo 078: contraste AA dos tokens
 
 - **session_title**: `rclone-desktop-integration - contraste AA dos tokens (ciclo 078)`. **session_id**: `20261209T120000Z-ciclo-078-contrast`. Base `dev @ afe8ae4`; PR #344 (`dev → main` do ciclo 077) GREEN na fila do SWE; `origin/main` ancestral de `dev` (0/3); zero PRs para `dev`; sem stashes/worktrees herdadas; preservadas `pr181`/`revert-156`.

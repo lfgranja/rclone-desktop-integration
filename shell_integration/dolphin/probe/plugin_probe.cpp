@@ -12,6 +12,7 @@
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QFileInfo>
 #include <QPluginLoader>
 #include <QUrl>
 #include <algorithm>
@@ -36,22 +37,28 @@ int main(int argc, char **argv)
         std::fprintf(stderr, "loaded object is not a KOverlayIconPlugin\n");
         return 3;
     }
+    // Fixed scenario, configurable root so the probe is not tied to one
+    // machine path. DOLPHIN_PROBE_ROOT must contain the demo tree.
+    const QByteArray rootEnv = qgetenv("DOLPHIN_PROBE_ROOT");
+    const QString root = rootEnv.isEmpty()
+        ? QStringLiteral("/tmp/opencode/dolphin-spike/demo")
+        : QString::fromLocal8Bit(rootEnv);
     struct Case {
-        const char *path;
+        QString path;
         const char *expected;
     };
     const Case cases[] = {
-        {"/tmp/opencode/dolphin-spike/demo/a-local.txt", "rclone-ok"},
-        {"/tmp/opencode/dolphin-spike/demo/b-syncing.txt", "rclone-syncing"},
-        {"/tmp/opencode/dolphin-spike/demo/c-error.txt", "rclone-error"},
-        {"/tmp/opencode/dolphin-spike/demo/e-no-badge.txt", ""},
-        {"/tmp/opencode/dolphin-spike/demo/subdir/d-remote.txt", "rclone-remote"},
-        {"/tmp/opencode/dolphin-spike/outside.txt", ""},
+        {root + QStringLiteral("/a-local.txt"), "rclone-ok"},
+        {root + QStringLiteral("/b-syncing.txt"), "rclone-syncing"},
+        {root + QStringLiteral("/c-error.txt"), "rclone-error"},
+        {root + QStringLiteral("/e-no-badge.txt"), ""},
+        {root + QStringLiteral("/subdir/d-remote.txt"), "rclone-remote"},
+        {QFileInfo(root).absolutePath() + QStringLiteral("/outside.txt"), ""},
     };
     const bool expectExpired = mode == "--expect-expired";
     int failures = 0;
     for (const Case &test_case : cases) {
-        const QStringList overlays = plugin->getOverlays(QUrl::fromLocalFile(QString::fromLocal8Bit(test_case.path)));
+        const QStringList overlays = plugin->getOverlays(QUrl::fromLocalFile(test_case.path));
         const QString observed = overlays.join(QLatin1Char(','));
         const QString expected = expectExpired ? QString() : QLatin1String(test_case.expected);
         const bool pass = observed == expected;
@@ -60,7 +67,7 @@ int main(int argc, char **argv)
         }
         std::printf("%s %s -> [%s] (expected [%s])\n",
                     pass ? "PASS" : "FAIL",
-                    test_case.path,
+                    test_case.path.toLocal8Bit().constData(),
                     qPrintable(observed),
                     qPrintable(expected));
     }
@@ -71,7 +78,7 @@ int main(int argc, char **argv)
 
     if (mode == "--bench") {
         constexpr int kIterations = 100000;
-        const QUrl target = QUrl::fromLocalFile(QString::fromLocal8Bit(cases[0].path));
+        const QUrl target = QUrl::fromLocalFile(cases[0].path);
         double samples[3] = {0.0, 0.0, 0.0};
         for (double &sample : samples) {
             QElapsedTimer timer;
