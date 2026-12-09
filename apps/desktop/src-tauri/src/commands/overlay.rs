@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use rclone_domain::{OverlayCapabilities, OverlaySupport};
 use rclone_infra::{
-    detect_overlay_capabilities, install_overlay_payload, probe_overlay_hosts,
+    detect_overlay_capabilities, install_overlay_payload, payload_is_complete, probe_overlay_hosts,
     qt_plugin_dirs_from_env, uninstall_overlay, HostProbe, OverlayInstallPaths, OverlayPayload,
     OVERLAY_ICON_FILES,
 };
@@ -88,6 +88,10 @@ pub const OVERLAY_PAYLOAD_DIR: &str = "rclone-desktop-integration/overlay-payloa
 /// then `XDG_DATA_DIRS` (or the spec defaults). This is what lets both a
 /// user-local install and a distribution subpackage under `/usr/share`
 /// deliver the payload.
+///
+/// The XDG base-directory spec says relative and empty entries must be
+/// ignored: an invalid `XDG_DATA_HOME` falls back to `~/.local/share`, and
+/// when no valid `XDG_DATA_DIRS` entry remains the spec defaults apply.
 #[must_use]
 pub fn payload_search_dirs(
     xdg_data_home: Option<&str>,
@@ -95,26 +99,32 @@ pub fn payload_search_dirs(
     home: Option<&str>,
 ) -> Vec<PathBuf> {
     let mut dirs = Vec::new();
-    match xdg_data_home
+    let data_home = xdg_data_home
         .map(str::trim)
         .filter(|value| !value.is_empty())
-    {
-        Some(value) => dirs.push(PathBuf::from(value)),
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute());
+    match data_home {
+        Some(value) => dirs.push(value),
         None => {
             if let Some(home) = home.map(str::trim).filter(|value| !value.is_empty()) {
                 dirs.push(PathBuf::from(home).join(".local/share"));
             }
         }
     }
-    if let Some(value) = xdg_data_dirs
+    let mut data_dirs: Vec<PathBuf> = xdg_data_dirs
         .map(str::trim)
         .filter(|value| !value.is_empty())
-    {
-        dirs.extend(std::env::split_paths(value));
-    } else {
-        dirs.push(PathBuf::from("/usr/local/share"));
-        dirs.push(PathBuf::from("/usr/share"));
+        .map_or_else(Vec::new, |value| {
+            std::env::split_paths(value)
+                .filter(|path| !path.as_os_str().is_empty() && path.is_absolute())
+                .collect()
+        });
+    if data_dirs.is_empty() {
+        data_dirs.push(PathBuf::from("/usr/local/share"));
+        data_dirs.push(PathBuf::from("/usr/share"));
     }
+    dirs.extend(data_dirs);
     dirs
 }
 
@@ -123,8 +133,11 @@ pub fn payload_search_dirs(
 /// `RCLONE_OVERLAY_PAYLOAD_DIR` wins when non-empty and trimmed (an explicit
 /// override is used verbatim; the installer validates the expected file names
 /// and completeness, and trusts the plugin binary as user-owned code).
-/// Otherwise the first `<data dir>/rclone-desktop-integration/overlay-payload`
-/// that exists is used, so a missing payload keeps the fixed unavailable error.
+/// Otherwise the first absolute
+/// `<data dir>/rclone-desktop-integration/overlay-payload` containing the
+/// complete payload is used, so a partial user-local payload never shadows a
+/// complete distribution one, and a missing payload keeps the fixed
+/// unavailable error.
 #[must_use]
 pub fn resolve_payload_dir(env_override: Option<&str>, data_dirs: &[PathBuf]) -> Option<PathBuf> {
     if let Some(dir) = env_override
@@ -135,8 +148,9 @@ pub fn resolve_payload_dir(env_override: Option<&str>, data_dirs: &[PathBuf]) ->
     }
     data_dirs
         .iter()
+        .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join(OVERLAY_PAYLOAD_DIR))
-        .find(|candidate| candidate.is_dir())
+        .find(|candidate| payload_is_complete(candidate))
 }
 
 /// Testable command body for [`install_dolphin_overlay`].
@@ -197,6 +211,15 @@ pub fn remove_dolphin_overlay_impl(home: &Path) -> Result<usize, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rclone_infra::DOLPHIN_OVERLAY_PLUGIN;
+
+    fn complete_payload(dir: &Path) {
+        std::fs::create_dir_all(dir).expect("payload dir");
+        std::fs::write(dir.join(DOLPHIN_OVERLAY_PLUGIN), b"plugin").expect("plugin");
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(dir.join(icon), b"icon").expect("icon");
+        }
+    }
 
     #[test]
     fn no_adapter_means_unavailable() {
@@ -226,7 +249,7 @@ mod tests {
             std::env::temp_dir().join(format!("rclone-payload-{}-{nanos}", std::process::id()));
         let data_home = temp.join("data");
         let payload = data_home.join(OVERLAY_PAYLOAD_DIR);
-        std::fs::create_dir_all(&payload).expect("payload dir");
+        complete_payload(&payload);
 
         assert_eq!(
             resolve_payload_dir(Some("/opt/payload"), std::slice::from_ref(&data_home)),
@@ -266,6 +289,52 @@ mod tests {
                 PathBuf::from("/usr/share")
             ],
             "distro installs land in XDG_DATA_DIRS"
+        );
+        assert_eq!(
+            payload_search_dirs(Some("relative"), Some("/a::relative:/b"), Some("/home/u")),
+            vec![
+                PathBuf::from("/home/u/.local/share"),
+                PathBuf::from("/a"),
+                PathBuf::from("/b")
+            ],
+            "relative and empty XDG entries are ignored per spec"
+        );
+        assert_eq!(
+            payload_search_dirs(None, Some("relative:"), None),
+            vec![
+                PathBuf::from("/usr/local/share"),
+                PathBuf::from("/usr/share")
+            ],
+            "invalid XDG_DATA_DIRS falls back to the spec defaults"
+        );
+        let _ = std::fs::remove_dir_all(&temp);
+    }
+
+    #[test]
+    fn payload_resolution_skips_incomplete_candidates() {
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos());
+        let temp =
+            std::env::temp_dir().join(format!("rclone-payload-gap-{}-{nanos}", std::process::id()));
+        let partial_root = temp.join("partial");
+        let partial = partial_root.join(OVERLAY_PAYLOAD_DIR);
+        std::fs::create_dir_all(&partial).expect("partial dir");
+        std::fs::write(partial.join(DOLPHIN_OVERLAY_PLUGIN), b"plugin").expect("plugin only");
+
+        let complete_root = temp.join("complete");
+        let complete = complete_root.join(OVERLAY_PAYLOAD_DIR);
+        complete_payload(&complete);
+
+        assert_eq!(
+            resolve_payload_dir(None, &[partial_root.clone(), complete_root.clone()]),
+            Some(complete.clone()),
+            "an incomplete user-local payload must not shadow a complete distro one"
+        );
+        assert_eq!(
+            resolve_payload_dir(None, std::slice::from_ref(&partial_root)),
+            None,
+            "an incomplete payload alone is not accepted"
         );
         let _ = std::fs::remove_dir_all(&temp);
     }

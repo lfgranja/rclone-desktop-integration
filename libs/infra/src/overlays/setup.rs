@@ -81,6 +81,21 @@ impl OverlayPayload {
 
 /// Copies the payload into the per-user destinations.
 ///
+/// True when `dir` contains the Dolphin plugin and every expected icon.
+///
+/// This is the cheap pre-check a resolver uses before choosing a payload
+/// directory; [`install_overlay_payload`] still validates names and copies.
+/// Keeping both on the same constants is what prevents a directory accepted
+/// here from being rejected there.
+#[must_use]
+pub fn payload_is_complete(dir: &Path) -> bool {
+    dir.is_dir()
+        && dir.join(DOLPHIN_OVERLAY_PLUGIN).is_file()
+        && OVERLAY_ICON_FILES
+            .iter()
+            .all(|icon| dir.join(icon).is_file())
+}
+
 /// Only the plugin and icons whose file name is one of [`OVERLAY_ICON_FILES`]
 /// are installed; anything else is rejected instead of being copied into the
 /// user's directories. Returns the installed file paths in install order.
