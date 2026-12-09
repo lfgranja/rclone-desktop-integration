@@ -1,3 +1,13 @@
+## 2026-12-09 — ciclo 078: contraste AA dos tokens
+
+- **session_title**: `rclone-desktop-integration - contraste AA dos tokens (ciclo 078)`. **session_id**: `20261209T120000Z-ciclo-078-contrast`. Base `dev @ afe8ae4`; PR #344 (`dev → main` do ciclo 077) GREEN na fila do SWE; `origin/main` ancestral de `dev` (0/3); zero PRs para `dev`; sem stashes/worktrees herdadas; preservadas `pr181`/`revert-156`.
+- **Decisão 80/20 `[EV]`**: `CORREÇÃO` de acessibilidade com oráculo medido (contraste era `[NV]` em `PRODUCT.md`, `validate.md` e `ROADMAP.md`). Consumidor: design system / badge de estado. Score `I×C×F×E⁻¹×R⁻¹` = 3×5×2×(1/2)×(1/2) = **7,5 / 3125** (esforço 2, risco 2; 5 = alto), registrado no ledger antes da execução. DoD: utilitário de contraste com testes de matemática; matriz no navegador real nos dois temas; falha AA real corrigida com evidência; PR full verde. Backlog: contraste medido `[NV]` → parcialmente fechado.
+- **Entrega `[EV]`**: `apps/desktop/src/lib/design/contrast.ts` (luminância/razão/composição) + `contrast.spec.ts` (6/6) + `apps/desktop/tests/e2e/contrast.spec.ts` (10/10, 5 matrizes × 2 temas lendo os tokens computados). Achado real: `--ds-color-text-muted` escuro sobre `elevated` = **4,39:1**; token corrigido `#7f8ea3 → #8492a6` = **4,63:1**. `svelte-check` 0/0; Vitest **110/110**; e2e completo 52 passed + 1 flake pré-existente de `overlay_setup` (isolado 3/3).
+- **ACR `[EV]`**: rodada 1 `correct-with-findings` em contexto limpo, sem blocker/high; médio (matriz exercitava `--ds-state-*` sem consumidor) corrigido para os `--ds-color-*` realmente usados por `[data-tone]`, com backdrop por superfície; low (alpha descartado por `asRgb`) agora é rejeitado; low (mapa parcial de `var()`) removido ao exigir cor concreta. Infos: casts redundantes e comentários antigos corrigidos.
+- **Nota `[EV]`**: 320 px já estava coberto por e2e (`design_system.spec.ts:106`, `remotes.spec.ts:240`); o `validate.md` está desatualizado nesse ponto.
+- **Promoção**: PR `dev → main` a abrir após o gate deste ciclo; R4 NÃO aprovado; nenhum deploy.
+- **[NV] restantes**: gate remoto deste PR, auditoria axe/leitor de tela, janela Tauri real, R4, Android SAF, overlays não-Dolphin, FUSE.
+
 ## 2026-12-09 — ciclo 077: payload de overlay legível
 
 - **session_title**: `rclone-desktop-integration - payload de overlay legível (ciclo 077)`. **session_id**: `20261209T110000Z-ciclo-077-overlay-payload-readable`. Base `dev @ 438b2ed`; o SWE mesclou a promoção #341 (`a61562a`, 10:46Z) no início do ciclo, exigindo reconciliação `main → dev` (PR #342, `a7db288`); zero PRs para `dev`; sem stashes/worktrees herdadas; preservadas `pr181`/`revert-156`.
