@@ -1,3 +1,13 @@
+## 2026-12-09 — ciclo 079: validação real do overlay Dolphin
+
+- **session_title**: `rclone-desktop-integration - validação real do overlay Dolphin (ciclo 079)`. **session_id**: `20261209T143000Z-ciclo-079-dolphin`. Base `dev @ ad58592`; o SWE instalou `kf6-kio-devel` e `qt6-qtbase-devel` (D2 = A: validar o Dolphin real primeiro); zero PRs abertos na abertura; sem herança; preservadas `pr181`/`revert-156`; disco 88%.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO/CORREÇÃO` do spike Dolphin (P2): transformar a validação manual em oráculo reproduzível e provar no Dolphin real. Consumidor: Dolphin/GUI e R4-2. Score `I×C×F×E⁻¹×R⁻¹` = 4×4×3×(1/2)×(1/2) = **12 / 3125** (esforço 2, risco 2; 5 = alto), registrado no ledger antes da execução. DoD: `dolphin_overlay_validate.sh [--gui]` com build, mapping, expiry, bench e prova gráfica; PR full verde; item P2-Dolphin do backlog fechado.
+- **Entrega `[EV]`**: plugin compilado com Qt6/KF6 reais; `plugin_probe` fresco 6/6, expirado 6/6, mediana **2,25 µs/chamada** (100k ×3); prova gráfica no Dolphin sob Xvfb: controle (reescrita idêntica) **0 px**, expiração **487,6 px** em componentes conexos 20×20 nas posições dos ícones; `scripts/ci/dolphin_overlay_validate.sh` reproduzível (exit 77 sem toolchain) e README atualizado.
+- **ACR `[EV]`**: rodada 1 `correct-with-findings` em contexto limpo, sem blocker/high; médios M1 (métrica inválida do `compare` podia virar 0 px) e M2 (guard de `roots` não era exercitado) corrigidos, mais L1/L2/L3/L5/L7/L8/L9; L4/L6/L10 aceitos e registrados.
+- **Limitação medida `[EV]`**: no Fedora, Dolphin só varre `~/.local/share/qt6/plugins` com `QT_PLUGIN_PATH` exportado; o harness `--gui` exporta a variável.
+- **Promoção**: PR `dev → main` a abrir após o gate; R4 NÃO aprovado; nenhum deploy.
+- **[NV] restantes**: outros gerenciadores Linux, Windows/macOS, Dolphin em sessão real do usuário, R4 completo, Android SAF, FUSE real, gate remoto.
+
 ## 2026-12-09 — ciclo 078: contraste AA dos tokens
 
 - **session_title**: `rclone-desktop-integration - contraste AA dos tokens (ciclo 078)`. **session_id**: `20261209T120000Z-ciclo-078-contrast`. Base `dev @ afe8ae4`; PR #344 (`dev → main` do ciclo 077) GREEN na fila do SWE; `origin/main` ancestral de `dev` (0/3); zero PRs para `dev`; sem stashes/worktrees herdadas; preservadas `pr181`/`revert-156`.
