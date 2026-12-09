@@ -339,6 +339,49 @@ mod tests {
         let _ = std::fs::remove_dir_all(&temp);
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn payload_resolution_skips_unreadable_candidates() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let nanos = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |elapsed| elapsed.as_nanos());
+        let temp = std::env::temp_dir().join(format!(
+            "rclone-payload-mode-{}-{nanos}",
+            std::process::id()
+        ));
+        let unreadable_root = temp.join("unreadable");
+        let unreadable = unreadable_root.join(OVERLAY_PAYLOAD_DIR);
+        complete_payload(&unreadable);
+        let plugin = unreadable.join(DOLPHIN_OVERLAY_PLUGIN);
+        std::fs::set_permissions(&plugin, std::fs::Permissions::from_mode(0o000))
+            .expect("remove read permission");
+        if std::fs::File::open(&plugin).is_ok() {
+            // Running as root (or with an ACL): unreadability cannot be
+            // simulated here, and the project's trust model is the invoking
+            // user, so skip instead of asserting a false negative.
+            eprintln!("skipping unreadable-payload test: files stay readable as root/ACL");
+            let _ = std::fs::remove_dir_all(&temp);
+            return;
+        }
+        let readable_root = temp.join("readable");
+        let readable = readable_root.join(OVERLAY_PAYLOAD_DIR);
+        complete_payload(&readable);
+
+        assert_eq!(
+            resolve_payload_dir(None, &[unreadable_root, readable_root.clone()]),
+            Some(readable.clone()),
+            "an unreadable payload must not shadow a readable one"
+        );
+        assert_eq!(
+            resolve_payload_dir(None, &[readable_root]),
+            Some(readable),
+            "the readable payload is still accepted"
+        );
+        let _ = std::fs::remove_dir_all(&temp);
+    }
+
     #[test]
     fn availability_reports_every_host_once() {
         let hosts = overlay_availability();
