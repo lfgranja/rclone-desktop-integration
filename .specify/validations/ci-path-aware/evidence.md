@@ -10,9 +10,9 @@
 | 2 | `classify_changes.sh --self-test` | `SELF-TEST: PASS` | PASS | terminal |
 | 3 | Tabela-verdade do agregador | `success/success/skipped → PASS`; `success/skipped/success → PASS`; `success/success/failure → FAIL`; `success/skipped/skipped → FAIL`; `failure/skipped/skipped → FAIL`; `success/skipped/cancelled → FAIL`; `success/failure/success → FAIL` | PASS | terminal |
 | 4 | PR shared (este ciclo) | run [48210265925](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/48210265925) no head `51d7eaf` (pré-ACR): `classify changed scope` success, `verify.sh (heavy gate)` success (8m42s), `docs-only checks` skipped, agregador `verify.sh (MDMV satellite gate)` success | PASS | `gh pr checks` |
-| 5 | PR docs-only | a preencher | pendente | `gh pr checks` |
-| 6 | PR com falha plantada | a preencher | pendente | `gh pr checks` |
-| 7 | Push pós-merge em `dev` | a preencher | pendente | `gh run list` |
+| 5 | PR docs-only | PR #331 MERGED `aea1c92`, run [48215058153](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/48215058153) no head `a56115b`: `docs-only checks` success (7s), `verify.sh (heavy gate)` skipped, agregador success | PASS | `gh pr checks 331` |
+| 6 | PR com falha plantada | PR #332 (draft, fechado sem merge), run [48215264109](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/48215264109): `verify.sh (heavy gate)` **fail** (2m23s) e agregador **fail** (3s) | PASS (vermelho esperado) | `gh pr checks 332` |
+| 7 | Push pós-merge em `dev` | run [48214736463](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/48214736463) no merge `1741fd7`: success (scope full no push) | PASS | `gh run list --branch dev` |
 
 ## Baseline (item 1 da instrução)
 
