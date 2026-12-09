@@ -1,3 +1,13 @@
+## 2026-12-09 — ciclo 082: estabilização do instrumento de latência
+
+- **session_title**: `rclone-desktop-integration - estabilização do instrumento de latência (ciclo 082)`. **session_id**: `20261209T202000Z-ciclo-082-latency-stable`. Base `dev @ b9c068d`; SWE mesclou #354 (`700327a`) e a reconciliação #355 (`b9c068d`); decisão D1 **A+B**: aprovar R4-1 com ressalva datada e estabilizar o instrumento.
+- **Decisão do SWE `[TRANS]`**: A (aprovação de R4-1 com ressalva) e B (estabilização) autorizadas nesta data. O texto de aprovação permanece para assinatura do SWE; nenhum agente aprova a própria saída.
+- **Entrega `[EV]`**: `latency_probe.sh` com aquisição determinística por projeção (ADR 0005), fallback OCR explícito, validação fail-fast de `LATENCY_ACQUIRE`, leitor com schema/TTL/roots e limpeza da projeção no início (retry da CI). Medição final: `PASS latency_probe n=10 ... p95=2.15 max=2.21 budget=5s`.
+- **Achado real `[EV]`**: transição de **5,89 s** na rep 8 da primeira corrida (acima do limite pontual de 5 s); registrada, não apagada. Corridas seguintes: p95 2,08–2,15 s. Orçamento do gate inalterado; 15 s usado só no diagnóstico de cauda.
+- **ACR `[EV]`**: rodada 1 `correct-with-findings`, sem blocker/high; M1 (freshness ADR 0005), M2 (retry reaproveitava JSON) e L3 (rótulos `[EV]`/`[NV]`) corrigidos.
+- **R4-1 `[NV]`**: aprovação com ressalva aguardando assinatura do SWE; cabeçalho do `validate.md` permanece "pendente".
+- **[NV] restantes**: gate remoto deste PR, R4 completo, SC-002/003, P4, upstream #8779, axe/FUSE, release/deploy.
+
 ## 2026-12-09 — ciclo 081: p95 estatístico no probe de latência
 
 - **session_title**: `rclone-desktop-integration - p95 estatístico no probe de latência (ciclo 081)`. **session_id**: `20261209T193000Z-ciclo-081-latency-p95`. Base `dev @ 8363f6d`; PR #350 dev->main GREEN na fila do SWE; sem herança; preservadas `pr181`/`revert-156`.
