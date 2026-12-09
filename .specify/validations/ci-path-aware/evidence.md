@@ -9,7 +9,7 @@
 | 1 | Parse YAML + grafo de jobs | `jobs: changes, verify_light, verify_heavy, verify`; `verify` needs `[changes, verify_light, verify_heavy]`, `if: always()`, name `verify.sh (MDMV satellite gate)` | PASS | terminal colado no PR |
 | 2 | `classify_changes.sh --self-test` | `SELF-TEST: PASS` | PASS | terminal |
 | 3 | Tabela-verdade do agregador | `success/success/skipped → PASS`; `success/skipped/success → PASS`; `success/success/failure → FAIL`; `success/skipped/skipped → FAIL`; `failure/skipped/skipped → FAIL`; `success/skipped/cancelled → FAIL`; `success/failure/success → FAIL` | PASS | terminal |
-| 4 | PR shared (este ciclo) | a preencher | pendente | `gh pr checks` |
+| 4 | PR shared (este ciclo) | run [48210265925](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/48210265925) no head `51d7eaf` (pré-ACR): `classify changed scope` success, `verify.sh (heavy gate)` success (8m42s), `docs-only checks` skipped, agregador `verify.sh (MDMV satellite gate)` success | PASS | `gh pr checks` |
 | 5 | PR docs-only | a preencher | pendente | `gh pr checks` |
 | 6 | PR com falha plantada | a preencher | pendente | `gh pr checks` |
 | 7 | Push pós-merge em `dev` | a preencher | pendente | `gh run list` |
@@ -20,3 +20,19 @@
   min 2,4, max 36,2 (runner-minutes/PR ≈ 8,7, um runner por run).
 - Repositório público (`private=false`), `dev` sem proteção e sem ruleset: nenhum
   contexto requerido existe hoje; o nome histórico do job é preservado ainda assim.
+
+## ACR — revisão independente
+
+- Rodada 1 (`correct-with-findings`, contexto limpo; advisory, não é aprovação de plataforma):
+  sem blocker/high. O agregador não pode ficar verde sem `changes=success` e ao menos um
+  caminho de verificação bem-sucedido (tabela-verdade exaustiva de 64 combinações).
+- **Médio corrigido**: `.specify/` continha conteúdo executável de harness classificado como
+  docs-only. `classify_changes.sh` agora força `full` para
+  `.specify/extensions/*`, `.specify/workflows/*`, `.specify/integrations/*`,
+  `.specify/extensions.yml`, `.specify/integration.json` e `.specify/init-options.json`,
+  com casos novos no self-test.
+- **Lows corrigidos**: relatório de scope restaurado no job pesado; `setup-python` 3.12
+  também no caminho leve.
+- **Infos corrigidos**: noturno escalonado para 03:30 (evita colisão com a regressão tripla
+  de segunda 04:00), `workflow_dispatch` adicionado, mensagem do agregador neutra e
+  `fetch-depth: 1` fora de PR.
