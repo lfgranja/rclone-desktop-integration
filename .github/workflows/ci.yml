@@ -81,11 +81,7 @@ jobs:
         run: bash scripts/ci/check_secrets.sh
 
       - name: Run SDD document gates
-        run: |
-          python3 scripts/ci/check_sdd_completeness.py --root .
-          python3 scripts/ci/check_work_order_dag.py --root . specs/001-rclone-desktop-integration/tasks.md
-          python3 scripts/ci/check_task_id_uniqueness.py --root .
-          python3 scripts/ci/check_converge_append_only.py --root .
+        run: sh scripts/ci/docs_gates.sh
 
   # The complete gate: unchanged from the pre-repaving job, now conditional.
   verify_heavy:

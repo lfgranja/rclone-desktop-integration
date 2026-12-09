@@ -41,3 +41,10 @@
   [48212294334](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/48212294334)
   e o agregador ficou **vermelho** (`changes=failure docs=skipped heavy=skipped`) — prova
   acidental de que o agregador propaga falha. Revertido para `fetch-depth: 0` com comentário.
+
+## Correção (2026-12-09)
+
+- O preflight lights-out do ciclo 076 leu a proteção ao vivo: **`main` É protegido**, com
+  required check `verify.sh (MDMV satellite gate)`, `enforce_admins` e force-push desabilitado;
+  `dev` não é protegido. A afirmação acima de que "nenhum contexto requerido existe hoje"
+  vale somente para `dev` e fica corrigida aqui por acréscimo. Nenhum merge foi afetado.

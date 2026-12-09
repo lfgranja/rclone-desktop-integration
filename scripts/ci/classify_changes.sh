@@ -42,8 +42,21 @@ is_shared() {
 }
 
 is_docs() {
+    # A docs-like prefix is not enough: executable or machine-consumed files
+    # can live under docs/ specs/ .specify/. Allowlist only prose and inert
+    # assets, so an unknown extension defaults to full instead of slipping
+    # through, and the executable bit always forces full.
+    if [ -x "$1" ]; then
+        return 1
+    fi
     case "$1" in
-        .specify/* | docs/* | specs/* | *.md | LICENSE | README.md)
+        LICENSE | *.md | *.txt | *.rst | *.adoc | *.png | *.webp | *.jpg | *.jpeg | *.svg | *.pdf)
+            ;;
+        *)
+            return 1 ;;
+    esac
+    case "$1" in
+        .specify/* | docs/* | specs/* | README.md)
             return 0 ;;
         *)
             return 1 ;;
@@ -94,6 +107,18 @@ docs/notes.md
     check full 'Cargo.lock
 '
     check full 'apps/desktop/src/lib/App.svelte
+'
+    check full 'docs/tool.sh
+'
+    check full 'docs/tool
+'
+    check full 'docs/data.json
+'
+    check full 'specs/001-x/example.rs
+'
+    check full 'docs/Tool.SH
+'
+    check docs-only 'docs/notes.webp
 '
     check full 'specs/001-x/tasks.md
 '
