@@ -32,9 +32,10 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          # The diff needs the base branch history only on pull_request; push,
-          # schedule and dispatch always classify as full.
-          fetch-depth: ${{ github.event_name == 'pull_request' && 0 || 1 }}
+          # Full history: the PR diff needs origin/<base>. Do not "optimize"
+          # this with `cond && 0 || 1` -- 0 is falsy in GitHub expressions and
+          # the value collapses to 1, breaking `origin/dev...HEAD`.
+          fetch-depth: 0
 
       - name: Self-test the classifier
         run: sh scripts/ci/classify_changes.sh --self-test

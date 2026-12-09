@@ -34,5 +34,10 @@
 - **Lows corrigidos**: relatório de scope restaurado no job pesado; `setup-python` 3.12
   também no caminho leve.
 - **Infos corrigidos**: noturno escalonado para 03:30 (evita colisão com a regressão tripla
-  de segunda 04:00), `workflow_dispatch` adicionado, mensagem do agregador neutra e
-  `fetch-depth: 1` fora de PR.
+  de segunda 04:00), `workflow_dispatch` adicionado e mensagem do agregador neutra.
+- **Regressão observada e corrigida**: a tentativa de `fetch-depth` condicional
+  (`cond && 0 || 1`) colapsou para `1` porque `0` é falsy nas expressões do GitHub Actions;
+  o `changes` falhou com `fatal: ambiguous argument 'origin/dev...HEAD'` na run
+  [48212294334](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/48212294334)
+  e o agregador ficou **vermelho** (`changes=failure docs=skipped heavy=skipped`) — prova
+  acidental de que o agregador propaga falha. Revertido para `fetch-depth: 0` com comentário.
