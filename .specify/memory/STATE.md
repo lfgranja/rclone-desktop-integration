@@ -1,3 +1,12 @@
+## 2026-12-09 — ciclo 075: endurecimento da resolução do payload de overlay
+
+- **session_title**: `rclone-desktop-integration - endurece resolução do payload de overlay (ciclo 075)`. **session_id**: `20261209T042000Z-ciclo-075-overlay-payload`. Base `dev @ 5e3293d`; única pendência herdada = PR #334 (`dev → main`) GREEN na fila do SWE (não mesclada por agente); zero PRs para `dev`; sem stashes/worktrees; preservadas `pr181`/`revert-156`.
+- **Decisão 80/20 `[EV]`**: `CORREÇÃO` do achado ACR low #5 (payload incompleto sombreava o completo) + info #6 (XDG relativo/vazio). Consumidor real: comando `install_dolphin_overlay` (botão Ativar da tela de integrações). Score `I×C×F×E⁻¹×R⁻¹` = 4×5×3×(1/2)×(1/2) = **15 / 3125** (esforço 2 e risco 2; 5 = alto em ambas as escalas), registrado no ledger antes da execução. DoD: só aceitar candidato XDG absoluto com plugin+6 ícones; ignorar XDG inválido com fallback; override verbatim; provado por testes do crate Tauri; item de backlog ACR-low-5/info-6 → fechado.
+- **Entrega `[EV]`**: issue #335; `payload_is_complete` passou a viver em `libs/infra/src/overlays/setup.rs` (definição única compartilhada com o instalador) e é usada por `resolve_payload_dir`; `payload_search_dirs` ignora entradas XDG relativas/vazias. Suíte do workspace 194 passed/3 skipped; crate Tauri 71 passed (13 suítes); `cargo fmt --check` e `clippy -D warnings` limpos nos dois workspaces.
+- **ACR `[EV]`**: rodada 1 `correct-with-findings`, contexto limpo, sem blocker/high/medium; low #1 (predicado duplicado entre crates) e low #2 (asserção que não exercitava o filtro) corrigidos; infos remanescentes (payload completo porém ilegível; mensagem de erro passa a "payload not available"; colisão teórica de tmp) registradas como `[NV]`/aceitas.
+- **Promoção**: PR #334 segue aberto e é atualizado por este merge; R4 NÃO aprovado; nenhum deploy.
+- **[NV] restantes**: instalação real do overlay com payload de distro + user-local no Dolphin; gate remoto deste PR; R4; Android SAF; overlays não-Dolphin; FUSE/janela Tauri reais.
+
 ## 2026-12-09 — ciclo 074: repaginação CI/CD path-aware
 
 - **session_title**: `rclone-desktop-integration - repaginação CI/CD path-aware (ciclo 074)`. **session_id**: `20261209T020030Z-ciclo-074-ci-path-aware`. Base `dev @ 12dbca8`; zero PRs abertos na abertura; `origin/main` ancestral de `origin/dev` (0 à frente / 9 atrás); sem stashes ou worktrees herdadas; preservadas `pr181` e `revert-156-feature/015-rc-client`.

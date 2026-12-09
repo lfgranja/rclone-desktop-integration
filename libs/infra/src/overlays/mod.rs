@@ -21,6 +21,6 @@ pub use projection::{
     PROJECTION_SCHEMA_VERSION,
 };
 pub use setup::{
-    install_overlay_payload, uninstall_overlay, OverlayInstallPaths, OverlayPayload,
-    OVERLAY_ICON_FILES,
+    install_overlay_payload, payload_is_complete, uninstall_overlay, OverlayInstallPaths,
+    OverlayPayload, OVERLAY_ICON_FILES,
 };
