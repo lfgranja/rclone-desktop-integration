@@ -11,6 +11,22 @@ not make the platform "supported". The assessment in
 `.specify/assessments/overlay-integrations/` records the gates that must pass
 before any of that.
 
+## Validate (rootless, reproducible)
+
+With the Fedora development packages installed (`sudo dnf install qt6-qtbase-devel kf6-kio-devel`):
+
+```sh
+scripts/ci/dolphin_overlay_validate.sh        # build + mapping + expiry + O(1) bench
+scripts/ci/dolphin_overlay_validate.sh --gui  # also proves Dolphin paints and clears the badge
+```
+
+Measured on Fedora 44 / Dolphin 26.08.3 (2026-12-09): mapping 6/6 and expired 6/6 on the
+probe; the 100k-call median stays in the microsecond range with 4 and with 10k entries
+(constant-time lookup, run-to-run timing variance); and in the GUI proof an identical
+projection rewrite changes **0 px** while expiry changes hundreds of pixels. The script
+asserts the total changed pixels, not their geometry. It exits 77 when the toolchain is
+absent, so it is safe to call from any host.
+
 ## Build without root (headers extracted from distro RPMs)
 
 The host needs the Dolphin runtime (already present on KDE systems), but the
@@ -64,10 +80,11 @@ export; the projection file expires by TTL on its own.
 ## Probe (diagnostic oracle)
 
 `probe/plugin_probe.cpp` loads the built plugin with `QPluginLoader` and asserts
-the badge mapping for a fixed scenario; `--expect-expired` asserts that nothing
-is painted (expired/future/regressive snapshot); `--bench` times 100k calls in
-three repetitions. Build it like the plugin (same flags, linking
-`-lKF6KIOCore -lQt6Core`) and run:
+the badge mapping for a fixed scenario (`DOLPHIN_PROBE_ROOT` selects the demo
+root); `--expect-expired` asserts that nothing is painted (expired/future/
+regressive snapshot); `--bench` times 100k calls in three repetitions. The
+validation script above builds and drives it; to run it by hand, build it like
+the plugin (same flags, linking `-lKF6KIOCore -lQt6Core`) and run:
 
 ```sh
 plugin_probe ~/.local/share/qt6/plugins/kf6/overlayicon/rcloneoverlay.so
