@@ -1,3 +1,14 @@
+## 2026-12-09 — ciclo 074: repaginação CI/CD path-aware
+
+- **session_title**: `rclone-desktop-integration - repaginação CI/CD path-aware (ciclo 074)`. **session_id**: `20261209T020030Z-ciclo-074-ci-path-aware`. Base `dev @ 12dbca8`; zero PRs abertos na abertura; `origin/main` ancestral de `origin/dev` (0 à frente / 9 atrás); sem stashes ou worktrees herdadas; preservadas `pr181` e `revert-156-feature/015-rc-client`.
+- **Herança `[EV]`**: `M AGENTS.md` (documentação própria) e `INBOX-repaginacao-ci-cd-2026-12-08.md` (instrução obrigatória do SWE para o próximo ciclo). Nenhum PR, worktree ou stash alheio ativo.
+- **Decisão 80/20 `[EV]`**: a instrução herdada manda a repaginação do CI/CD antes de feature nova. Baseline de 30 runs de PR: **p50 8,7 min**, p90 15,3 min. Repositório público; `dev` sem proteção e sem ruleset (nenhum contexto requerido existente).
+- **Entrega `[EV]`**: PR #330 `ci(rclone-desktop-integration): repaginação path-aware com agregador always-on (ciclo 074)` MERGED em `dev` como `1741fd7` (head `dc11abf`; run 48212514057 PASS: `verify.sh (heavy gate)` 15m36s, `docs-only checks` skipped, agregador `verify.sh (MDMV satellite gate)` success). `verify_light` = secrets + 4 gates SDD; `verify_heavy` = gate completo inalterado; agregador `if: always()` preserva o nome histórico; noturno 03:30 + `workflow_dispatch`.
+- **ACR `[EV]`**: rodada 1 `correct-with-findings` em contexto limpo, sem blocker/high (1 médio: conteúdo executável de harness em `.specify/` classificado docs-only; 2 lows: scope report removido e Python não fixado no caminho leve; infos). Corrigidos em `747d1de`; a tentativa de `fetch-depth` condicional colapsou para `1` (0 é falsy em expressões do GitHub Actions), o `changes` falhou na run 48212294334 e o agregador ficou **vermelho**; revertido em `dc11abf`.
+- **Canários `[EV]`**: caminho shared/full = #330; docs-only = #331 MERGED `aea1c92` (run 48215058153: `docs-only checks` 7s, heavy skipped, agregador success); agregador vermelho = #332 draft fechado sem merge (run 48215264109: heavy fail 2m23s, agregador fail). Push pós-merge em `dev` = run 48214736463 success. Cache por pool de confiança: DEFER registrado; prova de gate de deploy: DEFER e escalada (Tier 4).
+- **Promoção**: PR `dev → main` aberto em seguida com babysitter `active` no ledger; **R4 NÃO aprovado**; o agente não mescla `main` nem executa deploy.
+- **[NV] restantes**: execução real do noturno/semanal, cache trust-pool, gate de deploy do mesmo SHA, R4, Android SAF, overlays não-Dolphin, FUSE/janela Tauri reais, release/deploy.
+
 ## 2026-12-07 — ciclo 059: tela de integrações no painel (T026)
 
 - **session_title**: `rclone-desktop-integration - tela de integrações (ciclo 059)`. **session_id**: `20261206T214500Z-ciclo-055-dolphin` (orquestração contínua). Base `dev @ e5b3a3d`; promoção #294 (ciclo 058) fundida pelo SWE; zero PRs abertos na abertura.
