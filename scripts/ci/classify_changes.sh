@@ -31,6 +31,11 @@ is_shared() {
             return 0 ;;
         .specify/memory/* | .specify/scripts/*)
             return 0 ;;
+        # Harness-executed config and code hidden inside the docs-like tree.
+        .specify/extensions.yml | .specify/integration.json | .specify/init-options.json)
+            return 0 ;;
+        .specify/extensions/* | .specify/workflows/* | .specify/integrations/*)
+            return 0 ;;
         *)
             return 1 ;;
     esac
@@ -95,6 +100,14 @@ docs/notes.md
     check full 'docs/governance/sdd-completeness-baseline.json
 '
     check full '.specify/memory/constitution.md
+'
+    check full '.specify/extensions/github/scripts/bash/resolve-tasks.sh
+'
+    check full '.specify/workflows/speckit/workflow.yml
+'
+    check full '.specify/integrations/omp.manifest.json
+'
+    check full '.specify/extensions.yml
 '
     check full '.github/workflows/notes.md
 '

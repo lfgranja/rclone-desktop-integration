@@ -5,6 +5,13 @@ on:
     branches: ["dev", "main"]
   pull_request:
     branches: ["dev", "main"]
+  # Permanent net (CI repaving): run the full gate even on a day without a push.
+  # No `paths:` filter is ever allowed here: the workflow must always start so
+  # the aggregator can report a status for the protected context. Staggered from
+  # the weekly SC-008 triple run (Mon 04:00) to avoid four concurrent full gates.
+  schedule:
+    - cron: "30 3 * * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,6 +32,9 @@ jobs:
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          # Full history: the PR diff needs origin/<base>. Do not "optimize"
+          # this with `cond && 0 || 1` -- 0 is falsy in GitHub expressions and
+          # the value collapses to 1, breaking `origin/dev...HEAD`.
           fetch-depth: 0
 
       - name: Self-test the classifier
@@ -46,14 +56,47 @@ jobs:
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "changed scope: $scope"
 
-  verify:
-    name: verify.sh (MDMV satellite gate)
+  # docs-only changes never touch executable, packaged or gated artifacts, so
+  # they skip the heavy matrix. This light path still guards secrets and the
+  # deterministic SDD document gates, which are exactly the checks a docs PR
+  # can break.
+  verify_light:
+    name: docs-only checks
     needs: changes
+    if: needs.changes.outputs.scope == 'docs-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan for secrets
+        run: bash scripts/ci/check_secrets.sh
+
+      - name: Run SDD document gates
+        run: |
+          python3 scripts/ci/check_sdd_completeness.py --root .
+          python3 scripts/ci/check_work_order_dag.py --root . specs/001-rclone-desktop-integration/tasks.md
+          python3 scripts/ci/check_task_id_uniqueness.py --root .
+          python3 scripts/ci/check_converge_append_only.py --root .
+
+  # The complete gate: unchanged from the pre-repaving job, now conditional.
+  verify_heavy:
+    name: verify.sh (heavy gate)
+    needs: changes
+    if: needs.changes.outputs.scope == 'full'
     runs-on: ubuntu-latest
     steps:
-      - name: Report changed scope (classification only, nothing is skipped yet)
+      - name: Report changed scope
         run: |
-          echo "changed scope: ${{ needs.changes.outputs.scope }}"
+          echo "changed scope: ${{ needs.changes.outputs.scope }} (full path)"
 
       - name: Checkout repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -218,3 +261,29 @@ jobs:
 
       - name: Run MDMV gate
         run: bash verify.sh
+
+  # Single aggregator, always evaluated, keeping the historical context name.
+  # It is the only job a protected branch should require; today `dev`/`main`
+  # have no protection or ruleset, so making it required would be a Tier 4
+  # governance change, out of scope for this cycle.
+  verify:
+    name: verify.sh (MDMV satellite gate)
+    needs: [changes, verify_light, verify_heavy]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Aggregate path-aware results
+        run: |
+          set -eu
+          echo "changes=${{ needs.changes.result }} docs=${{ needs.verify_light.result }} heavy=${{ needs.verify_heavy.result }}"
+          test "${{ needs.changes.result }}" = "success"
+          docs="${{ needs.verify_light.result }}"
+          heavy="${{ needs.verify_heavy.result }}"
+          if [ "$docs" = "success" ] && { [ "$heavy" = "success" ] || [ "$heavy" = "skipped" ]; }; then
+            echo "verified (docs=$docs heavy=$heavy)"
+          elif [ "$heavy" = "success" ] && { [ "$docs" = "success" ] || [ "$docs" = "skipped" ]; }; then
+            echo "verified (docs=$docs heavy=$heavy)"
+          else
+            echo "no successful verification path (docs=$docs heavy=$heavy)"
+            exit 1
+          fi
