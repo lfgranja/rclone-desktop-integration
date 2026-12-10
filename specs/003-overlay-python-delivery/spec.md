@@ -99,4 +99,4 @@ After an embedded install, removal deletes exactly those files; a partial instal
 - The assess decision (`.specify/assessments/overlay-python-delivery/decision.md`) remains the authority: embed, no runtime download.
 - The payload is the current script + six icons (~13 KB); adding assets later is a code change with the same mechanism.
 - The Tauri crate remains a separate workspace; the root `verify.sh` does not cover it, so the crate commands must run separately.
-- Caja runtime stays `[NV]`; this feature does not change loader availability.
+- Caja runtime stays `[NV]`; this feature does not change loader availability. (Cycle 090 update: Caja runtime was later validated in a disposable Ubuntu 24.04 sandbox with `python3-caja`; host loader availability is unchanged.)
