@@ -16,7 +16,7 @@
 ## Phase 3 — Evidence and delivery
 
 - [x] **T006** Update command docs/README with the precedence and the source-tarball caveat; add validation roadmap/evidence.
-- [ ] **T007** Run crate fmt/clippy/test, Python suite, Nemo lab validator and `verify.sh`; open PR with `Closes` for the issue mapping.
+- [x] **T007** Run crate fmt/clippy/test, Python suite, Nemo lab validator and `verify.sh`; open PR with `Closes` for the issue mapping.
 
 ## Dependencies
 
