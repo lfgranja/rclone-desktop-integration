@@ -6,7 +6,9 @@
 # real ADR 0005 projection. Observed behavior (2026-12-10, visual inspection
 # of the screenshot): Nautilus loads and calls the InfoProvider and accepts
 # `add_emblem`, but the current grid view does NOT draw our colored emblems —
-# each file shows only a tiny grey missing-image glyph. This script is a
+# each file shows only a tiny grey missing-image glyph. (This script alone
+# does not prove the provider was called; that proof is the host probe
+# recorded in the evidence.) This script is a
 # tripwire: it passes while that observed behavior holds (window alive, no
 # traceback, zero rclone-colored pixels) and fails if Nautilus starts drawing
 # the emblems, prompting a revalidation of the visual commitment. It is
