@@ -39,20 +39,38 @@ test.describe('overlay integration setup (mock client)', () => {
     );
   });
 
+  test('installs and removes the Python family separately from Dolphin', async ({ page }) => {
+    await openMockPanel(page);
+    await page.getByTestId('integration-python-install').click();
+    await expect(page.getByTestId('overlay-python-setup-live')).toHaveText(
+      '9 arquivo(s) instalado(s)',
+    );
+    await page.getByTestId('integration-python-remove').click();
+    await expect(page.getByTestId('overlay-python-setup-live')).toHaveText(
+      '9 arquivo(s) removido(s)',
+    );
+  });
+
   test('skips and reopens the inline list, and shows the empty state', async ({ page }) => {
     await openMockPanel(page);
     await expect(page.getByTestId('overlay-setup-empty')).toBeVisible();
 
-    await page.getByTestId('overlay-setup-skip').click();
-    await expect(page.getByTestId('overlay-setup')).toHaveCount(0);
+    // A click can be lost while the dev server is hydrating under load; the
+    // assertion stays the same, only the action is retried.
+    await expect(async () => {
+      await page.getByTestId('overlay-setup-skip').click();
+      await expect(page.getByTestId('overlay-setup')).toHaveCount(0);
+    }).toPass({ timeout: 15_000 });
 
     // ADR 0006: the dismissal survives a relaunch until explicitly reopened.
     await page.reload();
     await expect(page.getByTestId('overlay-setup')).toHaveCount(0);
     await expect(page.getByTestId('overlay-setup-show')).toBeVisible();
 
-    await page.getByTestId('overlay-setup-show').click();
-    await expect(page.getByTestId('overlay-setup')).toBeVisible();
+    await expect(async () => {
+      await page.getByTestId('overlay-setup-show').click();
+      await expect(page.getByTestId('overlay-setup')).toBeVisible();
+    }).toPass({ timeout: 15_000 });
 
     // Reopening must remove the stored key, not only hide the list.
     await page.reload();

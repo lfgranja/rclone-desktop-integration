@@ -19,6 +19,8 @@
     "allow-overlay-support",
     "allow-install-dolphin-overlay",
     "allow-remove-dolphin-overlay",
+    "allow-install-python-overlay",
+    "allow-remove-python-overlay",
     "allow-overlay-availability"
   ]
 }
