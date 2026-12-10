@@ -7,9 +7,9 @@
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
 | 1 | `cargo test -p rclone-infra --lib overlay` | 29 passed | PASS (bytes installer + rejeições) |
-| 2 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib` | a preencher | a preencher |
-| 3 | crate fmt/clippy | a preencher | a preencher |
-| 4 | Python suite | a preencher | a preencher |
+| 2 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib` | `22 passed` | PASS (embedded install sem payload dir, override vence, override inválido falha) |
+| 3 | crate fmt/clippy | fmt ok; `No issues found` | PASS |
+| 4 | `python3 -m unittest discover -s shell_integration/nautilus -p 'test_*.py'` | `Ran 18 tests ... OK` | PASS (extensão inalterada) |
 | 5 | Nemo lab validator | a preencher | a preencher |
 | 6 | `bash verify.sh` | a preencher | a preencher |
 | 7 | Build sem `shell_integration/nautilus/` | a preencher | a preencher |
