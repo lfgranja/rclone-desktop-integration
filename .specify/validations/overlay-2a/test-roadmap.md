@@ -13,5 +13,6 @@
 | 5 | Remover payload local e verificar limpeza | arquivos removidos; sem tocar alheios | sim |
 | 6 | `cargo fmt --all -- --check` + `cargo clippy --all-targets --locked -- -D warnings` (ou gate relevante) | PASS | sim |
 | 7 | Visual manual (SWE): reiniciar Nautilus/Nemo (`nautilus -q` / `nemo -q`), abrir pasta dentro do mount com projeção ativa, confirmar emblema | emblema visível | **não** (manual/[NV]) |
-| 7b | Remoção/atualização de emblema: expirar projeção ou fechar o app e reabrir a pasta; trocar o estado de um arquivo (ex.: remote→ok) e reabrir | emblema desaparece/troca sem duplicar | **não** (manual/[NV]; `invalidate_extension_info` só provado contra fake no teste) |
+| 7b | `bash scripts/ci/nemo_overlay_validate.sh` (Nemo sob Xvfb, projeção real; **reinício** entre estágios; exige janela viva e screenshot não vazio) | `fresh` pinta remote/ok/syncing; gerente reiniciado com projeção expirada zera; gerente reiniciado após remote→ok **no mesmo arquivo** mostra verde sem azul; sem extensão: 0 emblemas, sem traceback; mutação `ONLY_STAGE=expired MUTATE_DIE=1` falha em estágio negativo | sim (lab, fora do `verify.sh`: CI não tem Nemo/PIL) |
+| 7c | Repaint ao vivo sem reiniciar o gerenciador (`--live`, um único processo, projeção realmente trocada) | troca visível sem reload | **não** (`[NV]`: `before==after` em 6 s; o emblema antigo permaneceu até reload) |
 | 8 | Caja runtime | [NV] python-caja loader ausente; arquivo instalado apenas como preparo | não |
