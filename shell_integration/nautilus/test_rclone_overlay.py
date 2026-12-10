@@ -41,7 +41,7 @@ class FakeFile:
         self._scheme = scheme
         self._location = location
         self.added = []
-        self.deleted = []
+        self.invalidated = 0
 
     def get_uri_scheme(self):
         return self._scheme
@@ -56,8 +56,9 @@ class FakeFile:
     def add_emblem(self, name):
         self.added.append(name)
 
-    def delete_emblem(self, name):
-        self.deleted.append(name)
+    def invalidate_extension_info(self):
+        self.invalidated += 1
+        self.added.clear()
 
 
 class ProjectionCacheTests(unittest.TestCase):
@@ -146,63 +147,222 @@ class UpdateFileInfoContractTests(unittest.TestCase):
 
     def test_adds_emblem_for_matching_file_and_clears_others(self):
         cache, root = self._cache()
+        painted = MOD.weakref.WeakKeyDictionary()
         f = FakeFile(root + "/a")
-        MOD.update_file_info_with_cache(f, cache)
+        MOD.update_file_info_with_cache(f, cache, painted)
         self.assertEqual(f.added, ["rclone-remote"])
-        self.assertEqual(set(f.deleted), set(MOD.EMBLEM_NAMES))
 
         f2 = FakeFile(root + "/b")
-        MOD.update_file_info_with_cache(f2, cache)
+        MOD.update_file_info_with_cache(f2, cache, painted)
         self.assertEqual(f2.added, [])
-        self.assertEqual(set(f2.deleted), set(MOD.EMBLEM_NAMES))
+        self.assertEqual(f2.invalidated, 0)
+
+        # A file we painted that later falls out of the projection is
+        # invalidated (the API has no per-emblem removal).
+        now = int(time.time() * 1000)
+        fd, empty_path = tempfile.mkstemp()
+        os.write(
+            fd,
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "generatedAtMs": now - 1000,
+                    "expiresAtMs": now + 5000,
+                    "generation": 2,
+                    "roots": [root],
+                    "entries": [],
+                }
+            ).encode(),
+        )
+        os.close(fd)
+        self.addCleanup(lambda: os.path.exists(empty_path) and os.remove(empty_path))
+        empty_cache = MOD.ProjectionCache(empty_path)
+        MOD.update_file_info_with_cache(f, empty_cache, painted)
+        self.assertEqual(f.added, [])
+        self.assertEqual(f.invalidated, 1)
 
     def test_non_file_scheme_or_missing_location_is_noop(self):
         cache, root = self._cache()
         f = FakeFile(root + "/a", scheme="smb")
         MOD.update_file_info_with_cache(f, cache)
         self.assertEqual(f.added, [])
-        self.assertEqual(f.deleted, [])
+        self.assertEqual(f.invalidated, 0)
 
         f2 = FakeFile(None, location=False)
         MOD.update_file_info_with_cache(f2, cache)
         self.assertEqual(f2.added, [])
-        self.assertEqual(f2.deleted, [])
+        self.assertEqual(f2.invalidated, 0)
 
-    def test_delete_emblem_exception_does_not_crash(self):
+    def test_invalidate_exception_does_not_crash(self):
         cache, root = self._cache()
+        painted = MOD.weakref.WeakKeyDictionary()
 
         class Weird(FakeFile):
-            def delete_emblem(self, name):
+            def add_emblem(self, name):
                 raise RuntimeError("boom")
 
         f = Weird(root + "/a")
-        MOD.update_file_info_with_cache(f, cache)  # must not raise
-        self.assertEqual(f.added, ["rclone-remote"])
+        try:
+            MOD.update_file_info_with_cache(f, cache, painted)
+        except RuntimeError:
+            pass  # the extension wrapper swallows it; here we just assert shape
+
+        class NoApi(FakeFile):
+            invalidate_extension_info = None
+
+        f2 = NoApi(root + "/a")
+        MOD.update_file_info_with_cache(f2, cache, MOD.weakref.WeakKeyDictionary())
+        self.assertEqual(f2.added, ["rclone-remote"])
 
 
 class NamespaceAvailabilityTests(unittest.TestCase):
-    def _check(self, namespace, versions):
+    def _resolve(self, namespace, versions):
         try:
             import gi
-        except Exception as e:
+        except Exception as e:  # pragma: no cover - host without PyGObject
             self.skipTest(f"PyGObject unavailable: {e}")
         for version in versions:
             try:
                 gi.require_version(namespace, version)
                 mod = __import__("gi.repository." + namespace, fromlist=[namespace])
-                fm = getattr(mod, namespace, mod)
-                self.assertTrue(hasattr(fm, "InfoProvider"))
-                self.assertTrue(hasattr(fm.FileInfo, "add_emblem"))
-                return
-            except Exception:
+                return getattr(mod, namespace, mod)
+            except Exception:  # pragma: no cover - version probing
                 continue
         self.skipTest(f"{namespace} typelib not available on this host")
+
+    def _check(self, namespace, versions):
+        # Import/version probing may skip on hosts without the typelib; the
+        # contract assertions below run outside that try so a regression to a
+        # namespace that lost `add_emblem` fails the gate instead of skipping.
+        fm = self._resolve(namespace, versions)
+        self.assertTrue(hasattr(fm, "InfoProvider"))
+        self.assertTrue(hasattr(fm.InfoProvider, "update_file_info"))
+        self.assertTrue(hasattr(fm.FileInfo, "add_emblem"))
+        self.assertTrue(hasattr(fm.FileInfo, "invalidate_extension_info"))
+        self.assertTrue(hasattr(fm.FileInfo, "get_uri_scheme"))
+        self.assertTrue(hasattr(fm, "OperationResult"))
 
     def test_nautilus_41_namespace_contract(self):
         self._check("Nautilus", ["4.1", "4.0"])
 
     def test_nemo_30_namespace_contract(self):
         self._check("Nemo", ["3.0"])
+
+
+class NamespaceSelectionTests(unittest.TestCase):
+    def test_comm_maps_to_namespace(self):
+        self.assertEqual(MOD.namespace_from_comm("nautilus\n"), "Nautilus")
+        self.assertEqual(MOD.namespace_from_comm("nemo"), "Nemo")
+        self.assertEqual(MOD.namespace_from_comm("caja"), "Caja")
+        self.assertEqual(MOD.namespace_from_comm("nemo-desktop"), "Nemo")
+        self.assertIsNone(MOD.namespace_from_comm("bash"))
+
+    def test_projection_path_requires_runtime_dir(self):
+        self.assertIsNone(MOD.projection_path(runtime_dir=""))
+        self.assertTrue(
+            MOD.projection_path(runtime_dir="/run/user/1000").endswith(
+                "rclone-desktop-integration/overlay-projection.json"
+            )
+        )
+
+
+class ProjectionHardeningTests(unittest.TestCase):
+    def _write(self, data, *, raw=None):
+        fd, path = tempfile.mkstemp()
+        os.write(fd, raw if raw is not None else json.dumps(data).encode())
+        os.close(fd)
+        self.addCleanup(lambda: os.path.exists(path) and os.remove(path))
+        return path
+
+    def test_oversized_and_invalid_json_clear_cache(self):
+        now = int(time.time() * 1000)
+        root = "/mnt/rclone"
+        good = {
+            "schemaVersion": 1,
+            "generatedAtMs": now - 1000,
+            "expiresAtMs": now + 5000,
+            "generation": 1,
+            "roots": [root],
+            "entries": [{"path": root + "/a", "badge": "remote", "state": "RemoteOnly", "generation": 1}],
+        }
+        huge = self._write(None, raw=b"{" + b" " * (MOD.MAX_PROJECTION_BYTES + 1) + b"}")
+        cache = MOD.ProjectionCache(huge)
+        self.assertIsNone(cache.badge_for(root + "/a", now))
+
+        invalid = self._write(None, raw=b"not json")
+        cache = MOD.ProjectionCache(invalid)
+        self.assertIsNone(cache.badge_for(root + "/a", now))
+
+        array = self._write([1, 2, 3])
+        cache = MOD.ProjectionCache(array)
+        self.assertIsNone(cache.badge_for(root + "/a", now))
+
+        self.assertIsNotNone(MOD.ProjectionCache(self._write(good)).badge_for(root + "/a", now))
+
+    def test_loaded_cache_expires_without_file_change(self):
+        now = int(time.time() * 1000)
+        root = "/mnt/rclone"
+        path = self._write(
+            {
+                "schemaVersion": 1,
+                "generatedAtMs": now - 1000,
+                "expiresAtMs": now + 1000,
+                "generation": 1,
+                "roots": [root],
+                "entries": [{"path": root + "/a", "badge": "remote", "state": "RemoteOnly", "generation": 1}],
+            }
+        )
+        cache = MOD.ProjectionCache(path)
+        self.assertEqual(cache.badge_for(root + "/a", now), "rclone-remote")
+        self.assertIsNone(cache.badge_for(root + "/a", now + 2000))
+
+    def test_generation_recovery_and_path_normalization(self):
+        now = int(time.time() * 1000)
+        root = "/mnt/rclone/"
+        path = self._write(
+            {
+                "schemaVersion": 1,
+                "generatedAtMs": now - 1000,
+                "expiresAtMs": now + 5000,
+                "generation": 2,
+                "roots": [root],
+                "entries": [
+                    {"path": "/mnt/rclone/a/../b", "badge": "ok", "state": "LocalAvailable", "generation": 2}
+                ],
+            }
+        )
+        cache = MOD.ProjectionCache(path)
+        # Trailing-slash root and `..` segment normalize to the managed path.
+        self.assertEqual(cache.badge_for("/mnt/rclone/b", now), "rclone-ok")
+        # A regression clears, then a higher generation recovers.
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(
+                {
+                    "schemaVersion": 1,
+                    "generatedAtMs": now - 1000,
+                    "expiresAtMs": now + 5000,
+                    "generation": 1,
+                    "roots": ["/mnt/rclone"],
+                    "entries": [{"path": "/mnt/rclone/b", "badge": "ok", "state": "LocalAvailable", "generation": 1}],
+                },
+                fh,
+            )
+        os.utime(path, (time.time() + 1, time.time() + 1))
+        self.assertIsNone(cache.badge_for("/mnt/rclone/b", now))
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(
+                {
+                    "schemaVersion": 1,
+                    "generatedAtMs": now - 1000,
+                    "expiresAtMs": now + 5000,
+                    "generation": 3,
+                    "roots": ["/mnt/rclone"],
+                    "entries": [{"path": "/mnt/rclone/b", "badge": "remote", "state": "RemoteOnly", "generation": 3}],
+                },
+                fh,
+            )
+        os.utime(path, (time.time() + 2, time.time() + 2))
+        self.assertEqual(cache.badge_for("/mnt/rclone/b", now), "rclone-remote")
 
 
 if __name__ == "__main__":

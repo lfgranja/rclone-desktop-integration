@@ -39,6 +39,18 @@ test.describe('overlay integration setup (mock client)', () => {
     );
   });
 
+  test('installs and removes the Python family separately from Dolphin', async ({ page }) => {
+    await openMockPanel(page);
+    await page.getByTestId('integration-python-install').click();
+    await expect(page.getByTestId('overlay-python-setup-live')).toHaveText(
+      '9 arquivo(s) instalado(s)',
+    );
+    await page.getByTestId('integration-python-remove').click();
+    await expect(page.getByTestId('overlay-python-setup-live')).toHaveText(
+      '9 arquivo(s) removido(s)',
+    );
+  });
+
   test('skips and reopens the inline list, and shows the empty state', async ({ page }) => {
     await openMockPanel(page);
     await expect(page.getByTestId('overlay-setup-empty')).toBeVisible();

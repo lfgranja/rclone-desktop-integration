@@ -48,9 +48,16 @@ export class MockOverlaySetupClient implements OverlaySetupClient {
   #failure: string | null = null;
   #installed = 0;
   #hooks: MockOverlaySetupHooks;
+  #fileCount: number;
 
-  constructor(hooks: MockOverlaySetupHooks = {}) {
+  /**
+   * `fileCount` mirrors the real command's payload size so e2e assertions
+   * cannot encode a wrong count: 7 for Dolphin, 9 for the Python family
+   * (3 extension files + 6 icons).
+   */
+  constructor(hooks: MockOverlaySetupHooks = {}, fileCount = 7) {
     this.#hooks = hooks;
+    this.#fileCount = fileCount;
   }
 
   setFailure(message: string | null): void {
@@ -59,9 +66,9 @@ export class MockOverlaySetupClient implements OverlaySetupClient {
 
   async install(): Promise<string[]> {
     if (this.#failure !== null) throw new Error(this.#failure);
-    this.#installed = 7;
+    this.#installed = this.#fileCount;
     this.#hooks.onInstalled?.();
-    return Array.from({ length: 7 }, (_, index) => `/mnt/mock/overlay/file-${index}`);
+    return Array.from({ length: this.#fileCount }, (_, index) => `/mnt/mock/overlay/file-${index}`);
   }
 
   async remove(): Promise<number> {

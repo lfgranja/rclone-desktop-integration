@@ -2,21 +2,25 @@
 """rclone-desktop-integration file-manager overlay (Nautilus/Nemo/Caja).
 
 Thin shell extension: reads the ephemeral projection published by the app
-(ADR 0005) and answers O(1) from an in-memory cache. It never queries rclone,
-never spawns a process, never reads credentials, and never blocks on network.
+(ADR 0005) and answers from a small in-memory cache. It never queries rclone,
+never spawns a process, never reads credentials, never blocks on network, and
+never follows a symlink at the projection path.
 
 Trust boundary: the projection is written by the same user in a 0700 runtime
-directory as a 0600 file. It carries display-only badge names; this extension
-still validates the snapshot contract (schema, freshness, roots, monotonic
-generation) so a stale or forged file cannot paint anything outside managed
-roots.
+directory as a 0600 file. This extension validates the snapshot contract
+(schema, freshness, roots, monotonic generation) so a stale or malformed file
+cannot paint outside the advertised roots. A same-UID process can still forge
+that file - and could already read the user's files by other means - so the
+defence here is accident containment, not protection from the account owner.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import stat as stat_module
 import time
+import weakref
 from typing import Dict, List, Optional
 
 MAX_PROJECTION_BYTES = 4 * 1024 * 1024
@@ -32,10 +36,22 @@ def projection_path(runtime_dir: Optional[str] = None) -> Optional[str]:
     return os.path.join(runtime, "rclone-desktop-integration", "overlay-projection.json")
 
 
+def normalize_path(path: str) -> Optional[str]:
+    """Returns a lexically normalized absolute path, or None if not absolute."""
+    if not isinstance(path, str) or not path.startswith("/"):
+        return None
+    return os.path.normpath(path)
+
+
 def is_inside_roots(path: str, roots: List[str]) -> bool:
+    normalized = normalize_path(path)
+    if normalized is None:
+        return False
     for root in roots:
-        trimmed = root[:-1] if root.endswith("/") else root
-        if trimmed and (path == trimmed or path.startswith(trimmed + "/")):
+        trimmed = normalize_path(root)
+        if trimmed is None:
+            continue
+        if normalized == trimmed or normalized.startswith(trimmed.rstrip("/") + "/"):
             return True
     return False
 
@@ -45,6 +61,8 @@ class ProjectionCache:
         self._path = projection_path() if path is None else path
         self._mtime_ns: Optional[int] = None
         self._size: Optional[int] = None
+        self._ino: Optional[int] = None
+        self._ctime_ns: Optional[int] = None
         self._last_generation: int = 0
         self._generated_at_ms: int = 0
         self._expires_at_ms: int = 0
@@ -60,28 +78,42 @@ class ProjectionCache:
             self.clear()
             return
         try:
-            st = os.stat(self._path)
+            # O_NOFOLLOW + regular-file check: a FIFO/device/symlink at the
+            # projection path must never block or be followed by the shell.
+            fd = os.open(self._path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
         except OSError:
-            self._mtime_ns = None
-            self._size = None
+            self._forget_stat()
             self.clear()
             return
-        if st.st_size > MAX_PROJECTION_BYTES:
-            self._mtime_ns = st.st_mtime_ns
-            self._size = st.st_size
-            self.clear()
-            return
-        if self._mtime_ns == st.st_mtime_ns and self._size == st.st_size:
-            return
-        self._mtime_ns = st.st_mtime_ns
-        self._size = st.st_size
         try:
-            with open(self._path, "r", encoding="utf-8") as fh:
+            st = os.fstat(fd)
+            if not stat_module.S_ISREG(st.st_mode) or st.st_size > MAX_PROJECTION_BYTES:
+                self._forget_stat()
+                self.clear()
+                return
+            key = (st.st_mtime_ns, st.st_size, st.st_ino, st.st_ctime_ns)
+            if (self._mtime_ns, self._size, self._ino, self._ctime_ns) == key:
+                return
+            self._mtime_ns, self._size, self._ino, self._ctime_ns = key
+            with os.fdopen(fd, "r", encoding="utf-8") as fh:
+                fd = -1
                 data = json.load(fh)
         except Exception:
             self.clear()
             return
+        finally:
+            if fd >= 0:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
         self._load_data(data, now_ms)
+
+    def _forget_stat(self) -> None:
+        self._mtime_ns = None
+        self._size = None
+        self._ino = None
+        self._ctime_ns = None
 
     def _load_data(self, data: object, now_ms: Optional[int] = None) -> None:
         if not isinstance(data, dict) or data.get("schemaVersion") != SCHEMA_VERSION:
@@ -119,7 +151,10 @@ class ProjectionCache:
                 continue
             if not is_inside_roots(path_value, roots):
                 continue
-            badges[path_value] = badge
+            normalized = normalize_path(path_value)
+            if normalized is None:
+                continue
+            badges[normalized] = badge
         self._last_generation = generation
         self._generated_at_ms = generated_at
         self._expires_at_ms = expires_at
@@ -136,9 +171,37 @@ class ProjectionCache:
         return EMBLEM_PREFIX + badge
 
 
+def namespace_from_comm(comm: str) -> Optional[str]:
+    """Maps the importing process name to its GI namespace."""
+    name = os.path.basename(comm.strip().lower())
+    if name.startswith("nautilus"):
+        return "Nautilus"
+    if name.startswith("nemo"):
+        return "Nemo"
+    if name.startswith("caja"):
+        return "Caja"
+    return None
+
+
+def _process_comm() -> Optional[str]:
+    try:
+        with open("/proc/self/comm", "r", encoding="utf-8") as fh:
+            return fh.read()
+    except OSError:
+        return None
+
+
 def _select_namespace() -> Optional[str]:
-    # Prefer namespace by install location so the same file can be copied into
-    # nautilus-python/nemo-python/caja-python extension dirs.
+    # The importing process is authoritative: the same file is copied into the
+    # nautilus-python/nemo-python/caja-python extension dirs, and those dirs
+    # are often symlinked (so the path-based heuristic alone can pick the
+    # wrong namespace on hosts with several typelibs installed).
+    comm = _process_comm()
+    if comm is not None:
+        by_process = namespace_from_comm(comm)
+        if by_process is not None:
+            return by_process
+    # Fallback: install location.
     here = os.path.realpath(__file__)
     if "nemo-python" in here:
         return "Nemo"
@@ -198,11 +261,23 @@ EMBLEM_NAMES = (
 )
 
 
-def update_file_info_with_cache(file, cache: ProjectionCache) -> None:
-    """Apply/remove rclone emblems based on projection cache.
+# FileInfo exposes add_emblem only (no per-emblem removal): when an emblem we
+# painted must disappear, ask the shell to rebuild that file's info instead of
+# guessing. The set is weak so closed windows do not leak.
+_PAINTED: "weakref.WeakKeyDictionary[object, str]" = weakref.WeakKeyDictionary()
+
+
+def update_file_info_with_cache(
+    file,
+    cache: ProjectionCache,
+    painted: "weakref.WeakKeyDictionary[object, str]" = _PAINTED,
+) -> None:
+    """Apply rclone emblems based on the projection cache.
 
     Pure logic (no GI types) so it can be unit-tested with fake file objects.
     Any exception is swallowed; callers must never crash the file manager.
+    Nautilus/Nemo expose `add_emblem` only, so a stale emblem is cleared via
+    `invalidate_extension_info`, which rebuilds the info without our emblems.
     """
     if file.get_uri_scheme() != "file":
         return
@@ -213,15 +288,19 @@ def update_file_info_with_cache(file, cache: ProjectionCache) -> None:
     if not local_path:
         return
     badge = cache.badge_for(local_path)
-    for name in EMBLEM_NAMES:
-        delete = getattr(file, "delete_emblem", None)
-        if delete is not None:
-            try:
-                delete(name)
-            except Exception:
-                pass
+    previous = painted.get(file)
     if badge is None:
+        if previous is not None:
+            painted.pop(file, None)
+            invalidate = getattr(file, "invalidate_extension_info", None)
+            if invalidate is not None:
+                invalidate()
         return
+    painted[file] = badge
+    if previous is not None and previous != badge:
+        invalidate = getattr(file, "invalidate_extension_info", None)
+        if invalidate is not None:
+            invalidate()
     add = getattr(file, "add_emblem", None)
     if add is not None:
         add(badge)

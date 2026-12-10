@@ -39,10 +39,11 @@ fn install_then_remove_round_trips_and_preserves_foreign_files() {
     let temp = temp_root();
     let payload = payload_dir(&temp);
     let home = temp.join("home");
+    let data_home = home.join(".local/share");
 
-    let installed = install_dolphin_overlay_impl(&payload, &home).expect("install");
+    let installed = install_dolphin_overlay_impl(&payload, &data_home).expect("install");
     assert_eq!(installed.len(), 7);
-    let paths = OverlayInstallPaths::for_home(&home);
+    let paths = OverlayInstallPaths::for_data_home(&data_home);
     assert!(paths.plugin_dir.join("rcloneoverlay.so").is_file());
     for name in OVERLAY_ICON_FILES {
         assert!(paths.icon_dir.join(name).is_file(), "{name} installed");
@@ -50,9 +51,12 @@ fn install_then_remove_round_trips_and_preserves_foreign_files() {
     let foreign = paths.icon_dir.join("someone-else.svg");
     fs::write(&foreign, b"foreign").expect("foreign file");
 
-    assert_eq!(remove_dolphin_overlay_impl(&home).expect("remove"), 7);
+    assert_eq!(remove_dolphin_overlay_impl(&data_home).expect("remove"), 7);
     assert!(foreign.is_file(), "foreign files must survive");
-    assert_eq!(remove_dolphin_overlay_impl(&home).expect("idempotent"), 0);
+    assert_eq!(
+        remove_dolphin_overlay_impl(&data_home).expect("idempotent"),
+        0
+    );
     let _ = fs::remove_dir_all(&temp);
 }
 
@@ -61,7 +65,7 @@ fn install_fails_closed_without_a_complete_payload() {
     let temp = temp_root();
     let payload = temp.join("empty-payload");
     fs::create_dir_all(&payload).expect("payload dir");
-    let home = temp.join("home");
+    let home = temp.join("home").join(".local/share");
 
     let error = install_dolphin_overlay_impl(&payload, &home)
         .expect_err("an incomplete payload must be rejected");

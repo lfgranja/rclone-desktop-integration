@@ -61,7 +61,7 @@
     type="button"
     data-testid="overlay-setup-show"
     aria-expanded={!dismissed}
-    aria-controls="overlay-setup"
+    aria-controls={dismissed ? undefined : 'overlay-setup'}
     onclick={show}
   >
     Mostrar integrações
@@ -71,7 +71,7 @@
   id="overlay-setup"
   class="ds-panel overlay-setup"
   aria-labelledby="overlay-setup-title"
-  aria-busy={setup.busy}
+  aria-busy={setup.busy || pythonSetup.busy}
   data-testid="overlay-setup"
 >
   <div class="ds-panel__header">
@@ -149,9 +149,9 @@
       <div class="overlay-setup__group" data-testid="integration-python-group">
         <p class="overlay-setup__name">Nautilus / Nemo / Caja (extensão Python)</p>
         <p class="overlay-setup__hint" data-testid="integration-python-note">
-          Instala o mesmo script nos diretórios por usuário. Nautilus/Nemo: requer
-          nautilus-python/nemo-python. Caja: preparado, mas suporte em runtime não validado [NV]
-          neste host (python-caja ausente).
+          Instala o mesmo script nos diretórios por usuário. Contrato verificado para Nautilus
+          4.1 e Nemo 3.0; emblema visível confirmado no Nemo (Xvfb). Nautilus em sessão real e
+          Caja: runtime não validado [NV] (python-caja ausente neste host).
         </p>
         <div class="overlay-setup__item">
           <span class="ds-badge" data-testid="integration-python-state" data-state="available">Extensão por usuário</span>

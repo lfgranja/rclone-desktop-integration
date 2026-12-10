@@ -124,7 +124,7 @@
     ? mockOverlaySetupClient
     : { install: installDolphinOverlay, remove: removeDolphinOverlay };
   const overlayPythonSetupClient: OverlaySetupClient = isMock
-    ? new MockOverlaySetupClient({})
+    ? new MockOverlaySetupClient({}, 9)
     : { install: installPythonOverlay, remove: removePythonOverlay };
   // After an install/removal the capability state changed on disk: re-read it.
   const mockOverlayAvailabilityClient = new MockOverlayAvailabilityClient();

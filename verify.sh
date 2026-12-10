@@ -12,7 +12,11 @@ cargo deny check
 cargo audit
 
 # Python contract tests for shell integrations (no GI runtime required).
-python3 -m unittest discover -s shell_integration/nautilus -p 'test_*.py' -v
+# Assert the count so a renamed/broken module cannot produce a green no-op.
+python_tests=$(python3 -m unittest discover -s shell_integration/nautilus -p 'test_*.py' -v 2>&1)
+printf '%s\n' "$python_tests"
+printf '%s\n' "$python_tests" | grep -q 'Ran 14 tests'
+printf '%s\n' "$python_tests" | tail -1 | grep -q 'OK'
 
 # Deterministic document gates; each fails the run on non-zero exit.
 # Shared with the docs-only CI path so the two lists cannot drift.

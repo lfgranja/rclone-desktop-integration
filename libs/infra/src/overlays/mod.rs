@@ -21,7 +21,7 @@ pub use projection::{
     PROJECTION_SCHEMA_VERSION,
 };
 pub use setup::{
-    install_overlay_payload, install_python_overlay_payload, payload_is_complete,
+    install_overlay_payload, install_python_overlay_payload, is_readable_file, payload_is_complete,
     uninstall_overlay, uninstall_python_overlay, OverlayInstallPaths, OverlayPayload,
     PythonOverlayInstallPaths, PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION,
 };
