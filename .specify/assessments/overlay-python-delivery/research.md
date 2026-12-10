@@ -5,12 +5,13 @@
 - **Evidence confidence (overall): adequate** (fatos locais `[EV]` fortes; um mecanismo da opção recomendada segue `[NV]`)
 - **Pergunta decisória**: qual opção de entrega do payload Python (embarcar no app, baixar em runtime, subpacote ou não fazer) é sustentada pela evidência, e sob quais condições?
 - **Escala**: rota curta, 1 eixo sequencial (sem subagentes), fontes primárias locais + 2 documentos primários externos.
+- **Selos**: `[EV]` verificado no código/fonte acessada · `[EXT]` documento externo primário · `[NV]` não verificado · `[INF]` inferência-síntese do agente.
 
 ## Eixo 1 — `entrega-atual-e-opcoes`
 
 | # | Achado | Selo | Fonte |
 |---|---|---|---|
-| E1 | O instalador exige payload completo (script + 6 ícones) e falha com string fixa quando ausente | `[EV]` | `commands/overlay.rs` (`resolve_payload_dir_for_python`, `python_payload_is_complete`), testes do crate |
+| E1 | O instalador exige payload completo (script + 6 ícones) e falha com string fixa quando ausente no caminho normal (override incompleto falha depois, com outra string) | `[EV]` | `commands/overlay.rs` (`resolve_payload_dir_for_python`, `python_payload_is_complete`), testes do crate |
 | E2 | O resolver já aceita `RCLONE_OVERLAY_PAYLOAD_DIR` e `<XDG data dir>/rclone-desktop-integration/overlay-payload` (inclui `/usr/share`) | `[EV]` | `commands/overlay.rs` `payload_search_dirs`/`resolve_payload_dir` |
 | E3 | O bundle declara só `deb` e **não** declara `bundle.resources` | `[EV]` | `apps/desktop/src-tauri/tauri.conf.json` |
 | E4 | O workflow de release só cria o GitHub Release; não anexa deb nem payload | `[EV]` | `.github/workflows/release.yml` |
@@ -27,7 +28,7 @@
 |---|---|---|---|
 | C1 | Código/config não declaram nenhum caminho de entrega do payload; a feature depende de passo manual fora do dev | `[EV]` E1–E5; o conteúdo do deb é `[INF]/[NV]` | problem.md |
 | C2 | O payload é pequeno o suficiente para embarcar sem custo relevante | `[EV]` E9 | shape A |
-| C3 | Baixar código em runtime exige autenticidade (manifesto assinado/chave) sob a decisão vigente | `[EV]` E8 | shape C (DEFER) |
+| C3 | Baixar código em runtime exige autenticidade (manifesto assinado + chave fixada + hash antes de carregar) sob a decisão vigente | `[EV]` E8 | shape C (DEFER) |
 | C4 | Nautilus carrega a extensão de diretórios do usuário (README); Nemo/Caja usam os mesmos diretórios no nosso código, mas o carregamento deles é `[NV]` separado | `[EXT]` E6 + `[EV]` código | shape A/B |
 
 ## Users & Demand
@@ -57,7 +58,7 @@
 
 - **Contra embarcar**: acopla a atualização do payload ao release do app; um bug na extensão exige novo release do binário. Mitigação: o payload é pequeno e versionado junto; hotfix de release é aceitável no estágio alpha `[INF]`.
 - **A favor de baixar**: permite atualizar a extensão sem reinstalar o app e reduz o tamanho do pacote em ~13 KB (irrelevante) `[INF]`.
-- **Contra baixar**: executa código buscado em runtime no processo do gerenciador; a decisão vigente exige manifesto assinado + chave fixada + necessidade medida — nenhum existe hoje `[EV E8]`; offline/air-gap quebra `[INF]`.
+- **Contra baixar**: executa código buscado em runtime no processo do gerenciador; a decisão vigente exige manifesto assinado + chave fixada + hash antes de carregar + necessidade medida — nenhum existe hoje `[EV E8]`; offline/air-gap quebra `[INF]`.
 
 ## Gaps & Open Questions
 

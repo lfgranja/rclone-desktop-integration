@@ -17,7 +17,7 @@ Decidir **como** o payload da extensão Python (`rclone_overlay.py` + 6 ícones,
 
 ## Origin & Context
 
-- `[EV]` PR #360 entregou a extensão e o instalador por usuário; o instalador exige um **payload completo** (script + 6 ícones) em `RCLONE_OVERLAY_PAYLOAD_DIR` ou em `<XDG data dir>/rclone-desktop-integration/overlay-payload`; sem ele, os comandos falham com a string fixa `overlay payload is not available`.
+- `[EV]` PR #360 entregou a extensão e o instalador por usuário; o instalador exige um **payload completo** (script + 6 ícones) em `RCLONE_OVERLAY_PAYLOAD_DIR` ou em `<XDG data dir>/rclone-desktop-integration/overlay-payload`; sem ele, os comandos falham com a string fixa `overlay payload is not available` (com override incompleto, a falha posterior é `unable to install python overlay integration`).
 - `[EV]` `apps/desktop/src-tauri/tauri.conf.json` empacota apenas `deb` e **não** declara `bundle.resources`; `.github/workflows/release.yml` apenas cria o GitHub Release (não anexa artefatos); o deb é gerado no gate pesado e enviado como artifact do run, não como release asset.
 - `[EV]` O README do nautilus-python (mirror GNOME) documenta que extensões são carregadas de `$XDG_DATA_HOME/nautilus-python/extensions` (e `$XDG_DATA_DIRS/...`) e que **reiniciar o gerenciador** é necessário.
 - `[EV]` Decisão anterior `overlay-setup-ux` (2026-12-07): #5 **ADOPT** embarcar os plugins (offline, sem supply-chain), #6 **DEFER** baixar na hora (só com manifesto assinado + chave fixada + necessidade medida), transversal **REJECT** download de binário sem assinatura com chave fixada.

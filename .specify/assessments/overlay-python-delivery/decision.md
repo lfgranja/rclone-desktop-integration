@@ -19,7 +19,7 @@ Legenda: V=viabilidade operacional-local · P=possibilidade/feasibility · D=des
 |---|---|---|---|---|---|---|
 | 1. Embutir payload no binário (`include_bytes!`) e instalar da memória | ADOPT | A | A | A | A | ~13 KB, offline, sem nova config de bundle; o instalador e os testes já existem. |
 | 2. Empacotar como recurso Tauri (`bundle.resources`) | DEFER | A | A | M | A | Alternativa se o payload crescer; hoje adiciona config/caminho de bundle sem ganho. |
-| 3. Baixar na primeira execução | DEFER | M | M | B | B | Exige manifesto assinado + chave fixada + razão medida; nenhum existe e o release não publica assets. |
+| 3. Baixar na primeira execução | DEFER | M | M | B | B | Exige manifesto assinado + chave fixada + hash antes de carregar + razão medida; nenhum existe e o release não publica assets. |
 | 4. Subpacote de distro em `/usr/share` | ADAPT | A | A | M | A | O resolver já suporta; complementa o caminho do app, mas é trabalho de empacotamento por distro. |
 | 5. Manter manual ("copie o payload") | REJECT | A | A | B | B | Deixa a feature inutilizável e transfere o custo ao usuário. |
 | 6. Embutir os 6 ícones junto do script (componente de A) | ADOPT | A | A | A | A | São o payload de emblema; separá-los recria o erro de "payload incompleto". |
@@ -35,7 +35,7 @@ Contagem: ADOPT 4 · ADAPT 1 · DEFER 3 · REJECT 2 (regra ≥8 satisfeita; há 
 | Criterion | Rating | Justification |
 |---|---|---|
 | Problem validity | strong | O instalador exige payload e nenhum caminho de distribuição o entrega `[EV]`. |
-| Evidence strength | strong | Código/config/workflows locais `[EV]` + docs primárias do Tauri e do nautilus-python `[EXT]`; os `[NV]` (conteúdo do deb e determinismo de `include_bytes!`) não mudam a disposição, mas limitam a confiança global a `adequate`. |
+| Evidence strength | strong (problema) / adequate (mecanismo) | Código/config/workflows locais `[EV]` + docs primárias do Tauri e do nautilus-python `[EXT]` sustentam o problema; os `[NV]` (conteúdo do deb e determinismo de `include_bytes!`) não mudam a disposição, mas limitam a confiança do mecanismo a `adequate`. |
 | Value vs. cost of inaction | strong | ~13 KB embutidos fecham a ativação offline; a inação mantém erro fixo e suporte manual. |
 | Feasibility / appetite | adequate | O instalador path-based e a escrita atômica existem, mas a API por bytes e o determinismo de `include_bytes!` no CI ainda são `[NV]`; appetite small. |
 | Strategic fit | strong | Local-first, sem backend/rede, sem nova chave persistente, sem root. |
@@ -43,7 +43,7 @@ Contagem: ADOPT 4 · ADAPT 1 · DEFER 3 · REJECT 2 (regra ≥8 satisfeita; há 
 
 ## Verdict & Rationale
 
-**Verdict: go para a Opção A** (embutir script + ícones no binário e instalar da memória), mantendo D como complemento de empacotamento e C em DEFER. A decisão responde à pergunta: não precisamos baixar o script na primeira execução; precisamos **entregá-lo junto do app**. O download continua possível no futuro apenas com manifesto assinado, chave fixada e necessidade medida — nada disso está no escopo.
+**Verdict: go para a Opção A** (embutir script + ícones no binário e instalar da memória), mantendo D como complemento de empacotamento e C em DEFER. A decisão responde à pergunta: não precisamos baixar o script na primeira execução; precisamos **entregá-lo junto do app**. O download continua possível no futuro apenas com manifesto assinado, chave fixada, hash antes de carregar e necessidade medida — nada disso está no escopo.
 
 ## Handoff (mínimo)
 
@@ -60,4 +60,4 @@ Contagem: ADOPT 4 · ADAPT 1 · DEFER 3 · REJECT 2 (regra ≥8 satisfeita; há 
 - Trava: Problem validity `strong` · Evidence strength `strong` · `Recommended option ≠ none` (A).
 - Nenhum `strong` sustentado só por `[NV]`/`[INF]`; `[NV]` residual não carrega a disposição.
 - Contagem DEFER/AVOID/REJECT registrada (3 DEFER, 2 REJECT).
-- Menção a specify com R1 ao lado: sim, no Handoff (“validar no specify”) e no report-back do ciclo; o specify só roda com gatilho do operador + este `decision.md` (R1).
+- Menção a specify com R1 ao lado: sim — o Handoff registra “a definir no specify”; o specify só roda com gatilho do operador e citando este `decision.md` como R1.

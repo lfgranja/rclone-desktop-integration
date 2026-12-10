@@ -48,4 +48,4 @@
 
 ## "Done" Looks Like
 
-Um usuário instala o deb (ou roda o app em dev), ativa a família Python e a extensão é instalada a partir do próprio artefato do app, sem rede e sem passos manuais; a remoção limpa; o painel continua honesto quando o gerenciador/loader não existe.
+Um usuário instala o pacote (deb do CI ou build local), ativa a família Python e a extensão é instalada a partir do próprio artefato do app, sem rede e sem passos manuais; a remoção limpa; o painel continua honesto quando o gerenciador/loader não existe.
