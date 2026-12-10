@@ -2,7 +2,7 @@
 
 **Branch**: `feature/089-embed-overlay-payload` | **Date**: 2026-12-10 | **Spec**: `spec.md`
 
-**Input**: Feature specification from `specs/003-embed-overlay-payload/spec.md`; authority `.specify/assessments/overlay-python-delivery/decision.md` (Option A).
+**Input**: Feature specification from `specs/003-overlay-python-delivery/spec.md`; authority `.specify/assessments/overlay-python-delivery/decision.md` (Option A).
 
 ## Summary
 
@@ -37,7 +37,7 @@ Compile the Python overlay payload (script + six SVGs, ~13 KB) into the Tauri bi
 ### Documentation
 
 ```text
-specs/003-embed-overlay-payload/
+specs/003-overlay-python-delivery/
 ├── spec.md
 ├── plan.md
 ├── checklists/requirements-quality.md

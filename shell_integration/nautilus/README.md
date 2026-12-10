@@ -1,5 +1,8 @@
 # Python overlay extension (Nautilus/Nemo/Caja)
 
+The payload is first-party and MIT-licensed (`SPDX` header in the script); the
+binary embeds and installs those same bytes.
+
 The app compiles this payload (the script and the six `icons/rclone-*.svg`) into
 the binary and installs it from memory when the user enables the Python family.
 No payload directory and no network are required.
