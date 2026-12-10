@@ -240,8 +240,14 @@ pub fn install_python_overlay() -> Result<Vec<String>, String> {
 
 /// Resolves a payload dir that contains the Python extension (and icons).
 #[must_use]
-pub fn resolve_payload_dir_for_python(env_override: Option<&str>, data_dirs: &[PathBuf]) -> Option<PathBuf> {
-    if let Some(dir) = env_override.map(str::trim).filter(|value| !value.is_empty()) {
+pub fn resolve_payload_dir_for_python(
+    env_override: Option<&str>,
+    data_dirs: &[PathBuf],
+) -> Option<PathBuf> {
+    if let Some(dir) = env_override
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
         return Some(PathBuf::from(dir));
     }
     data_dirs
@@ -256,7 +262,9 @@ pub fn resolve_payload_dir_for_python(env_override: Option<&str>, data_dirs: &[P
 pub fn python_payload_is_complete(dir: &Path) -> bool {
     dir.is_dir()
         && dir.join(PYTHON_OVERLAY_FILE).is_file()
-        && OVERLAY_ICON_FILES.iter().all(|icon| dir.join(icon).is_file())
+        && OVERLAY_ICON_FILES
+            .iter()
+            .all(|icon| dir.join(icon).is_file())
 }
 
 /// Testable command body for [`install_python_overlay`].
@@ -267,12 +275,18 @@ pub fn python_payload_is_complete(dir: &Path) -> bool {
 pub fn install_python_overlay_impl(payload_dir: &Path, home: &Path) -> Result<Vec<String>, String> {
     let payload = PythonOverlayPayload::new(
         payload_dir.join(PYTHON_OVERLAY_FILE),
-        OVERLAY_ICON_FILES.iter().map(|name| payload_dir.join(name)).collect(),
+        OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| payload_dir.join(name))
+            .collect(),
     );
     let paths = PythonOverlayInstallPaths::for_home(home);
     let installed = install_python_overlay_payload(&payload, &paths)
         .map_err(|_| "unable to install python overlay integration".to_owned())?;
-    Ok(installed.iter().map(|path| path.to_string_lossy().into_owned()).collect())
+    Ok(installed
+        .iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect())
 }
 
 /// Removes the per-user Python overlay extension and icons (only our files).
@@ -528,9 +542,15 @@ mod tests {
         let home = root.join("home");
         let installed = install_python_overlay_impl(&payload, &home).expect("install");
         assert_eq!(installed.len(), 9);
-        assert!(home.join(".local/share/nautilus-python/extensions/rclone_overlay.py").is_file());
-        assert!(home.join(".local/share/nemo-python/extensions/rclone_overlay.py").is_file());
-        assert!(home.join(".local/share/caja-python/extensions/rclone_overlay.py").is_file());
+        assert!(home
+            .join(".local/share/nautilus-python/extensions/rclone_overlay.py")
+            .is_file());
+        assert!(home
+            .join(".local/share/nemo-python/extensions/rclone_overlay.py")
+            .is_file());
+        assert!(home
+            .join(".local/share/caja-python/extensions/rclone_overlay.py")
+            .is_file());
         let removed = remove_python_overlay_impl(&home).expect("remove");
         assert_eq!(removed, 9);
         assert_eq!(remove_python_overlay_impl(&home).expect("idempotent"), 0);
