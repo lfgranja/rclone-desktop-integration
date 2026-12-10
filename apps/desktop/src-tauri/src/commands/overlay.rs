@@ -2,10 +2,11 @@ use std::path::{Path, PathBuf};
 
 use rclone_domain::{OverlayCapabilities, OverlaySupport};
 use rclone_infra::{
-    detect_overlay_capabilities, install_overlay_payload, install_python_overlay_payload,
-    is_readable_file, payload_is_complete, probe_overlay_hosts, qt_plugin_dirs_from_env,
-    uninstall_overlay, uninstall_python_overlay, HostProbe, OverlayInstallPaths, OverlayPayload,
-    PythonOverlayInstallPaths, PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION,
+    detect_overlay_capabilities, install_overlay_payload, install_python_overlay_bytes,
+    install_python_overlay_payload, is_readable_file, payload_is_complete, probe_overlay_hosts,
+    qt_plugin_dirs_from_env, uninstall_overlay, uninstall_python_overlay, HostProbe,
+    OverlayInstallPaths, OverlayPayload, PythonOverlayBytes, PythonOverlayInstallPaths,
+    PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION,
 };
 
 use crate::dto::{OverlayHostAvailabilityDto, OverlaySupportDto};
@@ -261,46 +262,126 @@ pub fn remove_dolphin_overlay_impl(home: &Path) -> Result<usize, String> {
 /// Python overlay extension file name shipped with the app payload.
 pub const PYTHON_OVERLAY_FILE: &str = PYTHON_OVERLAY_EXTENSION;
 
-/// Installs the per-user Python overlay extension (Nautilus/Nemo/Caja).
-///
-/// Reads payload from the same overlay payload dir as Dolphin; installs the
-/// extension script into all three per-user extension dirs and icons into the
-/// hicolor theme. Caja runtime support is not claimed by this command.
+// The payload is compiled into the binary (assess overlay-python-delivery,
+// Option A). Keeping the bytes here means no payload directory and no network
+// are needed for the default install; the env override below stays for
+// development and the path-based installer stays for Dolphin.
+const EMBEDDED_PYTHON_EXTENSION: &[u8] =
+    include_bytes!("../../../../../shell_integration/nautilus/rclone_overlay.py");
+const EMBEDDED_PYTHON_ICONS: [(&str, &[u8]); 6] = [
+    (
+        "rclone-error.svg",
+        include_bytes!("../../../../../shell_integration/nautilus/icons/rclone-error.svg"),
+    ),
+    (
+        "rclone-ok.svg",
+        include_bytes!("../../../../../shell_integration/nautilus/icons/rclone-ok.svg"),
+    ),
+    (
+        "rclone-partial.svg",
+        include_bytes!("../../../../../shell_integration/nautilus/icons/rclone-partial.svg"),
+    ),
+    (
+        "rclone-remote.svg",
+        include_bytes!("../../../../../shell_integration/nautilus/icons/rclone-remote.svg"),
+    ),
+    (
+        "rclone-syncing.svg",
+        include_bytes!("../../../../../shell_integration/nautilus/icons/rclone-syncing.svg"),
+    ),
+    (
+        "rclone-unavailable.svg",
+        include_bytes!("../../../../../shell_integration/nautilus/icons/rclone-unavailable.svg"),
+    ),
+];
+
+/// Where a Python install takes its payload from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PythonPayloadSource {
+    /// Explicit `RCLONE_OVERLAY_PAYLOAD_DIR`; must be complete and readable.
+    Override(PathBuf),
+    /// The payload compiled into this binary.
+    Embedded,
+}
+
+/// Resolves the payload source: an explicit override wins, otherwise the
+/// embedded payload is used. An override that is set but incomplete is an
+/// error (no silent fallback, so a broken dev/distro directory is visible).
 ///
 /// # Errors
 ///
-/// Returns a fixed message when payload/home is unavailable or copy fails.
-#[tauri::command]
-pub fn install_python_overlay() -> Result<Vec<String>, String> {
-    let env_override = std::env::var("RCLONE_OVERLAY_PAYLOAD_DIR").ok();
-    let data_dirs = payload_search_dirs(
-        std::env::var("XDG_DATA_HOME").ok().as_deref(),
-        std::env::var("XDG_DATA_DIRS").ok().as_deref(),
-        std::env::var("HOME").ok().as_deref(),
-    );
-    let payload_dir = resolve_payload_dir_for_python(env_override.as_deref(), &data_dirs)
-        .ok_or_else(|| "overlay payload is not available".to_owned())?;
-    let data_home = data_home_from_env()?;
-    install_python_overlay_impl(&payload_dir, &data_home)
-}
-
-/// Resolves a payload dir that contains the Python extension (and icons).
-#[must_use]
-pub fn resolve_payload_dir_for_python(
+/// Returns the fixed unavailable message when the override is incomplete.
+pub fn resolve_python_payload_source(
     env_override: Option<&str>,
-    data_dirs: &[PathBuf],
-) -> Option<PathBuf> {
-    if let Some(dir) = env_override
+) -> Result<PythonPayloadSource, String> {
+    match env_override
         .map(str::trim)
         .filter(|value| !value.is_empty())
     {
-        return Some(PathBuf::from(dir));
+        Some(dir) => {
+            let path = PathBuf::from(dir);
+            if python_payload_is_complete(&path) {
+                Ok(PythonPayloadSource::Override(path))
+            } else {
+                Err("overlay payload is not available".to_owned())
+            }
+        }
+        None => Ok(PythonPayloadSource::Embedded),
     }
-    data_dirs
+}
+
+/// Installs the per-user Python overlay extension (Nautilus/Nemo/Caja).
+///
+/// Uses the payload compiled into this binary by default. The
+/// `RCLONE_OVERLAY_PAYLOAD_DIR` override wins when it points at a complete,
+/// readable payload; an incomplete override fails instead of falling back.
+/// Installs the script into all three per-user extension dirs and the icons
+/// into the hicolor theme. Caja runtime support is not claimed.
+///
+/// # Errors
+///
+/// Returns a fixed message when the override/home is unavailable or the
+/// install fails.
+#[tauri::command]
+pub fn install_python_overlay() -> Result<Vec<String>, String> {
+    let env_override = std::env::var("RCLONE_OVERLAY_PAYLOAD_DIR").ok();
+    // Resolve the payload before the home so an invalid override keeps its
+    // dedicated error even when HOME is also missing.
+    let source = resolve_python_payload_source(env_override.as_deref())?;
+    let data_home = data_home_from_env()?;
+    install_python_overlay_from_source(source, &data_home)
+}
+
+/// Installs an already resolved payload source.
+///
+/// # Errors
+///
+/// Returns a fixed message on failure.
+pub fn install_python_overlay_from_source(
+    source: PythonPayloadSource,
+    data_home: &Path,
+) -> Result<Vec<String>, String> {
+    match source {
+        PythonPayloadSource::Override(dir) => install_python_overlay_impl(&dir, data_home),
+        PythonPayloadSource::Embedded => install_python_overlay_embedded_impl(data_home),
+    }
+}
+
+/// Installs the payload compiled into this binary (default path).
+///
+/// # Errors
+///
+/// Returns a fixed message on failure.
+pub fn install_python_overlay_embedded_impl(data_home: &Path) -> Result<Vec<String>, String> {
+    let payload =
+        PythonOverlayBytes::new(EMBEDDED_PYTHON_EXTENSION, EMBEDDED_PYTHON_ICONS.to_vec());
+    let paths = PythonOverlayInstallPaths::for_data_home(data_home);
+    let installed = install_python_overlay_bytes(&payload, &paths)
+        .map_err(|_| "unable to install python overlay integration".to_owned())?;
+    Ok(installed
         .iter()
-        .filter(|dir| dir.is_absolute())
-        .map(|dir| dir.join(OVERLAY_PAYLOAD_DIR))
-        .find(|candidate| python_payload_is_complete(candidate))
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect())
 }
 
 /// True when the Python overlay payload is complete and readable.
@@ -615,6 +696,114 @@ mod tests {
             }
             std::fs::set_permissions(&ext, std::fs::Permissions::from_mode(0o644)).unwrap();
         }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    fn python_payload_dir(root: &Path, script: &[u8]) -> PathBuf {
+        let dir = root.join("python-payload");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join(PYTHON_OVERLAY_FILE), script).unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(dir.join(icon), icon.as_bytes()).unwrap();
+        }
+        dir
+    }
+
+    #[test]
+    fn embedded_python_install_needs_no_payload_dir() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-embedded-install-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let data_home = root.join("data");
+        let installed = install_python_overlay_embedded_impl(&data_home).expect("install");
+        assert_eq!(installed.len(), 9);
+        for dir in ["nautilus-python", "nemo-python", "caja-python"] {
+            let file = data_home.join(dir).join("extensions/rclone_overlay.py");
+            assert!(file.is_file(), "{}", file.display());
+            assert!(std::fs::metadata(&file).unwrap().len() > 0);
+        }
+        let removed = remove_python_overlay_impl(&data_home).expect("remove");
+        assert_eq!(removed, 9);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn default_source_wiring_installs_the_embedded_payload() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-default-source-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let data_home = root.join("data");
+        let installed =
+            install_python_overlay_from_source(PythonPayloadSource::Embedded, &data_home)
+                .expect("install");
+        assert_eq!(installed.len(), 9);
+        assert!(data_home
+            .join("nemo-python/extensions/rclone_overlay.py")
+            .is_file());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn embedded_payload_assets_look_like_what_they_claim() {
+        assert!(EMBEDDED_PYTHON_EXTENSION
+            .windows(b"InfoProvider".len())
+            .any(|w| w == b"InfoProvider"));
+        for (name, bytes) in EMBEDDED_PYTHON_ICONS {
+            assert!(
+                bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml"),
+                "{name} is not an SVG payload"
+            );
+        }
+    }
+
+    #[test]
+    fn explicit_override_wins_over_the_embedded_payload() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-override-install-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let payload = python_payload_dir(&root, b"# override");
+        let data_home = root.join("data");
+        let source =
+            resolve_python_payload_source(Some(payload.to_str().unwrap())).expect("source");
+        let installed = install_python_overlay_from_source(source, &data_home).expect("install");
+        assert_eq!(installed.len(), 9);
+        let file = data_home.join("nautilus-python/extensions/rclone_overlay.py");
+        assert_eq!(std::fs::read(&file).unwrap(), b"# override");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn incomplete_override_fails_instead_of_falling_back() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-bad-override-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let empty = root.join("empty");
+        std::fs::create_dir_all(&empty).unwrap();
+        let data_home = root.join("data");
+        let error = resolve_python_payload_source(Some(empty.to_str().unwrap()))
+            .expect_err("an incomplete override must fail");
+        assert_eq!(error, "overlay payload is not available");
+        assert!(!data_home.exists(), "nothing is installed on rejection");
+        assert_eq!(
+            resolve_python_payload_source(None).expect("default"),
+            PythonPayloadSource::Embedded
+        );
         let _ = std::fs::remove_dir_all(&root);
     }
 
