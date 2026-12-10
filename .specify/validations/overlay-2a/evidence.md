@@ -76,3 +76,30 @@ Verdict: `correct-with-findings`; round‑1 high verified fixed with a revert-mu
 | low | Vacuous exception test | **Fixed**: `apply_update` wrapper is exercised and asserted. |
 | low | Dead/inaccurate bits (`EMBLEM_NAMES`, docstrings) | **Fixed**: constant removed; uninstall docstrings now say the icons are conditional. |
 | low | System-wide Dolphin plugin invisible to the icon guard | **Recorded**: user-level only; system icon themes normally cover the glyphs. |
+
+## Ciclo 085 — ciclo de vida do emblema no Nemo real (2026-12-10)
+
+- **Branch/worktree**: `feature/085-overlay-emblem-lifecycle` / `.specify/queue/worktrees/overlay-emblem-lifecycle`
+- **Base**: `dev @ f2538d1`
+- **Artefato**: `scripts/ci/nemo_overlay_validate.sh` (lab, opt-in; o `verify.sh` não roda porque a CI não instala Nemo/Pillow/Xvfb). Sandbox próprio de `HOME`/`XDG_DATA_HOME`/`XDG_RUNTIME_DIR`, extensão e ícones reais do repo, projeções ADR 0005 reais, Nemo em Xvfb com dbus privado, screenshots e contagem de pixels exata das seis cores.
+
+| Passo | Ação | Saída observada | Resultado |
+|---|---|---|---|
+| 1 | projeção fresca com `remote`, `ok`, `syncing` | `remote=284 ok=337 syncing=282` | PASS: os três emblemas pintados |
+| 2 | gerente **reiniciado** com as mesmas entradas e TTL no passado | `remote=0 ok=0 syncing=0` | PASS: um gerente iniciado com projeção expirada não pinta nada |
+| 3 | gerente **reiniciado** após `remote→ok` no **mesmo arquivo** (`a-remote.txt`), com a projeção contendo só essa entrada | `remote=0 ok=337` | PASS: o verde só pode vir do arquivo trocado; sem resíduo azul |
+| 4 | Nemo sem a extensão instalada | `0` emblemas, sem traceback, gerente vivo no momento da captura | PASS: degrada sem o artefato |
+| 5 | mutação `ONLY_STAGE=expired MUTATE_DIE=1` (mata o Nemo antes da captura de um estágio **negativo**) | `FAIL: expired: Nemo died before the final capture` (`EXIT=1`) | PASS da mutação: gerente morto não passa no estágio negativo |
+| 6 | repaint ao vivo em um único processo: projeção realmente trocada para `a-remote.txt → ok` e arquivo tocado (`--live`) | `before=remote=284…`, `after=remote=284…` (idêntico) | `[NV]`/limitação: o Nemo não reavaliou o arquivo em 6 s; o emblema azul **permaneceu** até reload. Política do shell, não do adapter (o cache é revalidado quando o shell chama o provider) |
+
+- `NEMO_OVERLAY_VALIDATE: PASS` (`EXIT=0`) na execução normal e na `--live`; a mutação de estágio negativo terminou `EXIT=1` como esperado.
+- Seletor `ONLY_STAGE` validado por `case` (valor desconhecido falha, não vira verde sem estágios).
+- Gate local: `bash verify.sh` → `EXIT=0`, `verify: PASS`, 54 e2e, `secrets-hygiene: PASS` (692 entradas). CI remoto do PR: `[NV]` até o push.
+- Liveness: cada estágio importa um baseline do root antes de abrir o Nemo, espera até 45 s por uma janela viva e um screenshot diferente do baseline, e falha se o processo morrer antes/depois da captura (`NEMO_DIED`/`NEMO_DIED_BEFORE_CAPTURE`).
+- Crash/loop: `[EV]` limitado a "gerente vivo na captura; sem traceback Python e sem segfault no log do Xvfb"; um loop de carregamento de longa duração **não** é provado (`[NV]`).
+- Filtro de `roots` no GUI: removido do escopo deste script (o caminho fora dos roots não é exibido na janela); a garantia continua coberta pelo teste unitário `test_outside_root_or_unknown_badge_rejected`.
+
+### Condição 2a do `decide.md`
+
+- **Coberto agora `[EV]`**: expiração e troca de emblema após reinício do gerenciador real (Nemo/Xvfb), degradação sem a extensão (sem emblema, sem crash na captura), ausência de traceback/segfault nos logs.
+- **Ainda `[NV]`**: repaint ao vivo sem reload (o teste de processo único não observou troca), Nautilus e Caja reais, sessão Wayland do operador, loader `nemo-python`/`nautilus-python` realmente ausente do sistema (o sandbox só omite a nossa extensão).
