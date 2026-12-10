@@ -2,9 +2,10 @@ use std::path::{Path, PathBuf};
 
 use rclone_domain::{OverlayCapabilities, OverlaySupport};
 use rclone_infra::{
-    detect_overlay_capabilities, install_overlay_payload, payload_is_complete, probe_overlay_hosts,
-    qt_plugin_dirs_from_env, uninstall_overlay, HostProbe, OverlayInstallPaths, OverlayPayload,
-    OVERLAY_ICON_FILES,
+    detect_overlay_capabilities, install_overlay_payload, install_python_overlay_payload,
+    is_readable_file, payload_is_complete, probe_overlay_hosts, qt_plugin_dirs_from_env,
+    uninstall_overlay, uninstall_python_overlay, HostProbe, OverlayInstallPaths, OverlayPayload,
+    PythonOverlayInstallPaths, PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION,
 };
 
 use crate::dto::{OverlayHostAvailabilityDto, OverlaySupportDto};
@@ -74,11 +75,11 @@ pub fn install_dolphin_overlay() -> Result<Vec<String>, String> {
     );
     let payload_dir = resolve_payload_dir(env_override.as_deref(), &data_dirs)
         .ok_or_else(|| "overlay payload is not available".to_owned())?;
-    let home = std::env::var("HOME")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .ok_or_else(|| "home directory is not available".to_owned())?;
-    install_dolphin_overlay_impl(&payload_dir, Path::new(&home))
+    // Qt scans `$HOME/.local/share/qt6/plugins` (and QT_PLUGIN_PATH); it does
+    // not honour XDG_DATA_HOME, so this family keeps the home-based target
+    // that capability detection also probes.
+    let home = home_from_env()?;
+    install_dolphin_overlay_impl(&payload_dir, &home)
 }
 
 /// Payload location a distribution subpackage (or a dev build) can populate.
@@ -126,6 +127,58 @@ pub fn payload_search_dirs(
     }
     dirs.extend(data_dirs);
     dirs
+}
+
+/// Resolves the per-user XDG data home used for installation targets.
+///
+/// `XDG_DATA_HOME` wins only when non-empty and absolute (the spec says
+/// relative values must be ignored); otherwise `$HOME/.local/share` is used.
+/// The shell integrations resolve their extension dirs through the same XDG
+/// rules, so install targets must follow them.
+#[must_use]
+pub fn resolve_data_home(xdg_data_home: Option<&str>, home: &Path) -> PathBuf {
+    xdg_data_home
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .unwrap_or_else(|| home.join(".local/share"))
+}
+
+/// Resolves the user home from the process environment.
+///
+/// # Errors
+///
+/// Returns a fixed message when `HOME` is unavailable.
+fn home_from_env() -> Result<PathBuf, String> {
+    std::env::var("HOME")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .ok_or_else(|| "home directory is not available".to_owned())
+}
+
+/// Resolves the XDG data home for the GTK/Python family.
+///
+/// An absolute `XDG_DATA_HOME` is sufficient on its own; `HOME` is only
+/// consulted for the `$HOME/.local/share` fallback.
+///
+/// # Errors
+///
+/// Returns a fixed message when neither source is available.
+fn data_home_from_env() -> Result<PathBuf, String> {
+    let xdg = std::env::var("XDG_DATA_HOME").ok();
+    match std::env::var("HOME")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+    {
+        Some(home) => Ok(resolve_data_home(xdg.as_deref(), &home)),
+        None => xdg
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .ok_or_else(|| "home directory is not available".to_owned()),
+    }
 }
 
 /// Resolves the overlay payload directory.
@@ -189,11 +242,8 @@ pub fn install_dolphin_overlay_impl(
 /// removed.
 #[tauri::command]
 pub fn remove_dolphin_overlay() -> Result<usize, String> {
-    let home = std::env::var("HOME")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .ok_or_else(|| "home directory is not available".to_owned())?;
-    remove_dolphin_overlay_impl(Path::new(&home))
+    let home = home_from_env()?;
+    remove_dolphin_overlay_impl(&home)
 }
 
 /// Testable command body for [`remove_dolphin_overlay`].
@@ -206,6 +256,109 @@ pub fn remove_dolphin_overlay_impl(home: &Path) -> Result<usize, String> {
     uninstall_overlay(&paths)
         .map(|removed| removed.len())
         .map_err(|_| "unable to remove overlay integration".to_owned())
+}
+
+/// Python overlay extension file name shipped with the app payload.
+pub const PYTHON_OVERLAY_FILE: &str = PYTHON_OVERLAY_EXTENSION;
+
+/// Installs the per-user Python overlay extension (Nautilus/Nemo/Caja).
+///
+/// Reads payload from the same overlay payload dir as Dolphin; installs the
+/// extension script into all three per-user extension dirs and icons into the
+/// hicolor theme. Caja runtime support is not claimed by this command.
+///
+/// # Errors
+///
+/// Returns a fixed message when payload/home is unavailable or copy fails.
+#[tauri::command]
+pub fn install_python_overlay() -> Result<Vec<String>, String> {
+    let env_override = std::env::var("RCLONE_OVERLAY_PAYLOAD_DIR").ok();
+    let data_dirs = payload_search_dirs(
+        std::env::var("XDG_DATA_HOME").ok().as_deref(),
+        std::env::var("XDG_DATA_DIRS").ok().as_deref(),
+        std::env::var("HOME").ok().as_deref(),
+    );
+    let payload_dir = resolve_payload_dir_for_python(env_override.as_deref(), &data_dirs)
+        .ok_or_else(|| "overlay payload is not available".to_owned())?;
+    let data_home = data_home_from_env()?;
+    install_python_overlay_impl(&payload_dir, &data_home)
+}
+
+/// Resolves a payload dir that contains the Python extension (and icons).
+#[must_use]
+pub fn resolve_payload_dir_for_python(
+    env_override: Option<&str>,
+    data_dirs: &[PathBuf],
+) -> Option<PathBuf> {
+    if let Some(dir) = env_override
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+    {
+        return Some(PathBuf::from(dir));
+    }
+    data_dirs
+        .iter()
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(OVERLAY_PAYLOAD_DIR))
+        .find(|candidate| python_payload_is_complete(candidate))
+}
+
+/// True when the Python overlay payload is complete and readable.
+#[must_use]
+pub fn python_payload_is_complete(dir: &Path) -> bool {
+    dir.is_dir()
+        && is_readable_file(&dir.join(PYTHON_OVERLAY_FILE))
+        && OVERLAY_ICON_FILES
+            .iter()
+            .all(|icon| is_readable_file(&dir.join(icon)))
+}
+
+/// Testable command body for [`install_python_overlay`].
+///
+/// # Errors
+///
+/// Returns a fixed message on failure.
+pub fn install_python_overlay_impl(
+    payload_dir: &Path,
+    data_home: &Path,
+) -> Result<Vec<String>, String> {
+    let payload = PythonOverlayPayload::new(
+        payload_dir.join(PYTHON_OVERLAY_FILE),
+        OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| payload_dir.join(name))
+            .collect(),
+    );
+    let paths = PythonOverlayInstallPaths::for_data_home(data_home);
+    let installed = install_python_overlay_payload(&payload, &paths)
+        .map_err(|_| "unable to install python overlay integration".to_owned())?;
+    Ok(installed
+        .iter()
+        .map(|path| path.to_string_lossy().into_owned())
+        .collect())
+}
+
+/// Removes the per-user Python overlay extension and icons (only our files).
+///
+/// # Errors
+///
+/// Returns a fixed message when home is unavailable or removal fails.
+#[tauri::command]
+pub fn remove_python_overlay() -> Result<usize, String> {
+    let data_home = data_home_from_env()?;
+    remove_python_overlay_impl(&data_home)
+}
+
+/// Testable command body for [`remove_python_overlay`].
+///
+/// # Errors
+///
+/// Returns a fixed message on failure.
+pub fn remove_python_overlay_impl(data_home: &Path) -> Result<usize, String> {
+    let paths = PythonOverlayInstallPaths::for_data_home(data_home);
+    uninstall_python_overlay(&paths)
+        .map(|removed| removed.len())
+        .map_err(|_| "unable to remove python overlay integration".to_owned())
 }
 
 #[cfg(test)]
@@ -390,11 +543,143 @@ mod tests {
     }
 
     #[test]
+    fn data_home_follows_the_xdg_rules() {
+        let home = Path::new("/home/alice");
+        assert_eq!(
+            resolve_data_home(Some("/custom/data"), home),
+            PathBuf::from("/custom/data")
+        );
+        // Relative and empty values are ignored per the XDG spec.
+        assert_eq!(
+            resolve_data_home(Some("relative/data"), home),
+            home.join(".local/share")
+        );
+        assert_eq!(
+            resolve_data_home(Some("  "), home),
+            home.join(".local/share")
+        );
+        assert_eq!(resolve_data_home(None, home), home.join(".local/share"));
+    }
+
+    #[test]
+    fn python_payload_rejects_an_unreadable_extension() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-python-readability-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(root.join(PYTHON_OVERLAY_FILE), b"# ext").unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(root.join(icon), b"svg").unwrap();
+        }
+        assert!(python_payload_is_complete(&root));
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let ext = root.join(PYTHON_OVERLAY_FILE);
+            std::fs::set_permissions(&ext, std::fs::Permissions::from_mode(0o000)).unwrap();
+            // Root can still read; only assert the unreadable case as a user.
+            let unreadable = std::fs::File::open(&ext).is_err();
+            if unreadable {
+                assert!(!python_payload_is_complete(&root));
+            }
+            std::fs::set_permissions(&ext, std::fs::Permissions::from_mode(0o644)).unwrap();
+        }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn python_install_lands_in_the_resolved_data_home() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-python-xdg-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let payload = root.join("payload");
+        std::fs::create_dir_all(&payload).unwrap();
+        std::fs::write(payload.join(PYTHON_OVERLAY_FILE), b"# ext").unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
+        }
+        let data_home = root.join("custom-data");
+        let installed = install_python_overlay_impl(&payload, &data_home).expect("install");
+        assert_eq!(installed.len(), 9);
+        assert!(data_home
+            .join("nautilus-python/extensions/rclone_overlay.py")
+            .is_file());
+        let removed = remove_python_overlay_impl(&data_home).expect("remove");
+        assert_eq!(removed, 9);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn detection_always_yields_exactly_one_honest_adapter() {
         // Even with nothing installed, the detection result is one adapter
         // with badge=false, never an empty or invented list.
         let adapters = detected_overlay_adapters(&[]);
         assert_eq!(adapters.len(), 1);
         assert!(!adapters[0].badge);
+    }
+
+    #[test]
+    fn python_payload_requires_extension_and_icons() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-python-payload-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(!python_payload_is_complete(&root));
+        std::fs::write(root.join(PYTHON_OVERLAY_FILE), b"# ext").unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(root.join(icon), b"svg").unwrap();
+        }
+        assert!(python_payload_is_complete(&root));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn install_python_overlay_copies_to_three_manager_dirs() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-python-install-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let payload = root.join("payload");
+        std::fs::create_dir_all(&payload).unwrap();
+        std::fs::write(payload.join(PYTHON_OVERLAY_FILE), b"# ext").unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
+        }
+        let home = root.join("home");
+        let installed =
+            install_python_overlay_impl(&payload, &home.join(".local/share")).expect("install");
+        assert_eq!(installed.len(), 9);
+        assert!(home
+            .join(".local/share/nautilus-python/extensions/rclone_overlay.py")
+            .is_file());
+        assert!(home
+            .join(".local/share/nemo-python/extensions/rclone_overlay.py")
+            .is_file());
+        assert!(home
+            .join(".local/share/caja-python/extensions/rclone_overlay.py")
+            .is_file());
+        let removed = remove_python_overlay_impl(&home.join(".local/share")).expect("remove");
+        assert_eq!(removed, 9);
+        assert_eq!(
+            remove_python_overlay_impl(&home.join(".local/share")).expect("idempotent"),
+            0
+        );
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

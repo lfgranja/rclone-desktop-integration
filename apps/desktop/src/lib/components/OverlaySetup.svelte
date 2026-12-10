@@ -8,9 +8,10 @@
   interface Props {
     support: OverlaySupportStore;
     setup: OverlaySetupStore;
+    pythonSetup: OverlaySetupStore;
   }
 
-  let { support, setup }: Props = $props();
+  let { support, setup, pythonSetup }: Props = $props();
   // "Pular" hides the inline list and remembers it across launches as a
   // presentation-only preference (ADR 0006); "Mostrar integrações" reopens it.
   const DISMISS_KEY = 'vfs-observatory-overlay-setup-dismissed';
@@ -60,7 +61,6 @@
     type="button"
     data-testid="overlay-setup-show"
     aria-expanded={!dismissed}
-    aria-controls="overlay-setup"
     onclick={show}
   >
     Mostrar integrações
@@ -70,7 +70,7 @@
   id="overlay-setup"
   class="ds-panel overlay-setup"
   aria-labelledby="overlay-setup-title"
-  aria-busy={setup.busy}
+  aria-busy={setup.busy || pythonSetup.busy}
   data-testid="overlay-setup"
 >
   <div class="ds-panel__header">
@@ -144,6 +144,44 @@
         “Instalada” significa que o plugin está no disco; o gerenciador só o carrega quando o
         diretório de plugins está no caminho do Qt.
       </p>
+
+      <div class="overlay-setup__group" data-testid="integration-python-group">
+        <p class="overlay-setup__name">Nautilus / Nemo / Caja (extensão Python)</p>
+        <p class="overlay-setup__hint" data-testid="integration-python-note">
+          Instala o mesmo script nos diretórios por usuário. Contrato verificado para Nautilus
+          4.1 e Nemo 3.0; emblema visível confirmado no Nemo (Xvfb). Nautilus em sessão real e
+          Caja: runtime não validado [NV] (python-caja ausente neste host).
+        </p>
+        <div class="overlay-setup__item">
+          <span class="ds-badge" data-testid="integration-python-state" data-state="available">Extensão por usuário</span>
+          <button
+            class="ds-button"
+            type="button"
+            data-testid="integration-python-install"
+            aria-label="Instalar extensão Python para Nautilus, Nemo e Caja"
+            disabled={pythonSetup.busy}
+            onclick={() => void pythonSetup.install()}
+          >
+            Ativar
+          </button>
+          <button
+            class="ds-button ds-button--ghost"
+            type="button"
+            data-testid="integration-python-remove"
+            aria-label="Remover extensão Python para Nautilus, Nemo e Caja"
+            disabled={pythonSetup.busy}
+            onclick={() => void pythonSetup.remove()}
+          >
+            Desativar
+          </button>
+        </div>
+        <p class="overlay-setup__message" role="status" data-testid="overlay-python-setup-live" aria-live="polite">
+          {pythonSetup.message ?? ''}
+        </p>
+        {#if pythonSetup.error !== null}
+          <p class="overlay-setup__error" role="alert" data-testid="overlay-python-setup-error">{pythonSetup.error}</p>
+        {/if}
+      </div>
       {#if !support.support.available}
         <button
           class="ds-button ds-button--ghost"
@@ -194,17 +232,29 @@
     align-items: center;
     gap: var(--ds-space-2);
     min-height: var(--ds-touch-target);
+    flex-wrap: wrap;
   }
 
   .overlay-setup__name {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     color: var(--ds-color-text);
+  }
+
+  .overlay-setup__group {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-2);
+    padding-top: var(--ds-space-2);
+    border-top: 1px solid var(--ds-color-border);
   }
 
   .overlay-setup__hint {
     margin: 0;
     color: var(--ds-color-text-muted);
     font-size: var(--ds-text-small);
+    overflow-wrap: anywhere;
   }
 
   .overlay-setup__error {
