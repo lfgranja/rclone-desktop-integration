@@ -38,6 +38,52 @@ describe('overlay setup store', () => {
     expect(onChanged).not.toHaveBeenCalled();
   });
 
+  it('tracks the installed state when the client can report it', async () => {
+    const client = new MockOverlaySetupClient();
+    const store = createOverlaySetupStore(client);
+    expect(store.installed).toBeNull();
+
+    await store.refreshInstalled();
+    expect(store.installed).toBe(false);
+
+    await store.install();
+    expect(store.installed).toBe(true);
+
+    await store.remove();
+    expect(store.installed).toBe(false);
+  });
+
+  it('re-reads installed after a failed action', async () => {
+    let installed = true;
+    const store = createOverlaySetupStore({
+      install: async () => [],
+      remove: async () => {
+        installed = false; // the removal partially succeeded before failing
+        throw new Error('unable to remove python overlay integration');
+      },
+      installed: async () => installed,
+    });
+    await store.refreshInstalled();
+    expect(store.installed).toBe(true);
+
+    await store.remove();
+
+    expect(store.error).toBe('unable to remove python overlay integration');
+    expect(store.installed).toBe(false);
+  });
+
+  it('keeps installed unknown when the read fails', async () => {
+    const store = createOverlaySetupStore({
+      install: async () => [],
+      remove: async () => 0,
+      installed: async () => {
+        throw new Error('read failed');
+      },
+    });
+    await store.refreshInstalled();
+    expect(store.installed).toBeNull();
+  });
+
   it('ignores a second action while one is in flight', async () => {
     const { promise, resolve } = Promise.withResolvers<string[]>();
     const remove = vi.fn(async () => 0);

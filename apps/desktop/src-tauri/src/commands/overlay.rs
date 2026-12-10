@@ -361,6 +361,32 @@ pub fn remove_python_overlay_impl(data_home: &Path) -> Result<usize, String> {
         .map_err(|_| "unable to remove python overlay integration".to_owned())
 }
 
+/// True when the three per-user Python extension files are installed.
+///
+/// The six hicolor icons are deliberately excluded: they live in the same
+/// directory as the Dolphin icons and are shared by both families, so a
+/// Dolphin-only install would otherwise report the Python extension as
+/// installed. The extension files are the only Python-specific artifacts.
+#[must_use]
+pub fn python_overlay_installed_impl(data_home: &Path) -> bool {
+    let paths = PythonOverlayInstallPaths::for_data_home(data_home);
+    paths
+        .extension_dirs
+        .iter()
+        .all(|dir| dir.join(PYTHON_OVERLAY_FILE).is_file())
+}
+
+/// Read-only IPC command reporting whether the Python overlay is installed.
+///
+/// # Errors
+///
+/// Returns a fixed message when `HOME`/`XDG_DATA_HOME` cannot be resolved.
+#[tauri::command]
+pub fn python_overlay_installed() -> Result<bool, String> {
+    let data_home = data_home_from_env()?;
+    Ok(python_overlay_installed_impl(&data_home))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -589,6 +615,67 @@ mod tests {
             }
             std::fs::set_permissions(&ext, std::fs::Permissions::from_mode(0o644)).unwrap();
         }
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn python_installed_reports_the_three_extension_files() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-python-installed-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let payload = root.join("payload");
+        std::fs::create_dir_all(&payload).unwrap();
+        std::fs::write(payload.join(PYTHON_OVERLAY_FILE), b"# ext").unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
+        }
+        let data_home = root.join("custom-data");
+        assert!(!python_overlay_installed_impl(&data_home));
+        install_python_overlay_impl(&payload, &data_home).expect("install");
+        assert!(python_overlay_installed_impl(&data_home));
+        // A partial install is not advertised as installed.
+        let nautilus = data_home.join("nautilus-python/extensions/rclone_overlay.py");
+        std::fs::remove_file(&nautilus).unwrap();
+        assert!(!python_overlay_installed_impl(&data_home));
+        remove_python_overlay_impl(&data_home).expect("remove");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn python_installed_ignores_the_shared_icons() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-python-icons-only-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let data_home = root.join("data");
+        let icon_dir = data_home.join("icons/hicolor/scalable/apps");
+        std::fs::create_dir_all(&icon_dir).unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(icon_dir.join(icon), b"svg").unwrap();
+        }
+        // Icons alone (Dolphin-only) are not a Python install.
+        assert!(!python_overlay_installed_impl(&data_home));
+
+        // After a real install, deleting the shared icons keeps the state.
+        let payload = root.join("payload");
+        std::fs::create_dir_all(&payload).unwrap();
+        std::fs::write(payload.join(PYTHON_OVERLAY_FILE), b"# ext").unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
+        }
+        install_python_overlay_impl(&payload, &data_home).expect("install");
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::remove_file(icon_dir.join(icon)).unwrap();
+        }
+        assert!(python_overlay_installed_impl(&data_home));
+        remove_python_overlay_impl(&data_home).expect("remove");
         let _ = std::fs::remove_dir_all(&root);
     }
 

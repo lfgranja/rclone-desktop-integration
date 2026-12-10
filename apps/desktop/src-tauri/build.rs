@@ -18,6 +18,7 @@ fn main() {
             "remove_dolphin_overlay",
             "install_python_overlay",
             "remove_python_overlay",
+            "python_overlay_installed",
             "overlay_availability",
         ])),
     )
