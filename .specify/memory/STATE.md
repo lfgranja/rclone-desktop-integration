@@ -1,3 +1,9 @@
+## 2026-12-10 — ciclo 093: assess do mecanismo de emblemas no Nautilus
+
+- **session_title**: `rclone-desktop-integration - assess emblemas Nautilus (ciclo 093)`. **session_id**: `20261210T232405Z-ciclo-093-nautilus-emblem-assess`. Base `dev @ 179249d`; abertura drenou #393 (merge SWE `c8ca800`; release `v0.0.3-alpha` criada **com** `.deb` de 3.500.854 B — primeira prova real do workflow 092) e a reconciliação #394.
+- **Decisão 80/20 `[EV]`**: `ASSESS` (pesquisa) — maior gap de produto restante com consumidor executável: usuário do Nautilus não vê emblemas (provider-only desde 090/091). Placar §F ≈ 3,2 (I5×C2×F4, esforço 4, risco 2), à frente do lab loader-ausente (2,5).
+- **DoD**: pergunta decisória única respondida com fontes primárias (≥2 independentes por afirmação carregada) + experimento visual em sandbox (PNG raster em dirs `emblems`, payload sem o guard 091); `decision.md` com `Verdict: go|no-go` fundamentado em `.specify/assessments/nautilus-emblem-rendering/`. Nenhum código de produto muda neste ciclo.
+
 ## 2026-12-10 — ciclo 092: release formal com asset .deb
 
 - **session_title**: `rclone-desktop-integration - release com asset deb (ciclo 092)`. **session_id**: `20261210T223117Z-ciclo-092-release-deb-asset`. Base `dev @ 0f1bcf9`; abertura drenou a promoção #390 (mergeada pelo SWE em `86ea6c6` sem bump — tag `v0.0.2-alpha` permanece em `973ee63`) e a reconciliação #391.
