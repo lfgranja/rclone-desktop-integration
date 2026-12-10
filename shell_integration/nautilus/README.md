@@ -41,6 +41,8 @@ purpose (the payload is versioned with the app).
   `scalable/emblems` icons, a local `index.theme` and a refreshed icon cache).
   The visual commitment is therefore Nemo + Caja; revalidate Nautilus if the
   shell changes (`scripts/ci/nautilus_overlay_validate.sh` is a tripwire).
+  The extension therefore does not call `add_emblem` under the Nautilus
+  namespace at all, avoiding the missing-image glyph on projected files.
 - The extension only reads the ADR 0005 projection; it never calls rclone and
   never reads credentials.
 
@@ -51,8 +53,8 @@ Opt-in lab scripts (not part of `verify.sh`):
 - `scripts/ci/caja_overlay_validate.sh` — real Caja in a disposable container,
   exact emblem pixel counts; `EXT=0` runs the negative control.
 - `scripts/ci/nautilus_overlay_validate.sh` — real Nautilus 46 in a disposable
-  container; passes only while the observed no-draw behavior holds and fails
-  if Nautilus starts drawing the emblems.
+  container; passes only while no colored emblems appear (the extension's
+  Nautilus guard guarantees this today) and fails if they ever do.
 - `scripts/ci/deb_overlay_probe.sh` — installs a release `.deb`, clicks the
   Python family button by OCR, requires the nine payload files and then checks
   the emblems in a real Nemo.

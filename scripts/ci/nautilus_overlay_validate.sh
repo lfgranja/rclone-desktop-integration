@@ -8,10 +8,13 @@
 # `add_emblem`, but the current grid view does NOT draw our colored emblems —
 # each file shows only a tiny grey missing-image glyph. (This script alone
 # does not prove the provider was called; that proof is the host probe
-# recorded in the evidence.) This script is a
-# tripwire: it passes while that observed behavior holds (window alive, no
-# traceback, zero rclone-colored pixels) and fails if Nautilus starts drawing
-# the emblems, prompting a revalidation of the visual commitment. It is
+# recorded in the evidence.) Since cycle 091 the extension deliberately
+# does not call `add_emblem` under the Nautilus namespace, so zero colored
+# pixels is now guaranteed by our own guard as well as by the shell. This
+# script is a tripwire: it passes while that behavior holds (window alive, no
+# traceback, zero rclone-colored pixels) and fails if colored emblems ever
+# appear (guard bypassed/removed AND the shell drawing them), prompting a
+# revalidation of the visual commitment. It is
 # opt-in lab tooling, not part of `verify.sh`; the visual confirmation itself
 # is recorded in `.specify/validations/overlay-python-delivery/evidence.md`.
 #
