@@ -1,3 +1,12 @@
+## 2026-12-10 — ciclo 088: throttle de stat na extensão Python
+
+- **session_title**: `rclone-desktop-integration - throttle de stat na extensão Python (ciclo 088)`. **session_id**: `20261210T160000Z-ciclo-088-projection-throttle`. Base `dev @ 0f5bdfc`; sem PRs abertos; `main @ 5414249` (promoção 087 mergeada pelo SWE; reconciliação #372 mergeada).
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` pequena — fecha o follow-up de performance do ACR 084 (“um `os.stat` por arquivo por repaint”). Consumidor: thread de UI do Nemo/Nautilus em pastas grandes.
+- **Entrega `[EV]`**: `STAT_INTERVAL_MS = 100` e janela por processo em `ProjectionCache`; o `open`+`fstat` acontece no máximo a cada 100 ms, enquanto o TTL continua checado em toda chamada. `update_file_info_with_cache` aceita `now_ms` injetável para testes determinísticos.
+- **Testes `[EV]`**: 18 PASS, incluindo contagem de `os.open` (1; 0 em 50 ms; 1 em 150 ms) e TTL expirando quando o stat não recarrega (arquivo inalterado); validador Nemo PASS (pintura, expiração, troca, sem extensão).
+- **Gate**: `verify.sh` local `EXIT=0` (`[EV]` no evidence); CI remoto no head do PR `[NV]` até o push.
+- **`[NV]`**: percepção de fluidez numa pasta real com milhares de arquivos (o teste prova a contagem de syscalls; a sensação visual fica para o operador).
+
 ## 2026-12-10 — ciclo 087: estado instalado da família Python
 
 - **session_title**: `rclone-desktop-integration - estado instalado da família Python (ciclo 087)`. **session_id**: `20261210T125000Z-ciclo-087-python-installed-state`. Base `dev @ 53a43fd`; sem PRs abertos para `dev`; promoção #368 (`dev → main`) na fila do SWE.

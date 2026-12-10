@@ -24,6 +24,10 @@ import weakref
 from typing import Dict, List, Optional
 
 MAX_PROJECTION_BYTES = 4 * 1024 * 1024
+# The shell asks for a badge per visible file and repaints often; one open +
+# fstat per file per repaint is wasteful on large folders. Stat at most every
+# 100 ms per process; the TTL check still runs on every call.
+STAT_INTERVAL_MS = 100
 SCHEMA_VERSION = 1
 KNOWN_BADGES = {"ok", "remote", "partial", "syncing", "error", "unavailable"}
 EMBLEM_PREFIX = "rclone-"
@@ -66,6 +70,7 @@ class ProjectionCache:
         self._last_generation: int = 0
         self._generated_at_ms: int = 0
         self._expires_at_ms: int = 0
+        self._last_stat_ms: int = 0
         self._badges: Dict[str, str] = {}
 
     def clear(self) -> None:
@@ -77,6 +82,15 @@ class ProjectionCache:
         if not self._path:
             self.clear()
             return
+        now = int(time.time() * 1000) if now_ms is None else now_ms
+        elapsed = now - self._last_stat_ms
+        if 0 <= elapsed < STAT_INTERVAL_MS:
+            # A recent attempt already answered; the cached TTL check in
+            # badge_for still runs on every call. A negative delta means the
+            # wall clock stepped backwards: stat now instead of freezing
+            # until the clock catches up.
+            return
+        self._last_stat_ms = now
         try:
             # O_NOFOLLOW + O_NONBLOCK + regular-file check: a symlink must
             # not be followed, and a FIFO at the projection path must not
@@ -264,6 +278,7 @@ def update_file_info_with_cache(
     file,
     cache: ProjectionCache,
     painted: "weakref.WeakKeyDictionary[object, str]" = _PAINTED,
+    now_ms: Optional[int] = None,
 ) -> None:
     """Apply rclone emblems based on the projection cache.
 
@@ -280,7 +295,7 @@ def update_file_info_with_cache(
     local_path = location.get_path()
     if not local_path:
         return
-    badge = cache.badge_for(local_path)
+    badge = cache.badge_for(local_path, now_ms)
     previous = painted.get(file)
     if badge is None:
         if previous is not None:

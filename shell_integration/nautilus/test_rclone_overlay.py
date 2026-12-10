@@ -132,7 +132,7 @@ class ProjectionCacheTests(unittest.TestCase):
         with open(path, "w", encoding="utf-8") as fh:
             json.dump({"schemaVersion": 1, "generatedAtMs": now - 1000, "expiresAtMs": now + 5000, "generation": 2, "roots": [root], "entries": [{"path": root + "/a", "badge": "ok", "state": "LocalAvailable", "generation": 2}]}, fh)
         os.utime(path, (time.time() + 2, time.time() + 2))
-        self.assertIsNone(cache.badge_for(root + "/a", now))
+        self.assertIsNone(cache.badge_for(root + "/a", now + 150))
 
 
 class UpdateFileInfoContractTests(unittest.TestCase):
@@ -312,6 +312,93 @@ class ProjectionHardeningTests(unittest.TestCase):
         self.assertEqual(cache.badge_for(root + "/a", now), "rclone-remote")
         self.assertIsNone(cache.badge_for(root + "/a", now + 2000))
 
+    def test_backward_clock_step_does_not_freeze_stats(self):
+        now = int(time.time() * 1000)
+        root = "/mnt/rclone"
+        path = self._write(
+            {
+                "schemaVersion": 1,
+                "generatedAtMs": now - 1000,
+                "expiresAtMs": now + 5000,
+                "generation": 1,
+                "roots": [root],
+                "entries": [{"path": root + "/a", "badge": "remote", "state": "RemoteOnly", "generation": 1}],
+            }
+        )
+        cache = MOD.ProjectionCache(path)
+        self.assertEqual(cache.badge_for(root + "/a", now), "rclone-remote")
+
+        # The wall clock steps back an hour; a publisher snapshot valid in the
+        # new timeline must be read on the next call, not frozen for an hour.
+        back = now - 3_600_000
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(
+                {
+                    "schemaVersion": 1,
+                    "generatedAtMs": back - 1000,
+                    "expiresAtMs": back + 5000,
+                    "generation": 2,
+                    "roots": [root],
+                    "entries": [{"path": root + "/a", "badge": "ok", "state": "LocalAvailable", "generation": 2}],
+                },
+                fh,
+            )
+        os.utime(path, (time.time() + 1, time.time() + 1))
+        self.assertEqual(cache.badge_for(root + "/a", back + 1000), "rclone-ok")
+
+    def test_stat_is_throttled_and_ttl_still_applies(self):
+        now = int(time.time() * 1000)
+        root = "/mnt/rclone"
+        path = self._write(
+            {
+                "schemaVersion": 1,
+                "generatedAtMs": now - 1000,
+                "expiresAtMs": now + 1000,
+                "generation": 1,
+                "roots": [root],
+                "entries": [{"path": root + "/a", "badge": "remote", "state": "RemoteOnly", "generation": 1}],
+            }
+        )
+        cache = MOD.ProjectionCache(path)
+        calls = {"n": 0}
+        real_open = MOD.os.open
+
+        def counting_open(*args, **kwargs):
+            calls["n"] += 1
+            return real_open(*args, **kwargs)
+
+        MOD.os.open = counting_open
+        try:
+            self.assertEqual(cache.badge_for(root + "/a", now), "rclone-remote")
+            self.assertEqual(calls["n"], 1)
+
+            # A new snapshot inside the 100 ms window is not read yet...
+            with open(path, "w", encoding="utf-8") as fh:
+                json.dump(
+                    {
+                        "schemaVersion": 1,
+                        "generatedAtMs": now - 1000,
+                        "expiresAtMs": now + 1000,
+                        "generation": 2,
+                        "roots": [root],
+                        "entries": [{"path": root + "/a", "badge": "ok", "state": "LocalAvailable", "generation": 2}],
+                    },
+                    fh,
+                )
+            os.utime(path, (time.time() + 1, time.time() + 1))
+            self.assertEqual(cache.badge_for(root + "/a", now + 50), "rclone-remote")
+            self.assertEqual(calls["n"], 1)
+
+            # ...and is picked up after the window.
+            self.assertEqual(cache.badge_for(root + "/a", now + 150), "rclone-ok")
+            self.assertEqual(calls["n"], 2)
+
+            # The TTL check does not depend on the stat throttle.
+            self.assertIsNone(cache.badge_for(root + "/a", now + 2000))
+            self.assertEqual(calls["n"], 3)
+        finally:
+            MOD.os.open = real_open
+
     def test_badge_swap_invalidates_before_adding_the_new_one(self):
         now = int(time.time() * 1000)
         root = "/mnt/rclone"
@@ -344,7 +431,7 @@ class ProjectionHardeningTests(unittest.TestCase):
                 fh,
             )
         os.utime(path, (time.time() + 1, time.time() + 1))
-        MOD.update_file_info_with_cache(f, cache, painted)
+        MOD.update_file_info_with_cache(f, cache, painted, now + 150)
         self.assertEqual(f.invalidated, 1)
         self.assertEqual(f.added, ["rclone-ok"])
 
@@ -391,7 +478,7 @@ class ProjectionHardeningTests(unittest.TestCase):
                 fh,
             )
         os.utime(path, (time.time() + 1, time.time() + 1))
-        self.assertIsNone(cache.badge_for("/mnt/rclone/b", now))
+        self.assertIsNone(cache.badge_for("/mnt/rclone/b", now + 150))
         with open(path, "w", encoding="utf-8") as fh:
             json.dump(
                 {
@@ -405,7 +492,7 @@ class ProjectionHardeningTests(unittest.TestCase):
                 fh,
             )
         os.utime(path, (time.time() + 2, time.time() + 2))
-        self.assertEqual(cache.badge_for("/mnt/rclone/b", now), "rclone-remote")
+        self.assertEqual(cache.badge_for("/mnt/rclone/b", now + 300), "rclone-remote")
 
 
 if __name__ == "__main__":
