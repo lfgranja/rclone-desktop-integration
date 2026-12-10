@@ -2,7 +2,7 @@
 
 ## [0.0.3-alpha] — 2026-12-10
 
-Tag sobre a correção do ciclo 091 (Nautilus sem glifo de emblema quebrado, PR #389) e mudança no workflow de release: a GitHub Release passa a nascer com o instalador `.deb` anexado (build dos mesmos steps provados no `ci.yml`, somente quando a release é criada; tag já existente continua no-op sem build).
+Tag sobre a correção do ciclo 091 (Nautilus sem glifo de emblema quebrado, PR #389) e mudança no workflow de release: a GitHub Release passa a nascer com o instalador `.deb` anexado (build dos mesmos steps provados no `ci.yml` antes da criação, gate pela presença do asset: release que já tem o `.deb` continua no-op sem build; release sem asset é completada no rerun).
 
 ## [0.0.2-alpha] — 2026-12-10
 

@@ -3,7 +3,7 @@
 - **Date**: 2026-12-10
 - **Branch/worktree**: `feature/092-release-deb-asset` / `.specify/queue/worktrees/release-deb-asset`
 - **Base**: `dev @ 0f1bcf9`
-- **Head de implementação**: `6de217e` (gate completo nesse commit; este pin é delta documental)
+- **Head de implementação**: `6de217e` (gate completo nesse commit); delta de workflow/docs até `91c8150` revalidado por parse YAML + simulação do gate + secrets, com o gate completo do PR rodando no head final no CI
 
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|

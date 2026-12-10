@@ -43,12 +43,16 @@ jobs:
         run: |
           set -eu
           TAG="${{ steps.version.outputs.tag }}"
-          if gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null | grep -q '\.deb$'; then
-            echo "release $TAG already exists with deb asset"
-            echo "needed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "needed=true" >> "$GITHUB_OUTPUT"
-          fi
+          ASSETS=$(gh release view "$TAG" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          case "$ASSETS" in
+            *".deb"*)
+              echo "release $TAG already exists with deb asset"
+              echo "needed=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "needed=true" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
 
       # The steps below mirror the proven deb build in ci.yml (same pins,
       # same apt prerequisites, same build commands) so a freshly created
@@ -109,6 +113,9 @@ jobs:
           npm run build
           ./node_modules/.bin/tauri build --bundles deb
 
+      # Recovery note: rerun the failed run itself (same SHA) to attach the
+      # deb built from that commit; a newer push with an unchanged version
+      # would upload its own deb onto the older tag's release (--clobber).
       - name: Create release if missing
         if: steps.check.outputs.needed == 'true'
         env:
