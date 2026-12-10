@@ -8,6 +8,10 @@
     "specs/002-design-system/converge.md": {
       "bytes": 5820,
       "sha256": "5fd9ef42ccd562e36f043e60b10c3f86a95a52940d514be37cc323392a4498fe"
+    },
+    "specs/003-overlay-python-delivery/converge.md": {
+      "bytes": 603,
+      "sha256": "d25d60076854324e89ce53d927f0604e01bfbb1f44f46856439cb410ba35deaf"
     }
   },
   "schema_version": "087.1.0"

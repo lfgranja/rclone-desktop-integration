@@ -232,6 +232,89 @@ pub fn install_python_overlay_payload(
     Ok(installed)
 }
 
+/// Embedded form of the Python payload: the extension bytes and the six
+/// named icons. Kept separate from [`PythonOverlayPayload`] so the path-based
+/// installer (Dolphin, dev override) is unchanged.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PythonOverlayBytes<'a> {
+    extension: &'a [u8],
+    icons: Vec<(&'a str, &'a [u8])>,
+}
+
+impl<'a> PythonOverlayBytes<'a> {
+    /// Builds an embedded payload; unknown or missing icon names are rejected
+    /// by [`install_python_overlay_bytes`].
+    #[must_use]
+    pub fn new(extension: &'a [u8], icons: Vec<(&'a str, &'a [u8])>) -> Self {
+        Self { extension, icons }
+    }
+}
+
+/// Installs the embedded Python payload from memory into the per-user dirs.
+///
+/// Validation, atomicity, rollback (only files this call created) and the
+/// shared-icon retention rule mirror the path-based installer.
+///
+/// # Errors
+///
+/// Returns [`OverlayError::Failed`] when the payload is empty, has an unknown
+/// or incomplete icon set, or cannot be written.
+pub fn install_python_overlay_bytes(
+    payload: &PythonOverlayBytes<'_>,
+    paths: &PythonOverlayInstallPaths,
+) -> Result<Vec<PathBuf>, OverlayError> {
+    if payload.extension.is_empty() {
+        return Err(failed("python overlay extension payload is empty"));
+    }
+    let mut names: Vec<&str> = Vec::with_capacity(payload.icons.len());
+    for (name, bytes) in &payload.icons {
+        if !OVERLAY_ICON_FILES.contains(name) {
+            return Err(failed("overlay payload contains an unknown icon"));
+        }
+        if bytes.is_empty() {
+            return Err(failed("overlay icon payload is empty"));
+        }
+        names.push(name);
+    }
+    names.sort_unstable();
+    let mut expected = OVERLAY_ICON_FILES.to_vec();
+    expected.sort_unstable();
+    if names != expected {
+        return Err(failed("overlay payload is incomplete"));
+    }
+
+    let mut installed = Vec::with_capacity(paths.extension_dirs.len() + payload.icons.len());
+    let mut created = Vec::with_capacity(installed.capacity());
+    let outcome = (|| -> Result<(), OverlayError> {
+        for dir in &paths.extension_dirs {
+            let target = dir.join(PYTHON_OVERLAY_EXTENSION);
+            let existed = target.exists();
+            write_atomic(&target, payload.extension, 0o644)?;
+            installed.push(target.clone());
+            if !existed {
+                created.push(target);
+            }
+        }
+        for (name, bytes) in &payload.icons {
+            let target = paths.icon_dir.join(name);
+            let existed = target.exists();
+            write_atomic(&target, bytes, 0o644)?;
+            installed.push(target.clone());
+            if !existed {
+                created.push(target);
+            }
+        }
+        Ok(())
+    })();
+    if let Err(error) = outcome {
+        for path in &created {
+            let _ = fs::remove_file(path);
+        }
+        return Err(error);
+    }
+    Ok(installed)
+}
+
 /// Removes the Python overlay extension (and the shared icons when no other
 /// family still needs them).
 ///
@@ -412,6 +495,12 @@ fn require_file(path: &Path, message: &'static str) -> Result<(), OverlayError> 
 fn copy_atomic(source: &Path, destination: &Path, mode: u32) -> Result<(), OverlayError> {
     let bytes =
         fs::read(source).map_err(|err| failed(format!("overlay payload read failed: {err}")))?;
+    write_atomic(destination, &bytes, mode)
+}
+
+/// Writes `bytes` to `destination` atomically (temporary file plus rename in
+/// the destination directory) with explicit mode.
+fn write_atomic(destination: &Path, bytes: &[u8], mode: u32) -> Result<(), OverlayError> {
     let parent = destination
         .parent()
         .ok_or_else(|| failed("overlay destination has no parent directory"))?;
@@ -425,7 +514,7 @@ fn copy_atomic(source: &Path, destination: &Path, mode: u32) -> Result<(), Overl
     let temp = parent.join(format!(".{file_name}.{}-{nonce}.tmp", std::process::id()));
 
     let written = (|| -> std::io::Result<()> {
-        fs::write(&temp, &bytes)?;
+        fs::write(&temp, bytes)?;
         #[cfg(unix)]
         fs::set_permissions(&temp, fs::Permissions::from_mode(mode))?;
         #[cfg(not(unix))]
@@ -519,6 +608,82 @@ mod tests {
             uninstall_overlay(&paths).expect("second uninstall").len(),
             0
         );
+    }
+
+    #[test]
+    fn installs_and_removes_the_embedded_python_payload() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let home = temp.path().join("home");
+        let paths = PythonOverlayInstallPaths::for_home(&home);
+        let icons: Vec<(&str, &[u8])> = OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| (*name, name.as_bytes()))
+            .collect();
+        let payload = PythonOverlayBytes::new(b"# embedded", icons);
+
+        let installed = install_python_overlay_bytes(&payload, &paths).expect("install");
+        assert_eq!(installed.len(), 9);
+        for dir in &paths.extension_dirs {
+            let file = dir.join(PYTHON_OVERLAY_EXTENSION);
+            assert_eq!(fs::read(&file).expect("bytes"), b"# embedded");
+        }
+        let removed = uninstall_python_overlay(&paths).expect("remove");
+        assert_eq!(removed.len(), 9);
+    }
+
+    #[test]
+    fn failed_embedded_install_rolls_back_only_created_files() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let home = temp.path().join("home");
+        let paths = PythonOverlayInstallPaths::for_home(&home);
+        let icons: Vec<(&str, &[u8])> = OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| (*name, name.as_bytes()))
+            .collect();
+        let payload = PythonOverlayBytes::new(b"# embedded", icons);
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            // Make the icon directory read-only so the icon writes fail after
+            // the extension files were created.
+            fs::create_dir_all(&paths.icon_dir).expect("icon dir");
+            let _ = fs::set_permissions(&paths.icon_dir, fs::Permissions::from_mode(0o555));
+            let read_only = fs::write(paths.icon_dir.join(".probe"), b"x").is_err();
+            if read_only {
+                let result = install_python_overlay_bytes(&payload, &paths);
+                assert!(result.is_err(), "read-only icon dir must fail");
+                for dir in &paths.extension_dirs {
+                    assert!(
+                        !dir.join(PYTHON_OVERLAY_EXTENSION).exists(),
+                        "created extension files must be rolled back"
+                    );
+                }
+            }
+            let _ = fs::remove_file(paths.icon_dir.join(".probe"));
+            let _ = fs::set_permissions(&paths.icon_dir, fs::Permissions::from_mode(0o755));
+        }
+    }
+
+    #[test]
+    fn embedded_python_payload_rejects_empty_and_incomplete_sets() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let paths = PythonOverlayInstallPaths::for_home(&temp.path().join("home"));
+        let empty = PythonOverlayBytes::new(b"", Vec::new());
+        assert!(install_python_overlay_bytes(&empty, &paths).is_err());
+
+        let svg: &[u8] = b"svg";
+        let one: Vec<(&str, &[u8])> = vec![(OVERLAY_ICON_FILES[0], svg)];
+        let incomplete = PythonOverlayBytes::new(b"# ext", one);
+        assert!(install_python_overlay_bytes(&incomplete, &paths).is_err());
+
+        let unknown: Vec<(&str, &[u8])> = OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| (*name, svg))
+            .chain(std::iter::once(("foreign.svg", svg)))
+            .collect();
+        let extra = PythonOverlayBytes::new(b"# ext", unknown);
+        assert!(install_python_overlay_bytes(&extra, &paths).is_err());
     }
 
     #[test]
