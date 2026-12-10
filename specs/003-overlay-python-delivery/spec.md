@@ -73,7 +73,7 @@ After an embedded install, removal deletes exactly those files; a partial instal
 - **FR-003**: The install MUST work with an unset `RCLONE_OVERLAY_PAYLOAD_DIR` and no external payload directory.
 - **FR-004**: The existing fixed error strings MUST be preserved for the failure paths that remain (no home, write failure), with no path/secret leakage.
 - **FR-005**: Removing the family MUST delete exactly the files installed by this feature and keep the shared-icon retention rule when Dolphin is still installed.
-- **FR-006**: The precedence MUST be: (1) `RCLONE_OVERLAY_PAYLOAD_DIR` when set and valid (development override); (2) the embedded payload; (3) an XDG payload directory only as a legacy fallback when the binary has no embedded payload (a build without it fails at compile time per FR-007, so this is effectively unreachable in shipped builds). The rule MUST be documented in the command docs.
+- **FR-006**: The precedence MUST be: (1) `RCLONE_OVERLAY_PAYLOAD_DIR` when set and valid (development override); (2) the embedded payload; (3) an XDG payload directory is legacy and has no code branch (a build without the embedded payload fails at compile time per FR-007, so this tier is unreachable by design). The rule MUST be documented in the command docs.
 - **FR-007**: A binary compiled without the embedded assets MUST fail the build, not the first install.
 - **FR-008**: The installed-state query MUST keep reporting "installed" only when the three extension files exist, and a reinstall MUST repair a partial install.
 

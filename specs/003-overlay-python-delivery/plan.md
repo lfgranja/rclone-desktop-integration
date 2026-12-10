@@ -6,7 +6,7 @@
 
 ## Summary
 
-Compile the Python overlay payload (script + six SVGs, ~13 KB) into the Tauri binary with `include_bytes!`, and install it from memory when the user enables the family. Precedence: `RCLONE_OVERLAY_PAYLOAD_DIR` (explicit dev override, must be complete/readable; invalid ⇒ fixed error, no silent fallback) → embedded payload → XDG payload dir (legacy, effectively unreachable because a build without the embedded assets fails at compile time). No network, no new persistent state, no new permission.
+Compile the Python overlay payload (script + six SVGs, ~13 KB) into the Tauri binary with `include_bytes!`, and install it from memory when the user enables the family. Precedence: `RCLONE_OVERLAY_PAYLOAD_DIR` (explicit dev override, must be complete/readable; invalid ⇒ fixed error, no silent fallback) → embedded payload → XDG payload dir (legacy, no code branch; unreachable because a build without the embedded assets fails at compile time). No network, no new persistent state, no new permission.
 
 ## Technical Context
 
