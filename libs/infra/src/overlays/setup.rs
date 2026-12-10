@@ -232,7 +232,8 @@ pub fn install_python_overlay_payload(
     Ok(installed)
 }
 
-/// Removes the Python overlay extension and its icons (only our files).
+/// Removes the Python overlay extension (and the shared icons when no other
+/// family still needs them).
 ///
 /// Missing files are not an error. Returns removed file paths.
 ///
@@ -555,6 +556,40 @@ mod tests {
         assert_eq!(removed.len(), 7);
         assert!(!dolphin.icon_dir.join("rclone-ok.svg").exists());
         assert_eq!(uninstall_overlay(&dolphin).expect("idempotent").len(), 0);
+    }
+
+    #[test]
+    fn uninstall_dolphin_first_keeps_icons_for_the_python_family() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let home = temp.path().join("home");
+        let dolphin = OverlayInstallPaths::for_home(&home);
+        let python = PythonOverlayInstallPaths::for_home(&home);
+        let dolphin_payload = payload(temp.path());
+        let payload_dir = temp.path().join("python-payload");
+        fs::create_dir_all(&payload_dir).expect("payload dir");
+        let ext = payload_dir.join(PYTHON_OVERLAY_EXTENSION);
+        fs::write(&ext, b"# ext").expect("ext");
+        let icons = OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| {
+                let icon = payload_dir.join(name);
+                fs::write(&icon, name.as_bytes()).expect("icon");
+                icon
+            })
+            .collect();
+        let python_payload = PythonOverlayPayload::new(ext, icons);
+        install_overlay_payload(&dolphin_payload, &dolphin).expect("dolphin install");
+        install_python_overlay_payload(&python_payload, &python).expect("python install");
+
+        // Removing Dolphin first must keep the icons the Python family uses.
+        let removed = uninstall_overlay(&dolphin).expect("dolphin uninstall");
+        assert_eq!(removed.len(), 1, "only the plugin goes first");
+        assert!(dolphin.icon_dir.join("rclone-ok.svg").is_file());
+
+        // The last family out removes the shared icons.
+        let removed = uninstall_python_overlay(&python).expect("python uninstall");
+        assert_eq!(removed.len(), 9);
+        assert!(!dolphin.icon_dir.join("rclone-ok.svg").exists());
     }
 
     #[test]

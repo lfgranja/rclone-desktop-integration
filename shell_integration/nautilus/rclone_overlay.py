@@ -78,9 +78,12 @@ class ProjectionCache:
             self.clear()
             return
         try:
-            # O_NOFOLLOW + regular-file check: a FIFO/device/symlink at the
-            # projection path must never block or be followed by the shell.
-            fd = os.open(self._path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+            # O_NOFOLLOW + O_NONBLOCK + regular-file check: a symlink must
+            # not be followed, and a FIFO at the projection path must not
+            # block the shell's UI thread (O_NONBLOCK is inert for regular
+            # files, so the normal read path is unchanged).
+            flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            fd = os.open(self._path, flags)
         except OSError:
             self._forget_stat()
             self.clear()
@@ -251,16 +254,6 @@ def _load_file_manager():
 
 FM, GObject, _NAMESPACE_LOADED = _load_file_manager()
 _CACHE = ProjectionCache()
-EMBLEM_NAMES = (
-    "rclone-ok",
-    "rclone-remote",
-    "rclone-partial",
-    "rclone-syncing",
-    "rclone-error",
-    "rclone-unavailable",
-)
-
-
 # FileInfo exposes add_emblem only (no per-emblem removal): when an emblem we
 # painted must disappear, ask the shell to rebuild that file's info instead of
 # guessing. The set is weak so closed windows do not leak.
@@ -306,13 +299,19 @@ def update_file_info_with_cache(
         add(badge)
 
 
+def apply_update(file, cache: ProjectionCache) -> bool:
+    """Runs the update and reports success; never raises into the shell."""
+    try:
+        update_file_info_with_cache(file, cache)
+        return True
+    except Exception:
+        return False
+
+
 if FM is not None and GObject is not None:
 
     class RcloneOverlayExtension(GObject.GObject, FM.InfoProvider):
         def update_file_info(self, file):  # type: ignore[override]
-            try:
-                update_file_info_with_cache(file, _CACHE)
-            except Exception:
-                # Never crash the file manager process.
-                pass
+            # Never crash the file manager process.
+            apply_update(file, _CACHE)
             return FM.OperationResult.COMPLETE

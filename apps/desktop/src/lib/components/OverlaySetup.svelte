@@ -61,7 +61,6 @@
     type="button"
     data-testid="overlay-setup-show"
     aria-expanded={!dismissed}
-    aria-controls={dismissed ? undefined : 'overlay-setup'}
     onclick={show}
   >
     Mostrar integrações

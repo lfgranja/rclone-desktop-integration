@@ -75,8 +75,11 @@ pub fn install_dolphin_overlay() -> Result<Vec<String>, String> {
     );
     let payload_dir = resolve_payload_dir(env_override.as_deref(), &data_dirs)
         .ok_or_else(|| "overlay payload is not available".to_owned())?;
-    let data_home = data_home_from_env()?;
-    install_dolphin_overlay_impl(&payload_dir, &data_home)
+    // Qt scans `$HOME/.local/share/qt6/plugins` (and QT_PLUGIN_PATH); it does
+    // not honour XDG_DATA_HOME, so this family keeps the home-based target
+    // that capability detection also probes.
+    let home = home_from_env()?;
+    install_dolphin_overlay_impl(&payload_dir, &home)
 }
 
 /// Payload location a distribution subpackage (or a dev build) can populate.
@@ -142,20 +145,40 @@ pub fn resolve_data_home(xdg_data_home: Option<&str>, home: &Path) -> PathBuf {
         .unwrap_or_else(|| home.join(".local/share"))
 }
 
-/// Resolves the data home from the process environment.
+/// Resolves the user home from the process environment.
 ///
 /// # Errors
 ///
 /// Returns a fixed message when `HOME` is unavailable.
-fn data_home_from_env() -> Result<PathBuf, String> {
-    let home = std::env::var("HOME")
+fn home_from_env() -> Result<PathBuf, String> {
+    std::env::var("HOME")
         .ok()
         .filter(|value| !value.is_empty())
-        .ok_or_else(|| "home directory is not available".to_owned())?;
-    Ok(resolve_data_home(
-        std::env::var("XDG_DATA_HOME").ok().as_deref(),
-        Path::new(&home),
-    ))
+        .map(PathBuf::from)
+        .ok_or_else(|| "home directory is not available".to_owned())
+}
+
+/// Resolves the XDG data home for the GTK/Python family.
+///
+/// An absolute `XDG_DATA_HOME` is sufficient on its own; `HOME` is only
+/// consulted for the `$HOME/.local/share` fallback.
+///
+/// # Errors
+///
+/// Returns a fixed message when neither source is available.
+fn data_home_from_env() -> Result<PathBuf, String> {
+    let xdg = std::env::var("XDG_DATA_HOME").ok();
+    match std::env::var("HOME")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+    {
+        Some(home) => Ok(resolve_data_home(xdg.as_deref(), &home)),
+        None => xdg
+            .map(PathBuf::from)
+            .filter(|path| path.is_absolute())
+            .ok_or_else(|| "home directory is not available".to_owned()),
+    }
 }
 
 /// Resolves the overlay payload directory.
@@ -190,7 +213,7 @@ pub fn resolve_payload_dir(env_override: Option<&str>, data_dirs: &[PathBuf]) ->
 /// See [`install_dolphin_overlay`]. Failures carry only fixed strings.
 pub fn install_dolphin_overlay_impl(
     payload_dir: &Path,
-    data_home: &Path,
+    home: &Path,
 ) -> Result<Vec<String>, String> {
     let payload = OverlayPayload::new(
         payload_dir.join(rclone_infra::DOLPHIN_OVERLAY_PLUGIN),
@@ -199,7 +222,7 @@ pub fn install_dolphin_overlay_impl(
             .map(|name| payload_dir.join(name))
             .collect(),
     );
-    let paths = OverlayInstallPaths::for_data_home(data_home);
+    let paths = OverlayInstallPaths::for_home(home);
     let installed = install_overlay_payload(&payload, &paths)
         .map_err(|_| "unable to install overlay integration".to_owned())?;
     Ok(installed
@@ -219,8 +242,8 @@ pub fn install_dolphin_overlay_impl(
 /// removed.
 #[tauri::command]
 pub fn remove_dolphin_overlay() -> Result<usize, String> {
-    let data_home = data_home_from_env()?;
-    remove_dolphin_overlay_impl(&data_home)
+    let home = home_from_env()?;
+    remove_dolphin_overlay_impl(&home)
 }
 
 /// Testable command body for [`remove_dolphin_overlay`].
@@ -228,8 +251,8 @@ pub fn remove_dolphin_overlay() -> Result<usize, String> {
 /// # Errors
 ///
 /// See [`remove_dolphin_overlay`]. Failures carry only fixed strings.
-pub fn remove_dolphin_overlay_impl(data_home: &Path) -> Result<usize, String> {
-    let paths = OverlayInstallPaths::for_data_home(data_home);
+pub fn remove_dolphin_overlay_impl(home: &Path) -> Result<usize, String> {
+    let paths = OverlayInstallPaths::for_home(home);
     uninstall_overlay(&paths)
         .map(|removed| removed.len())
         .map_err(|_| "unable to remove overlay integration".to_owned())

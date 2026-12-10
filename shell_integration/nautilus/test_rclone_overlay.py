@@ -193,19 +193,15 @@ class UpdateFileInfoContractTests(unittest.TestCase):
         self.assertEqual(f2.added, [])
         self.assertEqual(f2.invalidated, 0)
 
-    def test_invalidate_exception_does_not_crash(self):
+    def test_wrapper_swallows_errors_and_missing_invalidate_api(self):
         cache, root = self._cache()
-        painted = MOD.weakref.WeakKeyDictionary()
 
         class Weird(FakeFile):
             def add_emblem(self, name):
                 raise RuntimeError("boom")
 
-        f = Weird(root + "/a")
-        try:
-            MOD.update_file_info_with_cache(f, cache, painted)
-        except RuntimeError:
-            pass  # the extension wrapper swallows it; here we just assert shape
+        weirds = Weird(root + "/a")
+        self.assertFalse(MOD.apply_update(weirds, cache))  # reports failure, never raises
 
         class NoApi(FakeFile):
             invalidate_extension_info = None
@@ -315,6 +311,53 @@ class ProjectionHardeningTests(unittest.TestCase):
         cache = MOD.ProjectionCache(path)
         self.assertEqual(cache.badge_for(root + "/a", now), "rclone-remote")
         self.assertIsNone(cache.badge_for(root + "/a", now + 2000))
+
+    def test_badge_swap_invalidates_before_adding_the_new_one(self):
+        now = int(time.time() * 1000)
+        root = "/mnt/rclone"
+        path = self._write(
+            {
+                "schemaVersion": 1,
+                "generatedAtMs": now - 1000,
+                "expiresAtMs": now + 5000,
+                "generation": 1,
+                "roots": [root],
+                "entries": [{"path": root + "/a", "badge": "remote", "state": "RemoteOnly", "generation": 1}],
+            }
+        )
+        cache = MOD.ProjectionCache(path)
+        painted = MOD.weakref.WeakKeyDictionary()
+        f = FakeFile(root + "/a")
+        MOD.update_file_info_with_cache(f, cache, painted)
+        self.assertEqual(f.added, ["rclone-remote"])
+
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(
+                {
+                    "schemaVersion": 1,
+                    "generatedAtMs": now - 1000,
+                    "expiresAtMs": now + 5000,
+                    "generation": 2,
+                    "roots": [root],
+                    "entries": [{"path": root + "/a", "badge": "ok", "state": "LocalAvailable", "generation": 2}],
+                },
+                fh,
+            )
+        os.utime(path, (time.time() + 1, time.time() + 1))
+        MOD.update_file_info_with_cache(f, cache, painted)
+        self.assertEqual(f.invalidated, 1)
+        self.assertEqual(f.added, ["rclone-ok"])
+
+    def test_fifo_at_projection_path_does_not_block(self):
+        root = "/mnt/rclone"
+        directory = tempfile.mkdtemp()
+        fifo = os.path.join(directory, "overlay-projection.json")
+        os.mkfifo(fifo)
+        self.addCleanup(lambda: os.path.exists(fifo) and os.remove(fifo))
+        cache = MOD.ProjectionCache(fifo)
+        started = time.time()
+        self.assertIsNone(cache.badge_for(root + "/a", int(time.time() * 1000)))
+        self.assertLess(time.time() - started, 1.0)
 
     def test_generation_recovery_and_path_normalization(self):
         now = int(time.time() * 1000)
