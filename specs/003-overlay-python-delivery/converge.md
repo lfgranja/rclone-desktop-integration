@@ -9,3 +9,4 @@
 - 2026-12-10: tasks T001–T007 mapped to issues #376–#382.
 - 2026-12-10: implementation landed in the branch (infra bytes installer, embedded constants, resolver, command, tests, README); evidence recorded under `.specify/validations/overlay-python-delivery/`.
 - 2026-12-10: local gate pending; R4 not issued; release not executed.
+- 2026-12-10: gate local PASS em `c47f4f8` (root + crate Tauri); ACR r1 `needs-changes` (C1 código não commitado, H1 evidência sem o crate) → corrigido; ACR r2 `correct-with-findings` sem blocker; CI do PR verde em `2029a64`.
