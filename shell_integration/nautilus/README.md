@@ -41,6 +41,8 @@ purpose (the payload is versioned with the app).
   `scalable/emblems` icons, a local `index.theme` and a refreshed icon cache).
   The visual commitment is therefore Nemo + Caja; revalidate Nautilus if the
   shell changes (`scripts/ci/nautilus_overlay_validate.sh` is a tripwire).
+  The extension therefore does not call `add_emblem` under the Nautilus
+  namespace at all, avoiding the missing-image glyph on projected files.
 - The extension only reads the ADR 0005 projection; it never calls rclone and
   never reads credentials.
 

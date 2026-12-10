@@ -1,3 +1,10 @@
+## 2026-12-10 — ciclo 091: Nautilus sem glifo de emblema quebrado
+
+- **session_title**: `rclone-desktop-integration - Nautilus sem glifo quebrado (ciclo 091)`. **session_id**: `20261210T213335Z-ciclo-091-nautilus-emblem-guard`. Base `dev @ e20c720` (090 encerrado: #386/#387/#388 mergeados, tag `v0.0.2-alpha`); abertura §3 sem PRs abertos, árvore limpa, `pr181`/`revert-156` preservados; branches mergeadas 082/083 apagadas com manifesto.
+- **Decisão 80/20 `[EV]`**: `CORREÇÃO` — fecha o resíduo visual do ciclo 090. Placar §F: B1 glifo no Nautilus `4×5×3` (esforço 1, risco 1) = 15,0, à frente de issues antigas (6,4) e release sem assets (1,1). Consumidor: usuário do Nautilus, que hoje vê um glifo cinza de imagem ausente em cada arquivo projetado.
+- **DoD**: `rclone_overlay.py` não chama `add_emblem` sob o namespace Nautilus (provider segue carregado/chamado; Nemo/Caja inalterados); testes Python provam “Nautilus nunca adiciona” e “Nemo/Caja continuam pintando”; suíte sobe de 18 para 20 testes e o `verify.sh` acompanha; lab Nautilus em sandbox mostra documentos sem glifo (inspeção visual); gate completo + ACR + PR com tríade do §6.
+- **Comportamento preservado declarado**: Nemo/Caja pintam exatamente como antes; remoção/expiração/swap inalterados; Dolphin intocado; nenhum comando/permissão/estado novo.
+
 ## 2026-12-10 — ciclo 090: validação real em host/sandbox e emissão R4/R7 com ressalvas
 
 - **session_title**: `rclone-desktop-integration - validação real e R4/R7 (ciclo 090)`. **session_id**: `20261210T181500Z-ciclo-089-embed-payload` (mesma sessão do ciclo 089). Base `dev @ fe1b914` (após #384 mergeado pelo SWE em `ae69f20` e reconciliação #385).
