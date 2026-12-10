@@ -25,7 +25,7 @@
 - Venue: Xvfb virtual display (`xvfb-run -a -s "-screen 0 1280x800x24"`) + dbus privado + HOME/XDG_RUNTIME_DIR/XDG_DATA_HOME isolados em `/tmp`. Nenhuma janela/foco na sessão Wayland real do usuário.
 - Sandbox: `/tmp/rclone-overlay-gui-283070` (temporário).
 - Projeção ADR-0005 real: schema v1, generation 1, TTL válido, root `/tmp/.../testdir`, 3 entradas (remote/ok/syncing).
-- Nemo 3.0 (`nemo --no-desktop`) renderizado no Xvfb; captura real: `/tmp/rclone-overlay-gui-283070/out/nemo-root.png` (1280x800). Análise de pixels detectou cor `#38BDF8` do emblema `rclone-remote` (310 px, bbox x=365..388 y=123..146). **PASS parcial [EV]**: emblema remoto renderizado no Nemo.
+- Nemo 3.0 (`nemo --no-desktop`) renderizado no Xvfb; captura real: `/tmp/rclone-overlay-gui-283070/out/nemo-root.png` (1280x800). Análise de pixels detectou `#38BDF8` do emblema `rclone-remote` (284 px exatos; ~310 com tolerância de cor, bbox x=365..388 y=123..146). **PASS parcial [EV]**: emblema remoto renderizado no Nemo.
 - [NV] Emblemas `ok`/`syncing` não confirmados por heurística de cor na mesma captura.
 - [NV] Nautilus 4.1 GUI no Xvfb: não renderizou janela útil (ambiente mínimo; erros Tracker/Mutter/DBus). Contrato GI Nautilus 4.1 passou no teste automatizado.
 - [NV] Caja runtime: `python3-caja` loader ausente neste host; typelib Caja-2.0 existe. Arquivo instalado apenas como preparo (sem claim).
@@ -50,7 +50,7 @@ Verdict at review: `needs-changes`. Findings and disposition (fix-or-record):
 | medium | No read-only installed-state query for the Python family | **Recorded as follow-up** (PR #360 non-blocking): Dolphin has `overlay_support`; Python row shows static state. Tracked in this evidence file for the next cycle. |
 | medium | Rollback deleted files that a previous working install owned | **Fixed**: install tracks "created by this call" and rolls back only those; failed-upgrade test added (`failed_upgrade_keeps_the_previous_python_install`). Applied to both families. |
 | low | Evidence claimed icons in `emblems` (installer doesn't write there) | **Fixed** (row 7 above). |
-| low | `unittest discover` green with zero tests | **Fixed**: `verify.sh` asserts `Ran 14 tests` and final `OK`. |
+| low | `unittest discover` green with zero tests | **Fixed**: `verify.sh` asserts the current count (16 at the fix head) and final `OK`. |
 | low | Roots lexical only / projection trust boundary doc overstated | **Fixed (normalization)**: `normalize_path` rejects relative paths and collapses `..`; entries stored normalized. ADR-0005 trust boundary statement updated in module docstring. |
 | low | FIFO/device at projection path could block the UI thread | **Fixed (round 2)**: `O_NOFOLLOW` + `O_NONBLOCK` + `S_ISREG` + size cap via `fstat`; FIFO test asserts no block. The round‑1 claim (before `O_NONBLOCK`) was wrong and is corrected here. |
 | low | mtime+size only cache invalidation | **Fixed**: key extended with inode and ctime. |
