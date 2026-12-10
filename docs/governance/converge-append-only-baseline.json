@@ -2,12 +2,16 @@
   "enforce_unbaselined": true,
   "files": {
     "specs/001-rclone-desktop-integration/converge.md": {
-      "bytes": 5055,
-      "sha256": "d81baa7c0e5f199efd2c1bd04da06338d675f4d4677e5d284f365332732e102a"
+      "bytes": 48053,
+      "sha256": "5d5c603049c6ab753fc475d0d901c0c778ac1550cfe5ee722715205a39e747bb"
     },
     "specs/002-design-system/converge.md": {
-      "bytes": 5820,
-      "sha256": "5fd9ef42ccd562e36f043e60b10c3f86a95a52940d514be37cc323392a4498fe"
+      "bytes": 6914,
+      "sha256": "a8b1ada831326e8c4426ca00b7e5ba5272a0b72625182eebeda34db37ae20d17"
+    },
+    "specs/003-overlay-python-delivery/converge.md": {
+      "bytes": 603,
+      "sha256": "d25d60076854324e89ce53d927f0604e01bfbb1f44f46856439cb410ba35deaf"
     }
   },
   "schema_version": "087.1.0"
