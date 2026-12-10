@@ -1,3 +1,12 @@
+## 2026-12-10 — ciclo 087: estado instalado da família Python
+
+- **session_title**: `rclone-desktop-integration - estado instalado da família Python (ciclo 087)`. **session_id**: `20261210T125000Z-ciclo-087-python-installed-state`. Base `dev @ 53a43fd`; sem PRs abertos para `dev`; promoção #368 (`dev → main`) na fila do SWE.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` pequena — fecha o follow-up médio do ACR 084 (“sem consulta read-only de estado; badge estático e botões sempre habilitados”). Consumidor: usuário no painel + e2e. Sem novo assess: deriva da decisão 084 (família separada) e da UX do Dolphin.
+- **Entrega `[EV]`**: comando Tauri `python_overlay_installed` (true só com os três arquivos de extensão; parcial não conta), API TS validada, store com `installed: boolean | null` e `refreshInstalled` (leitura falha ⇒ `null`), UI com badge `Instalada`/`Não ativada`/`Estado desconhecido` e botão alternado, refresh no mount e após install/remove.
+- **Testes `[EV]`**: Rust (instalado/parcial, só-ícones do Dolphin, ícones removidos após instalar), store (refresh/after install/failed action re-reads/read failure), API (booleano), e2e (badge available→installed→available), `svelte-check` 0/0.
+- **Gate**: `verify.sh` local `EXIT=0` (`[EV]` no evidence); CI remoto no head do PR `[NV]` até o push — resultado registrado no PR.
+- **`[NV]`**: validação manual do badge no painel real com os arquivos presentes/removidos; o mock cobre o contrato, o host real fica para o operador.
+
 ## 2026-12-10 — ciclo 085: ciclo de vida do emblema no Nemo real
 
 - **session_title**: `rclone-desktop-integration - ciclo de vida do emblema (ciclo 085)`. **session_id**: `20261210T051000Z-ciclo-085-emblem-lifecycle`. Base `dev @ f2538d1`; sem PRs abertos; sem herança; `main @ b7cc5b0` (promoção 084 mergeada pelo SWE).

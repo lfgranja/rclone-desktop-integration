@@ -9,6 +9,8 @@
 export interface OverlaySetupClient {
   install(): Promise<string[]>;
   remove(): Promise<number>;
+  /** Optional read-only state; Dolphin reports it through overlay_support. */
+  installed?(): Promise<boolean>;
 }
 
 export interface OverlaySetupHooks {
@@ -27,6 +29,13 @@ export interface OverlaySetupStore {
   readonly error: string | null;
   /** Outcome of the last successful action; cleared when a new one starts. */
   readonly message: string | null;
+  /**
+   * Whether the integration is installed, when the client can report it.
+   * `null` before the first read, when the read failed, or when the client
+   * has no read-only state (Dolphin).
+   */
+  readonly installed: boolean | null;
+  refreshInstalled(): Promise<void>;
   install(): Promise<void>;
   remove(): Promise<void>;
 }
@@ -78,6 +87,10 @@ export class MockOverlaySetupClient implements OverlaySetupClient {
     this.#hooks.onRemoved?.();
     return removed;
   }
+
+  async installed(): Promise<boolean> {
+    return this.#installed > 0;
+  }
 }
 
 export function createOverlaySetupStore(
@@ -87,6 +100,20 @@ export function createOverlaySetupStore(
   let busy = $state(false);
   let error = $state<string | null>(null);
   let message = $state<string | null>(null);
+  let installed = $state<boolean | null>(null);
+
+  async function refreshInstalled(): Promise<void> {
+    if (client.installed === undefined) {
+      installed = null;
+      return;
+    }
+    try {
+      installed = await client.installed();
+    } catch {
+      // A failed read is surfaced as unknown state, never as "not installed".
+      installed = null;
+    }
+  }
 
   async function run(action: () => Promise<string>): Promise<void> {
     if (busy) return;
@@ -95,8 +122,12 @@ export function createOverlaySetupStore(
     message = null;
     try {
       message = await action();
+      await refreshInstalled();
       hooks.onChanged?.();
     } catch (cause) {
+      // A failed action can leave a partial install/removal on disk; re-read
+      // the truth instead of keeping the pre-action badge.
+      await refreshInstalled();
       error = cause instanceof Error ? cause.message : String(cause);
     } finally {
       busy = false;
@@ -113,6 +144,10 @@ export function createOverlaySetupStore(
     get message() {
       return message;
     },
+    get installed() {
+      return installed;
+    },
+    refreshInstalled,
     install: () =>
       run(async () => {
         const files = await client.install();
