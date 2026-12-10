@@ -4,7 +4,7 @@
 - **Branch/worktree**: `feature/089-embed-overlay-payload` / `.specify/queue/worktrees/embed-overlay-payload`
 - **Base**: `dev @ 3f2790f`
 - **Head do PR**: `2029a64`; implementação em `c47f4f8` (gate completo executado nesse commit, árvore limpa; `2029a64` é delta documental)
-- **Ciclo 090 (validação real)**: branch `feature/090-real-host-validation` sobre `dev @ fe1b914`; artefato deb da CI em `ab8e411`
+- **Ciclo 090 (validação real)**: branch `feature/090-real-host-validation` sobre `dev @ fe1b914`; artefato deb da CI em `ab8e411`; head de implementação `527bed9`
 
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
@@ -15,6 +15,7 @@
 | 5 | `bash scripts/ci/nemo_overlay_validate.sh` | `NEMO_OVERLAY_VALIDATE: PASS`, `EXIT=0`; contagens fresh/expired/swap/noext inalteradas | PASS |
 | 6 | `bash verify.sh` (head `c47f4f8`) + crate Tauri | `EXIT=0`; `verify: PASS`; 54 e2e; `secrets-hygiene: PASS (734)`; crate `cargo test` 97 passed em 13 suítes | PASS |
 | 7 | Build sem `shell_integration/nautilus/` (mutação: mover o diretório e `cargo check`) | `error: couldn't read .../rclone-unavailable.svg`; `EXIT=101` | PASS: falha em compile time |
+| 8 | Ciclo 090: crate Tauri (`fmt --check`, `clippy -D warnings`, `cargo test --locked`) + `bash verify.sh` no head `527bed9` | `fmt=0 clippy=0 test=0`; `verify: PASS EXIT=0`; 54 e2e; `secrets-hygiene: PASS (794, 0 findings)` | PASS |
 
 ## Validações de computer use (ciclo 089)
 
