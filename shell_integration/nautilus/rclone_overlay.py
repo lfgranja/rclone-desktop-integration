@@ -279,6 +279,7 @@ def update_file_info_with_cache(
     cache: ProjectionCache,
     painted: "weakref.WeakKeyDictionary[object, str]" = _PAINTED,
     now_ms: Optional[int] = None,
+    manager_namespace: Optional[str] = _NAMESPACE_LOADED,
 ) -> None:
     """Apply rclone emblems based on the projection cache.
 
@@ -286,7 +287,15 @@ def update_file_info_with_cache(
     Any exception is swallowed; callers must never crash the file manager.
     Nautilus/Nemo expose `add_emblem` only, so a stale emblem is cleared via
     `invalidate_extension_info`, which rebuilds the info without our emblems.
+
+    Under the Nautilus namespace this is deliberately a no-op: cycle 090
+    visual evidence showed the current Nautilus grid view does not draw our
+    colored emblems and instead shows a tiny grey missing-image glyph on
+    every projected file. The visual commitment is therefore Nemo + Caja,
+    and Nautilus stays provider-only (loaded and called, never painted).
     """
+    if manager_namespace == "Nautilus":
+        return
     if file.get_uri_scheme() != "file":
         return
     location = file.get_location()
@@ -314,10 +323,14 @@ def update_file_info_with_cache(
         add(badge)
 
 
-def apply_update(file, cache: ProjectionCache) -> bool:
+def apply_update(
+    file,
+    cache: ProjectionCache,
+    manager_namespace: Optional[str] = _NAMESPACE_LOADED,
+) -> bool:
     """Runs the update and reports success; never raises into the shell."""
     try:
-        update_file_info_with_cache(file, cache)
+        update_file_info_with_cache(file, cache, manager_namespace=manager_namespace)
         return True
     except Exception:
         return False
