@@ -26,6 +26,7 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Create release if missing
+        id: create
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -34,6 +35,7 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "release $TAG already exists"
+            echo "created=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           PRERELEASE_FLAG=""
@@ -45,3 +47,63 @@ jobs:
             --title "$TAG" \
             --notes "Release $TAG (automated on main). See PRs merged into dev/main for evidence." \
             $PRERELEASE_FLAG
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
+      # The steps below mirror the proven deb build in ci.yml (same pins,
+      # same apt prerequisites, same build commands) so a freshly created
+      # release carries the installable .deb as an asset from birth. They
+      # run only when the step above actually created the release; an
+      # already-existing tag stays a fast no-op with no build.
+      - name: Set up Node.js 22 with npm cache
+        if: steps.create.outputs.created == 'true'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/desktop/package-lock.json
+
+      - name: Read pinned Rust toolchain from rust-toolchain.toml
+        if: steps.create.outputs.created == 'true'
+        id: rust
+        run: echo "channel=$(python3 -c 'import tomllib; print(tomllib.load(open("rust-toolchain.toml", "rb"))["toolchain"]["channel"])')" >> "$GITHUB_OUTPUT"
+
+      - name: Install Rust toolchain from rust-toolchain.toml
+        if: steps.create.outputs.created == 'true'
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master
+        with:
+          toolchain: ${{ steps.rust.outputs.channel }}
+          components: clippy, rustfmt
+
+      - name: Install Tauri Linux prerequisites (bounded)
+        if: steps.create.outputs.created == 'true'
+        timeout-minutes: 20
+        run: |
+          sudo apt-get -o Acquire::Retries=5 update
+          sudo apt-get -o Acquire::Retries=5 install -y --no-install-recommends \
+            libwebkit2gtk-4.1-dev \
+            build-essential \
+            curl \
+            wget \
+            file \
+            libxdo-dev \
+            libssl-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev
+
+      - name: Build deb bundle (bounded, release)
+        if: steps.create.outputs.created == 'true'
+        timeout-minutes: 30
+        working-directory: apps/desktop
+        run: |
+          test -d node_modules || npm ci
+          npm run build
+          ./node_modules/.bin/tauri build --bundles deb
+
+      - name: Upload deb asset to the release
+        if: steps.create.outputs.created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG="${{ steps.version.outputs.tag }}"
+          gh release upload "$TAG" apps/desktop/src-tauri/target/release/bundle/deb/*.deb

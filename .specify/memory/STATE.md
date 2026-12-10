@@ -1,3 +1,9 @@
+## 2026-12-10 — ciclo 092: release formal com asset .deb
+
+- **session_title**: `rclone-desktop-integration - release com asset deb (ciclo 092)`. **session_id**: `20261210T223117Z-ciclo-092-release-deb-asset`. Base `dev @ 0f1bcf9`; abertura drenou a promoção #390 (mergeada pelo SWE em `86ea6c6` sem bump — tag `v0.0.2-alpha` permanece em `973ee63`) e a reconciliação #391.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` — a GitHub Release atual nasce sem assets (o deb só existe como artifact efêmero do CI), então baixar a release não entrega instalador nenhum. Consumidor: quem instala a partir da release. Placar §F: I3×C3×F3, esforço 3, risco 2 → 3,24, à frente da pesquisa Nautilus-PNG (3,0); issues T### antigas são governança sem elegibilidade §F.
+- **DoD**: `release.yml` emite `created=true` só quando cria a release nova e, nesse caso, monta Node 22 + Rust pinado + prerequisites Tauri (steps copiados do `ci.yml` provado), constrói o deb (`tauri build --bundles deb`, timeout 30) e faz `gh release upload` do `.deb`; release já existente continua no-op rápido sem build. Versão `0.0.3-alpha` sincronizada (`tauri.conf.json`/`Cargo.toml`/`Cargo.lock`) com entrada no `CHANGELOG.md` ligando a correção 091. Prova: YAML válido + gate completo + ACR; o asset real na release só é `[EV]` após o merge de promoção do SWE (dispatch criando release a partir de `dev` deliberadamente não usado). Subproduto inerte e local (gitignored): `feature.json` → `specs/003-overlay-python-delivery`.
+
 ## 2026-12-10 — ciclo 091: Nautilus sem glifo de emblema quebrado
 
 - **session_title**: `rclone-desktop-integration - Nautilus sem glifo quebrado (ciclo 091)`. **session_id**: `20261210T213335Z-ciclo-091-nautilus-emblem-guard`. Base `dev @ e20c720` (090 encerrado: #386/#387/#388 mergeados, tag `v0.0.2-alpha`); abertura §3 sem PRs abertos, árvore limpa, `pr181`/`revert-156` preservados; branches mergeadas 082/083 apagadas com manifesto.
