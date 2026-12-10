@@ -53,8 +53,8 @@ Opt-in lab scripts (not part of `verify.sh`):
 - `scripts/ci/caja_overlay_validate.sh` — real Caja in a disposable container,
   exact emblem pixel counts; `EXT=0` runs the negative control.
 - `scripts/ci/nautilus_overlay_validate.sh` — real Nautilus 46 in a disposable
-  container; passes only while the observed no-draw behavior holds and fails
-  if Nautilus starts drawing the emblems.
+  container; passes only while no colored emblems appear (the extension's
+  Nautilus guard guarantees this today) and fails if they ever do.
 - `scripts/ci/deb_overlay_probe.sh` — installs a release `.deb`, clicks the
   Python family button by OCR, requires the nine payload files and then checks
   the emblems in a real Nemo.
