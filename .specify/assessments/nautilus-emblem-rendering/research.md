@@ -2,7 +2,7 @@
 
 - **Data**: 2026-12-10
 - **Pergunta decisória (§E.3)**: por que o Nautilus 46/GTK4 não desenha emblemas de `InfoProvider`, e qual formato/localização por usuário o `GtkIconTheme` aceita?
-- **Idiomas/fonte**: código-fonte oficial GNOME (primária) + documentação GTK oficial (primária); experimentos locais em container descartável (Ubuntu 24.04, Nautilus 46).
+- **Idiomas/fonte**: inglês (todas as fontes — código-fonte oficial GNOME como primária, documentação GTK oficial e spec freedesktop como primárias de apoio); experimentos locais em container descartável (Ubuntu 24.04, Nautilus 46). Cobertura linguística declarada: somente inglês.
 
 ## Mecanismo (fontes primárias)
 
@@ -12,7 +12,7 @@
    Fonte: `src/nautilus-file.c` 46.4, linhas 4733–4734
    (https://raw.githubusercontent.com/GNOME/nautilus/46.4/src/nautilus-file.c, acessado 2026-12-10).
 2. **Gate de desenho**: `update_emblems()` em `nautilus-grid-cell.c` (e
-   `nautilus-name-cell.c` na lista) só anexa a imagem se
+   `nautilus-name-cell.c` na lista — https://raw.githubusercontent.com/GNOME/nautilus/46.4/src/nautilus-name-cell.c) só anexa a imagem se
    `gtk_icon_theme_has_gicon(theme, icon)` for verdadeiro; senão emite
    `Failed to add emblem … not found in the icon theme` e continua.
    Fonte: `src/nautilus-grid-cell.c` 46.4 e `main`
@@ -24,7 +24,7 @@
    https://specifications.freedesktop.org/icon-theme/0.12 (acessadas 2026-12-10).
 4. **API de extensão é suportada**: `Nautilus.FileInfo.add_emblem` e
    `InfoProvider.update_file_info` constam da referência oficial do
-   nautilus-python (https://gnome.pages.gitlab.gnome.org/nautilus-python/class-nautilus-python-file-info.html).
+   nautilus-python (https://gnome.pages.gitlab.gnome.org/nautilus-python/class-nautilus-python-file-info.html, acessado 2026-12-10).
 
 ## Experimentos (container Ubuntu 24.04 descartável, Xvfb, inspeção visual)
 
@@ -42,3 +42,4 @@ Payload de laboratório = extensão atual **sem** o guard do ciclo 091; projeç�
 - O subconjunto mínimo (quais tamanhos/contextos de C2 são necessários) **não** foi bisseccionado; C2 inteiro é a evidência.
 - Temas diferentes de Adwaita (ex.: Yaru) e a view em lista não foram exercitados neste experimento (`name-cell.c` compartilha o mesmo gate no código-fonte).
 - A sonda `has_gicon`/`lookup_by_gicon` do estágio C2 falhou por erro de indentação no script de lab; a conclusão de desenho apoia-se na captura inspecionada visualmente + contagem, não na sonda.
+- **Discrepância em aberto**: o código 46.4 citado manda `continue` (nada anexado) quando o gate falha, mas as capturas 090/A mostram um pequeno glifo cinza — possivelmente fallback de `GtkImage` na build da distribuição ou outro widget; a cadeia causal exata entre `has_icon=True` (processo-sonda separado) e a falha de desenho no processo do Nautilus **não foi sondada** e permanece `[INF]`: a hipótese de trabalho é que o lookup desenhável por tamanho/diretório registrado falha sem diretórios sized, mas só o feixe C2 foi observado funcionando.

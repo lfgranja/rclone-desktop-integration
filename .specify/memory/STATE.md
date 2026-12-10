@@ -3,6 +3,7 @@
 - **session_title**: `rclone-desktop-integration - assess emblemas Nautilus (ciclo 093)`. **session_id**: `20261210T232405Z-ciclo-093-nautilus-emblem-assess`. Base `dev @ 179249d`; abertura drenou #393 (merge SWE `c8ca800`; release `v0.0.3-alpha` criada **com** `.deb` de 3.500.854 B — primeira prova real do workflow 092) e a reconciliação #394.
 - **Decisão 80/20 `[EV]`**: `ASSESS` (pesquisa) — maior gap de produto restante com consumidor executável: usuário do Nautilus não vê emblemas (provider-only desde 090/091). Placar §F ≈ 3,2 (I5×C2×F4, esforço 4, risco 2), à frente do lab loader-ausente (2,5).
 - **DoD**: pergunta decisória única respondida com fontes primárias (≥2 independentes por afirmação carregada) + experimento visual em sandbox (PNG raster em dirs `emblems`, payload sem o guard 091); `decision.md` com `Verdict: go|no-go` fundamentado em `.specify/assessments/nautilus-emblem-rendering/`. Nenhum código de produto muda neste ciclo.
+- **Resultado `[EV]`**: mecanismo confirmado no código 46.4 (`has_gicon` gateia; nomes `emblem-<kw>`/` <kw>`); feixe C2 (PNGs sized em `hicolor` do usuário) desenha os três emblemas no Nautilus 46 (inspeção visual, 54/62/50 px) — **Verdict: go** para o ciclo seguinte instalar o feixe C2, remover o guard 091 e inverter o lab para assertiva positiva. Elo causal fino e subconjunto mínimo ficam `[INF]`/não bisseccionados, registrados no assess.
 
 ## 2026-12-10 — ciclo 092: release formal com asset .deb
 
