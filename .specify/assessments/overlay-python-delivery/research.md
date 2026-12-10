@@ -2,8 +2,8 @@
 
 - **Slug**: overlay-python-delivery
 - **Date**: 2026-12-10
-- **Evidence confidence (overall): high**
-- **Pergunta decisória**: que evidência separa `go` (embarcar no app) de `kill`/`needs-clarification` (baixar em runtime) para o payload Python?
+- **Evidence confidence (overall): adequate** (fatos locais `[EV]` fortes; um mecanismo da opção recomendada segue `[NV]`)
+- **Pergunta decisória**: qual opção de entrega do payload Python (embarcar no app, baixar em runtime, subpacote ou não fazer) é sustentada pela evidência, e sob quais condições?
 - **Escala**: rota curta, 1 eixo sequencial (sem subagentes), fontes primárias locais + 2 documentos primários externos.
 
 ## Eixo 1 — `entrega-atual-e-opcoes`
@@ -25,10 +25,10 @@
 
 | id | Afirmação | Selo | Destino |
 |---|---|---|---|
-| C1 | Hoje nenhum caminho de distribuição entrega o payload; a feature falha fora do ambiente de dev | `[EV]` E1–E5 | problem.md |
+| C1 | Código/config não declaram nenhum caminho de entrega do payload; a feature depende de passo manual fora do dev | `[EV]` E1–E5; o conteúdo do deb é `[INF]/[NV]` | problem.md |
 | C2 | O payload é pequeno o suficiente para embarcar sem custo relevante | `[EV]` E9 | shape A |
 | C3 | Baixar código em runtime exige autenticidade (manifesto assinado/chave) sob a decisão vigente | `[EV]` E8 | shape C (DEFER) |
-| C4 | O gerenciador carrega a extensão de diretórios do usuário; instalar por cópia é o mecanismo correto | `[EXT]` E6 | shape A/B |
+| C4 | Nautilus carrega a extensão de diretórios do usuário (README); Nemo/Caja usam os mesmos diretórios no nosso código, mas o carregamento deles é `[NV]` separado | `[EXT]` E6 + `[EV]` código | shape A/B |
 
 ## Users & Demand
 
@@ -51,7 +51,7 @@
 
 - Tamanho do payload ~13 KB `[EV E9]`.
 - Bundle atual: deb; AppImage não é construído `[EV E3/E5]`.
-- Sem novas chaves persistentes (constituição VII) e sem root `[EV E8/constituição]`.
+- Sem novas chaves persistentes por requisito da decisão-mãe #6 (não por artigo constitucional) e sem root `[EV E8]`.
 
 ## Evidence Against the Idea
 
@@ -63,6 +63,8 @@
 
 - `[NV]` O deb do CI contém o payload? A configuração não declara `resources` e nenhum passo copia o payload; inferência forte de que não, mas o artefato não foi aberto nesta rodada.
 - `[NV]` Comportamento de `include_bytes!` em build cross/CI (caminho relativo estável) — a validar no specify.
+- `[NV]` Carregamento em Nemo/Caja é inferido dos mesmos diretórios, não lido em README próprio.
+- `[NV]` Empacotamento de fonte (`cargo package`) precisaria incluir `shell_integration/nautilus/` se algum dia for publicado.
 - `[NV]` AppImage/snap/Flatpak — fora deste delta.
 
 ## Sources

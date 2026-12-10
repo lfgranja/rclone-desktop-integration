@@ -8,7 +8,7 @@
 
 - **Conceito observável**: ao ativar a família Python, o app grava `rclone_overlay.py` e os 6 ícones a partir de bytes compilados no binário; nenhum diretório de payload é necessário.
 - **Trade-offs**: atualização do payload só com novo binário; `include_bytes!` acopla caminho de build; precisa refatorar o instalador para aceitar bytes e manter atomicidade/rollback.
-- **Rabbit holes**: caminho relativo em CI/cross; testes de escrita a partir de memória; manter o override `RCLONE_OVERLAY_PAYLOAD_DIR` para dev.
+- **Rabbit holes**: caminho relativo em CI/cross; `include_bytes!` puxa arquivos de fora do crate (fonte/distro precisa incluí-los); testes de escrita a partir de memória; manter o override `RCLONE_OVERLAY_PAYLOAD_DIR` para dev.
 - **O que derruba**: se o build não conseguir embutir os arquivos de forma determinística, ou se o instalador por bytes perder as garantias atuais.
 
 ## Option B — Empacotar como recurso Tauri (`bundle.resources`)
@@ -46,6 +46,7 @@
 
 ## Assumptions to Validate
 
-- `include_bytes!` funciona de forma determinística no build do crate Tauri (dev e CI) com os arquivos em `shell_integration/nautilus/`.
+- `include_bytes!` funciona de forma determinística no build do crate Tauri (dev e CI) com os arquivos em `shell_integration/nautilus/` — hoje `[NV]`.
+- **Precedência** entre bytes embutidos, `RCLONE_OVERLAY_PAYLOAD_DIR` e `/usr/share` (Opção D) precisa ser definida no specify: embutido como fallback (env/XDG vencem) ou como padrão (subpacote vira redundante).
 - O instalador por bytes mantém atomicidade, rollback e idempotência atuais.
 - O deb não precisa de mudança de `resources` para A; o override por env continua para dev.

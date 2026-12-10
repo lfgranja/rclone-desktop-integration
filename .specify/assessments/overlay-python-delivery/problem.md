@@ -12,14 +12,14 @@
 
 ## Evidence of the Problem
 
-- `[EV]` `resolve_payload_dir_for_python` exige script + 6 ícones legíveis; ausência ⇒ `overlay payload is not available` (string fixa).
+- `[EV]` `resolve_payload_dir_for_python` exige script + 6 ícones legíveis; ausência no caminho normal ⇒ `overlay payload is not available` (com override incompleto, falha posterior `unable to install python overlay integration`).
 - `[EV]` `tauri.conf.json` não declara `bundle.resources`; `release.yml` não anexa artefatos; o deb existe só como artifact do CI.
 - `[EXT]` O gerenciador carrega extensões de diretórios do usuário e exige reinício.
 
 ## Goals
 
 - Entregar o payload por um caminho que funcione **offline**, sem root, por usuário, na instalação/ativação.
-- Manter o payload versionado com o app e verificável (mesmo binário/pacote que o usuário instalou).
+- **Restrição herdada** (não é goal neutro): a decisão-mãe #5 já escolheu entrega offline embarcada; o payload deve ser o mesmo artefato que o usuário instalou.
 - Não introduzir rede, conta, backend, nova chave persistente ou passo manual.
 
 ## Non-Goals
@@ -30,7 +30,7 @@
 
 ## Success Metrics
 
-- Instalação limpa do pacote + ativar a família Python ⇒ arquivos presentes nos três diretórios por usuário e ícones no hicolor, sem rede.
+- A partir de um pacote/artefato do app (deb do CI ou build local) + ativar a família Python ⇒ arquivos presentes nos três diretórios por usuário e ícones no hicolor, sem rede.
 - Emblema visível no Nemo após reiniciar (já provado no ciclo 085 para o payload instalado).
 - Remoção desfaz exatamente o que foi instalado; nenhum arquivo estranho é tocado.
 - Nenhum novo estado persistido além dos arquivos instalados.
@@ -42,7 +42,7 @@
 
 ## Constraints
 
-- Constituição: read-only, sem duplicar estado, sem segredo, sem nova chave persistente.
+- Constituição: read-only, sem duplicar estado, sem segredo; sem nova chave persistente por requisito da decisão-mãe #6.
 - Gate do alvo (`verify.sh`), crate Tauri separado, sem `unwrap/expect` em runtime, `forbid(unsafe_code)`.
 - Bundle atual: deb; release atual não publica assets.
 
