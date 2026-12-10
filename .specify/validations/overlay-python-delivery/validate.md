@@ -13,16 +13,16 @@
 | FR-004 (erros fixos, sem segredo) | testes do override inválido e dos comandos existentes | `[EV]` |
 | FR-005/008 (remoção, estado, reparo) | testes de infra (29 passed) + crate | `[EV]` |
 | FR-006 (precedência env > embutido > XDG) | teste `explicit_override_wins_over_the_embedded_payload` + decisão registrada na spec | `[EV]` para env/embutido; XDG legado `[NV]` (inação por desenho) |
-| FR-007 (build sem assets falha) | mutação a executar no gate | `[NV]` até a mutação |
+| FR-007 (build sem assets falha) | mutação executada: diretório movido e `cargo check` → `EXIT=101`, `couldn't read .../rclone-unavailable.svg` | `[EV]` |
 | SC-001/SC-002 | install embutido em HOME temporário; deb real e Nemo com o payload embutido `[NV]` | parcial |
 | SC-003 | remoção idempotente nos testes | `[EV]` parcial |
-| SC-004 | `verify.sh` local | `[EV]` quando o gate fechar |
-| SC-005 | mutação de build sem assets | `[NV]` |
+| SC-004 | `bash verify.sh` em `dda32b3` | `[EV]` `EXIT=0`, 54 e2e, secrets 734/0 |
+| SC-005 | mutação de build sem assets | `[EV]` `EXIT=101` |
 
 ## Bloqueios para R4
 
 1. Provar o payload embutido num **deb real** (a CI constrói o deb; abrir/instalar e ativar a família) — `[NV]`.
-2. Mutação “build sem `shell_integration/nautilus/` falha” — a executar e registrar.
+2. ~~Mutação “build sem assets”~~ — executada (`[EV]`).
 3. Caja/Nautilus reais e loader do host — `[NV]` de ambiente.
 4. R4 exige aprovação humana; este arquivo é registro de evidência, não atestado.
 

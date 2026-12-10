@@ -10,9 +10,9 @@
 | 2 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib` | `22 passed` | PASS (embedded install sem payload dir, override vence, override inválido falha) |
 | 3 | crate fmt/clippy | fmt ok; `No issues found` | PASS |
 | 4 | `python3 -m unittest discover -s shell_integration/nautilus -p 'test_*.py'` | `Ran 18 tests ... OK` | PASS (extensão inalterada) |
-| 5 | Nemo lab validator | a preencher | a preencher |
-| 6 | `bash verify.sh` | a preencher | a preencher |
-| 7 | Build sem `shell_integration/nautilus/` | a preencher | a preencher |
+| 5 | `bash scripts/ci/nemo_overlay_validate.sh` | `NEMO_OVERLAY_VALIDATE: PASS`, `EXIT=0`; contagens fresh/expired/swap/noext inalteradas | PASS |
+| 6 | `bash verify.sh` (head `dda32b3`) | `EXIT=0`; `verify: PASS`; 54 e2e; `secrets-hygiene: PASS (734)` | PASS |
+| 7 | Build sem `shell_integration/nautilus/` (mutação: mover o diretório e `cargo check`) | `error: couldn't read .../rclone-unavailable.svg`; `EXIT=101` | PASS: falha em compile time |
 
 ## Validações de computer use (ciclo 089)
 
