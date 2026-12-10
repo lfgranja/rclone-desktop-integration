@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.3-alpha] — 2026-12-10
+
+Tag sobre a correção do ciclo 091 (Nautilus sem glifo de emblema quebrado, PR #389) e mudança no workflow de release: a GitHub Release passa a nascer com o instalador `.deb` anexado (build dos mesmos steps provados no `ci.yml` antes da criação, gate pela presença do asset: release que já tem o `.deb` continua no-op sem build; release sem asset é completada no rerun).
+
 ## [0.0.2-alpha] — 2026-12-10
 
 Release formal do ciclo 089/090 (`specs/003-overlay-python-delivery`, FR-001..FR-008): o payload Python do overlay (script + seis ícones) passa a ser compilado no binário e instalado da memória ao ativar a família Nautilus/Nemo/Caja — sem diretório de payload, sem rede e sem passo manual. Precedência determinística: `RCLONE_OVERLAY_PAYLOAD_DIR` válido > embutido; override incompleto falha com erro fixo, sem fallback silencioso; o tier XDG é legado e não tem branch de código. Validação R4 com ressalvas em `.specify/validations/overlay-python-delivery/validate.md` (deb real instalando os nove arquivos pela UI; emblemas observados visualmente no Nemo e no Caja em sandbox; Nautilus: provedor executado, desenho do emblema não confirmado).
