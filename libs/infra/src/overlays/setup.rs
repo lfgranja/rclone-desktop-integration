@@ -36,6 +36,9 @@ pub const OVERLAY_ICON_FILES: [&str; 6] = [
     "rclone-unavailable.svg",
 ];
 
+/// Python extension filename installed for Nautilus/Nemo/Caja (ADR 0005 consumer).
+pub const PYTHON_OVERLAY_EXTENSION: &str = "rclone_overlay.py";
+
 static TEMP_NONCE: AtomicU64 = AtomicU64::new(0);
 
 /// Per-user destinations of the overlay integration files.
@@ -51,12 +54,10 @@ impl OverlayInstallPaths {
     /// Conventional per-user locations for the Dolphin/KF6 overlay.
     #[must_use]
     pub fn for_home(home: &Path) -> Self {
+        let local = home.join(".local/share");
         Self {
-            plugin_dir: home
-                .join(".local/share/qt6/plugins")
-                .join("kf6")
-                .join("overlayicon"),
-            icon_dir: home.join(".local/share/icons/hicolor/scalable/apps"),
+            plugin_dir: local.join("qt6/plugins/kf6/overlayicon"),
+            icon_dir: local.join("icons/hicolor/scalable/apps"),
         }
     }
 }
@@ -77,6 +78,143 @@ impl OverlayPayload {
             icons,
         }
     }
+}
+
+/// Per-user destinations for the Python (Nautilus/Nemo/Caja) overlay extension.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PythonOverlayInstallPaths {
+    /// Icon theme directory (hicolor, scalable apps) shared with Dolphin.
+    pub icon_dir: PathBuf,
+    /// Per-user extension dirs for Nautilus, Nemo and Caja (in that order).
+    pub extension_dirs: Vec<PathBuf>,
+}
+
+impl PythonOverlayInstallPaths {
+    /// Conventional per-user locations for the Python overlay extension.
+    #[must_use]
+    pub fn for_home(home: &Path) -> Self {
+        let local = home.join(".local/share");
+        Self {
+            icon_dir: local.join("icons/hicolor/scalable/apps"),
+            extension_dirs: vec![
+                local.join("nautilus-python/extensions"),
+                local.join("nemo-python/extensions"),
+                local.join("caja-python/extensions"),
+            ],
+        }
+    }
+}
+
+/// Source files of the Python overlay payload bundled with the app.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PythonOverlayPayload {
+    extension: PathBuf,
+    icons: Vec<PathBuf>,
+}
+
+impl PythonOverlayPayload {
+    /// Builds a payload from the extension file and its icon files.
+    #[must_use]
+    pub fn new(extension: impl Into<PathBuf>, icons: Vec<PathBuf>) -> Self {
+        Self {
+            extension: extension.into(),
+            icons,
+        }
+    }
+}
+
+/// Installs the Python overlay extension and icons into per-user locations.
+///
+/// The same `rclone_overlay.py` is installed into Nautilus, Nemo and Caja
+/// extension dirs so one artifact serves all three (ADR 0005 consumer). Icons
+/// are installed into the hicolor theme. Unknown icon names are rejected.
+///
+/// # Errors
+///
+/// Returns [`OverlayError::Failed`] when the payload is incomplete, invalid,
+/// or cannot be written. On failure, files written by this call are removed.
+pub fn install_python_overlay_payload(
+    payload: &PythonOverlayPayload,
+    paths: &PythonOverlayInstallPaths,
+) -> Result<Vec<PathBuf>, OverlayError> {
+    require_file(
+        &payload.extension,
+        "python overlay extension payload is missing",
+    )?;
+    let mut names: Vec<&str> = Vec::with_capacity(payload.icons.len());
+    for icon in &payload.icons {
+        let name = icon
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("");
+        if !OVERLAY_ICON_FILES.contains(&name) {
+            return Err(failed("overlay payload contains an unknown icon"));
+        }
+        names.push(name);
+        require_file(icon, "overlay icon payload is missing")?;
+    }
+    names.sort_unstable();
+    let mut expected = OVERLAY_ICON_FILES.to_vec();
+    expected.sort_unstable();
+    if names != expected {
+        return Err(failed("overlay payload is incomplete"));
+    }
+
+    let mut installed = Vec::with_capacity(paths.extension_dirs.len() + payload.icons.len());
+    let outcome = (|| -> Result<(), OverlayError> {
+        for dir in &paths.extension_dirs {
+            let target = dir.join(PYTHON_OVERLAY_EXTENSION);
+            copy_atomic(&payload.extension, &target, 0o644)?;
+            installed.push(target);
+        }
+        for icon in &payload.icons {
+            let file_name = icon
+                .file_name()
+                .ok_or_else(|| failed("overlay icon payload has no file name"))?;
+            let target = paths.icon_dir.join(file_name);
+            copy_atomic(icon, &target, 0o644)?;
+            installed.push(target);
+        }
+        Ok(())
+    })();
+    if let Err(error) = outcome {
+        for path in &installed {
+            let _ = fs::remove_file(path);
+        }
+        return Err(error);
+    }
+    Ok(installed)
+}
+
+/// Removes the Python overlay extension and its icons (only our files).
+///
+/// Missing files are not an error. Returns removed file paths.
+///
+/// # Errors
+///
+/// Returns [`OverlayError::Failed`] when an existing file cannot be removed.
+pub fn uninstall_python_overlay(
+    paths: &PythonOverlayInstallPaths,
+) -> Result<Vec<PathBuf>, OverlayError> {
+    let mut candidates: Vec<PathBuf> = paths
+        .extension_dirs
+        .iter()
+        .map(|dir| dir.join(PYTHON_OVERLAY_EXTENSION))
+        .collect();
+    candidates.extend(
+        OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| paths.icon_dir.join(name)),
+    );
+    let mut removed = Vec::new();
+    for candidate in candidates {
+        match fs::remove_file(&candidate) {
+            Ok(()) => removed.push(candidate),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+            Err(err) => return Err(failed(format!("overlay file cannot be removed: {err}"))),
+        }
+    }
+    Ok(removed)
 }
 
 /// True when `path` is a regular file this process can open for reading.
@@ -307,6 +445,39 @@ mod tests {
             uninstall_overlay(&paths).expect("second uninstall").len(),
             0
         );
+    }
+
+    #[test]
+    fn installs_and_removes_python_extension_in_all_manager_dirs() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let home = temp.path().join("home");
+        let paths = PythonOverlayInstallPaths::for_home(&home);
+        let payload_dir = temp.path().join("payload");
+        fs::create_dir_all(&payload_dir).expect("payload dir");
+        let ext = payload_dir.join(PYTHON_OVERLAY_EXTENSION);
+        fs::write(&ext, b"# ext").expect("ext");
+        let icons = OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| {
+                let icon = payload_dir.join(name);
+                fs::write(&icon, name.as_bytes()).expect("icon");
+                icon
+            })
+            .collect();
+        let payload = PythonOverlayPayload::new(ext, icons);
+
+        let installed = install_python_overlay_payload(&payload, &paths).expect("install");
+        assert_eq!(installed.len(), 9); // 3 extension dirs + 6 icons
+        for dir in &paths.extension_dirs {
+            let p = dir.join(PYTHON_OVERLAY_EXTENSION);
+            assert!(p.is_file());
+            assert_eq!(fs::read(&p).expect("bytes"), b"# ext");
+        }
+        let icon = paths.icon_dir.join("rclone-ok.svg");
+        assert!(icon.is_file());
+        let removed = uninstall_python_overlay(&paths).expect("remove");
+        assert_eq!(removed.len(), 9);
+        assert_eq!(uninstall_python_overlay(&paths).expect("remove2").len(), 0);
     }
 
     #[test]

@@ -21,6 +21,7 @@
   } from './lib/api/remotes';
   import { overlaySupport } from './lib/api/overlay';
   import { installDolphinOverlay, removeDolphinOverlay } from './lib/api/overlay_setup';
+  import { installPythonOverlay, removePythonOverlay } from './lib/api/overlay_python_setup';
   import { overlayAvailability } from './lib/api/overlay_availability';
   import {
     MockStatusClient,
@@ -122,6 +123,9 @@
   const overlaySetupClient: OverlaySetupClient = isMock
     ? mockOverlaySetupClient
     : { install: installDolphinOverlay, remove: removeDolphinOverlay };
+  const overlayPythonSetupClient: OverlaySetupClient = isMock
+    ? new MockOverlaySetupClient({})
+    : { install: installPythonOverlay, remove: removePythonOverlay };
   // After an install/removal the capability state changed on disk: re-read it.
   const mockOverlayAvailabilityClient = new MockOverlayAvailabilityClient();
   const overlayAvailabilityClient: OverlayAvailabilityClient = isMock
@@ -129,10 +133,16 @@
     : { list: overlayAvailability };
   const overlayAvailabilityStore = createOverlayAvailabilityStore(overlayAvailabilityClient);
 
+  const overlayPythonSetupStore = createOverlaySetupStore(overlayPythonSetupClient, {
+    onChanged: () => {
+      void overlayAvailabilityStore.refresh();
+    },
+  });
+
   const overlaySetupStore = createOverlaySetupStore(overlaySetupClient, {
     onChanged: () => {
       void overlayStore.refresh();
-    void overlayAvailabilityStore.refresh();
+      void overlayAvailabilityStore.refresh();
     },
   });
 
@@ -310,7 +320,7 @@
   <aside class="aside" aria-label="Configuração e contexto">
     <RemoteManager store={remotesStore} />
     <OverlayNotice store={overlayStore} />
-    <OverlaySetup support={overlayStore} setup={overlaySetupStore} />
+    <OverlaySetup support={overlayStore} setup={overlaySetupStore} pythonSetup={overlayPythonSetupStore} />
     <OverlayHosts store={overlayAvailabilityStore} />
     <PathManager paths={paths} onchange={changePaths} />
 

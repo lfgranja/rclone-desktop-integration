@@ -2,9 +2,10 @@ use std::path::{Path, PathBuf};
 
 use rclone_domain::{OverlayCapabilities, OverlaySupport};
 use rclone_infra::{
-    detect_overlay_capabilities, install_overlay_payload, payload_is_complete, probe_overlay_hosts,
-    qt_plugin_dirs_from_env, uninstall_overlay, HostProbe, OverlayInstallPaths, OverlayPayload,
-    OVERLAY_ICON_FILES,
+    detect_overlay_capabilities, install_overlay_payload, install_python_overlay_payload,
+    payload_is_complete, probe_overlay_hosts, qt_plugin_dirs_from_env, uninstall_overlay,
+    uninstall_python_overlay, HostProbe, OverlayInstallPaths, OverlayPayload,
+    PythonOverlayInstallPaths, PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION,
 };
 
 use crate::dto::{OverlayHostAvailabilityDto, OverlaySupportDto};
@@ -208,6 +209,98 @@ pub fn remove_dolphin_overlay_impl(home: &Path) -> Result<usize, String> {
         .map_err(|_| "unable to remove overlay integration".to_owned())
 }
 
+/// Python overlay extension file name shipped with the app payload.
+pub const PYTHON_OVERLAY_FILE: &str = PYTHON_OVERLAY_EXTENSION;
+
+/// Installs the per-user Python overlay extension (Nautilus/Nemo/Caja).
+///
+/// Reads payload from the same overlay payload dir as Dolphin; installs the
+/// extension script into all three per-user extension dirs and icons into the
+/// hicolor theme. Caja runtime support is not claimed by this command.
+///
+/// # Errors
+///
+/// Returns a fixed message when payload/home is unavailable or copy fails.
+#[tauri::command]
+pub fn install_python_overlay() -> Result<Vec<String>, String> {
+    let env_override = std::env::var("RCLONE_OVERLAY_PAYLOAD_DIR").ok();
+    let data_dirs = payload_search_dirs(
+        std::env::var("XDG_DATA_HOME").ok().as_deref(),
+        std::env::var("XDG_DATA_DIRS").ok().as_deref(),
+        std::env::var("HOME").ok().as_deref(),
+    );
+    let payload_dir = resolve_payload_dir_for_python(env_override.as_deref(), &data_dirs)
+        .ok_or_else(|| "overlay payload is not available".to_owned())?;
+    let home = std::env::var("HOME")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "home directory is not available".to_owned())?;
+    install_python_overlay_impl(&payload_dir, Path::new(&home))
+}
+
+/// Resolves a payload dir that contains the Python extension (and icons).
+#[must_use]
+pub fn resolve_payload_dir_for_python(env_override: Option<&str>, data_dirs: &[PathBuf]) -> Option<PathBuf> {
+    if let Some(dir) = env_override.map(str::trim).filter(|value| !value.is_empty()) {
+        return Some(PathBuf::from(dir));
+    }
+    data_dirs
+        .iter()
+        .filter(|dir| dir.is_absolute())
+        .map(|dir| dir.join(OVERLAY_PAYLOAD_DIR))
+        .find(|candidate| python_payload_is_complete(candidate))
+}
+
+/// True when the Python overlay payload is complete and readable.
+#[must_use]
+pub fn python_payload_is_complete(dir: &Path) -> bool {
+    dir.is_dir()
+        && dir.join(PYTHON_OVERLAY_FILE).is_file()
+        && OVERLAY_ICON_FILES.iter().all(|icon| dir.join(icon).is_file())
+}
+
+/// Testable command body for [`install_python_overlay`].
+///
+/// # Errors
+///
+/// Returns a fixed message on failure.
+pub fn install_python_overlay_impl(payload_dir: &Path, home: &Path) -> Result<Vec<String>, String> {
+    let payload = PythonOverlayPayload::new(
+        payload_dir.join(PYTHON_OVERLAY_FILE),
+        OVERLAY_ICON_FILES.iter().map(|name| payload_dir.join(name)).collect(),
+    );
+    let paths = PythonOverlayInstallPaths::for_home(home);
+    let installed = install_python_overlay_payload(&payload, &paths)
+        .map_err(|_| "unable to install python overlay integration".to_owned())?;
+    Ok(installed.iter().map(|path| path.to_string_lossy().into_owned()).collect())
+}
+
+/// Removes the per-user Python overlay extension and icons (only our files).
+///
+/// # Errors
+///
+/// Returns a fixed message when home is unavailable or removal fails.
+#[tauri::command]
+pub fn remove_python_overlay() -> Result<usize, String> {
+    let home = std::env::var("HOME")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| "home directory is not available".to_owned())?;
+    remove_python_overlay_impl(Path::new(&home))
+}
+
+/// Testable command body for [`remove_python_overlay`].
+///
+/// # Errors
+///
+/// Returns a fixed message on failure.
+pub fn remove_python_overlay_impl(home: &Path) -> Result<usize, String> {
+    let paths = PythonOverlayInstallPaths::for_home(home);
+    uninstall_python_overlay(&paths)
+        .map(|removed| removed.len())
+        .map_err(|_| "unable to remove python overlay integration".to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -396,5 +489,51 @@ mod tests {
         let adapters = detected_overlay_adapters(&[]);
         assert_eq!(adapters.len(), 1);
         assert!(!adapters[0].badge);
+    }
+
+    #[test]
+    fn python_payload_requires_extension_and_icons() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-python-payload-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(!python_payload_is_complete(&root));
+        std::fs::write(root.join(PYTHON_OVERLAY_FILE), b"# ext").unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(root.join(icon), b"svg").unwrap();
+        }
+        assert!(python_payload_is_complete(&root));
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn install_python_overlay_copies_to_three_manager_dirs() {
+        let root = std::env::temp_dir().join(format!(
+            "rclone-python-install-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0, |d| d.as_nanos())
+        ));
+        let payload = root.join("payload");
+        std::fs::create_dir_all(&payload).unwrap();
+        std::fs::write(payload.join(PYTHON_OVERLAY_FILE), b"# ext").unwrap();
+        for icon in OVERLAY_ICON_FILES {
+            std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
+        }
+        let home = root.join("home");
+        let installed = install_python_overlay_impl(&payload, &home).expect("install");
+        assert_eq!(installed.len(), 9);
+        assert!(home.join(".local/share/nautilus-python/extensions/rclone_overlay.py").is_file());
+        assert!(home.join(".local/share/nemo-python/extensions/rclone_overlay.py").is_file());
+        assert!(home.join(".local/share/caja-python/extensions/rclone_overlay.py").is_file());
+        let removed = remove_python_overlay_impl(&home).expect("remove");
+        assert_eq!(removed, 9);
+        assert_eq!(remove_python_overlay_impl(&home).expect("idempotent"), 0);
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

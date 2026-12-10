@@ -11,6 +11,9 @@ cargo nextest run --workspace --locked
 cargo deny check
 cargo audit
 
+# Python contract tests for shell integrations (no GI runtime required).
+python3 -m unittest discover -s shell_integration/nautilus -p 'test_*.py' -v
+
 # Deterministic document gates; each fails the run on non-zero exit.
 # Shared with the docs-only CI path so the two lists cannot drift.
 sh scripts/ci/docs_gates.sh
