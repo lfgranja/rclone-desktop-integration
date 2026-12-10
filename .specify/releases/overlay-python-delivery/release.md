@@ -13,7 +13,7 @@
 | R3 — clarify | `[EV]` precedência decidida: env > embutido > XDG; override inválido falha |
 | R4 — validação | **pendente**; `validate.md` não aprovado (R4 não emitido) |
 | R6 — tasks-toissues | `[EV]` issues #376–#382 com a chave `003-overlay-python-delivery-T###` |
-| Gate | `[EV]` local `verify.sh` `EXIT=0` em `dda32b3` (54 e2e, secrets 734/0); CI remoto a observar no PR |
+| Gate | `[EV]` local `verify.sh` `EXIT=0` em `c47f4f8` (54 e2e, secrets 734/0) + crate Tauri; CI remoto a observar no PR |
 
 ## Mudanças propostas
 

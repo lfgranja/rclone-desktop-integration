@@ -9,14 +9,14 @@
 
 | Área | Evidência | Status |
 |---|---|---|
-| FR-001/002/003 (embutido, instalação, sem payload dir) | `cargo test --lib` do crate Tauri (22 passed, incl. `embedded_python_install_needs_no_payload_dir`) | `[EV]` parcial; binário deb real `[NV]` |
+| FR-001/002/003 (embutido, instalação, sem payload dir) | crate Tauri 24 + integração 6/3/2/6 no head `c47f4f8`; gate completo PASS | `[EV]` parcial; binário deb real `[NV]` |
 | FR-004 (erros fixos, sem segredo) | testes do override inválido e dos comandos existentes | `[EV]` |
-| FR-005/008 (remoção, estado, reparo) | testes de infra (29 passed) + crate | `[EV]` |
+| FR-005/008 (remoção, estado, reparo) | testes de infra (30 passed) + crate | `[EV]` |
 | FR-006 (precedência env > embutido > XDG) | teste `explicit_override_wins_over_the_embedded_payload` + decisão registrada na spec | `[EV]` para env/embutido; XDG legado `[NV]` (inação por desenho) |
 | FR-007 (build sem assets falha) | mutação executada: diretório movido e `cargo check` → `EXIT=101`, `couldn't read .../rclone-unavailable.svg` | `[EV]` |
 | SC-001/SC-002 | install embutido em HOME temporário `[EV]`; Nemo 10k `[EV]` (tempo), emblemas `[NV]`; Nautilus provider roda mas emblema não desenhado neste ambiente `[NV]`; deb real `[NV]` | parcial |
 | SC-003 | remoção idempotente nos testes | `[EV]` parcial |
-| SC-004 | `bash verify.sh` em `dda32b3` | `[EV]` `EXIT=0`, 54 e2e, secrets 734/0 |
+| SC-004 | `bash verify.sh` em `c47f4f8` + crate Tauri | `[EV]` `EXIT=0`, 54 e2e, secrets 734/0; crate test=0 |
 | SC-005 | mutação de build sem assets | `[EV]` `EXIT=101` |
 
 ## Bloqueios para R4

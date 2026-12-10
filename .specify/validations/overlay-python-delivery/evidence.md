@@ -3,15 +3,16 @@
 - **Date**: 2026-12-10
 - **Branch/worktree**: `feature/089-embed-overlay-payload` / `.specify/queue/worktrees/embed-overlay-payload`
 - **Base**: `dev @ 3f2790f`
+- **Head do PR**: `c47f4f8` (gate completo executado nesse commit, árvore limpa; deltas posteriores são documentais)
 
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
 | 1 | `cargo test -p rclone-infra --lib overlay` | 29 passed | PASS (bytes installer + rejeições) |
-| 2 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked --lib` | `22 passed` | PASS (embedded install sem payload dir, override vence, override inválido falha) |
+| 2 | crate Tauri: `cargo fmt --check`, `clippy -D warnings`, `cargo test --locked` | fmt/clippy limpos; `--lib` 24 passed + integração 6/3/2/6 | PASS (embedded install sem payload dir, override vence, override inválido falha, wiring default, assets SVG, rollback) |
 | 3 | crate fmt/clippy | fmt ok; `No issues found` | PASS |
 | 4 | `python3 -m unittest discover -s shell_integration/nautilus -p 'test_*.py'` | `Ran 18 tests ... OK` | PASS (extensão inalterada) |
 | 5 | `bash scripts/ci/nemo_overlay_validate.sh` | `NEMO_OVERLAY_VALIDATE: PASS`, `EXIT=0`; contagens fresh/expired/swap/noext inalteradas | PASS |
-| 6 | `bash verify.sh` (head `dda32b3`) | `EXIT=0`; `verify: PASS`; 54 e2e; `secrets-hygiene: PASS (734)` | PASS |
+| 6 | `bash verify.sh` (head `c47f4f8`) + crate Tauri | `EXIT=0`; `verify: PASS`; 54 e2e; `secrets-hygiene: PASS (734)`; crate `test=0` | PASS |
 | 7 | Build sem `shell_integration/nautilus/` (mutação: mover o diretório e `cargo check`) | `error: couldn't read .../rclone-unavailable.svg`; `EXIT=101` | PASS: falha em compile time |
 
 ## Validações de computer use (ciclo 089)
