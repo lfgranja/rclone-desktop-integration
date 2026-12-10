@@ -9,7 +9,7 @@
 #
 # Usage: scripts/ci/caja_overlay_validate.sh
 # Env:   CAJA_IMAGE (default ubuntu:24.04), SMOKE_OUT (evidence dir),
-#        KEEP=1 preserves the workdir, EXT=0 runs the negative control
+#        EXT=0 runs the negative control
 #        (no extension; asserts zero rclone pixels).
 # Exit:  0 pass, 1 validation failure, 77 not applicable (docker missing).
 set -euo pipefail
