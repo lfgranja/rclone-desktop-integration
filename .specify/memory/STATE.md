@@ -1,3 +1,12 @@
+## 2026-12-10 — ciclo 085: ciclo de vida do emblema no Nemo real
+
+- **session_title**: `rclone-desktop-integration - ciclo de vida do emblema (ciclo 085)`. **session_id**: `20261210T051000Z-ciclo-085-emblem-lifecycle`. Base `dev @ f2538d1`; sem PRs abertos; sem herança; `main @ b7cc5b0` (promoção 084 mergeada pelo SWE).
+- **Pedido do SWE `[TRANS]`**: provar expiração/troca de emblema no gerenciador real, fechando o item 7b do roadmap e parte da condição 2a do `decide.md`.
+- **Entrega `[EV]`**: `scripts/ci/nemo_overlay_validate.sh` (opt-in, como o validador do Dolphin): sandbox de HOME/XDG, extensão/ícones reais, projeções ADR 0005, Nemo sob Xvfb + dbus privado, screenshot contra baseline, exigência de gerente vivo, contagem exata das cores; falha em traceback/segfault/erro de carregamento.
+- **Resultado `[EV]`**: `fresh` remote=284/ok=337/syncing=282; gerente reiniciado com projeção expirada 0/0/0; reiniciado após remote→ok **no mesmo arquivo** com remote=0/ok=337; sem extensão: 0 emblemas, sem traceback; mutação `ONLY_STAGE=expired MUTATE_DIE=1` falha; `NEMO_OVERLAY_VALIDATE: PASS` (`EXIT=0`).
+- **`[NV]`/limitação**: repaint ao vivo sem reiniciar (processo único, projeção realmente trocada: `before==after`, o Nemo não reavaliou em 6 s e o emblema antigo permaneceu até reload — política do shell); sessão Wayland real; Nautilus e Caja; loader do host realmente ausente (o sandbox só omite a nossa extensão); loop de carregamento de longa duração.
+- **Gate**: `verify.sh` local `EXIT=0` (`verify: PASS`, 54 e2e, secrets 692) `[EV]`; CI remoto no head do PR fica `[NV]` até o push. O script é lab e não entra no gate (a CI não instala Nemo/Pillow/Xvfb).
+
 ## 2026-12-10 — ciclo 084: overlay 2a (Nautilus/Nemo, Caja preparado)
 
 - **session_title**: `rclone-desktop-integration - overlay 2a Nautilus/Nemo (ciclo 084)`. **session_id**: `20261209T221200Z-ciclo-084-overlay-2a`. Base de implementação `dev @ 1c70280` (após a reconciliação #359); a worktree preservada do ciclo foi herdada/retomada e removida depois do merge. A abertura aconteceu antes de #357/#359 fecharem — a base acima é a que o trabalho efetivamente usou.
