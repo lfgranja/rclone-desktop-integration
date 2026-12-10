@@ -153,27 +153,44 @@
           Caja: runtime não validado [NV] (python-caja ausente neste host).
         </p>
         <div class="overlay-setup__item">
-          <span class="ds-badge" data-testid="integration-python-state" data-state="available">Extensão por usuário</span>
-          <button
-            class="ds-button"
-            type="button"
-            data-testid="integration-python-install"
-            aria-label="Instalar extensão Python para Nautilus, Nemo e Caja"
-            disabled={pythonSetup.busy}
-            onclick={() => void pythonSetup.install()}
-          >
-            Ativar
-          </button>
-          <button
-            class="ds-button ds-button--ghost"
-            type="button"
-            data-testid="integration-python-remove"
-            aria-label="Remover extensão Python para Nautilus, Nemo e Caja"
-            disabled={pythonSetup.busy}
-            onclick={() => void pythonSetup.remove()}
-          >
-            Desativar
-          </button>
+          {#if pythonSetup.installed === true}
+            <span
+              class="ds-badge"
+              data-tone="success"
+              data-testid="integration-python-state"
+              data-state="installed"
+            >
+              Instalada
+            </span>
+            <button
+              class="ds-button ds-button--ghost"
+              type="button"
+              data-testid="integration-python-remove"
+              aria-label="Remover extensão Python para Nautilus, Nemo e Caja"
+              disabled={pythonSetup.busy}
+              onclick={() => void pythonSetup.remove()}
+            >
+              Desativar
+            </button>
+          {:else}
+            <span
+              class="ds-badge"
+              data-testid="integration-python-state"
+              data-state={pythonSetup.installed === false ? 'available' : 'unknown'}
+            >
+              {pythonSetup.installed === false ? 'Não ativada' : 'Estado desconhecido'}
+            </span>
+            <button
+              class="ds-button"
+              type="button"
+              data-testid="integration-python-install"
+              aria-label="Instalar extensão Python para Nautilus, Nemo e Caja"
+              disabled={pythonSetup.busy}
+              onclick={() => void pythonSetup.install()}
+            >
+              Ativar
+            </button>
+          {/if}
         </div>
         <p class="overlay-setup__message" role="status" data-testid="overlay-python-setup-live" aria-live="polite">
           {pythonSetup.message ?? ''}

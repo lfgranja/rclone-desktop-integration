@@ -41,13 +41,26 @@ test.describe('overlay integration setup (mock client)', () => {
 
   test('installs and removes the Python family separately from Dolphin', async ({ page }) => {
     await openMockPanel(page);
+    await expect(page.getByTestId('integration-python-state')).toHaveAttribute(
+      'data-state',
+      'available',
+    );
+
     await page.getByTestId('integration-python-install').click();
     await expect(page.getByTestId('overlay-python-setup-live')).toHaveText(
       '9 arquivo(s) instalado(s)',
     );
+    await expect(page.getByTestId('integration-python-state')).toHaveAttribute(
+      'data-state',
+      'installed',
+    );
     await page.getByTestId('integration-python-remove').click();
     await expect(page.getByTestId('overlay-python-setup-live')).toHaveText(
       '9 arquivo(s) removido(s)',
+    );
+    await expect(page.getByTestId('integration-python-state')).toHaveAttribute(
+      'data-state',
+      'available',
     );
   });
 

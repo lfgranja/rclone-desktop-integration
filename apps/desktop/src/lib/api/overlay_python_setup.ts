@@ -16,6 +16,15 @@ export async function installPythonOverlay(): Promise<string[]> {
   return result;
 }
 
+/** Reports whether the three per-user Python extension files are installed. */
+export async function pythonOverlayInstalled(): Promise<boolean> {
+  const result = await invoke<unknown>('python_overlay_installed');
+  if (typeof result !== 'boolean') {
+    throw new Error('invalid overlay installed payload');
+  }
+  return result;
+}
+
 /** Removes the per-user Python overlay extension; resolves with the removed file count. */
 export async function removePythonOverlay(): Promise<number> {
   const result = await invoke<unknown>('remove_python_overlay');

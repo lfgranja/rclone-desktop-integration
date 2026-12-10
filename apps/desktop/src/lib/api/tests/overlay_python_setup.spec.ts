@@ -3,7 +3,11 @@ import { describe, expect, it, vi } from 'vitest';
 const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 
-import { installPythonOverlay, removePythonOverlay } from '../overlay_python_setup';
+import {
+  installPythonOverlay,
+  pythonOverlayInstalled,
+  removePythonOverlay,
+} from '../overlay_python_setup';
 
 describe('python overlay setup api', () => {
   it('invokes install_python_overlay and returns the validated paths', async () => {
@@ -21,6 +25,17 @@ describe('python overlay setup api', () => {
     for (const payload of [null, 'x', [1], ['']]) {
       invoke.mockResolvedValueOnce(payload);
       await expect(installPythonOverlay()).rejects.toThrow('invalid overlay install payload');
+    }
+  });
+
+  it('invokes python_overlay_installed and returns the validated boolean', async () => {
+    invoke.mockResolvedValueOnce(true);
+    await expect(pythonOverlayInstalled()).resolves.toBe(true);
+    expect(invoke).toHaveBeenCalledWith('python_overlay_installed');
+
+    for (const payload of [null, 'true', 1, undefined]) {
+      invoke.mockResolvedValueOnce(payload);
+      await expect(pythonOverlayInstalled()).rejects.toThrow('invalid overlay installed payload');
     }
   });
 

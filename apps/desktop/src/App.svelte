@@ -21,7 +21,11 @@
   } from './lib/api/remotes';
   import { overlaySupport } from './lib/api/overlay';
   import { installDolphinOverlay, removeDolphinOverlay } from './lib/api/overlay_setup';
-  import { installPythonOverlay, removePythonOverlay } from './lib/api/overlay_python_setup';
+  import {
+    installPythonOverlay,
+    pythonOverlayInstalled,
+    removePythonOverlay,
+  } from './lib/api/overlay_python_setup';
   import { overlayAvailability } from './lib/api/overlay_availability';
   import {
     MockStatusClient,
@@ -125,7 +129,11 @@
     : { install: installDolphinOverlay, remove: removeDolphinOverlay };
   const overlayPythonSetupClient: OverlaySetupClient = isMock
     ? new MockOverlaySetupClient({}, 9)
-    : { install: installPythonOverlay, remove: removePythonOverlay };
+    : {
+        install: installPythonOverlay,
+        remove: removePythonOverlay,
+        installed: pythonOverlayInstalled,
+      };
   // After an install/removal the capability state changed on disk: re-read it.
   const mockOverlayAvailabilityClient = new MockOverlayAvailabilityClient();
   const overlayAvailabilityClient: OverlayAvailabilityClient = isMock
@@ -208,6 +216,7 @@
 
     void overlayStore.refresh();
     void overlayAvailabilityStore.refresh();
+    void overlayPythonSetupStore.refreshInstalled();
 
     // Without an explicit `paths` parameter (and outside mock mode), discover
     // the mount's visible entries (top level plus one level deep) once so a

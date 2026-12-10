@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Status, path discovery, remote lifecycle, remote listing, remote creation, remote removal, remote update, remote mount, overlay support and per-user overlay integration install/removal commands; no filesystem, shell or network permissions beyond the derived mount point, entry-name listing (top level plus one level deep) under it, and the user's own overlay payload directories.",
+  "description": "Status, path discovery, remote lifecycle, remote listing, remote creation, remote removal, remote update, remote mount, overlay support, per-user overlay integration install/removal commands and a read-only installed-state query; no filesystem, shell or network permissions beyond the derived mount point, entry-name listing (top level plus one level deep) under it, and the user's own overlay payload directories.",
   "windows": [
     "main"
   ],
@@ -21,6 +21,7 @@
     "allow-remove-dolphin-overlay",
     "allow-install-python-overlay",
     "allow-remove-python-overlay",
+    "allow-python-overlay-installed",
     "allow-overlay-availability"
   ]
 }
