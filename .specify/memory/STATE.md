@@ -1,3 +1,14 @@
+## 2026-12-10 — ciclo 090: validação real em host/sandbox e emissão R4/R7 com ressalvas
+
+- **session_title**: `rclone-desktop-integration - validação real e R4/R7 (ciclo 090)`. **session_id**: `20261210T181500Z-ciclo-089-embed-payload` (mesma sessão do ciclo 089). Base `dev @ fe1b914` (após #384 mergeado pelo SWE em `ae69f20` e reconciliação #385).
+- **Autorização do SWE `[TRANS]`**: executar (a) deb real com payload embutido pela UI, (b) computer use em background/sandbox para Nautilus/Caja, (c) emitir R4/R7 para release formal. Confirmação exigida por **inspeção visual** das capturas, não só por pixels.
+- **Deb real `[EV]`**: artefato `deb-bundle` da CI (`ab8e411`, binário com `InfoProvider`); container Ubuntu 24.04, sem `RCLONE_OVERLAY_PAYLOAD_DIR`, clique OCR em **Ativar** → **9 arquivos** exatos; Nemo com projeção real e emblemas **observados visualmente** (nuvem azul em `a-remote.txt`, visto verde em `b-ok.txt`, sincronização azul em `c-syncing.txt`).
+- **Caja `[EV]`**: sandbox Ubuntu 24.04 com `python3-caja`; os três emblemas **observados visualmente** (155/177/154 px como corroboração); controle sem a extensão com janela idêntica e **nenhum emblema visível**.
+- **Nautilus `[EV]/[NV]`**: host (sonda) e Nautilus 46 em sandbox carregam/chamam o `InfoProvider` e aceitam `add_emblem`, mas a grade atual **não desenha** os emblemas coloridos (glifo cinza de imagem ausente, também com `scalable/emblems` + `index.theme` + cache). **Decisão**: compromisso visual = **Nemo + Caja**; Nautilus = provider-only, texto do painel corrigido.
+- **Labs reproduzíveis `[EV]`**: `scripts/ci/{deb_overlay_probe,caja_overlay_validate,nautilus_overlay_validate}.sh` (opt-in, containerizados, fora do `verify.sh`).
+- **Release `[EV]`**: bump `0.0.2-alpha` (`tauri.conf.json` + Cargo + lock) com entrada no `CHANGELOG.md`; `validate.md` emite **R4 aprovado com ressalvas** (escopo 003) e `release.md` emite **R7** — a tag/release executam no merge de promoção do SWE; nenhum merge em `main`/deploy pelo agente.
+- **`[NV]` restantes**: Nautilus desenhando (mecanismo não provado); loader do host ausente não simulado (pacotes do sistema presentes); sessão Wayland real; percepção visual em pasta de 10k arquivos; R4 completo do spec 001 (SC-002/003/P4, upstream #8779, axe/FUSE reais).
+
 ## 2026-12-10 — ciclo 088: throttle de stat na extensão Python
 
 - **session_title**: `rclone-desktop-integration - throttle de stat na extensão Python (ciclo 088)`. **session_id**: `20261210T160000Z-ciclo-088-projection-throttle`. Base `dev @ 0f5bdfc`; sem PRs abertos; `main @ 5414249` (promoção 087 mergeada pelo SWE; reconciliação #372 mergeada).

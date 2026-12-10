@@ -148,9 +148,10 @@
       <div class="overlay-setup__group" data-testid="integration-python-group">
         <p class="overlay-setup__name">Nautilus / Nemo / Caja (extensão Python)</p>
         <p class="overlay-setup__hint" data-testid="integration-python-note">
-          Instala o mesmo script nos diretórios por usuário. Contrato verificado para Nautilus
-          4.1 e Nemo 3.0; emblema visível confirmado no Nemo (Xvfb). Nautilus em sessão real e
-          Caja: runtime não validado [NV] (python-caja ausente neste host).
+          Instala o mesmo script nos diretórios por usuário. Emblema visível confirmado
+          visualmente no Nemo e no Caja (sandbox Ubuntu 24.04/Xvfb). No Nautilus o provedor é
+          carregado e chamado, mas o emblema não é desenhado na grade atual [NV visual]; o Caja
+          exige o pacote do host `python3-caja`.
         </p>
         <div class="overlay-setup__item">
           {#if pythonSetup.installed === true}

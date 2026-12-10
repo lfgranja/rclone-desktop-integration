@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.0.2-alpha] — 2026-12-10
+
+Release formal do ciclo 089/090 (`specs/003-overlay-python-delivery`, FR-001..FR-008): o payload Python do overlay (script + seis ícones) passa a ser compilado no binário e instalado da memória ao ativar a família Nautilus/Nemo/Caja — sem diretório de payload, sem rede e sem passo manual. Precedência determinística: `RCLONE_OVERLAY_PAYLOAD_DIR` válido > embutido; override incompleto falha com erro fixo, sem fallback silencioso; o tier XDG é legado e não tem branch de código. Validação R4 com ressalvas em `.specify/validations/overlay-python-delivery/validate.md` (deb real instalando os nove arquivos pela UI; emblemas observados visualmente no Nemo e no Caja em sandbox; Nautilus: provedor executado, desenho do emblema não confirmado).
+
+### Changed
+
+- Instalador por bytes em `libs/infra` (`PythonOverlayBytes`), compartilhando atomicidade e rollback created-only com o instalador por caminho; Dolphin inalterado.
+- Sem comando, permissão ou estado novo; rollback completo revertendo a promoção (o comando volta a exigir payload externo e o uninstall remove os arquivos instalados).
+
 ## [1.3.0] — 2026-11-29
 
 Ratificação da emenda redigida em 2026-11-28. Base: constituição v1.2.0 da mdmv-dark-factory, ratificada em 2026-11-23.
