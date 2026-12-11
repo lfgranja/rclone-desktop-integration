@@ -1,3 +1,10 @@
+## 2026-12-11 — ciclo 103: specify 005 (ações lite via broker) a partir do go estreito
+
+- **session_title**: `rclone-desktop-integration - specify acoes lite broker (ciclo 103)`. **session_id**: `20261211T180314Z-ciclo-103-specify-drive-parity`. Base `dev @ 4b0151a`; abertura drenou #424 (reconciliação mergeada) e segue com a promoção #425 na fila do SWE, que absorverá este ciclo via `dev`.
+- **Decisão 80/20 `[EV]`**: `ESPECIFICAÇÃO` (SDD) — gatilho do operador (bloco `go:` reenviado + disparo v5) sobre o `Verdict: go` estreito/condicional do assess `drive-parity-rclone` (ciclos 100–101, R1 satisfeito). Escopo: somente refresh + link público gated sem promessa de expiração, canal in-process plugin→app, sem daemon/tray, sem pin/liberação/share-pessoa.
+- **DoD**: `specs/005-drive-parity-rclone/` com spec (FR-001..011), clarify (3 resolvidas pelas condições do go), plan hexagonal (porta no domínio, broker Unix sem runtime async novo, RC app-side), checklist, tasks T001..T012 desmarcadas e analyze read-only mapeando FR×tasks×condições i–iv. Nenhum código de produto, nenhum `[x]` sem `[EV]`.
+- **Comportamento preservado**: observatório read-only como default — mutações só por gesto explícito no menu; emblemas/projeção/painel intocados; predicado de instalado e precedência de payload (003/004) intocados.
+
 ## 2026-12-11 — ciclo 098: Dolphin rejeita payload vazio; escopo verificado completo
 
 - **session_title**: `rclone-desktop-integration - Dolphin rejeita payload vazio (ciclo 098)`. **session_id**: `20261211T144137Z-ciclo-098-dolphin-empty-reject`. Base `dev @ c5ca3c8`; abertura sem PRs para `dev` (#416 de promoção segue na fila do SWE e absorverá este ciclo).
