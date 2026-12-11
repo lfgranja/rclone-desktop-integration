@@ -1,3 +1,10 @@
+## 2026-12-11 — ciclo 104: substrato do broker de ações (domínio + infra, spec 005)
+
+- **session_title**: `rclone-desktop-integration - substrato broker acoes lite (ciclo 104)`. **session_id**: `20261211T184927Z-ciclo-104-broker-substrato`. Base `dev @ 35db0db`; abertura sem PRs abertos (promoção #425 já mergeada pelo SWE), árvore limpa, preservados intocados.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` (substrato, precedente C017) — T001 fica desmarcada de propósito (spike é nos shells, ciclos seguintes); T002–T006 fecham porta/RC/cache/broker com testes. Consumidor: shells do próximo ciclo + job de presença/cache demonstrado no assess (CL-09).
+- **DoD**: `OverlayActionBroker` no domínio (RPITIT, erros sem payload); 3 métodos RC síncronos no transporte validado; `RcOverlayActionService` com resolução path→(fs,remote), gating só de cache (cold = desabilitado), publiclink gated sem jamais rotular expiração; `BrokerServer` Unix em dir `0700` com allow-list e respostas fixas. Evidência: broker 6 testes, HTTP fake 5, domínio 96, infra 118 passed/3 ignored, clippy `-D warnings` limpo, check Tauri OK.
+- **Comportamento preservado**: nada muda para o usuário — broker não é ligado no Tauri ainda (T007 seguinte), emblemas/painel/preferências intocados, nenhuma chave nova.
+
 ## 2026-12-11 — ciclo 103: specify 005 (ações lite via broker) a partir do go estreito
 
 - **session_title**: `rclone-desktop-integration - specify acoes lite broker (ciclo 103)`. **session_id**: `20261211T180314Z-ciclo-103-specify-drive-parity`. Base `dev @ 4b0151a`; abertura drenou #424 (reconciliação mergeada) e segue com a promoção #425 na fila do SWE, que absorverá este ciclo via `dev`.

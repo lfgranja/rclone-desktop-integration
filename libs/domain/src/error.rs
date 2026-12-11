@@ -59,6 +59,23 @@ pub enum OverlayError {
     },
 }
 
+/// Failures produced by user-initiated file-manager actions (spec 005).
+///
+/// Variants carry no payload: no path, credential or backend detail ever
+/// reaches a shell plugin or a log line through these errors.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum OverlayActionError {
+    /// The request is malformed or escapes the configured mount roots.
+    #[error("overlay action request is invalid")]
+    InvalidRequest,
+    /// The backend does not support the requested action.
+    #[error("overlay action is not supported by this backend")]
+    Unsupported,
+    /// The action could not be completed right now.
+    #[error("overlay action is unavailable")]
+    Unavailable,
+}
+
 /// Failures produced while validating or writing local state.
 ///
 /// Detail strings are limited to paths and parser messages: no secret is ever
