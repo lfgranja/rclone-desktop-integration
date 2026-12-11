@@ -2,7 +2,7 @@
 
 - **Slug**: drive-parity-rclone
 - **Created**: 2026-12-11
-- **Recommended option**: B — Ações lite via broker local (condicional à evidência de demanda do revisit)
+- **Recommended option**: B — Ações lite via broker local, canal in-process plugin→app (estreita; iteração 2)
 
 ## Options
 
@@ -15,7 +15,7 @@
 
 ### Option B — Ações lite via broker local
 
-- **Sketch**: no menu de contexto do Dolphin e do Nautilus aparecem somente as ações que o mount/backend realmente sustenta — "atualizar listagem", "copiar link público" (quando o backend cria link e honra expiração), "baixar cópia para escolher onde" — executadas por um intermediário local do próprio app, nunca pelo plugin do gerenciador falando direto com credencial. O que o backend não sustenta simplesmente não aparece.
+- **Sketch**: no menu de contexto do Dolphin e do Nautilus aparecem somente as ações que o mount/backend realmente sustenta — "atualizar listagem", "copiar link público" (quando o backend cria link e honra expiração), "baixar cópia para escolher onde" — executadas por um intermediário local do próprio app, nunca pelo plugin do gerenciador falando direto com credencial. O que o backend não sustenta simplesmente não aparece. _(redação da iteração 1; a revisão estreita da iteração 2 está ao fim)_
 - **Appetite**: medium (budget, não estimativa)
 - **Trade-offs**: entrega o gesto sem trocar de ferramenta e sem prometer pin/liberação/permissão inexistentes; exige desenhar o canal seguro menu→app (o plugin roda dentro do FM: nada de rede/credencial no caminho de montar o menu), conviver com restart/loader por manager e com a variância por backend ("suportado aqui, ausente ali" precisa ser visível, não silencioso).
 - **Rabbit holes**: autoridade do intermediário (quem pode mandar executar o quê); estado stale logo após a ação até a projeção republicar; seleção grande virando rajada de operações; matriz de carga por manager×distro (loader ausente = ação some sem erro visível).
@@ -43,3 +43,13 @@
 - Dá para saber, por backend, se link público/expiração são reais antes de mostrar a ação — e mostrar "não suportado" melhor que falhar calado.
 - Após a ação, o estado no FM converge com o painel sem janela de mentira stale perceptível.
 - Há consumidor externo para as ações lite (NC-2) — sem isso, B não tem valor que supere A.
+
+## Iteração 2 — shape revisado (ciclo 101)
+
+Option B fica **estreita e com canal nomeado** (evidência `sources/broker-shape.md`):
+
+- **Canal**: plugins in-process voltados ao app (o padrão Nextcloud de socket local: menu pergunta ao app com cache, ativação envia só verbo+paths) — **não** servicemenus estáticos, cujo helper-por-clique não tem precedente shipped e não sustenta gating por estado.
+- **Pré-condição honesta**: sem app aberto, o menu não aparece — a mesma vida que os emblemas já têm hoje (projeção com TTL). Nenhum daemon/tray novo entra no escopo.
+- **Ações do go estreito**: somente "atualizar listagem" e "copiar link público" **sem promessa de expiração** (não há sinal upstream de que o backend honra `expire` — CL-13), ambas visíveis só quando o backend suporta, via cache de capacidades (nunca sonda RC na montagem do menu).
+- "Baixar cópia para local escolhido" sai da Option B revisada (chooser por shell = rabbit hole próprio) e vira item DEFER separado.
+- Assumptions restantes a validar no specify: runtime Wayland dos menus, mode owner-only do socket no Linux, janela stale pós-ação, transferência de demanda multi-superfície → Linux (CL-10 `[INF]`).
