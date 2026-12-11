@@ -1,0 +1,16 @@
+{
+    "KPlugin": {
+        "Description": "Lite rclone actions (refresh listing, public link) via the app broker",
+        "Id": "rcloneaction",
+        "License": "MIT",
+        "MimeTypes": [
+            "application/octet-stream",
+            "inode/directory"
+        ],
+        "Name": "Rclone actions",
+        "ServiceTypes": [
+            "KFileItemAction/Plugin"
+        ],
+        "Version": "0.1.0"
+    }
+}

@@ -3,8 +3,9 @@
 
 Thin shell extension: reads the ephemeral projection published by the app
 (ADR 0005) and answers from a small in-memory cache. It never queries rclone,
-never spawns a process, never reads credentials, never blocks on network, and
-never follows a symlink at the projection path.
+never reads credentials, never blocks on network, and never follows a symlink
+at the projection path. (Spec 005 menu activation is the one exception: it may
+spawn a clipboard helper — wl-copy/xclip — on the public-link path only.)
 
 Trust boundary: the projection is written by the same user in a 0700 runtime
 directory as a 0600 file. This extension validates the snapshot contract
@@ -324,6 +325,145 @@ def apply_update(file, cache: ProjectionCache) -> bool:
         return False
 
 
+# --- Spec 005 lite actions: broker client + menu logic (pure, GI-free) ---
+#
+# The broker is the app-side Unix-socket service from spec 005. This side
+# sends only verbs + canonical paths and reads fixed protocol lines back;
+# it never holds a credential, never probes the network beyond the local
+# socket, and answers a missing/broken broker with no menu items at all.
+
+MENU_VERB_LABELS = {
+    "REFRESH": "Atualizar listagem",
+    "PUBLICLINK": "Copiar link público",
+}
+BROKER_TIMEOUT_S = 0.2
+MAX_BROKER_BYTES = 64 * 1024
+
+
+def broker_socket_path(runtime_dir: Optional[str] = None) -> Optional[str]:
+    runtime = os.environ.get("XDG_RUNTIME_DIR") if runtime_dir is None else runtime_dir
+    if not runtime:
+        try:
+            runtime = "/run/user/%d" % os.getuid()
+        except AttributeError:
+            return None
+    return os.path.join(runtime, "rclone-desktop-integration", "broker.sock")
+
+
+def parse_menu_reply(text: str) -> List[tuple]:
+    """Parses `ITEM\t<verb>\t<enabled|disabled>` lines; malformed lines
+    and unknown verbs are ignored so a partial reply still renders."""
+    items = []
+    for line in text.splitlines():
+        fields = line.split("\t")
+        if len(fields) != 3 or fields[0] != "ITEM":
+            continue
+        verb = fields[1]
+        if verb not in MENU_VERB_LABELS or fields[2] not in ("enabled", "disabled"):
+            continue
+        items.append((verb, MENU_VERB_LABELS[verb], fields[2] == "enabled"))
+    return items
+
+
+def menu_items_for(paths: List[str], query) -> List[tuple]:
+    """Builds (verb, label, sensitive) items from one broker MENU_ITEMS
+    round-trip. Any failure or empty reply means no items — the shell
+    shows exactly what the app currently gates on, nothing more."""
+    if not paths:
+        return []
+    reply = query("MENU_ITEMS\t" + "\t".join(paths))
+    if not reply:
+        return []
+    return parse_menu_reply(reply)
+
+
+def broker_query(line: str, socket_path: Optional[str] = None, timeout: float = BROKER_TIMEOUT_S) -> Optional[str]:
+    """Sends one protocol line to the broker and returns its reply text,
+    or None on any failure (absent app, timeout, malformed socket)."""
+    import socket as socket_module
+
+    path = socket_path if socket_path is not None else broker_socket_path()
+    if not path:
+        return None
+    sock = None
+    try:
+        deadline = time.monotonic() + timeout
+        sock = socket_module.socket(socket_module.AF_UNIX, socket_module.SOCK_STREAM)
+        sock.settimeout(timeout)
+        sock.connect(path)
+        sock.sendall((line + "\n").encode("utf-8"))
+        chunks = []
+        total = 0
+        while total <= MAX_BROKER_BYTES:
+            # Overall deadline, not just per-recv: a drip-feeding peer must
+            # not hold the shell's UI thread past `timeout` in total.
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None
+            sock.settimeout(remaining)
+            data = sock.recv(4096)
+            if not data:
+                break
+            chunks.append(data)
+            total += len(data)
+        return b"".join(chunks).decode("utf-8", errors="replace")
+    except Exception:
+        return None
+    finally:
+        if sock is not None:
+            try:
+                sock.close()
+            except Exception:
+                pass
+
+
+def activate_verb(verb: str, paths: List[str], query, set_clipboard) -> bool:
+    """Sends one action verb for `paths`. For PUBLICLINK, a successful
+    `OK\t<url>` reply puts the URL on the clipboard via `set_clipboard`;
+    the URL is public by design (never labelled with expiry, FR-006)."""
+    reply = query(verb + "\t" + "\t".join(paths))
+    if not reply:
+        return False
+    first = reply.splitlines()[0] if reply.splitlines() else ""
+    if verb == "PUBLICLINK":
+        if first.startswith("OK\t") and first[3:]:
+            set_clipboard(first[3:])
+            return True
+        return False
+    return first == "OK"
+
+
+def _set_clipboard(text: str) -> None:
+    """Best-effort clipboard write from inside the shell process.
+
+    Tries Gtk first (guarded: importing the wrong Gtk major version into
+    the manager process must never crash it), then wl-copy/xclip helpers
+    when present. Failure is silent — the menu activation already ran
+    server-side and a clipboard miss must not surface as a crash.
+    """
+    try:
+        from gi.repository import Gtk
+
+        clipboard = Gtk.Clipboard.get_default()
+        if clipboard is not None:
+            clipboard.set_text(text, -1)
+            return
+    except Exception:
+        pass
+    try:
+        import shutil
+        import subprocess
+
+        for tool in ("wl-copy", "xclip"):
+            binary = shutil.which(tool)
+            if binary:
+                args = [binary] if tool == "wl-copy" else [binary, "-selection", "clipboard"]
+                subprocess.run(args, input=text.encode("utf-8"), timeout=2, check=False)
+                return
+    except Exception:
+        pass
+
+
 if FM is not None and GObject is not None:
 
     class RcloneOverlayExtension(GObject.GObject, FM.InfoProvider):
@@ -331,3 +471,54 @@ if FM is not None and GObject is not None:
             # Never crash the file manager process.
             apply_update(file, _CACHE)
             return FM.OperationResult.COMPLETE
+
+
+if FM is not None and GObject is not None and _NAMESPACE_LOADED == "Nautilus":
+
+    class RcloneMenuExtension(GObject.GObject, FM.MenuProvider):
+        """Spec 005 lite actions, Nautilus namespace only.
+
+        Nemo/Caja keep the InfoProvider-only behavior: this class is not
+        defined under their namespaces, so their menus gain no items.
+        """
+
+        def get_file_items(self, files):  # type: ignore[override]
+            # Never crash the file manager process; any broker failure
+            # means no items (the app-closed behavior of FR-009).
+            try:
+                paths = []
+                for file in files:
+                    if file.get_uri_scheme() != "file":
+                        continue
+                    location = file.get_location()
+                    local_path = location.get_path() if location is not None else None
+                    if local_path:
+                        paths.append(local_path)
+                items = []
+                for verb, label, sensitive in menu_items_for(paths, broker_query):
+                    item = FM.MenuItem(
+                        name="RcloneOverlay::" + verb,
+                        label=label,
+                    )
+                    try:
+                        item.set_property("sensitive", sensitive)
+                    except Exception:
+                        pass
+                    item.connect("activate", self._on_activate, verb, paths)
+                    items.append(item)
+                return items
+            except Exception:
+                return []
+
+        def _on_activate(self, _item, verb, paths):  # noqa: ANN001 - GI callback shape
+            try:
+                # Activation may do real RC work (refresh/fsinfo/link);
+                # the 0.2 s menu-build budget must not apply here.
+                activate_verb(
+                    verb,
+                    paths,
+                    lambda line: broker_query(line, timeout=10.0),
+                    _set_clipboard,
+                )
+            except Exception:
+                pass

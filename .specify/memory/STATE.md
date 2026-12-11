@@ -5,6 +5,20 @@
 - **DoD**: `OverlayActionBroker` no domínio (RPITIT, erros sem payload); 3 métodos RC síncronos no transporte validado; `RcOverlayActionService` com resolução path→(fs,remote), gating só de cache (cold = desabilitado), publiclink gated sem jamais rotular expiração; `BrokerServer` Unix em dir `0700` com allow-list e respostas fixas. Evidência: broker 6 testes, HTTP fake 5, domínio 96, infra 118 passed/3 ignored, clippy `-D warnings` limpo, check Tauri OK.
 - **Comportamento preservado**: nada muda para o usuário — broker não é ligado no Tauri ainda (T007 seguinte), emblemas/painel/preferências intocados, nenhuma chave nova.
 
+## 2026-12-11 — ciclo 106: ações no Dolphin (plugin C++ + lab, spec 005 T008)
+
+- **session_title**: `rclone-desktop-integration - acoes Dolphin via broker (ciclo 106)`. **session_id**: `20261211T210019Z-ciclo-106-dolphin-actions`. Base `dev @ 9ffd3f0` (pós-reconciliação #431); abertura sem PRs abertos.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` — segunda superfície da Option B; fecha T001/T008/T011 (metade Dolphin de T001/T011; T010 segue aberta pelo probe C++ dedicado). Consumidor: usuário do Dolphin com app aberto.
+- **DoD**: plugin `kf6/kfileitemaction` construído da árvore, menu com as duas ações gated pelo broker fake (positiva) e ausente sem broker (negativa), inspeção visual direta; instalador copia/remove `rcloneaction.so` quando presente na payload (ausência = sem ações, sem erro).
+- **Comportamento preservado**: overlay Dolphin e payloads antigos intactos (ação é opcional-na-payload); Nautilus/Nemo/Caja intocados neste ciclo.
+
+## 2026-12-11 — ciclo 105: broker no app + menu do Nautilus (spec 005, T006/T007/T009)
+
+- **session_title**: `rclone-desktop-integration - broker no app e menu Nautilus (ciclo 105)`. **session_id**: `20261211T200924Z-ciclo-105-broker-nautilus`. Base `dev @ effd867`; abertura com a promoção #429 na fila do SWE ( absorverá este ciclo via `dev` após reconciliação).
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` — fiação do substrato do 104 ao app + primeira superfície real (Nautilus), na ordem das tasks. Consumidor: usuário do Nautilus com app aberto (idem assess CL-09/CL-10).
+- **DoD**: broker sobe/para com o `AppState` no socket do runtime dir (allocator de geração compartilhado, republicação pós-`REFRESH` implementada = T006 fecha); `MenuProvider` só no namespace Nautilus sobre o mesmo payload embutido, sem credencial no plugin; Python 29 testes; lab de menu PASS nos dois estágios com inspeção visual direta.
+- **Comportamento preservado**: Nemo/Caja só emblemas; Dolphin intocado neste ciclo; sem daemon/tray/comando Tauri novo/chave de `Preference` nova; mounts do broker são snapshot de partida fail-closed (sem mounts, tudo desabilitado).
+
 ## 2026-12-11 — ciclo 103: specify 005 (ações lite via broker) a partir do go estreito
 
 - **session_title**: `rclone-desktop-integration - specify acoes lite broker (ciclo 103)`. **session_id**: `20261211T180314Z-ciclo-103-specify-drive-parity`. Base `dev @ 4b0151a`; abertura drenou #424 (reconciliação mergeada) e segue com a promoção #425 na fila do SWE, que absorverá este ciclo via `dev`.

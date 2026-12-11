@@ -19,6 +19,11 @@ use rclone_domain::OverlayCapabilities;
 /// Plugin file installed by the Dolphin overlay integration.
 pub const DOLPHIN_OVERLAY_PLUGIN: &str = "rcloneoverlay.so";
 
+/// Optional action plugin file installed by the Dolphin integration
+/// (spec 005): shipped in the payload by newer builds, absent in older
+/// payloads — its absence only removes the context-menu actions.
+pub const DOLPHIN_ACTION_PLUGIN: &str = "rcloneaction.so";
+
 /// Detects overlay capabilities from Qt plugin directories.
 ///
 /// The Dolphin/KF6 overlay plugin lives at `<plugin dir>/kf6/overlayicon/`.

@@ -216,13 +216,17 @@ pub fn install_dolphin_overlay_impl(
     payload_dir: &Path,
     home: &Path,
 ) -> Result<Vec<String>, String> {
-    let payload = OverlayPayload::new(
+    let mut payload = OverlayPayload::new(
         payload_dir.join(rclone_infra::DOLPHIN_OVERLAY_PLUGIN),
         OVERLAY_ICON_FILES
             .iter()
             .map(|name| payload_dir.join(name))
             .collect(),
     );
+    let action_plugin = payload_dir.join(rclone_infra::DOLPHIN_ACTION_PLUGIN);
+    if action_plugin.is_file() {
+        payload = payload.with_action_plugin(action_plugin);
+    }
     let paths = OverlayInstallPaths::for_home(home);
     let installed = install_overlay_payload(&payload, &paths)
         .map_err(|_| "unable to install overlay integration".to_owned())?;

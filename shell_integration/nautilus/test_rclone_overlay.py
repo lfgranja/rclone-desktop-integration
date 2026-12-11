@@ -514,5 +514,125 @@ class ProjectionHardeningTests(unittest.TestCase):
         self.assertEqual(cache.badge_for("/mnt/rclone/b", now + 300), "rclone-remote")
 
 
+class BrokerMenuTests(unittest.TestCase):
+    """Spec 005 pure menu/broker logic, exercised without a GI shell."""
+
+    def test_parse_menu_reply_keeps_valid_lines_and_ignores_garbage(self):
+        reply = (
+            "ITEM\tREFRESH\tenabled\n"
+            "garbage line\n"
+            "ITEM\tPUBLICLINK\tdisabled\n"
+            "ITEM\tBOGUS\tenabled\n"
+            "ITEM\tREFRESH\tmaybe\n"
+        )
+        self.assertEqual(
+            MOD.parse_menu_reply(reply),
+            [
+                ("REFRESH", "Atualizar listagem", True),
+                ("PUBLICLINK", "Copiar link público", False),
+            ],
+        )
+
+    def test_menu_items_for_empty_selection_never_queries(self):
+        calls = []
+
+        def query(line):
+            calls.append(line)
+            return "ITEM\tREFRESH\tenabled\n"
+
+        self.assertEqual(MOD.menu_items_for([], query), [])
+        self.assertEqual(calls, [])
+
+    def test_menu_items_for_sends_paths_and_maps_sensitivity(self):
+        seen = []
+
+        def query(line):
+            seen.append(line)
+            return "ITEM\tREFRESH\tenabled\nITEM\tPUBLICLINK\tdisabled\n"
+
+        items = MOD.menu_items_for(["/mnt/rclone/a.txt"], query)
+        self.assertEqual(seen, ["MENU_ITEMS\t/mnt/rclone/a.txt"])
+        self.assertEqual(
+            items,
+            [
+                ("REFRESH", "Atualizar listagem", True),
+                ("PUBLICLINK", "Copiar link público", False),
+            ],
+        )
+
+    def test_menu_items_for_broker_failure_means_no_items(self):
+        self.assertEqual(MOD.menu_items_for(["/mnt/rclone/a.txt"], lambda _line: None), [])
+
+    def test_activate_public_link_copies_url_without_expiry_text(self):
+        copied = []
+        ok = MOD.activate_verb(
+            "PUBLICLINK",
+            ["/mnt/rclone/a.txt"],
+            lambda _line: "OK\t https://example.invalid/x\n".replace("OK\t ", "OK\t"),
+            copied.append,
+        )
+        self.assertTrue(ok)
+        self.assertEqual(copied, ["https://example.invalid/x"])
+        self.assertNotIn("expir", copied[0])
+
+    def test_activate_refresh_ok_and_error_paths(self):
+        self.assertTrue(
+            MOD.activate_verb("REFRESH", ["/mnt/rclone/a.txt"], lambda _l: "OK\n", lambda _t: None)
+        )
+        self.assertFalse(
+            MOD.activate_verb(
+                "REFRESH", ["/mnt/rclone/a.txt"], lambda _l: "ERR\tunavailable\n", lambda _t: None
+            )
+        )
+
+    def test_broker_query_round_trips_over_unix_socket(self):
+        import socket
+        import threading
+
+        tmp = tempfile.mkdtemp()
+        path = os.path.join(tmp, "broker.sock")
+        received = []
+
+        def serve():
+            server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            server.bind(path)
+            server.listen(1)
+            conn, _ = server.accept()
+            received.append(conn.recv(4096).decode("utf-8"))
+            conn.sendall(b"ITEM\tREFRESH\tenabled\n")
+            conn.close()
+            server.close()
+
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        for _ in range(100):
+            if os.path.exists(path):
+                break
+            time.sleep(0.02)
+        reply = MOD.broker_query("MENU_ITEMS\t/mnt/rclone/a.txt", socket_path=path, timeout=2.0)
+        thread.join(timeout=2)
+        self.assertEqual(reply, "ITEM\tREFRESH\tenabled\n")
+        self.assertEqual(received, ["MENU_ITEMS\t/mnt/rclone/a.txt\n"])
+
+    def test_broker_query_absent_socket_returns_none(self):
+        self.assertIsNone(
+            MOD.broker_query("MENU_ITEMS\t/x", socket_path="/nonexistent/broker.sock", timeout=0.2)
+        )
+
+    def test_set_clipboard_never_raises_without_helpers(self):
+        # With no Gtk clipboard and no wl-copy/xclip on PATH, the helper
+        # must degrade silently instead of crashing the shell process.
+        import unittest.mock as mock
+
+        with mock.patch("shutil.which", return_value=None):
+            MOD._set_clipboard("https://example.invalid/x")
+
+    def test_broker_socket_path_uses_runtime_dir(self):
+        self.assertEqual(
+            MOD.broker_socket_path("/run/user/1000"),
+            "/run/user/1000/rclone-desktop-integration/broker.sock",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

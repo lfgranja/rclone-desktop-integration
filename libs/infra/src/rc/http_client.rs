@@ -9,7 +9,7 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Read, Write};
-use std::net::TcpStream;
+use std::net::{TcpStream, ToSocketAddrs};
 use std::time::Duration;
 
 use rclone_domain::{
@@ -65,7 +65,12 @@ impl HttpRcClient {
     }
 
     fn exchange(&self, endpoint: &Endpoint, body: &[u8]) -> Result<Vec<u8>, StatusError> {
-        let mut stream = TcpStream::connect((endpoint.connect_host.as_str(), endpoint.port))
+        let address = (endpoint.connect_host.as_str(), endpoint.port)
+            .to_socket_addrs()
+            .ok()
+            .and_then(|mut addrs| addrs.next())
+            .ok_or(StatusError::Unavailable)?;
+        let mut stream = TcpStream::connect_timeout(&address, IO_TIMEOUT)
             .map_err(|_| StatusError::Unavailable)?;
         stream
             .set_read_timeout(Some(IO_TIMEOUT))
