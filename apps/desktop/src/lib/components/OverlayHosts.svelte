@@ -64,6 +64,10 @@
             </li>
           {/each}
         </ul>
+        <p data-testid="overlay-hosts-actions-note">
+          Com o app aberto, Nautilus e Dolphin também oferecem "Atualizar listagem" e
+          "Copiar link público" no menu de contexto dos arquivos.
+        </p>
       {/if}
     {/if}
   </div>

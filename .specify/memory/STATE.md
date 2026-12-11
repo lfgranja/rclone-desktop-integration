@@ -5,6 +5,13 @@
 - **DoD**: `OverlayActionBroker` no domínio (RPITIT, erros sem payload); 3 métodos RC síncronos no transporte validado; `RcOverlayActionService` com resolução path→(fs,remote), gating só de cache (cold = desabilitado), publiclink gated sem jamais rotular expiração; `BrokerServer` Unix em dir `0700` com allow-list e respostas fixas. Evidência: broker 6 testes, HTTP fake 5, domínio 96, infra 118 passed/3 ignored, clippy `-D warnings` limpo, check Tauri OK.
 - **Comportamento preservado**: nada muda para o usuário — broker não é ligado no Tauri ainda (T007 seguinte), emblemas/painel/preferências intocados, nenhuma chave nova.
 
+## 2026-12-11 — ciclo 107: probe C++ e higiene final da spec 005 (T010/T012)
+
+- **session_title**: `rclone-desktop-integration - probe C++ e higiene final spec 005 (ciclo 107)`. **session_id**: `20261211T230119Z-ciclo-107-probe-higiene`. Base `dev @ 5b01e81`; abertura drenou #431/#434 (reconciliações mergeadas), sem PRs abertos.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` de fechamento — T010 (probe dedicado) + cláusula de texto do painel vinda de T007 para T012. Consumidor: o próprio gate de release da 005 (R4) e usuários dos menus já entregues.
+- **DoD**: `action_probe` verde no lab (load via factory, `actions()` sobre broker fake em thread própria, trigger REFRESH observado); nota de ações no painel de gerenciadores com asserção e2e; higiene textual sem rótulo de expiração nos artefatos (grep registrado no PR). T012 só fecha com gate completo verde no head final.
+- **Comportamento preservado**: probe não é instalado (só build de lab); texto do painel é aditivo; broker/menus intocados.
+
 ## 2026-12-11 — ciclo 106: ações no Dolphin (plugin C++ + lab, spec 005 T008)
 
 - **session_title**: `rclone-desktop-integration - acoes Dolphin via broker (ciclo 106)`. **session_id**: `20261211T210019Z-ciclo-106-dolphin-actions`. Base `dev @ 9ffd3f0` (pós-reconciliação #431); abertura sem PRs abertos.
