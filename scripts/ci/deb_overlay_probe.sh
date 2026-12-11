@@ -6,8 +6,8 @@
 # under Xvfb with no `RCLONE_OVERLAY_PAYLOAD_DIR` and an empty HOME, finds the
 # Python family "Ativar" button by OCR, clicks it, and requires exactly the
 # 57 payload files (script in three extension dirs + six SVG icons + 48 sized PNGs).
-# It then opens a real Nemo with a real ADR 0005 projection and asserts the
-# remote/ok/syncing emblem colors are painted.
+# It then opens real Nemo and Nautilus with a real ADR 0005 projection and
+# asserts the remote/ok/syncing emblem colors are painted in both.
 #
 # Usage: DEB_PATH=/path/to/app.deb scripts/ci/deb_overlay_probe.sh
 # Env:   DEB_PATH (required), UBUNTU_IMAGE (default ubuntu:24.04),
@@ -47,8 +47,8 @@ export DEBIAN_FRONTEND=noninteractive
 fail(){ printf 'INNER FAIL %s\n' "$*" >&2; exit 1; }
 t0=$(date +%s)
 apt-get update -qq >/tmp/apt.log 2>&1 || { tail -5 /tmp/apt.log; fail "apt update"; }
-timeout 600 apt-get install -y -qq /tmp/app.deb xvfb imagemagick xdotool tesseract-ocr wmctrl \
-  rclone curl dbus nemo nemo-python >>/tmp/apt.log 2>&1 \
+timeout 900 apt-get install -y -qq --no-install-recommends /tmp/app.deb xvfb imagemagick xdotool tesseract-ocr wmctrl \
+  rclone curl dbus nemo nemo-python nautilus python3-nautilus >>/tmp/apt.log 2>&1 \
   || { tail -25 /tmp/apt.log; fail "apt install"; }
 command -v rclone-desktop >/dev/null || fail "binário instalado ausente"
 
@@ -186,6 +186,45 @@ HOME=/root XDG_DATA_HOME=/root/.local/share XDG_CONFIG_HOME=/root/.config XDG_CA
 cp "$W/nshot.png" /tmp/out/nshot.png
 cp "$W/app.log" /tmp/out/app.log 2>/dev/null || true
 cp "$W/nemo.log" /tmp/out/nemo.log 2>/dev/null || true
+
+# Nautilus stage (cycle 096): fresh projection, then the same installed
+# files must make Nautilus draw the emblems from its user icon dirs.
+python3 - <<'PY'
+import json, time
+now = int(time.time() * 1000); demo = "/tmp/w/demo"
+json.dump({"schemaVersion": 1, "generatedAtMs": now - 1000, "expiresAtMs": now + 300000,
+ "generation": 2, "roots": [demo], "entries": [
+  {"path": demo + "/a-remote.txt", "badge": "remote", "state": "RemoteOnly", "generation": 2},
+  {"path": demo + "/b-ok.txt", "badge": "ok", "state": "LocalAvailable", "generation": 2},
+  {"path": demo + "/c-syncing.txt", "badge": "syncing", "state": "Uploading", "generation": 2}]},
+ open("/tmp/w/runtime/rclone-desktop-integration/overlay-projection.json", "w"))
+PY
+cat > "$W/nautilus.sh" <<'GUI'
+#!/bin/sh
+set -e
+import -display "$DISPLAY" -window root /tmp/w/nbase2.png 2>/dev/null || true
+nautilus /tmp/w/demo >/tmp/w/nautilus.log 2>&1 &
+pid=$!
+trap 'kill -9 $pid 2>/dev/null || true' EXIT
+i=0; ready=0
+while [ $i -lt 45 ]; do
+  kill -0 $pid 2>/dev/null || exit 3
+  import -display "$DISPLAY" -window root /tmp/w/nnautilus.png 2>/dev/null || true
+  if [ -s /tmp/w/nnautilus.png ] && ! cmp -s /tmp/w/nnautilus.png /tmp/w/nbase2.png; then ready=1; break; fi
+  sleep 1; i=$((i+1))
+done
+[ $ready = 1 ] || exit 4
+sleep 8
+import -display "$DISPLAY" -window root /tmp/w/nnautilus.png
+kill $pid 2>/dev/null || true
+GUI
+chmod +x "$W/nautilus.sh"
+HOME=/root XDG_DATA_HOME=/root/.local/share XDG_CONFIG_HOME=/root/.config XDG_CACHE_HOME=/root/.cache \
+  XDG_RUNTIME_DIR="$W/runtime" LC_ALL=C \
+  timeout 120 sh "$W/nautilus.sh" >"$W/nautilus-run.log" 2>&1 || fail "nautilus não renderizou (rc=$?)"
+[ -f "$W/nnautilus.png" ] || fail "screenshot do Nautilus ausente"
+cp "$W/nnautilus.png" /tmp/out/nautilus.png
+cp "$W/nautilus.log" /tmp/out/nautilus.log 2>/dev/null || true
 echo "TOTAL_SECONDS=$(( $(date +%s) - t0 ))"
 echo "INNER_OK"
 INNER
@@ -198,10 +237,13 @@ INNER_RC=$?
 set -e
 cat "$OUT/inner.log"
 docker cp "$NAME:/tmp/out/nshot.png" "$OUT/nemo.png" >/dev/null 2>&1 || true
+docker cp "$NAME:/tmp/out/nautilus.png" "$OUT/nautilus.png" >/dev/null 2>&1 || true
+docker cp "$NAME:/tmp/out/nautilus.log" "$OUT/nautilus.log" >/dev/null 2>&1 || true
 docker cp "$NAME:/tmp/out/app.log" "$OUT/app.log" >/dev/null 2>&1 || true
 docker cp "$NAME:/tmp/out/nemo.log" "$OUT/nemo.log" >/dev/null 2>&1 || true
 [ "$INNER_RC" = 0 ] || fail "inner falhou (rc=$INNER_RC)"
 [ -f "$OUT/nemo.png" ] || fail "screenshot do Nemo não copiado"
+[ -f "$OUT/nautilus.png" ] || fail "screenshot do Nautilus não copiado"
 
 python3 - "$OUT/nemo.png" <<'PY'
 import sys
@@ -223,4 +265,21 @@ if missing:
     raise SystemExit(f"FAIL: emblemas ausentes/insuficientes no Nemo: {missing}")
 print("NEMO_BADGES_OK")
 PY
-pass "deb_overlay_probe installed=57 nemo=remote/ok/syncing screenshot=$OUT/nemo.png"
+
+python3 - "$OUT/nautilus.png" <<'PYEOF'
+import sys
+from PIL import Image
+colors = {"remote": (0x38, 0xBD, 0xF8), "ok": (0x10, 0xB9, 0x81), "syncing": (0x00, 0x77, 0xB6)}
+img = Image.open(sys.argv[1]).convert("RGB")
+px = img.load()
+missing = []
+for name, color in colors.items():
+    count = sum(1 for y in range(img.size[1]) for x in range(img.size[0]) if px[x, y] == color)
+    print(f"nautilus {name}: {count} px")
+    if count < 20:
+        missing.append(name)
+if missing:
+    raise SystemExit(f"FAIL: emblemas ausentes/insuficientes no Nautilus: {missing}")
+print("NAUTILUS_BADGES_OK")
+PYEOF
+pass "deb_overlay_probe installed=57 nemo=remote/ok/syncing nautilus=remote/ok/syncing screenshots=$OUT/nemo.png,$OUT/nautilus.png"
