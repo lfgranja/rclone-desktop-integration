@@ -41,8 +41,11 @@ purpose (the payload is versioned with the app).
   pre-rendered PNGs (`png/<size>/`) into `hicolor/<size>/{emblems,apps}`.
   Validated visually in an Ubuntu 24.04 sandbox (Nautilus 46, Adwaita);
   non-default themes and list view remain `[NV]`.
-- The extension only reads the ADR 0005 projection; it never calls rclone and
-  never reads credentials.
+- The extension only reads the ADR 0005 projection for emblems; it never calls
+  rclone directly and never reads credentials. Since spec 005 (cycle 105), the
+  Nautilus namespace also gets a `MenuProvider` ("Atualizar listagem" /
+  "Copiar link público") that talks verb+paths-only to the app-side broker
+  socket; Nemo/Caja stay emblem-only. No menu appears when the app is closed.
 
 ## Validation
 

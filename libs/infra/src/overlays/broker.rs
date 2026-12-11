@@ -101,12 +101,22 @@ impl CapabilityCache {
 /// mounts, gates verbs by cached backend capability and executes through
 /// the validating RC client. Holds credentials only indirectly, inside the
 /// [`HttpRcClient`]; nothing secret is exposed on its own surface.
-#[derive(Debug)]
 pub struct RcOverlayActionService {
     client: Arc<HttpRcClient>,
     mounts: Vec<(PathBuf, String)>,
     validator: PathValidator,
     cache: CapabilityCache,
+    refresh_hook: Option<Arc<dyn Fn(&Path) + Send + Sync>>,
+}
+
+impl std::fmt::Debug for RcOverlayActionService {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("RcOverlayActionService")
+            .field("mounts", &self.mounts)
+            .field("refresh_hook", &self.refresh_hook.is_some())
+            .finish_non_exhaustive()
+    }
 }
 
 impl RcOverlayActionService {
@@ -132,7 +142,19 @@ impl RcOverlayActionService {
             mounts: mount_pairs,
             validator: PathValidator::new(&roots),
             cache: CapabilityCache::new(),
+            refresh_hook: None,
         }
+    }
+
+    /// Attaches the post-refresh hook invoked (on the broker thread) after
+    /// every successful `REFRESH`: the Tauri layer uses it to re-query
+    /// status and republish the projection with the shared generation
+    /// allocator (spec 005, T006/T007). Hook failures cannot fail the
+    /// action; by contract the hook itself swallows its own errors.
+    #[must_use]
+    pub fn with_refresh_hook(mut self, hook: Arc<dyn Fn(&Path) + Send + Sync>) -> Self {
+        self.refresh_hook = Some(hook);
+        self
     }
 
     fn resolve(&self, path: &Path) -> Result<(String, String), OverlayActionError> {
@@ -223,6 +245,9 @@ impl RcOverlayActionService {
         // broker startup and TTL expiry on next access); menu building
         // itself never probes.
         self.prime_fs(&fs);
+        if let Some(hook) = &self.refresh_hook {
+            hook(path);
+        }
         Ok(())
     }
 
