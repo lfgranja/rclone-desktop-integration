@@ -147,6 +147,17 @@ fn public_link_returns_url() {
 }
 
 #[test]
+fn public_link_with_control_chars_is_unavailable() {
+    // A newline inside the URL would forge extra protocol lines on the
+    // broker socket; the client must reject it instead of returning it.
+    let payload = r#"{"url":"https://example.invalid/x\nINJECT"}"#;
+    let (endpoint, server) = fake_server(http_response("200 OK", payload));
+    let result = client(endpoint).operations_public_link("gdrive:", "a.txt");
+    assert_eq!(result, Err(StatusError::Unavailable));
+    server.join().expect("fake server thread");
+}
+
+#[test]
 fn public_link_without_url_is_unavailable() {
     let (endpoint, server) = fake_server(http_response("200 OK", "{}"));
     let result = client(endpoint).operations_public_link("gdrive:", "a.txt");

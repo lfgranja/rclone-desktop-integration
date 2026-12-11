@@ -177,11 +177,17 @@ impl HttpRcClient {
         let body = serde_json::to_vec(&serde_json::json!({ "fs": fs, "remote": remote }))
             .map_err(|_| StatusError::Unavailable)?;
         let value = self.config_request("/operations/publiclink", &body)?;
-        value
+        let url = value
             .get("url")
             .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or(StatusError::Unavailable)
+            .ok_or(StatusError::Unavailable)?;
+        // The URL crosses a line protocol to the shell plugin: empty or
+        // whitespace/control-bearing values would forge extra protocol
+        // lines, so they fail closed as Unavailable.
+        if url.is_empty() || url.chars().any(|c| c.is_control() || c == ' ' || c == '\t') {
+            return Err(StatusError::Unavailable);
+        }
+        Ok(url.to_owned())
     }
 }
 
