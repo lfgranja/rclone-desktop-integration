@@ -3,7 +3,7 @@
 - **session_title**: `rclone-desktop-integration - emblemas PNG no Nautilus (ciclo 094)`. **session_id**: `20261211T011916Z-ciclo-094-nautilus-emblem-pngs`. Base `dev @ d9bb3a9` (093 mergeado; promoção #396 segue na fila do SWE e absorverá este ciclo).
 - **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` do assess 093 (`Verdict: go`) — instala o feixe C2 (PNGs 16/22/32/48 em `hicolor/<size>/{emblems,apps}` por usuário), remove o guard 091 e inverte o lab do Nautilus para assertiva positiva. Consumidor: usuário do Nautilus.
 - **DoD**: instaladores (caminho e bytes) validam e escrevem os 24 PNGs do payload com rollback único; uninstall remove PNGs sempre e SVGs pela regra de retenção; extensão volta a pintar em todos os namespaces (20 testes Python); painel/README/labs honestos; gate completo + labs Nautilus/Nemo/Caja + ACR + PR.
-- **Resultado `[EV]` parcial**: labs verdes — Nautilus positivo PASS (01:36:19Z, 54/62/50 px, inspeção visual dos três emblemas), Nemo PASS (284/337/282 + lifecycle), Caja PASS (155/177/154); suítes infra 30 PASS e crate 24 PASS antes do gate completo.
+- **Resultado `[EV]`**: labs verdes — Nautilus positivo PASS (01:36:19Z, 54/62/50 px, inspeção visual dos três emblemas), Nemo PASS (284/337/282 + lifecycle), Caja PASS (155/177/154); gate completo PASS em `0cd3b58` (verify EXIT=0, crate fmt/clippy/test 0).
 
 ## 2026-12-10 — ciclo 093: assess do mecanismo de emblemas no Nautilus
 

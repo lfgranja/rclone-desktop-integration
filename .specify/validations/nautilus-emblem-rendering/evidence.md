@@ -4,7 +4,7 @@
 - **Branch/worktree**: `feature/094-nautilus-emblem-pngs` / `.specify/queue/worktrees/nautilus-emblem-implementation`
 - **Base**: `dev @ d9bb3a9`
 - **Head de implementação**: `0cd3b58` (gate completo nesse commit; este pin é delta documental)
-- **Geração dos PNGs**: `rsvg-convert` 2.58.0 (container `ubuntu:24.04` + `librsvg2-bin`): para cada tamanho N em {16,22,32,48}, `rsvg-convert -w N -h N <svg> -o png/<N>x<N>/<stem>.png` — 24 arquivos, 96 KB no total
+- **Geração dos PNGs**: `rsvg-convert` 2.58.0 (container `ubuntu:24.04` + `librsvg2-bin`): para cada tamanho N em {16,22,32,48}, `rsvg-convert -w N -h N <svg> -o png/<N>x<N>/<stem>.png` — 24 arquivos, 30.667 B no total (96 KB em blocos de disco)
 
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
