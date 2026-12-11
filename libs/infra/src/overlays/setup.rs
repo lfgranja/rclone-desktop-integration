@@ -209,6 +209,30 @@ fn png_key_of_path(path: &Path) -> String {
     format!("{size}/{file}")
 }
 
+/// Validates the path-based payload's PNG set: known keys only, every file
+/// present and non-empty, and the complete 24-key set.
+fn validate_png_paths(png_icons: &[PathBuf]) -> Result<(), OverlayError> {
+    let expected_png_keys = expected_png_keys();
+    let mut png_keys: Vec<String> = Vec::with_capacity(png_icons.len());
+    for icon in png_icons {
+        let key = png_key_of_path(icon);
+        if !expected_png_keys.contains(&key) {
+            return Err(failed("overlay payload contains an unknown icon"));
+        }
+        png_keys.push(key);
+        require_nonempty_file(
+            icon,
+            "overlay icon payload is missing",
+            "overlay icon payload is empty",
+        )?;
+    }
+    png_keys.sort_unstable();
+    if png_keys != expected_png_keys {
+        return Err(failed("overlay payload is incomplete"));
+    }
+    Ok(())
+}
+
 /// Installs the Python overlay extension and icons into per-user locations.
 ///
 /// The same `rclone_overlay.py` is installed into Nautilus, Nemo and Caja
@@ -250,24 +274,7 @@ pub fn install_python_overlay_payload(
     if names != expected {
         return Err(failed("overlay payload is incomplete"));
     }
-    let expected_png_keys = expected_png_keys();
-    let mut png_keys: Vec<String> = Vec::with_capacity(payload.png_icons.len());
-    for icon in &payload.png_icons {
-        let key = png_key_of_path(icon);
-        if !expected_png_keys.contains(&key) {
-            return Err(failed("overlay payload contains an unknown icon"));
-        }
-        png_keys.push(key);
-        require_nonempty_file(
-            icon,
-            "overlay icon payload is missing",
-            "overlay icon payload is empty",
-        )?;
-    }
-    png_keys.sort_unstable();
-    if png_keys != expected_png_keys {
-        return Err(failed("overlay payload is incomplete"));
-    }
+    validate_png_paths(&payload.png_icons)?;
 
     let mut installed = Vec::with_capacity(
         paths.extension_dirs.len()
@@ -671,7 +678,7 @@ fn require_nonempty_file(
     empty_message: &'static str,
 ) -> Result<(), OverlayError> {
     require_file(path, missing_message)?;
-    if fs::metadata(path).map(|meta| meta.len()).unwrap_or(0) == 0 {
+    if fs::metadata(path).map_or(0, |meta| meta.len()) == 0 {
         return Err(failed(empty_message));
     }
     Ok(())
@@ -960,7 +967,7 @@ mod tests {
                     icon
                 })
                 .collect();
-            let mut pngs = test_png_paths(&dir);
+            let pngs = test_png_paths(&dir);
             if empty_kind == "png" {
                 fs::write(&pngs[0], b"").expect("empty png");
             }

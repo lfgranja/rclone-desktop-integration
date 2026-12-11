@@ -503,10 +503,7 @@ pub fn python_payload_is_complete(dir: &Path) -> bool {
     // Parity with the installers: an empty payload file is incomplete, not
     // merely unreadable (cycle 095).
     let nonempty = |path: &Path| {
-        is_readable_file(path)
-            && std::fs::metadata(path)
-                .map(|meta| meta.len() > 0)
-                .unwrap_or(false)
+        is_readable_file(path) && std::fs::metadata(path).is_ok_and(|meta| meta.len() > 0)
     };
     dir.is_dir()
         && nonempty(&dir.join(PYTHON_OVERLAY_FILE))
