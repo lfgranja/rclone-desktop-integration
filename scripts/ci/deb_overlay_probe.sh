@@ -244,6 +244,11 @@ docker cp "$NAME:/tmp/out/nemo.log" "$OUT/nemo.log" >/dev/null 2>&1 || true
 [ "$INNER_RC" = 0 ] || fail "inner falhou (rc=$INNER_RC)"
 [ -f "$OUT/nemo.png" ] || fail "screenshot do Nemo não copiado"
 [ -f "$OUT/nautilus.png" ] || fail "screenshot do Nautilus não copiado"
+for mlog in nemo nautilus; do
+  if grep -qiE "Traceback|ImportError|NameError" "$OUT/$mlog.log" 2>/dev/null; then
+    fail "traceback Python no log do $mlog"
+  fi
+done
 
 python3 - "$OUT/nemo.png" <<'PY'
 import sys
