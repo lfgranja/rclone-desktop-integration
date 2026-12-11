@@ -110,12 +110,19 @@ int main(int argc, char *argv[])
         brokerThread.wait();
         return fail("fake broker listen failed", 4);
     }
+    // Every failure path past this point must stop the broker thread
+    // before returning: its lambdas capture stack references above.
+    auto bail = [&brokerThread](int code) {
+        brokerThread.quit();
+        brokerThread.wait();
+        return code;
+    };
 
     QPluginLoader loader(pluginPath);
     QObject *instance = loader.instance();
     if (instance == nullptr) {
         std::fprintf(stderr, "loader error: %s\n", qPrintable(loader.errorString()));
-        return fail("plugin load failed", 5);
+        return bail(fail("plugin load failed", 5));
     }
     KAbstractFileItemActionPlugin *plugin = qobject_cast<KAbstractFileItemActionPlugin *>(instance);
     if (plugin == nullptr) {
@@ -124,7 +131,7 @@ int main(int argc, char *argv[])
         }
     }
     if (plugin == nullptr) {
-        return fail("plugin does not provide KAbstractFileItemActionPlugin", 6);
+        return bail(fail("plugin does not provide KAbstractFileItemActionPlugin", 6));
     }
 
     const QString target =
@@ -139,14 +146,19 @@ int main(int argc, char *argv[])
     QWidget parent;
     const QList<QAction *> actions = plugin->actions(properties, &parent);
     if (actions.size() != 2) {
-        std::fprintf(stderr, "actions=%d broker-log=%d\n", actions.size(), brokerLog.size());
+        QStringList logSnapshot;
+        {
+            QMutexLocker locker(&brokerLogMutex);
+            logSnapshot = brokerLog;
+        }
+        std::fprintf(stderr, "actions=%d broker-log=%d\n", actions.size(), logSnapshot.size());
         for (QAction *action : actions) {
             std::fprintf(stderr, "  action text=[%s] enabled=%d\n", qPrintable(action->text()), action->isEnabled() ? 1 : 0);
         }
-        for (const QString &line : brokerLog) {
+        for (const QString &line : logSnapshot) {
             std::fprintf(stderr, "  broker: %s\n", qPrintable(line));
         }
-        return fail("expected exactly 2 actions from the fake broker", 7);
+        return bail(fail("expected exactly 2 actions from the fake broker", 7));
     }
     bool sawRefresh = false;
     bool sawPublicLinkDisabled = false;
@@ -162,10 +174,10 @@ int main(int argc, char *argv[])
         }
     }
     if (!sawRefresh) {
-        return fail("REFRESH item missing or disabled", 8);
+        return bail(fail("REFRESH item missing or disabled", 8));
     }
     if (!sawPublicLinkDisabled) {
-        return fail("PUBLICLINK item missing or wrongly enabled", 9);
+        return bail(fail("PUBLICLINK item missing or wrongly enabled", 9));
     }
 
     // Trigger REFRESH and wait (bounded) for the verb to reach the broker.
@@ -186,7 +198,7 @@ int main(int argc, char *argv[])
         }
     }
     if (!sawRefreshVerb) {
-        return fail("REFRESH verb never reached the fake broker", 10);
+        return bail(fail("REFRESH verb never reached the fake broker", 10));
     }
 
     brokerThread.quit();

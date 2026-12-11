@@ -195,7 +195,7 @@ INNER
 docker cp "$OUT/inner.sh" "$NAME:/tmp/inner.sh" >/dev/null
 inner_rc=0
 docker exec "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
-for f in warmup.png withbroker.png nobroker.png withbroker.log nobroker.log broker.log build.log; do
+for f in warmup.png withbroker.png nobroker.png withbroker.log nobroker.log broker.log build.log probe.log; do
   docker cp "$NAME:/tmp/out/$f" "$OUT/$f" >/dev/null 2>&1 || true
   docker cp "$NAME:/tmp/$f" "$OUT/$f" >/dev/null 2>&1 || true
 done
