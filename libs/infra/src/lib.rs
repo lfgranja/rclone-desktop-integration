@@ -12,13 +12,15 @@ pub mod storage;
 
 pub use fake::{FakeStatus, FakeStatusSource};
 pub use overlays::{
-    detect_overlay_capabilities, install_overlay_payload, install_python_overlay_bytes,
-    install_python_overlay_payload, is_readable_file, payload_is_complete, probe_overlay_hosts,
-    qt_plugin_dirs_from_env, uninstall_overlay, uninstall_python_overlay, BadgeVisual, HostProbe,
-    OverlayAvailability, OverlayHost, OverlayHostStatus, OverlayInstallPaths, OverlayPayload,
-    OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot, PythonOverlayBytes,
-    PythonOverlayInstallPaths, PythonOverlayPayload, DOLPHIN_OVERLAY_PLUGIN, OVERLAY_ICON_FILES,
-    PYTHON_OVERLAY_EXTENSION, PYTHON_PNG_CONTEXTS, PYTHON_PNG_SIZES,
+    broker_socket_path, detect_overlay_capabilities, dispatch_line, ensure_runtime_dir,
+    install_overlay_payload, install_python_overlay_bytes, install_python_overlay_payload,
+    is_readable_file, payload_is_complete, probe_overlay_hosts, qt_plugin_dirs_from_env,
+    uninstall_overlay, uninstall_python_overlay, BadgeVisual, BrokerServer, CapabilityCache,
+    HostProbe, OverlayAvailability, OverlayHost, OverlayHostStatus, OverlayInstallPaths,
+    OverlayPayload, OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot,
+    PythonOverlayBytes, PythonOverlayInstallPaths, PythonOverlayPayload, RcOverlayActionService,
+    DOLPHIN_OVERLAY_PLUGIN, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION, PYTHON_PNG_CONTEXTS,
+    PYTHON_PNG_SIZES,
 };
 pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use rc::FileAuthProvider;

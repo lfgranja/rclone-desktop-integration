@@ -6,12 +6,17 @@
 //! separate artifacts that consume this snapshot; they never query rclone.
 
 pub mod availability;
+pub mod broker;
 pub mod capability;
 pub mod projection;
 pub mod setup;
 
 pub use availability::{
     probe_overlay_hosts, HostProbe, OverlayAvailability, OverlayHost, OverlayHostStatus,
+};
+pub use broker::{
+    broker_socket_path, dispatch_line, ensure_runtime_dir, BrokerServer, CapabilityCache,
+    RcOverlayActionService,
 };
 pub use capability::{
     detect_overlay_capabilities, qt_plugin_dirs_from_env, DOLPHIN_OVERLAY_PLUGIN,

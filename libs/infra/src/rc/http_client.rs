@@ -129,6 +129,60 @@ impl HttpRcClient {
         let body = response_body(&response)?;
         serde_json::from_slice::<Value>(&body).map_err(|_| StatusError::Unavailable)
     }
+
+    /// Refreshes the VFS directory listing for `dir` on `fs` via
+    /// `/vfs/refresh` (spec 005). Synchronous transport, like every method
+    /// here: the blocking exchange happens on the caller's thread.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON. No detail carries fs/remote values.
+    pub fn vfs_refresh(&self, fs: &str, dir: &str) -> Result<(), StatusError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs, "dir": dir }))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/vfs/refresh", &body)?;
+        Ok(())
+    }
+
+    /// Reports whether `fs` advertises the `PublicLink` feature, via
+    /// `/operations/fsinfo`. A missing feature flag reads as unsupported.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON.
+    pub fn operations_fsinfo_public_link(&self, fs: &str) -> Result<bool, StatusError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/fsinfo", &body)?;
+        let flag = value
+            .get("features")
+            .and_then(|features| features.get("PublicLink"))
+            .or_else(|| value.get("PublicLink"))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        Ok(flag)
+    }
+
+    /// Obtains a public link for `remote` on `fs` via
+    /// `/operations/publiclink`. The returned URL is public by design; no
+    /// expiry is requested or promised (spec 005, FR-006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request, the
+    /// response lacks a `url` string, or the JSON is invalid.
+    pub fn operations_public_link(&self, fs: &str, remote: &str) -> Result<String, StatusError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs, "remote": remote }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/publiclink", &body)?;
+        value
+            .get("url")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or(StatusError::Unavailable)
+    }
 }
 
 impl fmt::Debug for HttpRcClient {

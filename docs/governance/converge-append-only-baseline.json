@@ -16,6 +16,10 @@
     "specs/004-nautilus-emblem-rendering/converge.md": {
       "bytes": 353,
       "sha256": "696ad8c7a39ae1e302f420ee6b1ab1700d0b5f6a1a8a531f75db179596a542d3"
+    },
+    "specs/005-drive-parity-rclone/converge.md": {
+      "bytes": 1365,
+      "sha256": "15e207a38390781f744b8b1d409659fb2c0e44560204502b11848d9fd7bc6341"
     }
   },
   "schema_version": "087.1.0"
