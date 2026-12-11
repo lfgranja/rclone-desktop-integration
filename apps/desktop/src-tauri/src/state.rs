@@ -1,10 +1,10 @@
 use std::collections::BTreeMap;
 use std::future::Future;
-use std::time::Duration;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
+use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
