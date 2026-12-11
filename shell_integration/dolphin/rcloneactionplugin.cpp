@@ -21,6 +21,7 @@
 
 #include <QAction>
 #include <QClipboard>
+#include <QElapsedTimer>
 #include <QGuiApplication>
 #include <QLocalSocket>
 #include <QStringList>
@@ -30,6 +31,16 @@ namespace {
 
 constexpr int kMenuQueryTimeoutMs = 100;
 constexpr int kActivationTimeoutMs = 10000;
+constexpr int kMaxReplyBytes = 64 * 1024;
+
+// Milliseconds left before `deadline` (started `budgetMs` ago), clamped
+// at zero: every stage of a socket round-trip shares ONE total budget,
+// mirroring the Python broker client's overall deadline.
+int remainingMs(const QElapsedTimer &timer, int budgetMs)
+{
+    const qint64 left = static_cast<qint64>(budgetMs) - timer.elapsed();
+    return left > 0 ? static_cast<int>(left) : 0;
+}
 
 QString brokerSocketPath()
 {
@@ -53,14 +64,17 @@ QList<MenuReplyItem> queryMenuItems(const QStringList &paths)
     if (socketPath.isEmpty() || paths.isEmpty()) {
         return {};
     }
+    QElapsedTimer timer;
+    timer.start();
     QLocalSocket socket;
     socket.connectToServer(socketPath);
-    if (!socket.waitForConnected(kMenuQueryTimeoutMs)) {
+    if (!socket.waitForConnected(remainingMs(timer, kMenuQueryTimeoutMs))) {
         return {};
     }
     const QString line = QStringLiteral("MENU_ITEMS\t") + paths.join(QLatin1Char('\t')) + QLatin1Char('\n');
     socket.write(line.toUtf8());
-    if (!socket.waitForBytesWritten(kMenuQueryTimeoutMs) || !socket.waitForReadyRead(kMenuQueryTimeoutMs)) {
+    if (!socket.waitForBytesWritten(remainingMs(timer, kMenuQueryTimeoutMs))
+        || !socket.waitForReadyRead(remainingMs(timer, kMenuQueryTimeoutMs))) {
         return {};
     }
     const QString reply = QString::fromUtf8(socket.readAll());
@@ -98,23 +112,29 @@ void activateVerb(const QString &verb, const QStringList &paths)
     if (socketPath.isEmpty()) {
         return;
     }
+    QElapsedTimer timer;
+    timer.start();
     QLocalSocket socket;
     socket.connectToServer(socketPath);
-    if (!socket.waitForConnected(2000)) {
+    if (!socket.waitForConnected(remainingMs(timer, kActivationTimeoutMs))) {
         return;
     }
     const QString line = verb + QLatin1Char('\t') + paths.join(QLatin1Char('\t')) + QLatin1Char('\n');
     socket.write(line.toUtf8());
-    if (!socket.waitForBytesWritten(2000)) {
+    if (!socket.waitForBytesWritten(remainingMs(timer, kActivationTimeoutMs))) {
         return;
     }
     if (verb == QLatin1String("PUBLICLINK")) {
-        if (!socket.waitForReadyRead(kActivationTimeoutMs)) {
-            return;
+        QByteArray reply;
+        while (reply.size() <= kMaxReplyBytes && remainingMs(timer, kActivationTimeoutMs) > 0) {
+            if (!socket.waitForReadyRead(remainingMs(timer, kActivationTimeoutMs))) {
+                break;
+            }
+            reply.append(socket.readAll());
         }
-        const QString reply = QString::fromUtf8(socket.readAll()).trimmed();
-        if (reply.startsWith(QLatin1String("OK\t"))) {
-            QGuiApplication::clipboard()->setText(reply.mid(3));
+        const QString firstLine = QString::fromUtf8(reply).trimmed();
+        if (firstLine.startsWith(QLatin1String("OK\t"))) {
+            QGuiApplication::clipboard()->setText(firstLine.mid(3));
         }
     }
 }

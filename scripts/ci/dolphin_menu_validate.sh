@@ -122,13 +122,20 @@ while [ $i -lt 45 ]; do
 done
 [ $ready = 1 ] || exit 4
 sleep 5
-if [ "$CLICK" = "1" ]; then
+if [ "$CLICK" != "0" ]; then
   xdotool mousemove 222 112 click 1
   sleep 1
   xdotool mousemove 222 112 click 3
   sleep 3
 fi
 import -display "$DISPLAY" -window root "$SHOT"
+if [ "$CLICK" = "2" ]; then
+  # Click-through: activate the enabled "Atualizar listagem" item
+  # (menu geometry from the withbroker screenshot) and let the verb
+  # reach the fake broker before shutdown.
+  xdotool mousemove 320 327 click 1
+  sleep 2
+fi
 kill $pid 2>/dev/null || true
 GUI
 chmod +x /tmp/w/gui.sh
@@ -159,10 +166,11 @@ run_stage warmup 0
 python3 /tmp/fake_broker.py &
 broker_pid=$!
 sleep 1
-run_stage withbroker 1
+run_stage withbroker 2
 kill $broker_pid 2>/dev/null || true
 wait $broker_pid 2>/dev/null || true
 grep -q "^REQ MENU_ITEMS" /tmp/out/broker.log || { cat /tmp/out/broker.log 2>/dev/null; fail "broker não recebeu MENU_ITEMS"; }
+grep -q "^REQ REFRESH" /tmp/out/broker.log || { cat /tmp/out/broker.log 2>/dev/null; fail "broker não recebeu REFRESH do click-through"; }
 ocr_has_label /tmp/out/withbroker.png > /tmp/out/withbroker.ocr.txt || true
 grep -qi "Atualizar" /tmp/out/withbroker.ocr.txt || fail "menu sem 'Atualizar listagem' no OCR (ver withbroker.png)"
 

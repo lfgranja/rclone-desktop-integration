@@ -8,7 +8,7 @@
 ## 2026-12-11 — ciclo 106: ações no Dolphin (plugin C++ + lab, spec 005 T008)
 
 - **session_title**: `rclone-desktop-integration - acoes Dolphin via broker (ciclo 106)`. **session_id**: `20261211T210019Z-ciclo-106-dolphin-actions`. Base `dev @ 9ffd3f0` (pós-reconciliação #431); abertura sem PRs abertos.
-- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` — segunda superfície da Option B; fecha a metade Dolphin de T001/T010/T011. Consumidor: usuário do Dolphin com app aberto.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` — segunda superfície da Option B; fecha T001/T008/T011 (metade Dolphin de T001/T011; T010 segue aberta pelo probe C++ dedicado). Consumidor: usuário do Dolphin com app aberto.
 - **DoD**: plugin `kf6/kfileitemaction` construído da árvore, menu com as duas ações gated pelo broker fake (positiva) e ausente sem broker (negativa), inspeção visual direta; instalador copia/remove `rcloneaction.so` quando presente na payload (ausência = sem ações, sem erro).
 - **Comportamento preservado**: overlay Dolphin e payloads antigos intactos (ação é opcional-na-payload); Nautilus/Nemo/Caja intocados neste ciclo.
 

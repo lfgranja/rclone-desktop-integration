@@ -13,5 +13,5 @@
 - **Lab**: `scripts/ci/dolphin_menu_validate.sh` PASS em container Fedora 45 (Dolphin real + plugins overlay/ação construídos da árvore + broker fake com log):
   - positivo: menu de contexto mostra "Atualizar listagem" (ativa) e "Copiar link público" (desabilitada, conforme o fake) — `dolphin-menu-withbroker.png` (inspeção visual direta, 2026-12-11); broker registrou `MENU_ITEMS` para o arquivo de demo;
   - negativo: sem broker, o mesmo gesto não mostra os itens — `dolphin-menu-nobroker.png`.
-- **Registro**: factory manual via `K_PLUGIN_FACTORY_WITH_JSON` (o macro `K_PLUGIN_CLASS_WITH_JSON` quebra no moc deste Qt); metadata com `MimeTypes`/`ServiceTypes` dentro de `KPlugin` (formato dos plugins shipped).
+- **Registro**: factory via `K_PLUGIN_FACTORY_WITH_JSON` + `registerPlugin` (o atalho de classe única foi abandonado após erro de moc no container — ver `rcloneactionplugin.cpp`); metadata com `MimeTypes`/`ServiceTypes` dentro de `KPlugin` (formato dos plugins shipped). Click-through do item REFRESH assertido no log do broker pelo lab.
 - **Não provado aqui**: probe C++ dedicado (T010 segue aberta por esta metade — o lab GUI cobre `actions()` ponta a ponta); runtime com broker+RC reais (fake roteia respostas fixas); Wayland real.
