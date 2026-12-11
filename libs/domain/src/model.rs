@@ -835,6 +835,60 @@ impl OverlayDecision {
     }
 }
 
+/// User-initiated file-manager actions over a mounted remote (spec 005).
+///
+/// Only verbs with a real backend primitive exist; pinning, per-file eviction
+/// and per-person sharing are deliberately absent because the RC surface
+/// cannot honour their semantics.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum MenuVerb {
+    /// Re-read the containing directory listing from the remote.
+    Refresh,
+    /// Obtain a public link for the selected path from the backend.
+    PublicLink,
+}
+
+impl MenuVerb {
+    /// Stable protocol token sent to the local broker.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Refresh => "REFRESH",
+            Self::PublicLink => "PUBLICLINK",
+        }
+    }
+}
+
+/// One menu entry offered for a selection, as gated by the app-side broker.
+///
+/// Labels are a shell concern and intentionally absent here; the broker only
+/// states which verbs apply and whether each is currently enabled.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MenuActionItem {
+    verb: MenuVerb,
+    enabled: bool,
+}
+
+impl MenuActionItem {
+    /// Builds one menu item for `verb`.
+    #[must_use]
+    pub const fn new(verb: MenuVerb, enabled: bool) -> Self {
+        Self { verb, enabled }
+    }
+
+    /// Verb this item activates.
+    #[must_use]
+    pub const fn verb(&self) -> MenuVerb {
+        self.verb
+    }
+
+    /// Whether the backend currently supports the verb for the selection.
+    #[must_use]
+    pub const fn enabled(&self) -> bool {
+        self.enabled
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

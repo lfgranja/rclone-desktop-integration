@@ -3,10 +3,10 @@
 use std::collections::BTreeMap;
 use std::future::Future;
 
-use crate::error::{AuthError, OverlayError, StatusError, StoreError};
+use crate::error::{AuthError, OverlayActionError, OverlayError, StatusError, StoreError};
 use crate::model::{
-    AuthSession, CredentialRef, ManagedPath, MountEntry, OverlayCapabilities, OverlayDecision,
-    PathStatus, Preference, RcConfig, RemoteConfig,
+    AuthSession, CredentialRef, ManagedPath, MenuActionItem, MountEntry, OverlayCapabilities,
+    OverlayDecision, PathStatus, Preference, RcConfig, RemoteConfig,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -144,6 +144,52 @@ pub trait RcClient: Send + Sync {
         &self,
         mount_point: &str,
     ) -> impl Future<Output = Result<(), StatusError>> + Send;
+}
+
+/// Broker for user-initiated file-manager actions over mounted remotes
+/// (spec 005); implemented by infrastructure adapters next to the RC client.
+///
+/// Implementations must keep credentials app-side, gate every verb by
+/// backend capability, and never expose paths or secrets in errors. Menu
+/// items are answered from cached capability state only: building a menu
+/// must not perform network IO.
+pub trait OverlayActionBroker: Send + Sync {
+    /// Lists the actions available for a selection, each with its current
+    /// enabled state derived from cached backend capabilities.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayActionError`] when the selection is empty or any
+    /// path escapes the configured mount roots.
+    fn menu_items(
+        &self,
+        paths: &[ManagedPath],
+    ) -> impl Future<Output = Result<Vec<MenuActionItem>, OverlayActionError>> + Send;
+
+    /// Re-reads the listing of the directory containing `path` from the
+    /// remote. Idempotent: repeating it is safe.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayActionError`] when the path escapes the mount roots
+    /// or the backend cannot refresh the listing.
+    fn refresh(
+        &self,
+        path: &ManagedPath,
+    ) -> impl Future<Output = Result<(), OverlayActionError>> + Send;
+
+    /// Obtains a public link for `path` from its backend. The returned URL
+    /// is public by design; expiry is never promised by this port.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayActionError::Unsupported`] when the backend has no
+    /// public-link feature, and [`OverlayActionError`] otherwise when the
+    /// path escapes the roots or the backend call fails.
+    fn public_link(
+        &self,
+        path: &ManagedPath,
+    ) -> impl Future<Output = Result<String, OverlayActionError>> + Send;
 }
 
 /// Platform adapter that renders overlay badges and progress for managed paths.
