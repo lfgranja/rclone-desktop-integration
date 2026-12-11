@@ -15,7 +15,7 @@
 
 ### Option B — Ações lite via broker local
 
-- **Sketch**: no menu de contexto do Dolphin e do Nautilus aparecem somente as ações que o mount/backend realmente sustenta — "atualizar listagem", "copiar link público" (quando o backend cria link e honra expiração), "baixar cópia para escolher onde" — executadas por um intermediário local do próprio app, nunca pelo plugin do gerenciador falando direto com credencial. O que o backend não sustenta simplesmente não aparece.
+- **Sketch**: no menu de contexto do Dolphin e do Nautilus aparecem somente as ações que o mount/backend realmente sustenta — "atualizar listagem", "copiar link público" (quando o backend cria link e honra expiração), "baixar cópia para escolher onde" — executadas por um intermediário local do próprio app, nunca pelo plugin do gerenciador falando direto com credencial. O que o backend não sustenta simplesmente não aparece. _(redação da iteração 1; a revisão estreita da iteração 2 está ao fim)_
 - **Appetite**: medium (budget, não estimativa)
 - **Trade-offs**: entrega o gesto sem trocar de ferramenta e sem prometer pin/liberação/permissão inexistentes; exige desenhar o canal seguro menu→app (o plugin roda dentro do FM: nada de rede/credencial no caminho de montar o menu), conviver com restart/loader por manager e com a variância por backend ("suportado aqui, ausente ali" precisa ser visível, não silencioso).
 - **Rabbit holes**: autoridade do intermediário (quem pode mandar executar o quê); estado stale logo após a ação até a projeção republicar; seleção grande virando rajada de operações; matriz de carga por manager×distro (loader ausente = ação some sem erro visível).

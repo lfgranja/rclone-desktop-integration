@@ -40,7 +40,7 @@ Baixo e conhecido: o observatório atual (painel + emblemas provados em sandbox 
 
 ## Open Questions
 
-- [NEEDS CLARIFICATION: NC-2 herdada do research — demanda observada por ações de gerenciador além do operador/#7923? É a pergunta que falta para valorar qualquer escopo novo.]
+- [NEEDS CLARIFICATION: NC-2 herdada do research — demanda observada por ações de gerenciador além do operador/#7923? É a pergunta que falta para valorar qualquer escopo novo.] _(resolvida na iteração 2 — ver delta ao fim)_
 - NC-1 herdada como escolha de escopo ao decide: subconjunto lite (só operações com primitiva real) × nenhuma ação nova.
 - [NEEDS CLARIFICATION: NC-4 (broker, herdada do research) — canal mínimo seguro menu→RC sem credencial em plugin/processo do FM e sem daemon permanente; destino: spike em shape antes de qualquer specify.]
 - Restrições nomeadas: constituição/AGENTS do ALVO (somente leitura; segredos fora de Debug/DTO/erro; RC loopback autenticado); decisão registrada em `overlay-integrations` (sem sync-ownership); superfícies de shell com plugin in-process (não bloquear o FM).
