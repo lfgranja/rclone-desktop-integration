@@ -4,12 +4,14 @@ use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
+use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
-    ManagedPath, MountEntry, PathStatus, RcClient, RemoteConfig, StatusError, StatusSource,
+    ManagedPath, MountEntry, PathClassifier, PathStatus, RcClient, RemoteConfig, StatusError,
+    StatusSource,
 };
-use rclone_infra::OverlayProjectionPublisher;
+use rclone_infra::{BrokerServer, OverlayProjectionPublisher};
 
 /// Object-safe bridge over the RPITIT [`StatusSource`] port.
 ///
@@ -192,6 +194,7 @@ pub struct AppState {
     generation: Arc<AtomicU64>,
     mount_root: Option<PathBuf>,
     overlay_projection: Option<Arc<OverlayProjectionPublisher>>,
+    action_broker: Option<BrokerServer>,
 }
 
 impl AppState {
@@ -206,7 +209,26 @@ impl AppState {
             generation: Arc::new(AtomicU64::new(0)),
             mount_root: None,
             overlay_projection: None,
+            action_broker: None,
         }
+    }
+
+    /// Overrides the shared generation allocator (spec 005: the broker's
+    /// post-refresh republish must mint from the same allocator as panel
+    /// queries — never a second one).
+    #[must_use]
+    pub fn with_generation(mut self, generation: Arc<AtomicU64>) -> Self {
+        self.generation = generation;
+        self
+    }
+
+    /// Attaches the running file-manager action broker (spec 005). It stops
+    /// when this state is dropped at process exit; `None` keeps the app
+    /// emblem-only exactly as before.
+    #[must_use]
+    pub fn with_action_broker(mut self, broker: Option<BrokerServer>) -> Self {
+        self.action_broker = broker;
+        self
     }
 
     /// Attaches the erased RC bridge used by remote-management commands.
@@ -380,8 +402,61 @@ impl AppState {
         // failure must not degrade the panel, so the result is observed
         // and intentionally not propagated into the IPC payload.
         if let Some(publisher) = &self.overlay_projection {
-            let _published = publisher.publish(&statuses, now);
+            let _published = publisher.publish_refreshed(&statuses, now);
         }
         statuses
     }
+}
+
+/// Polls a future on the current thread until it completes.
+///
+/// Used only by the broker thread and startup mount discovery, whose
+/// futures are ready-immediately (the RC transport blocks on its socket);
+/// no async runtime is introduced in the bridge. Used by the binary
+/// target's broker wiring; dead in the lib target.
+#[allow(dead_code)]
+pub(crate) fn block_on_poll<F: Future>(future: F) -> F::Output {
+    let waker = std::task::Waker::noop();
+    let mut context = std::task::Context::from_waker(waker);
+    let mut future: Pin<Box<F>> = Box::pin(future);
+    loop {
+        match future.as_mut().poll(&mut context) {
+            std::task::Poll::Ready(output) => return output,
+            std::task::Poll::Pending => std::thread::sleep(Duration::from_millis(1)),
+        }
+    }
+}
+
+/// Builds the broker's post-refresh hook (spec 005, T006): after a
+/// successful `REFRESH`, re-query the refreshed path through the same
+/// status service and republish the projection with the **shared**
+/// generation allocator, so shells never paint a stale badge as current.
+/// Best-effort like the panel path: publish failures are observed, never
+/// propagated into the action result. Without a publisher it is a no-op.
+/// Used by the binary target's broker wiring; dead in the lib target.
+#[allow(dead_code)]
+#[must_use]
+pub(crate) fn refresh_republisher(
+    source: Arc<dyn ErasedStatusSource>,
+    classifier: PathClassifier,
+    generation: Arc<AtomicU64>,
+    publisher: Option<Arc<OverlayProjectionPublisher>>,
+) -> Arc<dyn Fn(&std::path::Path) + Send + Sync> {
+    Arc::new(move |path: &std::path::Path| {
+        let Some(publisher) = &publisher else {
+            return;
+        };
+        let shared = SharedStatusSource(Arc::clone(&source));
+        let service = StatusService::new_with_generation(
+            &shared,
+            &classifier,
+            BatchCoalescer::default(),
+            RetryPolicy::default(),
+            Arc::clone(&generation),
+        );
+        let now = crate::commands::status::now_ms();
+        let statuses = block_on_poll(service.query(&[ManagedPath::new(path.to_path_buf())], now))
+            .into_statuses();
+        let _published = publisher.publish(&statuses, now);
+    })
 }

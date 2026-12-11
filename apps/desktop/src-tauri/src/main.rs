@@ -1,11 +1,15 @@
 #![forbid(unsafe_code)]
 
 use std::error::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicU64;
 use std::sync::Arc;
 
-use rclone_domain::{AuthProvider, BindMode, CredentialRef, RcConfig};
-use rclone_infra::{FileAuthProvider, HttpRcClient, OverlayProjectionPublisher, RcContractConfig};
+use rclone_domain::{AuthProvider, BindMode, CredentialRef, PathClassifier, RcClient, RcConfig};
+use rclone_infra::{
+    broker_socket_path, BrokerServer, FileAuthProvider, HttpRcClient, OverlayProjectionPublisher,
+    RcContractConfig, RcOverlayActionService,
+};
 
 mod commands;
 mod dto;
@@ -20,7 +24,7 @@ use commands::remotes::{
     unmount_remote, update_remote,
 };
 use commands::status::{discover_paths, query_status};
-use state::{AppState, ErasedRcClient, ErasedStatusSource};
+use state::{block_on_poll, refresh_republisher, AppState, ErasedRcClient, ErasedStatusSource};
 
 fn main() -> Result<(), Box<dyn Error>> {
     let endpoint =
@@ -62,10 +66,35 @@ fn main() -> Result<(), Box<dyn Error>> {
                 vec![PathBuf::from(&mount_root)],
             ))
         });
+    // File-manager action broker (spec 005): lives exactly as long as the
+    // app, listens only under the session runtime dir, and republishes
+    // the projection after a REFRESH through the shared generation
+    // allocator. Mounts are a startup snapshot (best-effort): with the RC
+    // endpoint down the broker simply gates everything off fail-closed.
+    let generation = Arc::new(AtomicU64::new(0));
+    let broker_mounts = block_on_poll(RcClient::list_mounts(&*client)).unwrap_or_default();
+    let hook = refresh_republisher(
+        Arc::clone(&status_source),
+        PathClassifier::new(vec![(PathBuf::from(&mount_root), "rclone".to_owned())]),
+        Arc::clone(&generation),
+        overlay_projection.clone(),
+    );
+    let broker_service = Arc::new(
+        RcOverlayActionService::new(client.clone(), broker_mounts).with_refresh_hook(hook),
+    );
+    let action_broker = std::env::var("XDG_RUNTIME_DIR")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .and_then(|runtime| {
+            BrokerServer::serve(broker_socket_path(Path::new(&runtime)), broker_service).ok()
+        });
+
     let state = AppState::new(
         status_source,
         vec![(PathBuf::from(&mount_root), "rclone".to_owned())],
     )
+    .with_generation(generation)
+    .with_action_broker(action_broker)
     .with_rc_client(rc_client)
     .with_mount_root(PathBuf::from(mount_root))
     .with_overlay_projection(overlay_projection);
