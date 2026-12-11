@@ -500,15 +500,23 @@ pub fn install_python_overlay_embedded_impl(data_home: &Path) -> Result<Vec<Stri
 /// True when the Python overlay payload is complete and readable.
 #[must_use]
 pub fn python_payload_is_complete(dir: &Path) -> bool {
+    // Parity with the installers: an empty payload file is incomplete, not
+    // merely unreadable (cycle 095).
+    let nonempty = |path: &Path| {
+        is_readable_file(path)
+            && std::fs::metadata(path)
+                .map(|meta| meta.len() > 0)
+                .unwrap_or(false)
+    };
     dir.is_dir()
-        && is_readable_file(&dir.join(PYTHON_OVERLAY_FILE))
+        && nonempty(&dir.join(PYTHON_OVERLAY_FILE))
         && OVERLAY_ICON_FILES
             .iter()
-            .all(|icon| is_readable_file(&dir.join(icon)))
+            .all(|icon| nonempty(&dir.join(icon)))
         && PYTHON_PNG_SIZES.iter().all(|size| {
             OVERLAY_ICON_FILES.iter().all(|icon| {
                 let stem = icon.strip_suffix(".svg").unwrap_or(icon);
-                is_readable_file(&dir.join("png").join(size).join(format!("{stem}.png")))
+                nonempty(&dir.join("png").join(size).join(format!("{stem}.png")))
             })
         })
 }
@@ -1076,6 +1084,10 @@ mod tests {
         );
         write_python_png_fixture(&root);
         assert!(python_payload_is_complete(&root));
+        // An empty PNG is incomplete again (parity with the installers).
+        let png = root.join("png/48x48/rclone-ok.png");
+        std::fs::write(&png, b"").unwrap();
+        assert!(!python_payload_is_complete(&root));
         let _ = std::fs::remove_dir_all(&root);
     }
 

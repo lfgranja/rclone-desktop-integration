@@ -223,9 +223,10 @@ pub fn install_python_overlay_payload(
     payload: &PythonOverlayPayload,
     paths: &PythonOverlayInstallPaths,
 ) -> Result<Vec<PathBuf>, OverlayError> {
-    require_file(
+    require_nonempty_file(
         &payload.extension,
         "python overlay extension payload is missing",
+        "python overlay extension payload is empty",
     )?;
     let mut names: Vec<&str> = Vec::with_capacity(payload.icons.len());
     for icon in &payload.icons {
@@ -237,7 +238,11 @@ pub fn install_python_overlay_payload(
             return Err(failed("overlay payload contains an unknown icon"));
         }
         names.push(name);
-        require_file(icon, "overlay icon payload is missing")?;
+        require_nonempty_file(
+            icon,
+            "overlay icon payload is missing",
+            "overlay icon payload is empty",
+        )?;
     }
     names.sort_unstable();
     let mut expected = OVERLAY_ICON_FILES.to_vec();
@@ -253,7 +258,11 @@ pub fn install_python_overlay_payload(
             return Err(failed("overlay payload contains an unknown icon"));
         }
         png_keys.push(key);
-        require_file(icon, "overlay icon payload is missing")?;
+        require_nonempty_file(
+            icon,
+            "overlay icon payload is missing",
+            "overlay icon payload is empty",
+        )?;
     }
     png_keys.sort_unstable();
     if png_keys != expected_png_keys {
@@ -653,6 +662,21 @@ fn require_file(path: &Path, message: &'static str) -> Result<(), OverlayError> 
     }
 }
 
+/// Like [`require_file`], but an empty file is also rejected with its own
+/// fixed message. Mirrors the bytes installer, which rejects empty payload
+/// files outright (cycle 095 parity between the two install routes).
+fn require_nonempty_file(
+    path: &Path,
+    missing_message: &'static str,
+    empty_message: &'static str,
+) -> Result<(), OverlayError> {
+    require_file(path, missing_message)?;
+    if fs::metadata(path).map(|meta| meta.len()).unwrap_or(0) == 0 {
+        return Err(failed(empty_message));
+    }
+    Ok(())
+}
+
 fn copy_atomic(source: &Path, destination: &Path, mode: u32) -> Result<(), OverlayError> {
     let bytes =
         fs::read(source).map_err(|err| failed(format!("overlay payload read failed: {err}")))?;
@@ -901,6 +925,122 @@ mod tests {
         }
         let empty_png_payload = PythonOverlayBytes::new(b"# ext", full_icons, empty_png);
         assert!(install_python_overlay_bytes(&empty_png_payload, &paths).is_err());
+    }
+
+    #[test]
+    fn path_python_payload_rejects_empty_files() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let paths = PythonOverlayInstallPaths::for_home(&temp.path().join("home"));
+        let make_payload = |empty_kind: &str| {
+            let dir = temp.path().join(format!("payload-{empty_kind}"));
+            fs::create_dir_all(&dir).expect("payload dir");
+            let ext = dir.join(PYTHON_OVERLAY_EXTENSION);
+            fs::write(
+                &ext,
+                if empty_kind == "ext" {
+                    &b""[..]
+                } else {
+                    &b"# ext"[..]
+                },
+            )
+            .expect("ext");
+            let icons = OVERLAY_ICON_FILES
+                .iter()
+                .map(|name| {
+                    let icon = dir.join(name);
+                    fs::write(
+                        &icon,
+                        if empty_kind == "svg" {
+                            b""
+                        } else {
+                            name.as_bytes()
+                        },
+                    )
+                    .expect("icon");
+                    icon
+                })
+                .collect();
+            let mut pngs = test_png_paths(&dir);
+            if empty_kind == "png" {
+                fs::write(&pngs[0], b"").expect("empty png");
+            }
+            PythonOverlayPayload::new(ext, icons, pngs)
+        };
+        for kind in ["ext", "svg", "png"] {
+            let payload = make_payload(kind);
+            assert!(
+                install_python_overlay_payload(&payload, &paths).is_err(),
+                "empty {kind} must be rejected on the path route too"
+            );
+        }
+        assert!(
+            !paths.extension_dirs[0]
+                .join(PYTHON_OVERLAY_EXTENSION)
+                .exists(),
+            "rejection must not write anything"
+        );
+    }
+
+    #[test]
+    fn failed_png_write_rolls_back_created_files() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let home = temp.path().join("home");
+        let paths = PythonOverlayInstallPaths::for_home(&home);
+        let icons: Vec<(&str, &[u8])> = OVERLAY_ICON_FILES
+            .iter()
+            .map(|name| (*name, name.as_bytes()))
+            .collect();
+        let payload = PythonOverlayBytes::new(b"# embedded", icons, test_png_bytes());
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            // Pre-existing files must survive the failed call untouched.
+            let nemo_ext = paths.extension_dirs[1].join(PYTHON_OVERLAY_EXTENSION);
+            fs::create_dir_all(nemo_ext.parent().expect("ext parent")).expect("ext dir");
+            fs::write(&nemo_ext, b"old").expect("old ext");
+            let old_svg = paths.icon_dir.join("rclone-ok.svg");
+            fs::create_dir_all(&paths.icon_dir).expect("icon dir");
+            fs::write(&old_svg, b"old-svg").expect("old svg");
+            // Every sized dir read-only: the PNG loop must fail after the
+            // extension and SVG writes.
+            let mut sized_dirs = Vec::new();
+            for size in PYTHON_PNG_SIZES {
+                for context in PYTHON_PNG_CONTEXTS {
+                    let dir = paths.icon_theme_root.join(size).join(context);
+                    fs::create_dir_all(&dir).expect("sized dir");
+                    let _ = fs::set_permissions(&dir, fs::Permissions::from_mode(0o555));
+                    sized_dirs.push(dir);
+                }
+            }
+            let read_only = fs::write(sized_dirs[0].join(".probe"), b"x").is_err();
+            if read_only {
+                let result = install_python_overlay_bytes(&payload, &paths);
+                assert!(result.is_err(), "read-only sized dir must fail");
+                assert!(
+                    nemo_ext.is_file(),
+                    "pre-existing extension file must survive"
+                );
+                assert!(
+                    !paths.extension_dirs[0]
+                        .join(PYTHON_OVERLAY_EXTENSION)
+                        .exists(),
+                    "created extension files must be rolled back"
+                );
+                assert!(
+                    old_svg.is_file(),
+                    "pre-existing SVG must survive the rollback"
+                );
+                assert!(
+                    !paths.icon_dir.join("rclone-remote.svg").exists(),
+                    "created SVGs must be rolled back"
+                );
+            }
+            for dir in &sized_dirs {
+                let _ = fs::remove_file(dir.join(".probe"));
+                let _ = fs::set_permissions(dir, fs::Permissions::from_mode(0o755));
+            }
+        }
     }
 
     #[test]

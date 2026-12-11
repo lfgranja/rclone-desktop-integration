@@ -1,3 +1,10 @@
+## 2026-12-11 — ciclo 095: degradação sem loader e rejeição de payload vazio
+
+- **session_title**: `rclone-desktop-integration - degradação sem loader e payload vazio (ciclo 095)`. **session_id**: `20261211T022705Z-ciclo-095-degradation-robustness`. Base `dev @ 2179741`; abertura drenou #407 (merge SWE `57fead4`, release no-op por asset) e a reconciliação #408.
+- **Decisão 80/20 `[EV]`**: `CORREÇÃO` dupla e coesa — fecha o `[NV]` "loader do host ausente" registrado desde o ciclo 084 (prova em container sem os bindings python) e o low do ACR 094 (payload vazio aceito na rota por caminho). Placar §F ≈ 4,0 cada frente, à frente de bisseção de subconjunto (refinamento, inelegível solo). Consumidor: usuário sem `python3-nautilus`/`nemo-python`/`python3-caja` instalados e dev com override quebrado.
+- **DoD**: lab `loader_absent_validate.sh` verde nos 3 gerenciadores (janela viva, sem traceback, 0 px coloridos) com inspeção visual; instalador por caminho e resolver rejeitam extensão/SVG/PNG vazios com o erro fixo existente; teste de rollback com falha no loop PNG; gate completo + ACR + PR.
+- **Comportamento preservado**: payloads não-vazios idênticos; Dolphin intocado; predicado de estado inalterado.
+
 ## 2026-12-11 — ciclo 094: emblemas PNG sized no Nautilus
 
 - **session_title**: `rclone-desktop-integration - emblemas PNG no Nautilus (ciclo 094)`. **session_id**: `20261211T011916Z-ciclo-094-nautilus-emblem-pngs`. Base `dev @ d9bb3a9` (093 mergeado; promoção #396 segue na fila do SWE e absorverá este ciclo).
