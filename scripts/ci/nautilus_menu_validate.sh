@@ -54,8 +54,18 @@ mkdir -p /tmp/out "$DEMO" "$H/.local/share/nautilus-python/extensions" \
 cp /tmp/rclone_overlay.py "$H/.local/share/nautilus-python/extensions/"
 
 cat > /tmp/fake_broker.py <<'PY'
-import os, socket
+import os, signal, socket, sys
 path = "/tmp/w/runtime/rclone-desktop-integration/broker.sock"
+
+def _cleanup(signum, frame):
+    try:
+        os.unlink(path)
+    except OSError:
+        pass
+    sys.exit(0)
+
+signal.signal(signal.SIGTERM, _cleanup)
+signal.signal(signal.SIGINT, _cleanup)
 os.makedirs(os.path.dirname(path), exist_ok=True)
 if os.path.exists(path):
     os.unlink(path)

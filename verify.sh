@@ -19,7 +19,7 @@ if ! python_tests=$(python3 -m unittest discover -s shell_integration/nautilus -
   exit 1
 fi
 printf '%s\n' "$python_tests"
-printf '%s\n' "$python_tests" | grep -q 'Ran 29 tests'
+printf '%s\n' "$python_tests" | grep -q 'Ran 30 tests'
 printf '%s\n' "$python_tests" | tail -1 | grep -q 'OK'
 
 # Deterministic document gates; each fails the run on non-zero exit.

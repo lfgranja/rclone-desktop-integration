@@ -422,10 +422,10 @@ impl BrokerServer {
             use std::os::unix::fs::MetadataExt;
             meta.ino()
         });
-        service.prime_capabilities();
         let stop = Arc::new(AtomicBool::new(false));
         let thread_stop = Arc::clone(&stop);
         let handle = std::thread::spawn(move || {
+            service.prime_capabilities();
             for stream in listener.incoming() {
                 if thread_stop.load(Ordering::SeqCst) {
                     break;

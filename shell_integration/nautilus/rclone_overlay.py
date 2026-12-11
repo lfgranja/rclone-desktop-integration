@@ -3,8 +3,9 @@
 
 Thin shell extension: reads the ephemeral projection published by the app
 (ADR 0005) and answers from a small in-memory cache. It never queries rclone,
-never spawns a process, never reads credentials, never blocks on network, and
-never follows a symlink at the projection path.
+never reads credentials, never blocks on network, and never follows a symlink
+at the projection path. (Spec 005 menu activation is the one exception: it may
+spawn a clipboard helper — wl-copy/xclip — on the public-link path only.)
 
 Trust boundary: the projection is written by the same user in a 0700 runtime
 directory as a 0600 file. This extension validates the snapshot contract
@@ -386,6 +387,7 @@ def broker_query(line: str, socket_path: Optional[str] = None, timeout: float = 
         return None
     sock = None
     try:
+        deadline = time.monotonic() + timeout
         sock = socket_module.socket(socket_module.AF_UNIX, socket_module.SOCK_STREAM)
         sock.settimeout(timeout)
         sock.connect(path)
@@ -393,6 +395,12 @@ def broker_query(line: str, socket_path: Optional[str] = None, timeout: float = 
         chunks = []
         total = 0
         while total <= MAX_BROKER_BYTES:
+            # Overall deadline, not just per-recv: a drip-feeding peer must
+            # not hold the shell's UI thread past `timeout` in total.
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                return None
+            sock.settimeout(remaining)
             data = sock.recv(4096)
             if not data:
                 break
@@ -417,9 +425,11 @@ def activate_verb(verb: str, paths: List[str], query, set_clipboard) -> bool:
     if not reply:
         return False
     first = reply.splitlines()[0] if reply.splitlines() else ""
-    if verb == "PUBLICLINK" and first.startswith("OK\t"):
-        set_clipboard(first[3:])
-        return True
+    if verb == "PUBLICLINK":
+        if first.startswith("OK\t") and first[3:]:
+            set_clipboard(first[3:])
+            return True
+        return False
     return first == "OK"
 
 
@@ -502,6 +512,13 @@ if FM is not None and GObject is not None and _NAMESPACE_LOADED == "Nautilus":
 
         def _on_activate(self, _item, verb, paths):  # noqa: ANN001 - GI callback shape
             try:
-                activate_verb(verb, paths, broker_query, _set_clipboard)
+                # Activation may do real RC work (refresh/fsinfo/link);
+                # the 0.2 s menu-build budget must not apply here.
+                activate_verb(
+                    verb,
+                    paths,
+                    lambda line: broker_query(line, timeout=10.0),
+                    _set_clipboard,
+                )
             except Exception:
                 pass

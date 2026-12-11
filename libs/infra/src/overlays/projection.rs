@@ -302,6 +302,60 @@ impl OverlayProjectionPublisher {
         Ok(snapshot)
     }
 
+    /// Publishes refreshed statuses merged into the retained decisions
+    /// (spec 005): paths not being refreshed keep their badges, refreshed
+    /// paths whose fresh observation yields no decision are evicted, and
+    /// the generation never regresses. This is the post-`REFRESH` path —
+    /// plain [`Self::publish`] would truncate the snapshot to the single
+    /// refreshed path.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayError::Failed`] when the retained-state lock is
+    /// poisoned or the atomic snapshot write fails.
+    pub fn publish_refreshed(
+        &self,
+        statuses: &[PathStatus],
+        now_ms: u64,
+    ) -> Result<ProjectionSnapshot, OverlayError> {
+        let fresh = current_decisions(statuses, now_ms);
+        let refreshed_paths: Vec<ManagedPath> = statuses
+            .iter()
+            .map(|status| status.path().clone())
+            .collect();
+        let mut retained = self.retained.lock().map_err(|_| OverlayError::Failed {
+            detail: "overlay projection state lock poisoned".to_owned(),
+        })?;
+        retained
+            .decisions
+            .retain(|decision| !refreshed_paths.contains(decision.path()));
+        retained.decisions.extend(fresh);
+        let entries = entries_with_folder_aggregation(&retained.decisions);
+        let entries_generation = entries
+            .iter()
+            .map(|entry| entry.generation)
+            .max()
+            .unwrap_or(0);
+        let generation = retained.last_generation.max(entries_generation);
+        let snapshot = ProjectionSnapshot {
+            schema_version: PROJECTION_SCHEMA_VERSION,
+            generated_at_ms: now_ms,
+            expires_at_ms: now_ms.saturating_add(self.ttl_ms),
+            generation,
+            roots: self.roots.clone(),
+            entries,
+        };
+        let bytes = snapshot.to_json()?;
+        SecureFileCreator::write_atomic(&self.destination, bytes.as_bytes()).map_err(|err| {
+            OverlayError::Failed {
+                detail: format!("overlay projection write failed: {err}"),
+            }
+        })?;
+        retained.last_generation = generation;
+        retained.snapshot = Some(snapshot.clone());
+        Ok(snapshot)
+    }
+
     /// Badge for an exact path from the last retained snapshot, while fresh.
     #[must_use]
     pub fn badge_at(&self, path: &Path, now_ms: u64) -> Option<BadgeVisual> {
@@ -640,6 +694,37 @@ mod tests {
         assert_eq!(
             publisher.badge_at(Path::new("/mnt/rclone/b.txt"), 21),
             Some(BadgeVisual::Available)
+        );
+    }
+
+    #[test]
+    fn publish_refreshed_keeps_other_paths_badges() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let publisher = publisher(dir.path());
+        publisher
+            .publish(
+                &[
+                    status("/mnt/rclone/a.txt", CanonicalState::LocalAvailable, 3),
+                    status("/mnt/rclone/b.txt", CanonicalState::Uploading, 4),
+                ],
+                10,
+            )
+            .expect("publish");
+        let snapshot = publisher
+            .publish_refreshed(
+                &[status("/mnt/rclone/a.txt", CanonicalState::RemoteOnly, 7)],
+                20,
+            )
+            .expect("publish refreshed");
+        assert_eq!(snapshot.generation, 7);
+        assert_eq!(
+            publisher.badge_at(Path::new("/mnt/rclone/a.txt"), 21),
+            Some(BadgeVisual::Remote)
+        );
+        assert_eq!(
+            publisher.badge_at(Path::new("/mnt/rclone/b.txt"), 21),
+            Some(BadgeVisual::Syncing),
+            "unrelated paths must survive a single-path refresh"
         );
     }
 

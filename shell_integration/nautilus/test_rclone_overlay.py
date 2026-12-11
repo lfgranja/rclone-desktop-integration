@@ -619,6 +619,14 @@ class BrokerMenuTests(unittest.TestCase):
             MOD.broker_query("MENU_ITEMS\t/x", socket_path="/nonexistent/broker.sock", timeout=0.2)
         )
 
+    def test_set_clipboard_never_raises_without_helpers(self):
+        # With no Gtk clipboard and no wl-copy/xclip on PATH, the helper
+        # must degrade silently instead of crashing the shell process.
+        import unittest.mock as mock
+
+        with mock.patch("shutil.which", return_value=None):
+            MOD._set_clipboard("https://example.invalid/x")
+
     def test_broker_socket_path_uses_runtime_dir(self):
         self.assertEqual(
             MOD.broker_socket_path("/run/user/1000"),

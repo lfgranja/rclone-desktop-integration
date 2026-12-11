@@ -1,5 +1,6 @@
 use std::collections::BTreeMap;
 use std::future::Future;
+use std::time::Duration;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::sync::atomic::AtomicU64;
@@ -401,7 +402,7 @@ impl AppState {
         // failure must not degrade the panel, so the result is observed
         // and intentionally not propagated into the IPC payload.
         if let Some(publisher) = &self.overlay_projection {
-            let _published = publisher.publish(&statuses, now);
+            let _published = publisher.publish_refreshed(&statuses, now);
         }
         statuses
     }
@@ -421,7 +422,7 @@ pub(crate) fn block_on_poll<F: Future>(future: F) -> F::Output {
     loop {
         match future.as_mut().poll(&mut context) {
             std::task::Poll::Ready(output) => return output,
-            std::task::Poll::Pending => std::thread::yield_now(),
+            std::task::Poll::Pending => std::thread::sleep(Duration::from_millis(1)),
         }
     }
 }
