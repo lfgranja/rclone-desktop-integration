@@ -104,7 +104,7 @@ from PIL import Image
 im = Image.open(sys.argv[1]).convert("RGB")
 px = im.load()
 w, h = im.size
-found = any(px[x, y] == (56, 189, 248) for y in range(0, h, 4) for x in range(0, w, 4))
+found = any(px[x, y] == (56, 189, 248) for y in range(0, h, 2) for x in range(0, w, 2))
 sys.exit(0 if found else 1)
 PY
 
@@ -201,8 +201,8 @@ for stage in grid list yaru; do
   docker cp "$NAME:/tmp/out/$stage.log" "$OUT/$stage.log" >/dev/null 2>&1 || true
 done
 docker cp "$NAME:/tmp/out/yaru-theme.txt" "$OUT/yaru-theme.txt" >/dev/null 2>&1 || true
-grep -q "THEME Yaru" "$OUT/yaru-theme.txt" 2>/dev/null || fail "tema Yaru não confirmado pela sonda GtkIconTheme"
 [ "$INNER_RC" = 0 ] || fail "inner falhou (rc=$INNER_RC)"
+grep -q "THEME Yaru" "$OUT/yaru-theme.txt" 2>/dev/null || fail "tema Yaru não confirmado pela sonda GtkIconTheme"
 for stage in grid list yaru; do
   [ -f "$OUT/$stage.png" ] || fail "screenshot não copiado: $stage"
 done
@@ -223,6 +223,18 @@ for stage in ("grid", "list", "yaru"):
             missing.append(name)
     if missing:
         raise SystemExit(f"FAIL: emblemas ausentes/insuficientes no Nautilus ({stage}): {missing}")
+grid = Image.open(os.path.join(out, "grid.png")).convert("RGB")
+lst = Image.open(os.path.join(out, "list.png")).convert("RGB")
+gp, lp = grid.load(), lst.load()
+sampled = diff = 0
+for y in range(0, grid.size[1], 4):
+    for x in range(0, grid.size[0], 4):
+        sampled += 1
+        if gp[x, y] != lp[x, y]:
+            diff += 1
+print(f"grid-vs-list diff: {diff}/{sampled} sampled px")
+if sampled and diff / sampled < 0.01:
+    raise SystemExit("FAIL: list.png igual ao grid — o toggle de view não trocou de modo")
 print("BADGES: remote/ok/syncing desenhados no Nautilus (grid, list, yaru)")
 PY
 for stage in grid list yaru; do

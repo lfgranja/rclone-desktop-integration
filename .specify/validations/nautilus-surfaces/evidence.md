@@ -8,5 +8,5 @@
 
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
-| 1 | `bash scripts/ci/nautilus_overlay_validate.sh` (3 estágios) | PASS 2026-12-11T13:55:18Z: grid/list/yaru = 54/62/50 px cada; sonda `THEME Yaru`; capturas inspecionadas visualmente (lista com emblemas por linha; grid Yaru com emblemas) e anexadas (`grid.png`, `list.png`, `yaru.png` + recortes) | PASS |
+| 1 | `bash scripts/ci/nautilus_overlay_validate.sh` (3 estágios) | PASS 2026-12-11T14:05:26Z (rerun com a guarda grid≠list do ACR; diff amostrado 2268/64000): grid/list/yaru = 54/62/50 px cada; sonda `THEME Yaru`; capturas inspecionadas visualmente (lista com emblemas por linha; grid Yaru com emblemas) e anexadas (`grid.png`, `list.png`, `yaru.png` + recortes) | PASS |
 | 2 | `bash verify.sh` na árvore do worktree | `verify: PASS EXIT=0` (54 e2e; secrets 740/0) | PASS |
