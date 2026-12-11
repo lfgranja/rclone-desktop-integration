@@ -149,11 +149,11 @@ class UpdateFileInfoContractTests(unittest.TestCase):
         cache, root = self._cache()
         painted = MOD.weakref.WeakKeyDictionary()
         f = FakeFile(root + "/a")
-        MOD.update_file_info_with_cache(f, cache, painted, manager_namespace="Nemo")
+        MOD.update_file_info_with_cache(f, cache, painted)
         self.assertEqual(f.added, ["rclone-remote"])
 
         f2 = FakeFile(root + "/b")
-        MOD.update_file_info_with_cache(f2, cache, painted, manager_namespace="Nemo")
+        MOD.update_file_info_with_cache(f2, cache, painted)
         self.assertEqual(f2.added, [])
         self.assertEqual(f2.invalidated, 0)
 
@@ -177,39 +177,38 @@ class UpdateFileInfoContractTests(unittest.TestCase):
         os.close(fd)
         self.addCleanup(lambda: os.path.exists(empty_path) and os.remove(empty_path))
         empty_cache = MOD.ProjectionCache(empty_path)
-        MOD.update_file_info_with_cache(f, empty_cache, painted, manager_namespace="Nemo")
+        MOD.update_file_info_with_cache(f, empty_cache, painted)
         self.assertEqual(f.added, [])
         self.assertEqual(f.invalidated, 1)
 
-    def test_nautilus_namespace_never_adds_emblem(self):
-        # Cycle 091: under Nautilus the provider must stay a no-op instead of
-        # painting an emblem the grid view cannot draw (cycle 090 showed a
-        # grey missing-image glyph on every projected file).
+    def test_nautilus_namespace_paints_like_the_other_managers(self):
+        # Cycle 094: with sized PNG icons installed, Nautilus draws the
+        # emblems (assess 093); the extension no longer suppresses them.
         cache, root = self._cache()
         painted = MOD.weakref.WeakKeyDictionary()
         f = FakeFile(root + "/a")
-        MOD.update_file_info_with_cache(f, cache, painted, manager_namespace="Nautilus")
-        self.assertEqual(f.added, [])
+        MOD.update_file_info_with_cache(f, cache, painted)
+        self.assertEqual(f.added, ["rclone-remote"])
         self.assertEqual(f.invalidated, 0)
-        self.assertEqual(list(painted), [])
+        self.assertEqual(list(painted), [f])
 
     def test_nemo_and_caja_namespaces_still_paint(self):
         cache, root = self._cache()
         for namespace in ("Nemo", "Caja"):
             painted = MOD.weakref.WeakKeyDictionary()
             f = FakeFile(root + "/a")
-            MOD.update_file_info_with_cache(f, cache, painted, manager_namespace=namespace)
+            MOD.update_file_info_with_cache(f, cache, painted)
             self.assertEqual(f.added, ["rclone-remote"], namespace)
 
     def test_non_file_scheme_or_missing_location_is_noop(self):
         cache, root = self._cache()
         f = FakeFile(root + "/a", scheme="smb")
-        MOD.update_file_info_with_cache(f, cache, manager_namespace="Nemo")
+        MOD.update_file_info_with_cache(f, cache)
         self.assertEqual(f.added, [])
         self.assertEqual(f.invalidated, 0)
 
         f2 = FakeFile(None, location=False)
-        MOD.update_file_info_with_cache(f2, cache, manager_namespace="Nemo")
+        MOD.update_file_info_with_cache(f2, cache)
         self.assertEqual(f2.added, [])
         self.assertEqual(f2.invalidated, 0)
 
@@ -221,13 +220,13 @@ class UpdateFileInfoContractTests(unittest.TestCase):
                 raise RuntimeError("boom")
 
         weirds = Weird(root + "/a")
-        self.assertFalse(MOD.apply_update(weirds, cache, manager_namespace="Nemo"))  # reports failure, never raises
+        self.assertFalse(MOD.apply_update(weirds, cache))  # reports failure, never raises
 
         class NoApi(FakeFile):
             invalidate_extension_info = None
 
         f2 = NoApi(root + "/a")
-        MOD.update_file_info_with_cache(f2, cache, MOD.weakref.WeakKeyDictionary(), manager_namespace="Nemo")
+        MOD.update_file_info_with_cache(f2, cache, MOD.weakref.WeakKeyDictionary())
         self.assertEqual(f2.added, ["rclone-remote"])
 
 
@@ -435,7 +434,7 @@ class ProjectionHardeningTests(unittest.TestCase):
         cache = MOD.ProjectionCache(path)
         painted = MOD.weakref.WeakKeyDictionary()
         f = FakeFile(root + "/a")
-        MOD.update_file_info_with_cache(f, cache, painted, manager_namespace="Nemo")
+        MOD.update_file_info_with_cache(f, cache, painted)
         self.assertEqual(f.added, ["rclone-remote"])
 
         with open(path, "w", encoding="utf-8") as fh:
@@ -451,7 +450,7 @@ class ProjectionHardeningTests(unittest.TestCase):
                 fh,
             )
         os.utime(path, (time.time() + 1, time.time() + 1))
-        MOD.update_file_info_with_cache(f, cache, painted, now + 150, manager_namespace="Nemo")
+        MOD.update_file_info_with_cache(f, cache, painted, now + 150)
         self.assertEqual(f.invalidated, 1)
         self.assertEqual(f.added, ["rclone-ok"])
 

@@ -149,9 +149,8 @@
         <p class="overlay-setup__name">Nautilus / Nemo / Caja (extensão Python)</p>
         <p class="overlay-setup__hint" data-testid="integration-python-note">
           Instala o mesmo script nos diretórios por usuário. Emblema visível confirmado
-          visualmente no Nemo e no Caja (sandbox Ubuntu 24.04/Xvfb). No Nautilus o provedor é
-          carregado e chamado, mas o emblema não é desenhado na grade atual [NV visual]; o Caja
-          exige o pacote do host `python3-caja`.
+          visualmente no Nautilus, no Nemo e no Caja (sandbox Ubuntu 24.04/Xvfb); temas além
+          do padrão [NV]. O Caja exige o pacote do host `python3-caja`.
         </p>
         <div class="overlay-setup__item">
           {#if pythonSetup.installed === true}

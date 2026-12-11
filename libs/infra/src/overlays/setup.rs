@@ -36,6 +36,32 @@ pub const OVERLAY_ICON_FILES: [&str; 6] = [
     "rclone-unavailable.svg",
 ];
 
+/// Sized PNG icon sizes installed for the Python family (both contexts).
+///
+/// Cycle 093 proved experimentally that per-user sized PNGs under
+/// `hicolor/<size>/{emblems,apps}` are what makes Nautilus draw the badges:
+/// SVG-only scalable installs resolve by name but not by display size in the
+/// shell's icon-theme lookup.
+pub const PYTHON_PNG_SIZES: [&str; 4] = ["16x16", "22x22", "32x32", "48x48"];
+
+/// Contexts under each sized icon directory.
+pub const PYTHON_PNG_CONTEXTS: [&str; 2] = ["emblems", "apps"];
+
+/// Expected PNG payload keys (`<size>/<stem>.png`), sorted.
+fn expected_png_keys() -> Vec<String> {
+    let mut keys: Vec<String> = PYTHON_PNG_SIZES
+        .iter()
+        .flat_map(|size| {
+            OVERLAY_ICON_FILES.iter().map(move |name| {
+                let stem = name.strip_suffix(".svg").unwrap_or(name);
+                format!("{size}/{stem}.png")
+            })
+        })
+        .collect();
+    keys.sort_unstable();
+    keys
+}
+
 /// Python extension filename installed for Nautilus/Nemo/Caja (ADR 0005 consumer).
 pub const PYTHON_OVERLAY_EXTENSION: &str = "rclone_overlay.py";
 
@@ -111,6 +137,8 @@ impl OverlayPayload {
 pub struct PythonOverlayInstallPaths {
     /// Icon theme directory (hicolor, scalable apps) shared with Dolphin.
     pub icon_dir: PathBuf,
+    /// hicolor root; sized PNG dirs live at `<root>/<size>/<context>`.
+    pub icon_theme_root: PathBuf,
     /// Per-user extension dirs for Nautilus, Nemo and Caja (in that order).
     pub extension_dirs: Vec<PathBuf>,
     /// Dolphin plugin dir of the sibling integration (sharing `icon_dir`).
@@ -128,6 +156,7 @@ impl PythonOverlayInstallPaths {
     pub fn for_data_home(data_home: &Path) -> Self {
         Self {
             icon_dir: data_home.join("icons/hicolor/scalable/apps"),
+            icon_theme_root: data_home.join("icons/hicolor"),
             extension_dirs: python_extension_dirs(data_home),
             plugin_dir: data_home.join("qt6/plugins/kf6/overlayicon"),
         }
@@ -145,17 +174,39 @@ impl PythonOverlayInstallPaths {
 pub struct PythonOverlayPayload {
     extension: PathBuf,
     icons: Vec<PathBuf>,
+    png_icons: Vec<PathBuf>,
 }
 
 impl PythonOverlayPayload {
-    /// Builds a payload from the extension file and its icon files.
+    /// Builds a payload from the extension file, its SVG icons and its sized
+    /// PNG icons (`png/<size>/<stem>.png` layout under the payload root).
     #[must_use]
-    pub fn new(extension: impl Into<PathBuf>, icons: Vec<PathBuf>) -> Self {
+    pub fn new(
+        extension: impl Into<PathBuf>,
+        icons: Vec<PathBuf>,
+        png_icons: Vec<PathBuf>,
+    ) -> Self {
         Self {
             extension: extension.into(),
             icons,
+            png_icons,
         }
     }
+}
+
+/// Derives the payload key (`<size>/<stem>.png`) of a PNG payload path from
+/// its parent directory name and file name.
+fn png_key_of_path(path: &Path) -> String {
+    let size = path
+        .parent()
+        .and_then(|dir| dir.file_name())
+        .and_then(|name| name.to_str())
+        .unwrap_or("");
+    let file = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or("");
+    format!("{size}/{file}")
 }
 
 /// Installs the Python overlay extension and icons into per-user locations.
@@ -194,8 +245,26 @@ pub fn install_python_overlay_payload(
     if names != expected {
         return Err(failed("overlay payload is incomplete"));
     }
+    let expected_png_keys = expected_png_keys();
+    let mut png_keys: Vec<String> = Vec::with_capacity(payload.png_icons.len());
+    for icon in &payload.png_icons {
+        let key = png_key_of_path(icon);
+        if !expected_png_keys.contains(&key) {
+            return Err(failed("overlay payload contains an unknown icon"));
+        }
+        png_keys.push(key);
+        require_file(icon, "overlay icon payload is missing")?;
+    }
+    png_keys.sort_unstable();
+    if png_keys != expected_png_keys {
+        return Err(failed("overlay payload is incomplete"));
+    }
 
-    let mut installed = Vec::with_capacity(paths.extension_dirs.len() + payload.icons.len());
+    let mut installed = Vec::with_capacity(
+        paths.extension_dirs.len()
+            + payload.icons.len()
+            + payload.png_icons.len() * PYTHON_PNG_CONTEXTS.len(),
+    );
     let mut created = Vec::with_capacity(installed.capacity());
     let outcome = (|| -> Result<(), OverlayError> {
         for dir in &paths.extension_dirs {
@@ -219,6 +288,25 @@ pub fn install_python_overlay_payload(
                 created.push(target);
             }
         }
+        for icon in &payload.png_icons {
+            let key = png_key_of_path(icon);
+            let (size, file_name) = key
+                .split_once('/')
+                .ok_or_else(|| failed("overlay icon payload has no file name"))?;
+            for context in PYTHON_PNG_CONTEXTS {
+                let target = paths
+                    .icon_theme_root
+                    .join(size)
+                    .join(context)
+                    .join(file_name);
+                let existed = target.exists();
+                copy_atomic(icon, &target, 0o644)?;
+                installed.push(target.clone());
+                if !existed {
+                    created.push(target);
+                }
+            }
+        }
         Ok(())
     })();
     if let Err(error) = outcome {
@@ -239,14 +327,23 @@ pub fn install_python_overlay_payload(
 pub struct PythonOverlayBytes<'a> {
     extension: &'a [u8],
     icons: Vec<(&'a str, &'a [u8])>,
+    png_icons: Vec<(String, &'a [u8])>,
 }
 
 impl<'a> PythonOverlayBytes<'a> {
     /// Builds an embedded payload; unknown or missing icon names are rejected
-    /// by [`install_python_overlay_bytes`].
+    /// by [`install_python_overlay_bytes`]. PNG keys are `<size>/<stem>.png`.
     #[must_use]
-    pub fn new(extension: &'a [u8], icons: Vec<(&'a str, &'a [u8])>) -> Self {
-        Self { extension, icons }
+    pub fn new(
+        extension: &'a [u8],
+        icons: Vec<(&'a str, &'a [u8])>,
+        png_icons: Vec<(String, &'a [u8])>,
+    ) -> Self {
+        Self {
+            extension,
+            icons,
+            png_icons,
+        }
     }
 }
 
@@ -282,8 +379,28 @@ pub fn install_python_overlay_bytes(
     if names != expected {
         return Err(failed("overlay payload is incomplete"));
     }
+    let expected_png_keys = expected_png_keys();
+    let mut png_keys: Vec<&str> = Vec::with_capacity(payload.png_icons.len());
+    for (key, bytes) in &payload.png_icons {
+        if !expected_png_keys.iter().any(|expected| expected == key) {
+            return Err(failed("overlay payload contains an unknown icon"));
+        }
+        if bytes.is_empty() {
+            return Err(failed("overlay icon payload is empty"));
+        }
+        png_keys.push(key);
+    }
+    png_keys.sort_unstable();
+    let expected_refs: Vec<&str> = expected_png_keys.iter().map(String::as_str).collect();
+    if png_keys != expected_refs {
+        return Err(failed("overlay payload is incomplete"));
+    }
 
-    let mut installed = Vec::with_capacity(paths.extension_dirs.len() + payload.icons.len());
+    let mut installed = Vec::with_capacity(
+        paths.extension_dirs.len()
+            + payload.icons.len()
+            + payload.png_icons.len() * PYTHON_PNG_CONTEXTS.len(),
+    );
     let mut created = Vec::with_capacity(installed.capacity());
     let outcome = (|| -> Result<(), OverlayError> {
         for dir in &paths.extension_dirs {
@@ -302,6 +419,24 @@ pub fn install_python_overlay_bytes(
             installed.push(target.clone());
             if !existed {
                 created.push(target);
+            }
+        }
+        for (key, bytes) in &payload.png_icons {
+            let (size, file_name) = key
+                .split_once('/')
+                .ok_or_else(|| failed("overlay icon payload is malformed"))?;
+            for context in PYTHON_PNG_CONTEXTS {
+                let target = paths
+                    .icon_theme_root
+                    .join(size)
+                    .join(context)
+                    .join(file_name);
+                let existed = target.exists();
+                write_atomic(&target, bytes, 0o644)?;
+                installed.push(target.clone());
+                if !existed {
+                    created.push(target);
+                }
             }
         }
         Ok(())
@@ -335,12 +470,38 @@ pub fn uninstall_python_overlay(
             Err(err) => return Err(failed(format!("overlay file cannot be removed: {err}"))),
         }
     }
+    // The sized PNGs are Python-family-only (Dolphin consumes the shared
+    // SVGs), so they always go with this family; the sized dirs are removed
+    // only when left empty (foreign files keep them in place).
+    for size in PYTHON_PNG_SIZES {
+        for context in PYTHON_PNG_CONTEXTS {
+            let dir = paths.icon_theme_root.join(size).join(context);
+            for name in OVERLAY_ICON_FILES {
+                let stem = name.strip_suffix(".svg").unwrap_or(name);
+                remove_owned_file(&dir.join(format!("{stem}.png")), &mut removed)?;
+            }
+            let _ = fs::remove_dir(&dir);
+        }
+        let _ = fs::remove_dir(paths.icon_theme_root.join(size));
+    }
     // The hicolor icons are shared with the Dolphin plugin: removing them
     // while that family is still installed would silently break its badges.
     if !family_assets_present(&paths.plugin_dir, &paths.extension_dirs) {
         removed.extend(remove_shared_icons(&paths.icon_dir)?);
     }
     Ok(removed)
+}
+
+/// Removes one owned file; a missing file is not an error.
+fn remove_owned_file(candidate: &Path, removed: &mut Vec<PathBuf>) -> Result<(), OverlayError> {
+    match fs::remove_file(candidate) {
+        Ok(()) => {
+            removed.push(candidate.to_path_buf());
+            Ok(())
+        }
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(failed(format!("overlay file cannot be removed: {err}"))),
+    }
 }
 
 /// True when either family still owns files that reference the shared icons.
@@ -554,6 +715,30 @@ mod tests {
         OverlayPayload::new(plugin, icons)
     }
 
+    fn test_png_bytes() -> Vec<(String, &'static [u8])> {
+        expected_png_keys()
+            .into_iter()
+            .map(|key| (key, b"png" as &[u8]))
+            .collect()
+    }
+
+    fn test_png_paths(payload_dir: &Path) -> Vec<PathBuf> {
+        let mut paths = Vec::new();
+        for size in PYTHON_PNG_SIZES {
+            for name in OVERLAY_ICON_FILES {
+                let stem = name.strip_suffix(".svg").unwrap_or(name);
+                let icon = payload_dir
+                    .join("png")
+                    .join(size)
+                    .join(format!("{stem}.png"));
+                fs::create_dir_all(icon.parent().expect("png parent")).expect("png dir");
+                fs::write(&icon, b"png").expect("png icon");
+                paths.push(icon);
+            }
+        }
+        paths
+    }
+
     #[cfg(unix)]
     fn mode(path: &Path) -> u32 {
         fs::metadata(path).expect("metadata").permissions().mode() & 0o777
@@ -619,16 +804,30 @@ mod tests {
             .iter()
             .map(|name| (*name, name.as_bytes()))
             .collect();
-        let payload = PythonOverlayBytes::new(b"# embedded", icons);
+        let payload = PythonOverlayBytes::new(b"# embedded", icons, test_png_bytes());
 
         let installed = install_python_overlay_bytes(&payload, &paths).expect("install");
-        assert_eq!(installed.len(), 9);
+        assert_eq!(installed.len(), 57);
         for dir in &paths.extension_dirs {
             let file = dir.join(PYTHON_OVERLAY_EXTENSION);
             assert_eq!(fs::read(&file).expect("bytes"), b"# embedded");
         }
+        let png = paths.icon_theme_root.join("48x48/emblems/rclone-ok.png");
+        assert_eq!(fs::read(&png).expect("png bytes"), b"png");
+        let foreign = paths.icon_theme_root.join("48x48/emblems/foreign.txt");
+        fs::write(&foreign, b"foreign").expect("foreign");
         let removed = uninstall_python_overlay(&paths).expect("remove");
-        assert_eq!(removed.len(), 9);
+        assert_eq!(removed.len(), 57);
+        assert!(!png.exists(), "png files must be removed");
+        assert!(foreign.is_file(), "foreign files must survive");
+        assert!(
+            !paths.icon_theme_root.join("16x16/emblems").exists(),
+            "empty sized dirs are removed"
+        );
+        assert!(
+            paths.icon_theme_root.join("48x48/emblems").exists(),
+            "a dir with a foreign file stays"
+        );
     }
 
     #[test]
@@ -640,7 +839,7 @@ mod tests {
             .iter()
             .map(|name| (*name, name.as_bytes()))
             .collect();
-        let payload = PythonOverlayBytes::new(b"# embedded", icons);
+        let payload = PythonOverlayBytes::new(b"# embedded", icons, test_png_bytes());
 
         #[cfg(unix)]
         {
@@ -669,12 +868,12 @@ mod tests {
     fn embedded_python_payload_rejects_empty_and_incomplete_sets() {
         let temp = tempfile::tempdir().expect("tempdir");
         let paths = PythonOverlayInstallPaths::for_home(&temp.path().join("home"));
-        let empty = PythonOverlayBytes::new(b"", Vec::new());
+        let empty = PythonOverlayBytes::new(b"", Vec::new(), Vec::new());
         assert!(install_python_overlay_bytes(&empty, &paths).is_err());
 
         let svg: &[u8] = b"svg";
         let one: Vec<(&str, &[u8])> = vec![(OVERLAY_ICON_FILES[0], svg)];
-        let incomplete = PythonOverlayBytes::new(b"# ext", one);
+        let incomplete = PythonOverlayBytes::new(b"# ext", one, Vec::new());
         assert!(install_python_overlay_bytes(&incomplete, &paths).is_err());
 
         let unknown: Vec<(&str, &[u8])> = OVERLAY_ICON_FILES
@@ -682,8 +881,26 @@ mod tests {
             .map(|name| (*name, svg))
             .chain(std::iter::once(("foreign.svg", svg)))
             .collect();
-        let extra = PythonOverlayBytes::new(b"# ext", unknown);
+        let extra = PythonOverlayBytes::new(b"# ext", unknown, Vec::new());
         assert!(install_python_overlay_bytes(&extra, &paths).is_err());
+
+        let full_icons: Vec<(&str, &[u8])> =
+            OVERLAY_ICON_FILES.iter().map(|name| (*name, svg)).collect();
+        let no_png = PythonOverlayBytes::new(b"# ext", full_icons.clone(), Vec::new());
+        assert!(
+            install_python_overlay_bytes(&no_png, &paths).is_err(),
+            "a missing PNG set must fail"
+        );
+        let mut foreign_png = test_png_bytes();
+        foreign_png.push(("48x48/evil.png".to_owned(), b"png" as &[u8]));
+        let unknown_png = PythonOverlayBytes::new(b"# ext", full_icons.clone(), foreign_png);
+        assert!(install_python_overlay_bytes(&unknown_png, &paths).is_err());
+        let mut empty_png = test_png_bytes();
+        if let Some(first) = empty_png.first_mut() {
+            first.1 = b"";
+        }
+        let empty_png_payload = PythonOverlayBytes::new(b"# ext", full_icons, empty_png);
+        assert!(install_python_overlay_bytes(&empty_png_payload, &paths).is_err());
     }
 
     #[test]
@@ -705,14 +922,19 @@ mod tests {
                 icon
             })
             .collect();
-        let python_payload = PythonOverlayPayload::new(ext, icons);
+        let png_icons = test_png_paths(&payload_dir);
+        let python_payload = PythonOverlayPayload::new(ext, icons, png_icons);
 
         install_overlay_payload(&dolphin_payload, &dolphin).expect("dolphin install");
         install_python_overlay_payload(&python_payload, &python).expect("python install");
 
         // Removing the Python family must not strip the Dolphin assets.
         let removed = uninstall_python_overlay(&python).expect("python uninstall");
-        assert_eq!(removed.len(), 3, "only the three extension files go");
+        assert_eq!(
+            removed.len(),
+            51,
+            "extension files and PNGs go; shared SVGs stay"
+        );
         assert!(dolphin.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN).is_file());
         assert!(dolphin.icon_dir.join("rclone-ok.svg").is_file());
 
@@ -742,7 +964,8 @@ mod tests {
                 icon
             })
             .collect();
-        let python_payload = PythonOverlayPayload::new(ext, icons);
+        let png_icons = test_png_paths(&payload_dir);
+        let python_payload = PythonOverlayPayload::new(ext, icons, png_icons);
         install_overlay_payload(&dolphin_payload, &dolphin).expect("dolphin install");
         install_python_overlay_payload(&python_payload, &python).expect("python install");
 
@@ -753,7 +976,7 @@ mod tests {
 
         // The last family out removes the shared icons.
         let removed = uninstall_python_overlay(&python).expect("python uninstall");
-        assert_eq!(removed.len(), 9);
+        assert_eq!(removed.len(), 57);
         assert!(!dolphin.icon_dir.join("rclone-ok.svg").exists());
     }
 
@@ -774,7 +997,8 @@ mod tests {
                 icon
             })
             .collect();
-        let payload = PythonOverlayPayload::new(ext, icons);
+        let png_icons = test_png_paths(&payload_dir);
+        let payload = PythonOverlayPayload::new(ext, icons, png_icons);
         install_python_overlay_payload(&payload, &paths).expect("install");
 
         #[cfg(unix)]
@@ -815,10 +1039,11 @@ mod tests {
                 icon
             })
             .collect();
-        let payload = PythonOverlayPayload::new(ext, icons);
+        let png_icons = test_png_paths(&payload_dir);
+        let payload = PythonOverlayPayload::new(ext, icons, png_icons);
 
         let installed = install_python_overlay_payload(&payload, &paths).expect("install");
-        assert_eq!(installed.len(), 9); // 3 extension dirs + 6 icons
+        assert_eq!(installed.len(), 57); // 3 extension dirs + 6 icons + 24 PNGs
         for dir in &paths.extension_dirs {
             let p = dir.join(PYTHON_OVERLAY_EXTENSION);
             assert!(p.is_file());
@@ -827,7 +1052,7 @@ mod tests {
         let icon = paths.icon_dir.join("rclone-ok.svg");
         assert!(icon.is_file());
         let removed = uninstall_python_overlay(&paths).expect("remove");
-        assert_eq!(removed.len(), 9);
+        assert_eq!(removed.len(), 57);
         assert_eq!(uninstall_python_overlay(&paths).expect("remove2").len(), 0);
     }
 

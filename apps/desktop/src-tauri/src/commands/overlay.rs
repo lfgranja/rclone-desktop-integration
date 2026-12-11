@@ -6,7 +6,7 @@ use rclone_infra::{
     install_python_overlay_payload, is_readable_file, payload_is_complete, probe_overlay_hosts,
     qt_plugin_dirs_from_env, uninstall_overlay, uninstall_python_overlay, HostProbe,
     OverlayInstallPaths, OverlayPayload, PythonOverlayBytes, PythonOverlayInstallPaths,
-    PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION,
+    PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION, PYTHON_PNG_SIZES,
 };
 
 use crate::dto::{OverlayHostAvailabilityDto, OverlaySupportDto};
@@ -295,6 +295,113 @@ const EMBEDDED_PYTHON_ICONS: [(&str, &[u8]); 6] = [
     ),
 ];
 
+const EMBEDDED_PYTHON_PNG_ICONS: [(&str, &[u8]); 24] = [
+    (
+        "16x16/rclone-error.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/16x16/rclone-error.png"),
+    ),
+    (
+        "16x16/rclone-ok.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/16x16/rclone-ok.png"),
+    ),
+    (
+        "16x16/rclone-partial.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/16x16/rclone-partial.png"),
+    ),
+    (
+        "16x16/rclone-remote.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/16x16/rclone-remote.png"),
+    ),
+    (
+        "16x16/rclone-syncing.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/16x16/rclone-syncing.png"),
+    ),
+    (
+        "16x16/rclone-unavailable.png",
+        include_bytes!(
+            "../../../../../shell_integration/nautilus/png/16x16/rclone-unavailable.png"
+        ),
+    ),
+    (
+        "22x22/rclone-error.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/22x22/rclone-error.png"),
+    ),
+    (
+        "22x22/rclone-ok.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/22x22/rclone-ok.png"),
+    ),
+    (
+        "22x22/rclone-partial.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/22x22/rclone-partial.png"),
+    ),
+    (
+        "22x22/rclone-remote.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/22x22/rclone-remote.png"),
+    ),
+    (
+        "22x22/rclone-syncing.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/22x22/rclone-syncing.png"),
+    ),
+    (
+        "22x22/rclone-unavailable.png",
+        include_bytes!(
+            "../../../../../shell_integration/nautilus/png/22x22/rclone-unavailable.png"
+        ),
+    ),
+    (
+        "32x32/rclone-error.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/32x32/rclone-error.png"),
+    ),
+    (
+        "32x32/rclone-ok.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/32x32/rclone-ok.png"),
+    ),
+    (
+        "32x32/rclone-partial.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/32x32/rclone-partial.png"),
+    ),
+    (
+        "32x32/rclone-remote.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/32x32/rclone-remote.png"),
+    ),
+    (
+        "32x32/rclone-syncing.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/32x32/rclone-syncing.png"),
+    ),
+    (
+        "32x32/rclone-unavailable.png",
+        include_bytes!(
+            "../../../../../shell_integration/nautilus/png/32x32/rclone-unavailable.png"
+        ),
+    ),
+    (
+        "48x48/rclone-error.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/48x48/rclone-error.png"),
+    ),
+    (
+        "48x48/rclone-ok.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/48x48/rclone-ok.png"),
+    ),
+    (
+        "48x48/rclone-partial.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/48x48/rclone-partial.png"),
+    ),
+    (
+        "48x48/rclone-remote.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/48x48/rclone-remote.png"),
+    ),
+    (
+        "48x48/rclone-syncing.png",
+        include_bytes!("../../../../../shell_integration/nautilus/png/48x48/rclone-syncing.png"),
+    ),
+    (
+        "48x48/rclone-unavailable.png",
+        include_bytes!(
+            "../../../../../shell_integration/nautilus/png/48x48/rclone-unavailable.png"
+        ),
+    ),
+];
+
 /// Where a Python install takes its payload from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PythonPayloadSource {
@@ -336,7 +443,7 @@ pub fn resolve_python_payload_source(
 /// `RCLONE_OVERLAY_PAYLOAD_DIR` override wins when it points at a complete,
 /// readable payload; an incomplete override fails instead of falling back.
 /// Installs the script into all three per-user extension dirs and the icons
-/// into the hicolor theme. Caja runtime support is not claimed.
+/// (SVG scalable plus sized PNGs) into the hicolor theme.
 ///
 /// # Errors
 ///
@@ -373,8 +480,14 @@ pub fn install_python_overlay_from_source(
 ///
 /// Returns a fixed message on failure.
 pub fn install_python_overlay_embedded_impl(data_home: &Path) -> Result<Vec<String>, String> {
-    let payload =
-        PythonOverlayBytes::new(EMBEDDED_PYTHON_EXTENSION, EMBEDDED_PYTHON_ICONS.to_vec());
+    let payload = PythonOverlayBytes::new(
+        EMBEDDED_PYTHON_EXTENSION,
+        EMBEDDED_PYTHON_ICONS.to_vec(),
+        EMBEDDED_PYTHON_PNG_ICONS
+            .iter()
+            .map(|(key, bytes)| ((*key).to_owned(), *bytes))
+            .collect(),
+    );
     let paths = PythonOverlayInstallPaths::for_data_home(data_home);
     let installed = install_python_overlay_bytes(&payload, &paths)
         .map_err(|_| "unable to install python overlay integration".to_owned())?;
@@ -392,6 +505,12 @@ pub fn python_payload_is_complete(dir: &Path) -> bool {
         && OVERLAY_ICON_FILES
             .iter()
             .all(|icon| is_readable_file(&dir.join(icon)))
+        && PYTHON_PNG_SIZES.iter().all(|size| {
+            OVERLAY_ICON_FILES.iter().all(|icon| {
+                let stem = icon.strip_suffix(".svg").unwrap_or(icon);
+                is_readable_file(&dir.join("png").join(size).join(format!("{stem}.png")))
+            })
+        })
 }
 
 /// Testable command body for [`install_python_overlay`].
@@ -403,12 +522,25 @@ pub fn install_python_overlay_impl(
     payload_dir: &Path,
     data_home: &Path,
 ) -> Result<Vec<String>, String> {
+    let mut png_icons = Vec::new();
+    for size in PYTHON_PNG_SIZES {
+        for icon in OVERLAY_ICON_FILES {
+            let stem = icon.strip_suffix(".svg").unwrap_or(icon);
+            png_icons.push(
+                payload_dir
+                    .join("png")
+                    .join(size)
+                    .join(format!("{stem}.png")),
+            );
+        }
+    }
     let payload = PythonOverlayPayload::new(
         payload_dir.join(PYTHON_OVERLAY_FILE),
         OVERLAY_ICON_FILES
             .iter()
             .map(|name| payload_dir.join(name))
             .collect(),
+        png_icons,
     );
     let paths = PythonOverlayInstallPaths::for_data_home(data_home);
     let installed = install_python_overlay_payload(&payload, &paths)
@@ -682,6 +814,7 @@ mod tests {
         for icon in OVERLAY_ICON_FILES {
             std::fs::write(root.join(icon), b"svg").unwrap();
         }
+        write_python_png_fixture(&root);
         assert!(python_payload_is_complete(&root));
 
         #[cfg(unix)]
@@ -699,6 +832,17 @@ mod tests {
         let _ = std::fs::remove_dir_all(&root);
     }
 
+    fn write_python_png_fixture(dir: &Path) {
+        for size in PYTHON_PNG_SIZES {
+            for icon in OVERLAY_ICON_FILES {
+                let stem = icon.strip_suffix(".svg").unwrap_or(icon);
+                let png = dir.join("png").join(size).join(format!("{stem}.png"));
+                std::fs::create_dir_all(png.parent().expect("png parent")).unwrap();
+                std::fs::write(&png, b"png").unwrap();
+            }
+        }
+    }
+
     fn python_payload_dir(root: &Path, script: &[u8]) -> PathBuf {
         let dir = root.join("python-payload");
         std::fs::create_dir_all(&dir).unwrap();
@@ -706,6 +850,7 @@ mod tests {
         for icon in OVERLAY_ICON_FILES {
             std::fs::write(dir.join(icon), icon.as_bytes()).unwrap();
         }
+        write_python_png_fixture(&dir);
         dir
     }
 
@@ -720,14 +865,14 @@ mod tests {
         ));
         let data_home = root.join("data");
         let installed = install_python_overlay_embedded_impl(&data_home).expect("install");
-        assert_eq!(installed.len(), 9);
+        assert_eq!(installed.len(), 57);
         for dir in ["nautilus-python", "nemo-python", "caja-python"] {
             let file = data_home.join(dir).join("extensions/rclone_overlay.py");
             assert!(file.is_file(), "{}", file.display());
             assert!(std::fs::metadata(&file).unwrap().len() > 0);
         }
         let removed = remove_python_overlay_impl(&data_home).expect("remove");
-        assert_eq!(removed, 9);
+        assert_eq!(removed, 57);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -744,7 +889,7 @@ mod tests {
         let installed =
             install_python_overlay_from_source(PythonPayloadSource::Embedded, &data_home)
                 .expect("install");
-        assert_eq!(installed.len(), 9);
+        assert_eq!(installed.len(), 57);
         assert!(data_home
             .join("nemo-python/extensions/rclone_overlay.py")
             .is_file());
@@ -762,6 +907,10 @@ mod tests {
                 "{name} is not an SVG payload"
             );
         }
+        for (key, bytes) in EMBEDDED_PYTHON_PNG_ICONS {
+            assert!(bytes.starts_with(b"\x89PNG"), "{key} is not a PNG payload");
+            assert!(key.contains('/'), "{key} must carry its size");
+        }
     }
 
     #[test]
@@ -778,7 +927,7 @@ mod tests {
         let source =
             resolve_python_payload_source(Some(payload.to_str().unwrap())).expect("source");
         let installed = install_python_overlay_from_source(source, &data_home).expect("install");
-        assert_eq!(installed.len(), 9);
+        assert_eq!(installed.len(), 57);
         let file = data_home.join("nautilus-python/extensions/rclone_overlay.py");
         assert_eq!(std::fs::read(&file).unwrap(), b"# override");
         let _ = std::fs::remove_dir_all(&root);
@@ -822,6 +971,7 @@ mod tests {
         for icon in OVERLAY_ICON_FILES {
             std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
         }
+        write_python_png_fixture(&payload);
         let data_home = root.join("custom-data");
         assert!(!python_overlay_installed_impl(&data_home));
         install_python_overlay_impl(&payload, &data_home).expect("install");
@@ -859,6 +1009,7 @@ mod tests {
         for icon in OVERLAY_ICON_FILES {
             std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
         }
+        write_python_png_fixture(&payload);
         install_python_overlay_impl(&payload, &data_home).expect("install");
         for icon in OVERLAY_ICON_FILES {
             std::fs::remove_file(icon_dir.join(icon)).unwrap();
@@ -883,14 +1034,15 @@ mod tests {
         for icon in OVERLAY_ICON_FILES {
             std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
         }
+        write_python_png_fixture(&payload);
         let data_home = root.join("custom-data");
         let installed = install_python_overlay_impl(&payload, &data_home).expect("install");
-        assert_eq!(installed.len(), 9);
+        assert_eq!(installed.len(), 57);
         assert!(data_home
             .join("nautilus-python/extensions/rclone_overlay.py")
             .is_file());
         let removed = remove_python_overlay_impl(&data_home).expect("remove");
-        assert_eq!(removed, 9);
+        assert_eq!(removed, 57);
         let _ = std::fs::remove_dir_all(&root);
     }
 
@@ -918,6 +1070,11 @@ mod tests {
         for icon in OVERLAY_ICON_FILES {
             std::fs::write(root.join(icon), b"svg").unwrap();
         }
+        assert!(
+            !python_payload_is_complete(&root),
+            "SVG-only payloads are incomplete without the PNG set"
+        );
+        write_python_png_fixture(&root);
         assert!(python_payload_is_complete(&root));
         let _ = std::fs::remove_dir_all(&root);
     }
@@ -937,10 +1094,11 @@ mod tests {
         for icon in OVERLAY_ICON_FILES {
             std::fs::write(payload.join(icon), icon.as_bytes()).unwrap();
         }
+        write_python_png_fixture(&payload);
         let home = root.join("home");
         let installed =
             install_python_overlay_impl(&payload, &home.join(".local/share")).expect("install");
-        assert_eq!(installed.len(), 9);
+        assert_eq!(installed.len(), 57);
         assert!(home
             .join(".local/share/nautilus-python/extensions/rclone_overlay.py")
             .is_file());
@@ -951,7 +1109,7 @@ mod tests {
             .join(".local/share/caja-python/extensions/rclone_overlay.py")
             .is_file());
         let removed = remove_python_overlay_impl(&home.join(".local/share")).expect("remove");
-        assert_eq!(removed, 9);
+        assert_eq!(removed, 57);
         assert_eq!(
             remove_python_overlay_impl(&home.join(".local/share")).expect("idempotent"),
             0
