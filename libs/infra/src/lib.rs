@@ -18,7 +18,7 @@ pub use overlays::{
     OverlayAvailability, OverlayHost, OverlayHostStatus, OverlayInstallPaths, OverlayPayload,
     OverlayProjectionPublisher, ProjectionEntry, ProjectionSnapshot, PythonOverlayBytes,
     PythonOverlayInstallPaths, PythonOverlayPayload, DOLPHIN_OVERLAY_PLUGIN, OVERLAY_ICON_FILES,
-    PYTHON_OVERLAY_EXTENSION,
+    PYTHON_OVERLAY_EXTENSION, PYTHON_PNG_CONTEXTS, PYTHON_PNG_SIZES,
 };
 pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use rc::FileAuthProvider;

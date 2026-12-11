@@ -24,5 +24,6 @@ pub use setup::{
     install_overlay_payload, install_python_overlay_bytes, install_python_overlay_payload,
     is_readable_file, payload_is_complete, uninstall_overlay, uninstall_python_overlay,
     OverlayInstallPaths, OverlayPayload, PythonOverlayBytes, PythonOverlayInstallPaths,
-    PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION,
+    PythonOverlayPayload, OVERLAY_ICON_FILES, PYTHON_OVERLAY_EXTENSION, PYTHON_PNG_CONTEXTS,
+    PYTHON_PNG_SIZES,
 };

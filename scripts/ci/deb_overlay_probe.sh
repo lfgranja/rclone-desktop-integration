@@ -5,7 +5,7 @@
 # the release .deb in a disposable Ubuntu container, launches the real app
 # under Xvfb with no `RCLONE_OVERLAY_PAYLOAD_DIR` and an empty HOME, finds the
 # Python family "Ativar" button by OCR, clicks it, and requires exactly the
-# nine payload files (script in three extension dirs + six hicolor icons).
+# 57 payload files (script in three extension dirs + six SVG icons + 48 sized PNGs).
 # It then opens a real Nemo with a real ADR 0005 projection and asserts the
 # remote/ok/syncing emblem colors are painted.
 #
@@ -130,18 +130,21 @@ echo "CLICKED x=$x y=$y"
 
 files=0
 icons=0
+pngs=0
 for _ in $(seq 1 30); do
   files=$(find /root/.local/share -path '*extensions/rclone_overlay.py' 2>/dev/null | wc -l)
   icons=$(find /root/.local/share/icons/hicolor/scalable/apps -name 'rclone-*.svg' 2>/dev/null | wc -l)
-  [ "$files" = 3 ] && [ "$icons" = 6 ] && break
+  pngs=$(find /root/.local/share/icons/hicolor -name 'rclone-*.png' 2>/dev/null | wc -l)
+  [ "$files" = 3 ] && [ "$icons" = 6 ] && [ "$pngs" = 48 ] && break
   sleep 0.5
 done
-echo "EXTENSIONS=$files ICONS=$icons"
-find /root/.local/share -name 'rclone_overlay.py' -o -name 'rclone-*.svg' | sort
+echo "EXTENSIONS=$files ICONS=$icons PNGS=$pngs"
+find /root/.local/share \( -name 'rclone_overlay.py' -o -name 'rclone-*.svg' -o -name 'rclone-*.png' \) | sort | head -70
 [ "$files" = 3 ] || { tail -20 "$W/app.log"; fail "esperava 3 cópias da extensão, obtive $files"; }
 [ "$icons" = 6 ] || fail "esperava 6 ícones, obtive $icons"
+[ "$pngs" = 48 ] || fail "esperava 48 PNGs sized, obtive $pngs"
 grep -q InfoProvider /root/.local/share/nemo-python/extensions/rclone_overlay.py || fail "script instalado incompleto"
-echo "NINE_FILES_OK"
+echo "PAYLOAD_57_OK"
 sleep 1
 
 python3 - <<'PY'
@@ -220,4 +223,4 @@ if missing:
     raise SystemExit(f"FAIL: emblemas ausentes/insuficientes no Nemo: {missing}")
 print("NEMO_BADGES_OK")
 PY
-pass "deb_overlay_probe nine_files=9 nemo=remote/ok/syncing screenshot=$OUT/nemo.png"
+pass "deb_overlay_probe installed=57 nemo=remote/ok/syncing screenshot=$OUT/nemo.png"

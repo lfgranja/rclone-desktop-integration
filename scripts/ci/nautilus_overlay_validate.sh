@@ -1,27 +1,19 @@
 #!/usr/bin/env bash
-# Nautilus Python overlay runtime probe (cycle 090), containerized.
+# Nautilus Python overlay runtime validation (cycles 090-094), containerized.
 #
 # Runs a real Nautilus (Ubuntu 24.04) + python3-nautilus loader in a
-# disposable container on a virtual display, with the real extension and a
-# real ADR 0005 projection. Observed behavior (2026-12-10, visual inspection
-# of the screenshot): Nautilus loads and calls the InfoProvider and accepts
-# `add_emblem`, but the current grid view does NOT draw our colored emblems —
-# each file shows only a tiny grey missing-image glyph. (This script alone
-# does not prove the provider was called; that proof is the host probe
-# recorded in the evidence.) Since cycle 091 the extension deliberately
-# does not call `add_emblem` under the Nautilus namespace, so zero colored
-# pixels is now guaranteed by our own guard as well as by the shell. This
-# script is a tripwire: it passes while that behavior holds (window alive, no
-# traceback, zero rclone-colored pixels) and fails if colored emblems ever
-# appear (guard bypassed/removed AND the shell drawing them), prompting a
-# revalidation of the visual commitment. It is
-# opt-in lab tooling, not part of `verify.sh`; the visual confirmation itself
-# is recorded in `.specify/validations/overlay-python-delivery/evidence.md`.
+# disposable container on a virtual display, with the real extension, the
+# SVG icons and the sized PNG icons, and a real ADR 0005 projection.
+# Cycle 093 proved (GNOME 46.4 sources + experiments) that the grid view
+# draws our emblems only when sized PNGs are installed per-user; this script
+# now asserts that positively: all three colored emblems must be present in
+# the screenshot. The visual confirmation itself is recorded in
+# `.specify/validations/nautilus-emblem-rendering/evidence.md`.
 #
 # Usage: scripts/ci/nautilus_overlay_validate.sh
 # Env:   UBUNTU_IMAGE (default ubuntu:24.04), SMOKE_OUT (evidence dir).
-# Exit:  0 pass (observed no-draw behavior), 1 failure or behavior change,
-#        77 not applicable (docker/python-PIL missing).
+# Exit:  0 pass (emblems drawn), 1 failure, 77 not applicable
+#        (docker/python-PIL missing).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -49,6 +41,7 @@ docker cp "$ROOT/shell_integration/nautilus/rclone_overlay.py" "$NAME:/tmp/rclon
 for icon in "$ROOT"/shell_integration/nautilus/icons/rclone-*.svg; do
   docker cp "$icon" "$NAME:/tmp/" >/dev/null
 done
+docker cp "$ROOT/shell_integration/nautilus/png" "$NAME:/tmp/png" >/dev/null
 
 cat > "$OUT/inner.sh" <<'INNER'
 #!/usr/bin/env bash
@@ -79,6 +72,13 @@ mkdir -p /tmp/out "$DEMO" "$H/.local/share/nautilus-python/extensions" \
 : > "$DEMO/a-remote.txt"; : > "$DEMO/b-ok.txt"; : > "$DEMO/c-syncing.txt"
 cp /tmp/rclone_overlay.py "$H/.local/share/nautilus-python/extensions/"
 cp /tmp/rclone-*.svg "$H/.local/share/icons/hicolor/scalable/apps/"
+for size in 16x16 22x22 32x32 48x48; do
+  for ctx in emblems apps; do
+    d="$H/.local/share/icons/hicolor/$size/$ctx"
+    mkdir -p "$d"
+    cp /tmp/png/$size/rclone-*.png "$d/"
+  done
+done
 python3 - <<'PY'
 import json, time
 now = int(time.time() * 1000)
@@ -141,16 +141,17 @@ from PIL import Image
 colors = {"remote": (0x38, 0xBD, 0xF8), "ok": (0x10, 0xB9, 0x81), "syncing": (0x00, 0x77, 0xB6)}
 img = Image.open(sys.argv[1]).convert("RGB")
 px = img.load()
-total = 0
+missing = []
 for name, color in colors.items():
     count = sum(1 for y in range(img.size[1]) for x in range(img.size[0]) if px[x, y] == color)
-    total += count
     print(f"{name}: {count} px")
-if total > 0:
-    raise SystemExit("BEHAVIOR CHANGED: Nautilus desenhou pixels rclone — revalidar o compromisso visual e atualizar este script")
-print("OBSERVED: Nautilus 46 não desenhou os emblemas coloridos (ver inspeção visual no evidence.md)")
+    if count < 20:
+        missing.append(name)
+if missing:
+    raise SystemExit(f"FAIL: emblemas ausentes/insuficientes no Nautilus: {missing}")
+print("BADGES: remote/ok/syncing desenhados no Nautilus")
 PY
 if grep -qiE "Traceback|ImportError|NameError" "$OUT/nautilus.log" 2>/dev/null; then
   fail "traceback Python no log do Nautilus"
 fi
-pass "nautilus_overlay_validate observed-no-draw screenshot=$OUT/shot.png"
+pass "nautilus_overlay_validate badges-drawn screenshot=$OUT/shot.png"
