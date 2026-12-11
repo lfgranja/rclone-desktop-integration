@@ -1002,7 +1002,8 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            // Pre-existing files must survive the failed call untouched.
+            // Pre-existing files must survive the failed call (created-only
+            // rollback deletes; overwriting them is the pre-existing design).
             let nemo_ext = paths.extension_dirs[1].join(PYTHON_OVERLAY_EXTENSION);
             fs::create_dir_all(nemo_ext.parent().expect("ext parent")).expect("ext dir");
             fs::write(&nemo_ext, b"old").expect("old ext");
