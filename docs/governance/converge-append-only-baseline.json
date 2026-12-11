@@ -12,6 +12,10 @@
     "specs/003-overlay-python-delivery/converge.md": {
       "bytes": 603,
       "sha256": "d25d60076854324e89ce53d927f0604e01bfbb1f44f46856439cb410ba35deaf"
+    },
+    "specs/004-nautilus-emblem-rendering/converge.md": {
+      "bytes": 353,
+      "sha256": "696ad8c7a39ae1e302f420ee6b1ab1700d0b5f6a1a8a531f75db179596a542d3"
     }
   },
   "schema_version": "087.1.0"

@@ -34,15 +34,13 @@ purpose (the payload is versioned with the app).
   `python3-caja` (all three emblems painted; a control without the extension
   paints nothing). The host still needs the `python3-caja` package; the app
   never installs host packages.
-- Nautilus is provider-only by validated observation: the provider is loaded
-  and called and `add_emblem` is accepted (host probe and an Ubuntu 24.04
-  sandbox running Nautilus 46), but the current grid view does not draw the
-  colored emblems (a tiny grey missing-image glyph appears instead, also with
-  `scalable/emblems` icons, a local `index.theme` and a refreshed icon cache).
-  The visual commitment is therefore Nemo + Caja; revalidate Nautilus if the
-  shell changes (`scripts/ci/nautilus_overlay_validate.sh` is a tripwire).
-  The extension therefore does not call `add_emblem` under the Nautilus
-  namespace at all, avoiding the missing-image glyph on projected files.
+- Nautilus draws the emblems when sized PNGs are present: cycle 093 proved
+  (GNOME 46.4 sources + sandbox experiments) that the grid view gates drawing
+  on `GtkIconTheme` resolving the emblem name, and SVG-only scalable installs
+  do not resolve at display size — the installer therefore also writes
+  pre-rendered PNGs (`png/<size>/`) into `hicolor/<size>/{emblems,apps}`.
+  Validated visually in an Ubuntu 24.04 sandbox (Nautilus 46, Adwaita);
+  non-default themes and list view remain `[NV]`.
 - The extension only reads the ADR 0005 projection; it never calls rclone and
   never reads credentials.
 
@@ -53,8 +51,7 @@ Opt-in lab scripts (not part of `verify.sh`):
 - `scripts/ci/caja_overlay_validate.sh` — real Caja in a disposable container,
   exact emblem pixel counts; `EXT=0` runs the negative control.
 - `scripts/ci/nautilus_overlay_validate.sh` — real Nautilus 46 in a disposable
-  container; passes only while no colored emblems appear (the extension's
-  Nautilus guard guarantees this today) and fails if they ever do.
+  container; asserts the colored emblems are drawn (positive assertion).
 - `scripts/ci/deb_overlay_probe.sh` — installs a release `.deb`, clicks the
-  Python family button by OCR, requires the nine payload files and then checks
+  Python family button by OCR, requires the 57 payload files and then checks
   the emblems in a real Nemo.
