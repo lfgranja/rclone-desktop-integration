@@ -35,17 +35,19 @@
 | 10. Busca em nuvem/conta/cota/web | REJECT | B | B | B | B | Camada de serviço dos fornecedores; fora do ALVO (CL-01/CL-08). |
 | 11. Percentual dentro do emblema | AVOID | A | B | B | M | Emblema é nome de ícone; painel já mostra o número. |
 
+Legenda: V=viabilidade operacional-local · P=possibilidade/feasibility · D=desejabilidade/value (teste JTBD) · I=interesse/porteiro estratégico; notas A=alta, M=média, B=baixa.
+
 Contagem: 11 itens — ADOPT 1, ADAPT 3, DEFER 1, AVOID 1, REJECT 5 (DEFER/AVOID/REJECT = 7).
 Divergência ADAPT×veredito (justificativa única): os itens ADAPT têm suporte técnico, mas **Evidence=weak** pela demanda não demonstrada — a trava do go prevalece sobre o mapeamento-padrão.
 
 ## Verdict & Rationale
 
-**needs-clarification (C1: evidência fina → research; secundário C4: risco mitigável nomeado → shape).** A pergunta "podemos considerar 100%?" está respondida como **não** de forma estrutural para pin/free-space/share-pessoa/sync/conta (itens 5–10 rejeitados por ausência de primitiva e por fronteira de produto já registrada). Resta um subconjunto honesto e factível (Option B: refresh, link público gated, baixar cópia — itens 2–4 ADAPT) cujo valor, porém, depende de demanda externa por ações que as fontes varridas não demonstram (NC-2): 1 frase em rclone#7923, desejos genéricos de cache fora de FM Linux e o próprio operador. Sem essa evidência, especificar B seria construir para um consumidor não nomeado fora dos artefatos — exatamente o filtro que o ciclo 098 aplicou ao declarar o escopo completo. `Revisit stage: research`.
+**needs-clarification (C1: evidência fina → research; secundário C4: risco mitigável nomeado → shape).** A pergunta "podemos considerar 100%?" está respondida como **não** de forma estrutural para pin/free-space/share-pessoa/sync/conta (itens 5–7 e 9–10 rejeitados por ausência de primitiva e fronteira de produto; item 8 DEFER aguardando primitiva de list/restore). Resta um subconjunto honesto e factível (Option B: refresh, link público gated, baixar cópia — itens 2–4 ADAPT) cujo valor, porém, depende de demanda externa por ações que as fontes varridas não demonstram (NC-2): 1 frase em rclone#7923, desejos genéricos de cache fora de FM Linux e o próprio operador. Sem essa evidência, especificar B seria construir para um consumidor não nomeado fora dos artefatos — exatamente o filtro que o ciclo 098 aplicou ao declarar o escopo completo. `Revisit stage: research`.
 
 ## If needs-clarification
 
 - **Blocking questions**: [NEEDS CLARIFICATION: NC-2 — existe demanda observada por ações de gerenciador no Dolphin/Nautilus além do operador e da frase em rclone#7923? (varredura sistemática do fórum rclone e/ou entrevistas; GitHub sozinho já foi varrido)] · [NEEDS CLARIFICATION: NC-1 (escolha) — o operador confirma que o subconjunto é o lite da Option B, com pin/liberação/share-pessoa explicitamente fora, ou prefere nenhuma ação nova (Option A)?]
-- **Revisit stage**: research (NC-2); confirmado o subconjunto, o risco do broker (C4) volta a shape como spike de canal seguro antes de qualquer specify.
+- **Revisit stage**: research (NC-2); confirmado o subconjunto, o risco do broker (C4) volta a shape como spike de canal seguro antes de qualquer specify (R1: nenhum specify sem `Verdict: go` neste arquivo).
 
 ## If go — Handoff to `/speckit.specify`
 

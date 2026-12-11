@@ -8,7 +8,7 @@
 
 ### Option A — Status-only (não fazer nada novo)
 
-- **Sketch**: manter o observatório como está — painel completo + emblemas provados no Dolphin/Nautilus/Nemo/Caja. Nenhuma ação nova no gerenciador; quem precisa agir usa painel, CLI ou a GUI web do rclone.
+- **Sketch**: manter o observatório como está — painel completo + emblemas provados em sandbox no Dolphin/Nautilus/Nemo/Caja. Nenhuma ação nova no gerenciador; quem precisa agir usa painel, CLI ou a GUI web do rclone.
 - **Appetite**: small
 - **Trade-offs**: zero risco novo, fronteira de produto intacta, honestidade FR-007 preservada; sacrifica a conveniência de agir sem trocar de ferramenta. É a opção que vários precedentes do ecossistema adotaram (estado dentro do app).
 - **Rabbit holes**: nenhum técnico novo; o risco é de produto — usuários de FM seguirem sem o gesto direto.

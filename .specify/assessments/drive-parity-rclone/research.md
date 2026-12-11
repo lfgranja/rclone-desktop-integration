@@ -26,10 +26,10 @@ Destino único por NC (intake §1): **NC-1** respondida com fonte quanto à deco
 | CL-02 | Não há no RC upstream primitiva de pin, evict por arquivo, status por arquivo, share por usuário, versões/atividade ou pausa dedicados | `[MT]` high p/ ausências nas superfícies enumeradas — pausa: `[MT]` medium (docs+source, mesma upstream — não-independência declarada) (F1/F2/F4/F5/F6) | shape: itens pin/free/share-pessoa/versões sem suporte |
 | CL-03 | Dolphin e Nautilus suportam ações de menu além de emblemas (servicemenus/plugins C++; MenuProvider) | `[EV]` high (F-D2/F-D3/F-N3) | shape: opção lite viável por shell |
 | CL-04 | Ação de menu que fale com RC herda autoridade shell-equivalente all-or-nothing; não há token escopado upstream | `[EV]` high + `[INF]` (F7/P1) | shape: broker local é premissa carregável |
-| CL-05 | Demanda externa por **status** em FM existe (2 usuários, protótipos próprios) | `[EV]` high (D-STAT-1/2) | já atendida pelos emblemas; não sustenta valor das ações |
+| CL-05 | Demanda externa por **status** em FM existe (2 usuários; um protótipo Windows COM, outro extensão Linux por polling) | `[EV]` high (D-STAT-1/2) | já atendida pelos emblemas; não sustenta valor das ações |
 | CL-06 | Demanda externa por **ações** (pin/free/context/share) no Linux não está demonstrada: 1 frase em #7923, desejos genéricos 2021–24 fora de FM Linux, repo-alvo 130/130 issues do operador | `[EV]`/`[MT]`→`[INF]` média, escopada às fontes consultadas (fórum amplo `[NV]`) (D-PIN/D-FREE/D-CTX/D-SHARE) | **NC-2 bloqueante**; teto de evidence no decide |
 | CL-07 | O repo já rejeitou CFAPI/FileProvider/VFS próprio/placeholders por mudar a natureza read-only do produto | `[EV-mirror]` high (overlay-integrations decide) | define: motor de sync é outro produto |
-| CL-08 | Substitutos cobrem adjacências: rclone GUI (navegar/transferir/montar qualquer remote), Insync (contas nomeadas), Nextcloud/Seafile (sync no ecossistema), GOA (contas GNOME) | `[EV]` high (páginas primárias) | market: resíduo genuíno é só mount genérico rclone |
+| CL-08 | Substitutos cobrem adjacências: rclone GUI (navegar/transferir/montar qualquer remote), Insync (contas nomeadas), Nextcloud/Seafile (sync no ecossistema), GOA (contas GNOME) | `[EV]` high (Seafile: medium) (páginas primárias) | market: resíduo genuíno é só mount genérico rclone |
 
 Não-carregantes tratados como risco nomeado, nunca fato: legenda completa de ícones do Google no Explorer, share no Explorer do Google, retenções numéricas (30 dias etc.) — se falsos, afeta só detalhes de matriz, não o veredito.
 
@@ -47,7 +47,7 @@ Não-carregantes tratados como risco nomeado, nunca fato: legenda completa de í
 
 ## Market & Context
 
-- Convergência dos 2 fornecedores: Files On-Demand/streaming, pin manual ("Always keep…"/"Available offline"), "Free up space", download-all/mirror, pausa temporizada, seletivo por pasta/dispositivo — sempre sobre um motor de sync com estado de presença real — `[source: capacidades-windows F-W01/02/04/10/12/19]` (confidence: high).
+- Convergência dos 2 fornecedores: Files On-Demand/streaming, pin manual ("Always keep…"/"Available offline"), "Free up space", download-all/mirror, pausa temporizada, seletivo (OneDrive por pasta/dispositivo `[EV]`; Google por pasta `[NV]`) — sempre sobre um motor de sync com estado de presença real — `[source: capacidades-windows F-W01/02/04/10/12/19]` (confidence: high).
 - Custo de não fazer (neste recorte): usuário troca para painel/CLI/rclone GUI para operações que o mount já sustenta; emblemas (o valor com demanda provada) já existem. Nenhuma fonte mede esse custo — `[NV]` endereçado ao decide via NC-2.
 
 ## Data & Constraints
@@ -68,7 +68,7 @@ Não-carregantes tratados como risco nomeado, nunca fato: legenda completa de í
 ## Gaps & Open Questions
 
 - [NEEDS CLARIFICATION: NC-2 — demanda observada por ações de gerenciador (não só status) além do operador e da frase em #7923? Fontes não varridas: fórum rclone amplo, entrevistas.]
-- [NEEDS CLARIFICATION: Broker mínimo seguro menu→RC (processo separado, credencial nunca em argv/plugin in-process, escopo por operação) — viável sem virar daemon permanente? A validar em shape/specify.]
+- [NEEDS CLARIFICATION: NC-4 (broker) — canal mínimo seguro menu→RC (processo separado, credencial nunca em argv/plugin in-process, escopo por operação) sem virar daemon permanente? Destino único: herdada ao `problem.md` como Open Question → spike em shape.]
 - NC-1 (escolha do subconjunto) herdada ao decide: lite (refresh/link/download gated) × nenhuma ação nova.
 - `[NV]` residuais não-carregantes: runtime Wayland real dos menus, pacote loader Debian, legenda completa Google, retenções, comportamento ao vivo por distro.
 

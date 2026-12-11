@@ -36,12 +36,13 @@ Quem usa um mount rclone no Dolphin ou no Nautilus enxerga o estado dos arquivos
 
 ## Cost of Inaction
 
-Baixo e conhecido: o observatório atual (painel + emblemas provados em Nemo/Caja/Dolphin/Nautilus) segue honesto; quem precisa agir usa painel, CLI ou rclone GUI. A dor é conveniência de troca de contexto, não perda de dados nem bloqueio — e a demanda externa provada (status) já está atendida.
+Baixo e conhecido: o observatório atual (painel + emblemas provados em sandbox nos managers) segue honesto; quem precisa agir usa painel, CLI ou rclone GUI. A dor é conveniência de troca de contexto, não perda de dados nem bloqueio — e a demanda externa provada (status) já está atendida.
 
 ## Open Questions
 
 - [NEEDS CLARIFICATION: NC-2 herdada do research — demanda observada por ações de gerenciador além do operador/#7923? É a pergunta que falta para valorar qualquer escopo novo.]
 - NC-1 herdada como escolha de escopo ao decide: subconjunto lite (só operações com primitiva real) × nenhuma ação nova.
+- [NEEDS CLARIFICATION: NC-4 (broker, herdada do research) — canal mínimo seguro menu→RC sem credencial em plugin/processo do FM e sem daemon permanente; destino: spike em shape antes de qualquer specify.]
 - Restrições nomeadas: constituição/AGENTS do ALVO (somente leitura; segredos fora de Debug/DTO/erro; RC loopback autenticado); decisão registrada em `overlay-integrations` (sem sync-ownership); superfícies de shell com plugin in-process (não bloquear o FM).
 
 ## "Pronto parece" (comportamento observável)
