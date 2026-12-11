@@ -11,6 +11,16 @@ not make the platform "supported". The assessment in
 `.specify/assessments/overlay-integrations/` records the gates that must pass
 before any of that.
 
+## Lite actions plugin (spec 005, cycle 106)
+
+`rcloneactionplugin.cpp` adds the file-item actions ("Atualizar listagem" /
+"Copiar link público") to Dolphin's context menu, gated by the app-side
+broker over the same Unix socket the Nautilus menu uses. It is installed
+by the app only when the payload carries `rcloneaction.so`; older payloads
+simply keep emblems without actions. Validate it with
+`scripts/ci/dolphin_menu_validate.sh` (containerized Fedora 45 build +
+real Dolphin + fake broker; menu shown with broker, absent without).
+
 ## Validate (rootless, reproducible)
 
 With the Fedora development packages installed (`sudo dnf install qt6-qtbase-devel kf6-kio-devel`):
