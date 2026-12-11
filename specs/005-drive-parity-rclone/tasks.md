@@ -3,7 +3,7 @@
 - [ ] **T001**: spike de canal nos dois shells (socket owner-only sob XDG_RUNTIME_DIR, orçamento de montagem ≤100 ms só de cache, menu ausente com app fechado) registrado como evidência antes do desenho fino
 - [ ] **T002**: domínio — porta `OverlayActionBroker` + tipos de verbo/resposta exibível, sem IO
 - [ ] **T003**: infra RC — métodos `vfs/refresh`, `operations/fsinfo`, `operations/publiclink` no cliente validado existente, com erros tipados
-- [ ] **T004**: infra — capability cache por remote (TTL) servindo o gating sem rede no caminho do menu
+- [ ] **T004**: infra — capability cache por remote (TTL; refresh fora do caminho do menu: partida do broker, ação `REFRESH`, expiração) + derivação path→(fs/remote, diretório) a partir dos mounts conhecidos; cache frio ⇒ ação ausente/desabilitada, nunca sonda
 - [ ] **T005**: infra — servidor do broker (listener Unix em thread bloqueante, dir `0700`): allow-list de verbos, contenção por raiz, single-flight, respostas fixas sem segredo
 - [ ] **T006**: infra — `REFRESH` republica a projeção via sessão de status existente (geração nova, sem pintar stale)
 - [ ] **T007**: tauri — ciclo de vida do broker no `AppState` (sobe/para com o app; sem chave de `Preference` nova, sem comando público novo) + texto de disponibilidade do painel

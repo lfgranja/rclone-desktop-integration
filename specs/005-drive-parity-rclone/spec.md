@@ -6,7 +6,7 @@
 
 **Status**: Draft (R1 `go` estreito/condicional em `.specify/assessments/drive-parity-rclone/decision.md`, ciclos 100–101; gatilho do operador: bloco `go:` reenviado + disparo v5)
 
-**Input**: especificar somente a Option B revisada do assess: no Dolphin e no Nautilus, o usuário executa "atualizar listagem" e "copiar link público" (quando o backend suporta) sobre arquivos de um mount rclone, via broker no app — sem pin, sem liberar espaço, sem share por pessoa, sem promessa de expiração, sem daemon novo.
+**Input**: especificar somente a Option B revisada do assess: no Dolphin e no Nautilus, o usuário executa "atualizar listagem" e "copiar link público" (quando o backend suporta) sobre arquivos de um mount rclone, via broker no app — sem pin, sem liberar espaço, sem share por pessoa, sem promessa de expiração, sem daemon novo. Fora de escopo também: download-com-chooser (DEFER), versões/atividade/lixeira (DEFER), motor de sync contínuo, conta/busca/cota, Windows/macOS/Android.
 
 ## User Stories & Testing
 
@@ -46,10 +46,10 @@ Panel, emblemas e preferências seguem exatamente como hoje quando o app fecha, 
 - **FR-002**: O protocolo do broker DEVE ser uma tabela fixa de verbos (`MENU_ITEMS`, `REFRESH`, `PUBLICLINK`) com paths canônicos; verbo desconhecido, path fora das raízes de mount ou payload malformado recebem erro fixo sem detalhes internos. Nenhum campo de credencial, endpoint ou segredo cruza o socket em nenhuma direção.
 - **FR-003**: A aplicação dos verbos DEVE ser mediada pelo app: allow-list de verbos + contenção por raiz de mount (validador existente) antes de qualquer chamada RC; a resolução de credencial (`credential_ref`, store `0600`) permanece só no app, e o RC upstream (all-or-nothing) nunca é exposto ao plugin.
 - **FR-004**: `REFRESH` DEVE reler a listagem do diretório contendo a seleção via RC e republicar a projeção na mesma geração lógica do ciclo de status seguinte; é idempotente e seguro repetir.
-- **FR-005**: `PUBLICLINK` DEVE ser gated pela feature `PublicLink` do backend, lida de `operations/fsinfo` **em cache app-side** (nunca sondada na montagem do menu); sem a feature, a ação não aparece/não executa.
+- **FR-005**: `PUBLICLINK` DEVE ser gated pela feature `PublicLink` do backend, lida de `operations/fsinfo` **em cache app-side** (nunca sondada na montagem do menu); sem a feature, a ação não é executável — ausente ou desabilitada conforme o canal (nunca finge suporte). Cache frio na montagem do menu vale como ausente/desabilitada: nunca sondar a rede para montar o menu; a derivação path→(fs/remote, diretório) vem do mapeamento de mounts já conhecido do app, e o refresh do cache acontece fora do caminho do menu (partida do broker, ação REFRESH, TTL) — nunca por clique de menu.
 - **FR-006**: Nenhuma superfície DEVE rotular expiração de link (nem prazo, nem "sem expiração"): a URL é copiada sem metadados de validade, porque nenhum sinal upstream prova que o backend honra `expire`.
 - **FR-007**: O Dolphin DEVE receber a ação por plugin in-process de ações de item (`kf6/kfileitemaction`), com construção de menu só a partir de cache (projeção + capacidades), orçamento de montagem compatível com os precedentes shipped (ordem de 100 ms, nunca rede/RC no caminho), e ativação enviando somente verbo+paths. A entrega desse plugin segue a rota de payload **por caminho** já existente do Dolphin (não embutida) — limitação declarada.
-- **FR-008**: O Nautilus DEVE receber a ação por `MenuProvider` na extensão Python existente: itens montados do cache via broker, `sensitive` conforme o sinal do servidor, ativação enviando somente verbo+paths; a extensão continua sem ler credencial nem falar com o rclone.
+- **FR-008**: O Nautilus DEVE receber a ação por `MenuProvider` na extensão Python existente: itens montados do cache via broker, `sensitive` conforme o sinal do servidor, ativação enviando somente verbo+paths; a extensão continua sem ler credencial nem falar com o rclone; o `MenuProvider` registra-se **somente no namespace Nautilus** (a seleção por namespace já existente decide) — Nemo/Caja mantêm só `InfoProvider`, sem itens de menu novos.
 - **FR-009**: Com o app fechado, os canais in-process NÃO mostram as ações (comportamento shipped); emblemas/projeção seguem as regras atuais de TTL, sem regressão.
 - **FR-010**: Esta feature NÃO adiciona chaves de `Preference`, comandos Tauri públicos novos nem estado operacional persistido; o socket e o cache de capacidades são efêmeros de runtime. Texto do painel sobre disponibilidade pode mudar para descrever as ações.
 - **FR-011**: Erros de ação DEVEM usar strings fixas livres de segredo/path interno (padrão existente), e nenhuma mutação acontece sem gesto explícito do usuário no menu (nenhum poll/background executa `REFRESH`/`PUBLICLINK`).
@@ -63,7 +63,7 @@ Panel, emblemas e preferências seguem exatamente como hoje quando o app fecha, 
 
 ## Success Criteria
 
-- **SC-001**: Nos labs de sandbox dos dois managers, as duas ações aparecem com o app rodando, executam sobre mount real de laboratório e convergem com o painel (inspeção visual + estado).
+- **SC-001**: Nos labs de sandbox dos dois managers, as duas ações aparecem com o app rodando, executam sobre o mount de laboratório (rcd+projeção; FUSE real permanece `[NV]`) e convergem com o painel (inspeção visual + estado).
 - **SC-002**: Com o app fechado, nenhuma ação aparece nos dois managers; emblemas seguem o comportamento atual.
 - **SC-003**: Backend sem `PublicLink` (local) nunca expõe cópia de link; backend com suporte copia a URL; **zero** rótulos de expiração em qualquer superfície (busca textual nos artefatos).
 - **SC-004**: Grep de higiene: nenhum literal de credencial/endpoint/token nos plugins de shell; suítes existentes (domínio/infra/crate/Python) sem regressão e gate completo verde nos dois workspaces.
