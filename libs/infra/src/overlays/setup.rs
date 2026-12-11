@@ -560,11 +560,15 @@ pub fn is_readable_file(path: &Path) -> bool {
 /// unreadable user-local payload from shadowing a healthy distribution one.
 #[must_use]
 pub fn payload_is_complete(dir: &Path) -> bool {
+    // Parity with the installers: an empty payload file is incomplete, not
+    // merely unreadable (cycle 098; mirrors the Python route from cycle 095).
+    let nonempty =
+        |path: &Path| is_readable_file(path) && fs::metadata(path).is_ok_and(|meta| meta.len() > 0);
     dir.is_dir()
-        && is_readable_file(&dir.join(DOLPHIN_OVERLAY_PLUGIN))
+        && nonempty(&dir.join(DOLPHIN_OVERLAY_PLUGIN))
         && OVERLAY_ICON_FILES
             .iter()
-            .all(|icon| is_readable_file(&dir.join(icon)))
+            .all(|icon| nonempty(&dir.join(icon)))
 }
 
 /// Copies the payload into the per-user destinations.
@@ -581,7 +585,11 @@ pub fn install_overlay_payload(
     payload: &OverlayPayload,
     paths: &OverlayInstallPaths,
 ) -> Result<Vec<PathBuf>, OverlayError> {
-    require_file(&payload.plugin, "overlay plugin payload is missing")?;
+    require_nonempty_file(
+        &payload.plugin,
+        "overlay plugin payload is missing",
+        "overlay plugin payload is empty",
+    )?;
     let mut names: Vec<&str> = Vec::with_capacity(payload.icons.len());
     for icon in &payload.icons {
         let name = icon
@@ -592,7 +600,11 @@ pub fn install_overlay_payload(
             return Err(failed("overlay payload contains an unknown icon"));
         }
         names.push(name);
-        require_file(icon, "overlay icon payload is missing")?;
+        require_nonempty_file(
+            icon,
+            "overlay icon payload is missing",
+            "overlay icon payload is empty",
+        )?;
     }
     // A partial icon set would leave a painted plugin without its glyphs.
     names.sort_unstable();
@@ -1221,6 +1233,19 @@ mod tests {
         let mut partial = payload;
         partial.icons.truncate(1);
         assert!(install_overlay_payload(&partial, &paths).is_err());
+
+        // Empty plugin/icon files are rejected too (cycle 098 parity with
+        // the Python route), and completeness sees them as incomplete.
+        let fresh = self::payload(temp.path());
+        let payload_dir = fresh.plugin.parent().expect("payload dir");
+        assert!(payload_is_complete(payload_dir));
+        fs::write(&fresh.plugin, b"").expect("empty plugin");
+        assert!(!payload_is_complete(payload_dir));
+        assert!(install_overlay_payload(&fresh, &paths).is_err());
+        let fresh = self::payload(temp.path());
+        fs::write(&fresh.icons[0], b"").expect("empty icon");
+        assert!(!payload_is_complete(payload_dir));
+        assert!(install_overlay_payload(&fresh, &paths).is_err());
         assert!(
             !paths.plugin_dir.exists(),
             "rejection must not create paths"

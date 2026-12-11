@@ -1,3 +1,10 @@
+## 2026-12-11 — ciclo 098: Dolphin rejeita payload vazio; escopo verificado completo
+
+- **session_title**: `rclone-desktop-integration - Dolphin rejeita payload vazio (ciclo 098)`. **session_id**: `20261211T144137Z-ciclo-098-dolphin-empty-reject`. Base `dev @ c5ca3c8`; abertura sem PRs para `dev` (#416 de promoção segue na fila do SWE e absorverá este ciclo).
+- **Decisão 80/20 `[EV]`**: `CORREÇÃO` final + fechamento de escopo (§F) — o diagnóstico do ciclo não encontrou mais nenhum incremento executável com consumidor fora dos artefatos (restam só capacidade externa e refinamentos inelegíveis solo); este ciclo fecha o último low de código registrado (ACR 095: Dolphin aceitava payload vazio) e declara o escopo verificado completo.
+- **DoD**: `payload_is_complete` e `install_overlay_payload` rejeitam plugin/SVG vazios com mensagens fixas (paridade com a rota Python do 095); testes cobrem os três casos; STATE registra o escopo completo e os `[NV]` residuais (Wayland real, temas além de Adwaita/Yaru, Android/P4, Windows/macOS, upstream #8779, axe/FUSE reais, R4 completo e decisão de tag — todos capacidade/autorização externa).
+- **Comportamento preservado**: payloads não-vazios idênticos; Python/Dolphin instalados não mudam.
+
 ## 2026-12-11 — ciclo 097: superfícies do Nautilus (list view + tema Yaru)
 
 - **session_title**: `rclone-desktop-integration - superfícies Nautilus: lista e Yaru (ciclo 097)`. **session_id**: `20261211T115740Z-ciclo-097-nautilus-surfaces`. Base `dev @ 26715fb`; abertura sem PRs abertos, árvore limpa, preservados intocados.
