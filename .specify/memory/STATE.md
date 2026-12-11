@@ -1,3 +1,10 @@
+## 2026-12-11 — ciclo 097: superfícies do Nautilus (list view + tema Yaru)
+
+- **session_title**: `rclone-desktop-integration - superfícies Nautilus: lista e Yaru (ciclo 097)`. **session_id**: `20261211T115740Z-ciclo-097-nautilus-surfaces`. Base `dev @ 26715fb`; abertura sem PRs abertos, árvore limpa, preservados intocados.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` (lab) — os dois `[NV]` de superfície que são containerizáveis: view em lista do Nautilus e tema Yaru (padrão do Ubuntu; a prova atual é Adwaita). Placar §F ≈ 4,8 (I3×C4×F2, esforço 2, risco 1), único candidato executável restante com consumidor nomeado.
+- **DoD**: `nautilus_overlay_validate.sh` estendido com etapas list-view (toggle) e Yaru (`settings.ini`), executado PASS nos três estágios com capturas inspecionadas visualmente e anexadas à evidência; gate + ACR + PR.
+- **Comportamento preservado**: nenhuma mudança de produto; Wayland real segue `[NV]`.
+
 ## 2026-12-11 — ciclo 096: prova ponta a ponta do deb atual (UI → arquivos → Nemo+Nautilus)
 
 - **session_title**: `rclone-desktop-integration - prova deb ponta a ponta (ciclo 096)`. **session_id**: `20261211T102128Z-ciclo-096-deb-e2e-proof`. Base `dev @ c5a2417`; abertura sem PRs abertos, árvore limpa, `pr181`/`revert-156` preservados.
