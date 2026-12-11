@@ -5,6 +5,13 @@
 - **DoD**: `OverlayActionBroker` no domínio (RPITIT, erros sem payload); 3 métodos RC síncronos no transporte validado; `RcOverlayActionService` com resolução path→(fs,remote), gating só de cache (cold = desabilitado), publiclink gated sem jamais rotular expiração; `BrokerServer` Unix em dir `0700` com allow-list e respostas fixas. Evidência: broker 6 testes, HTTP fake 5, domínio 96, infra 118 passed/3 ignored, clippy `-D warnings` limpo, check Tauri OK.
 - **Comportamento preservado**: nada muda para o usuário — broker não é ligado no Tauri ainda (T007 seguinte), emblemas/painel/preferências intocados, nenhuma chave nova.
 
+## 2026-12-11 — ciclo 106: ações no Dolphin (plugin C++ + lab, spec 005 T008)
+
+- **session_title**: `rclone-desktop-integration - acoes Dolphin via broker (ciclo 106)`. **session_id**: `20261211T210019Z-ciclo-106-dolphin-actions`. Base `dev @ 9ffd3f0` (pós-reconciliação #431); abertura sem PRs abertos.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` — segunda superfície da Option B; fecha a metade Dolphin de T001/T010/T011. Consumidor: usuário do Dolphin com app aberto.
+- **DoD**: plugin `kf6/kfileitemaction` construído da árvore, menu com as duas ações gated pelo broker fake (positiva) e ausente sem broker (negativa), inspeção visual direta; instalador copia/remove `rcloneaction.so` quando presente na payload (ausência = sem ações, sem erro).
+- **Comportamento preservado**: overlay Dolphin e payloads antigos intactos (ação é opcional-na-payload); Nautilus/Nemo/Caja intocados neste ciclo.
+
 ## 2026-12-11 — ciclo 105: broker no app + menu do Nautilus (spec 005, T006/T007/T009)
 
 - **session_title**: `rclone-desktop-integration - broker no app e menu Nautilus (ciclo 105)`. **session_id**: `20261211T200924Z-ciclo-105-broker-nautilus`. Base `dev @ effd867`; abertura com a promoção #429 na fila do SWE ( absorverá este ciclo via `dev` após reconciliação).

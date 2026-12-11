@@ -24,7 +24,7 @@ use std::os::unix::fs::PermissionsExt;
 
 use rclone_domain::OverlayError;
 
-use super::capability::DOLPHIN_OVERLAY_PLUGIN;
+use super::capability::{DOLPHIN_ACTION_PLUGIN, DOLPHIN_OVERLAY_PLUGIN};
 
 /// Icon files shipped alongside the Dolphin overlay plugin.
 pub const OVERLAY_ICON_FILES: [&str; 6] = [
@@ -76,6 +76,10 @@ static TEMP_NONCE: AtomicU64 = AtomicU64::new(0);
 pub struct OverlayInstallPaths {
     /// Qt plugin directory that Dolphin scans for `kf6/overlayicon`.
     pub plugin_dir: PathBuf,
+    /// Qt plugin directory that Dolphin scans for `kf6/kfileitemaction`
+    /// (the spec-005 lite actions plugin, installed only when the payload
+    /// carries it).
+    pub action_plugin_dir: PathBuf,
     /// Icon theme directory (hicolor, scalable apps), shared with the Python
     /// extension.
     pub icon_dir: PathBuf,
@@ -93,6 +97,7 @@ impl OverlayInstallPaths {
     pub fn for_data_home(data_home: &Path) -> Self {
         Self {
             plugin_dir: data_home.join("qt6/plugins/kf6/overlayicon"),
+            action_plugin_dir: data_home.join("qt6/plugins/kf6/kfileitemaction"),
             icon_dir: data_home.join("icons/hicolor/scalable/apps"),
             python_extension_dirs: python_extension_dirs(data_home),
         }
@@ -119,6 +124,7 @@ fn python_extension_dirs(data_home: &Path) -> Vec<PathBuf> {
 pub struct OverlayPayload {
     plugin: PathBuf,
     icons: Vec<PathBuf>,
+    action_plugin: Option<PathBuf>,
 }
 
 impl OverlayPayload {
@@ -128,7 +134,16 @@ impl OverlayPayload {
         Self {
             plugin: plugin.into(),
             icons,
+            action_plugin: None,
         }
+    }
+
+    /// Attaches the optional spec-005 action plugin shipped in the payload.
+    /// Payloads built before it simply omit the context-menu actions.
+    #[must_use]
+    pub fn with_action_plugin(mut self, action_plugin: impl Into<PathBuf>) -> Self {
+        self.action_plugin = Some(action_plugin.into());
+        self
     }
 }
 
@@ -614,7 +629,14 @@ pub fn install_overlay_payload(
         return Err(failed("overlay payload is incomplete"));
     }
 
-    let mut installed = Vec::with_capacity(1 + payload.icons.len());
+    if let Some(action_plugin) = &payload.action_plugin {
+        require_nonempty_file(
+            action_plugin,
+            "overlay action plugin payload is missing",
+            "overlay action plugin payload is empty",
+        )?;
+    }
+    let mut installed = Vec::with_capacity(2 + payload.icons.len());
     let mut created = Vec::with_capacity(installed.capacity());
     let outcome = (|| -> Result<(), OverlayError> {
         let plugin_target = paths.plugin_dir.join(DOLPHIN_OVERLAY_PLUGIN);
@@ -623,6 +645,15 @@ pub fn install_overlay_payload(
         installed.push(plugin_target.clone());
         if !plugin_existed {
             created.push(plugin_target);
+        }
+        if let Some(action_plugin) = &payload.action_plugin {
+            let action_target = paths.action_plugin_dir.join(DOLPHIN_ACTION_PLUGIN);
+            let action_existed = action_target.exists();
+            copy_atomic(action_plugin, &action_target, 0o755)?;
+            installed.push(action_target.clone());
+            if !action_existed {
+                created.push(action_target);
+            }
         }
         for icon in &payload.icons {
             let file_name = icon
@@ -662,6 +693,12 @@ pub fn uninstall_overlay(paths: &OverlayInstallPaths) -> Result<Vec<PathBuf>, Ov
     let mut removed = Vec::new();
     match fs::remove_file(&plugin) {
         Ok(()) => removed.push(plugin),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
+        Err(err) => return Err(failed(format!("overlay file cannot be removed: {err}"))),
+    }
+    let action_plugin = paths.action_plugin_dir.join(DOLPHIN_ACTION_PLUGIN);
+    match fs::remove_file(&action_plugin) {
+        Ok(()) => removed.push(action_plugin),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => {}
         Err(err) => return Err(failed(format!("overlay file cannot be removed: {err}"))),
     }
@@ -814,6 +851,25 @@ mod tests {
                 .len(),
             7
         );
+    }
+
+    #[test]
+    fn action_plugin_installs_when_present_and_uninstall_removes_it() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let home = temp.path().join("home");
+        let paths = OverlayInstallPaths::for_home(&home);
+        let action = temp.path().join("payload").join(DOLPHIN_ACTION_PLUGIN);
+        fs::create_dir_all(action.parent().expect("payload parent")).expect("payload dir");
+        fs::write(&action, b"action-plugin").expect("action plugin payload");
+        let payload = payload(temp.path()).with_action_plugin(action);
+
+        let installed = install_overlay_payload(&payload, &paths).expect("install");
+        let target = paths.action_plugin_dir.join(DOLPHIN_ACTION_PLUGIN);
+        assert!(target.is_file(), "action plugin installed: {installed:?}");
+        assert!(installed.contains(&target));
+
+        uninstall_overlay(&paths).expect("uninstall");
+        assert!(!target.exists(), "action plugin removed on uninstall");
     }
 
     #[test]
