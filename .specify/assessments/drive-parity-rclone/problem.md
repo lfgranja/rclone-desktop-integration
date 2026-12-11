@@ -48,3 +48,8 @@ Baixo e conhecido: o observatório atual (painel + emblemas provados em sandbox 
 ## "Pronto parece" (comportamento observável)
 
 No gerenciador, sobre um arquivo de mount suportado, o usuário encontra as ações que o backend realmente suporta, executa uma delas sem sair do FM, vê o estado convergir com o painel, e não encontra — em lugar nenhum — promessa de fixar/liberação/permissão que o sistema não possa cumprir.
+
+## Iteração 2 — delta de evidência (ciclo 101)
+
+- **Demanda**: varredura sistemática (fórum+GitHub) encontra demanda externa observada pelo job de controlar presença/cache em outras superfícies (13 usuários; builders Win/macOS) e comportamentos adjacentes no Linux (extensão própria de status, pergunta de offline seletivo no Dolphin, pedido de refresh como outcome) — mas **zero** pedidos explícitos de menu de ação em Dolphin/Nautilus nos retornos inspecionados (CL-09/CL-10). A métrica de demanda do problema passa a ser lida assim: job demonstrado, superfície Linux extrapolada com `[INF]` declarado — não fato silencioso.
+- **Broker**: padrão shipped resolve a credencial fora do plugin (CL-11); sem daemon, o menu existe enquanto o app abre — pré-condição já aceita pelos emblemas (TTL da projeção). Nada muda nos goals/non-goals; muda a leitura de risco no decide.

@@ -72,6 +72,20 @@ Não-carregantes tratados como risco nomeado, nunca fato: legenda completa de í
 - NC-1 (escolha do subconjunto) herdada ao decide: lite (refresh/link/download gated) × nenhuma ação nova.
 - `[NV]` residuais não-carregantes: runtime Wayland real dos menus, pacote loader Debian, legenda completa Google, retenções, comportamento ao vivo por distro.
 
+## Iteração 2 — revisit research/shape (ciclo 101, pós `needs-clarification`)
+
+Disparada pela instrução do operador ("conduza quantos ciclos forem necessários até uma decisão terminal"). Novas fontes: `sources/demanda-forum.md` (varredura sistemática fórum rclone + recheck GitHub, 2026-12-11T13:29–13:35-04:00) e `sources/broker-shape.md` (padrões shipped Nextcloud/ownCloud, Dropbox, Insync, Ark).
+
+| ID | Afirmação carregável (iteração 2) | Selo/confiança | Destino |
+|---|---|---|---|
+| CL-09 | Demanda externa pelo **job** controlar presença/cache (populate/pin/evict/purge) existe fora do Linux: 13 usuários distintos com pedidos/comportamento (scripts, wipe manual, `cp` recursivo) + 4 builders com ações em FM Windows/macOS | `[EV]` high (queries+datas no eixo; teto de 50 do fórum declarado) | decide: desejabilidade do job |
+| CL-10 | Pedido explícito de **menu de ação em Dolphin/Nautilus Linux**: 0 usuários externos nos retornos inspecionados; adjacentes Linux = status (ApexAlpha, antrmn) e outcome refresh/offline via settings (antrmn, un1corn) | `[MT]` escopada alta p/ inspecionados; transferibilidade `[INF]` baixa-média | decide: escopo honesto (sem alegar demanda Linux direta) |
+| CL-11 | Broker sem credencial no plugin é padrão shipped: socket unix no runtime dir, plugin envia só verbo+paths, app valida raízes/capacidade e detém a credencial (Nextcloud/ownCloud 1 linhagem; Dropbox 1 protocolo/3 superfícies; Insync) | `[EV]` high (B1–B5) | shape: canal in-process plugin→app |
+| CL-12 | Sem daemon permanente, o menu segue a vida do app: plugin some com o app fechado (precedente B2/B3) — mesma pré-condição dos emblemas atuais (projeção TTL) | `[EV]` high p/ precedentes; composição servicemenus `[MT]` | shape: escolher canal in-process, não servicemenus |
+| CL-13 | Expiry de link público não tem sinal `fsinfo` de "honra expire" nas superfícies despachadas | `[MT]` medium (B10) | decide/condição: link sem promessa de expiração |
+
+Destinos atualizados (supersedem a iteração 1, com trilha): **NC-2** deixa de ser bloqueante — respondida com fonte escopada (CL-09/CL-10; entrevistas/Reddit/Discord seguem `[NV]` não-carregante). **NC-4** respondida para shape com condições (canal in-process, allow-list por verbo, gating por cache, sem promessa de expiry). **NC-1** (escolha do subconjunto): resolvida no decide da iteração 2 pelo go estreito/condicional. Mantenedor upstream declara shell integrations "fiddly" e preferíveis via GUI (demanda-premortem §3/iteração) — contra-evidência registrada, não omitida.
+
 ## Sources
 
 - `support.microsoft.com` — ícones OneDrive; Files On-Demand; choose folders; pause/resume; share; version history (policy: confirmed-by-user) — ver lista integral em `sources/capacidades-windows.md`.

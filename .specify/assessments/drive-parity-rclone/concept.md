@@ -2,7 +2,7 @@
 
 - **Slug**: drive-parity-rclone
 - **Created**: 2026-12-11
-- **Recommended option**: B — Ações lite via broker local (condicional à evidência de demanda do revisit)
+- **Recommended option**: B — Ações lite via broker local, canal in-process plugin→app (estreita; iteração 2)
 
 ## Options
 
@@ -43,3 +43,13 @@
 - Dá para saber, por backend, se link público/expiração são reais antes de mostrar a ação — e mostrar "não suportado" melhor que falhar calado.
 - Após a ação, o estado no FM converge com o painel sem janela de mentira stale perceptível.
 - Há consumidor externo para as ações lite (NC-2) — sem isso, B não tem valor que supere A.
+
+## Iteração 2 — shape revisado (ciclo 101)
+
+Option B fica **estreita e com canal nomeado** (evidência `sources/broker-shape.md`):
+
+- **Canal**: plugins in-process voltados ao app (o padrão Nextcloud de socket local: menu pergunta ao app com cache, ativação envia só verbo+paths) — **não** servicemenus estáticos, cujo helper-por-clique não tem precedente shipped e não sustenta gating por estado.
+- **Pré-condição honesta**: sem app aberto, o menu não aparece — a mesma vida que os emblemas já têm hoje (projeção com TTL). Nenhum daemon/tray novo entra no escopo.
+- **Ações do go estreito**: somente "atualizar listagem" e "copiar link público" **sem promessa de expiração** (não há sinal upstream de que o backend honra `expire` — CL-13), ambas visíveis só quando o backend suporta, via cache de capacidades (nunca sonda RC na montagem do menu).
+- "Baixar cópia para local escolhido" sai da Option B revisada (chooser por shell = rabbit hole próprio) e vira item DEFER separado.
+- Assumptions restantes a validar no specify: runtime Wayland dos menus, mode owner-only do socket no Linux, janela stale pós-ação, transferência de demanda multi-superfície → Linux (CL-10 `[INF]`).
