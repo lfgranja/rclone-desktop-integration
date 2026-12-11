@@ -1,3 +1,11 @@
+## 2026-12-11 — ciclo 096: prova ponta a ponta do deb atual (UI → arquivos → Nemo+Nautilus)
+
+- **session_title**: `rclone-desktop-integration - prova deb ponta a ponta (ciclo 096)`. **session_id**: `20261211T102128Z-ciclo-096-deb-e2e-proof`. Base `dev @ c5a2417`; abertura sem PRs abertos, árvore limpa, `pr181`/`revert-156` preservados.
+- **Decisão 80/20 `[EV]`**: `IMPLEMENTAÇÃO` (lab) — o elo que nenhum teste isolado prova: o **binário real do head atual**, instalado via clique na UI, escreve os 57 arquivos e os dois gerenciadores GNOME pintam a partir deles. Placar §F: I3×C5×F2, esforço 2, risco 1 = 6,0 (bissecção de PNGs é refinamento inelegível solo; issues T### antigas, governança inelegível solo).
+- **DoD**: `deb_overlay_probe.sh` estendido com etapa Nautilus executado contra o `.deb` de artifact da CI do head atual — PASS com 57 arquivos, Nemo 284/337/282 e Nautilus ≥20 px/cor com inspeção visual; gate + ACR + PR.
+- **Resultado `[EV]`**: probe estendido PASS em 2026-12-11T10:51:43Z contra o deb da CI (run 48762692990) — 57 arquivos pela UI, Nemo 284/337/282, Nautilus 54/62/50 com inspeção visual direta dos três emblemas; `verify.sh` EXIT=0. Primeira batida estourou o timeout de 600 s do apt interno (corrigido para 900 s + `--no-install-recommends`, registrado no PR).
+- **Comportamento preservado**: nenhuma mudança de produto; só o script de lab muda.
+
 ## 2026-12-11 — ciclo 095: degradação sem loader e rejeição de payload vazio
 
 - **session_title**: `rclone-desktop-integration - degradação sem loader e payload vazio (ciclo 095)`. **session_id**: `20261211T022705Z-ciclo-095-degradation-robustness`. Base `dev @ 2179741`; abertura drenou #407 (merge SWE `57fead4`, release no-op por asset) e a reconciliação #408.
