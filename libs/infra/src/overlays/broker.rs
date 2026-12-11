@@ -101,12 +101,16 @@ impl CapabilityCache {
 /// mounts, gates verbs by cached backend capability and executes through
 /// the validating RC client. Holds credentials only indirectly, inside the
 /// [`HttpRcClient`]; nothing secret is exposed on its own surface.
+/// Post-refresh hook invoked on the broker thread after a successful
+/// `REFRESH` (the Tauri layer republishes the projection through it).
+pub type RefreshHook = Arc<dyn Fn(&Path) + Send + Sync>;
+
 pub struct RcOverlayActionService {
     client: Arc<HttpRcClient>,
     mounts: Vec<(PathBuf, String)>,
     validator: PathValidator,
     cache: CapabilityCache,
-    refresh_hook: Option<Arc<dyn Fn(&Path) + Send + Sync>>,
+    refresh_hook: Option<RefreshHook>,
 }
 
 impl std::fmt::Debug for RcOverlayActionService {
@@ -152,7 +156,7 @@ impl RcOverlayActionService {
     /// allocator (spec 005, T006/T007). Hook failures cannot fail the
     /// action; by contract the hook itself swallows its own errors.
     #[must_use]
-    pub fn with_refresh_hook(mut self, hook: Arc<dyn Fn(&Path) + Send + Sync>) -> Self {
+    pub fn with_refresh_hook(mut self, hook: RefreshHook) -> Self {
         self.refresh_hook = Some(hook);
         self
     }
