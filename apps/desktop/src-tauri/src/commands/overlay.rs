@@ -221,9 +221,12 @@ pub fn resolve_payload_dir(
     // The deb layout nests resources under `resources/`; accept the bare
     // layout too so dev bundles resolve the same way.
     bundled_resource_dir.and_then(|dir| {
-        [dir.join("resources").join("overlay-payload"), dir.join("overlay-payload")]
-            .into_iter()
-            .find(|candidate| payload_is_complete(candidate))
+        [
+            dir.join("resources").join("overlay-payload"),
+            dir.join("overlay-payload"),
+        ]
+        .into_iter()
+        .find(|candidate| payload_is_complete(candidate))
     })
 }
 
@@ -705,6 +708,30 @@ mod tests {
             resolve_payload_dir(None, std::slice::from_ref(&data_home), Some(&bundled)),
             Some(data_home.join(OVERLAY_PAYLOAD_DIR)),
             "a complete XDG payload still beats the bundled one"
+        );
+        assert_eq!(
+            resolve_payload_dir(
+                Some("/opt/payload"),
+                std::slice::from_ref(&data_home),
+                Some(&bundled)
+            ),
+            Some(PathBuf::from("/opt/payload")),
+            "the explicit override still beats the bundled payload"
+        );
+        let bare = temp.join("bare-resources");
+        complete_payload(&bare.join("overlay-payload"));
+        assert_eq!(
+            resolve_payload_dir(None, &[], Some(&bare)),
+            Some(bare.join("overlay-payload")),
+            "the bare bundled layout is accepted"
+        );
+        let incomplete_bundled = temp.join("incomplete-resources");
+        std::fs::create_dir_all(incomplete_bundled.join("resources").join("overlay-payload"))
+            .expect("incomplete bundled dir");
+        assert_eq!(
+            resolve_payload_dir(None, &[], Some(&incomplete_bundled)),
+            None,
+            "an incomplete bundled payload is not invented"
         );
 
         assert_eq!(
