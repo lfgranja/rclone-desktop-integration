@@ -12,7 +12,7 @@ Pré-condições: worktree própria a partir de `origin/dev`; nenhum path alheio
 | 2 | Sonda de claims: pin `Ran 30 tests` em `verify.sh` | linha presente | sim |
 | 3 | Sonda: `FileStateStore` referenciado em `apps/desktop/src-tauri/src` | nenhuma referência (store não fiado no app) | sim |
 | 4 | Sonda: chave `vfs-observatory-theme` em `apps/desktop/src` | presente em `+layout.svelte` e `ThemeToggle.svelte` | sim |
-| 5 | Sonda: `HttpRcClient` rejeita não-loopback | `is_loopback` guard presente em `http_client.rs` | sim |
+| 5 | Sonda: `HttpRcClient` rejeita não-loopback | `is_loopback` guard presente em `http_client.rs` (a rejeição em si é confirmada por leitura no passo 9 — a sonda só prova a presença do guard) | sim |
 | 6 | Sonda: handles `window.__*Panel` em `App.svelte` | 5 handles (`__statusPanel`, `__remotesPanel`, `__overlayPanel`, `__overlaySetupPanel`, `__overlayAvailabilityPanel`) | sim |
 | 7 | Sonda: contagens de tasks `[x]` em specs 003/004/005 | 7 / 8 / 12 | sim |
 | 8 | Sonda: payload embutido via `include_bytes!` em `commands/overlay.rs` | ocorrências ≥ 20 | sim |

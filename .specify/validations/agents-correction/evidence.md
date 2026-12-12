@@ -17,3 +17,9 @@ Base: `origin/dev@9e9dbd8`. Execução local na worktree da branch em
 
 Superfície de usuário: nenhuma — `N/A — sem superfície de usuário`, sem capturas
 (Anexo B). CI remoto no head exato: `[NV]` até observação ao vivo pós-push.
+
+Alcance da evidência: os passos 2–8 são sondas pontuais (grep) das afirmações
+citadas; afirmações mais amplas do `AGENTS.md` (broker/projection/TTL, precedência
+do payload, tríplice registro, pins, fronteira light/heavy) repousam na leitura de
+código do passo 9 (ACR), não nestas sondas. Este evidence não afirma `verify.sh`
+completo nem CI verde.
