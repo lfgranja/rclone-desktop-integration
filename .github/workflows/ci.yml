@@ -208,6 +208,23 @@ jobs:
           path: ${{ runner.temp }}/tauri-smoke/shot.png
           if-no-files-found: warn
 
+      # Stage the Dolphin plugins into the bundle resources (same step as
+      # release.yml) so the deb-bundle artifact carries the complete payload;
+      # hashes are rechecked against the build's SHA256SUMS before copying.
+      - name: Build Dolphin plugins and stage bundled payload
+        timeout-minutes: 45
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/dolphin-out
+        run: |
+          set -eu
+          bash scripts/ci/dolphin_build.sh
+          (cd "$SMOKE_OUT" && sha256sum -c SHA256SUMS)
+          DEST=apps/desktop/src-tauri/resources/overlay-payload
+          mkdir -p "$DEST"
+          cp "$SMOKE_OUT/rcloneoverlay.so" "$SMOKE_OUT/rcloneaction.so" "$DEST/"
+          cp shell_integration/dolphin/icons/*.svg "$DEST/"
+          (cd "$DEST" && sha256sum rcloneoverlay.so rcloneaction.so)
+
       - name: Build deb bundle artifact (bounded, release)
         timeout-minutes: 30
         working-directory: apps/desktop
