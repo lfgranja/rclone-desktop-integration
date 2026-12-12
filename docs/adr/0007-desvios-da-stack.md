@@ -55,7 +55,7 @@ Dois assesses responderam a pergunta do operador ("são mínimos e estritamente 
 - `[EV]` recheck externo de 2026-12-12: `.specify/assessments/minimal-stack-deviations/sources/necessity-recheck.md` (crates.io/docs.rs, issue/PR cxx-qt, contratos GNOME/KDE).
 - `[EV]` decisão `go` estreito: `.specify/assessments/shell-plugin-languages/decision.md` e `.specify/assessments/minimal-stack-deviations/decision.md` (matriz de 12 itens; handoff desta ADR).
 - `[EV]` cláusulas da STACK HQ (`STACK_TECNOLOGICA_MDMV.md:42-44`) e precedente de forma nas ADRs 0001–0006 deste repo.
-- `[NV]` proveniência do `.so` em release, intenção dos 3 probes no CI-heavy e dos pins exatos, busca exaustiva de exemplares Rust — nomeados acima, não afirmados. A perna de loaders Nemo/Caja foi carregada do ciclo 108 (mesmo dia) sem re-fetch no recheck, e a rota PyO3 dentro do loader Python não foi investigada.
+- `[NV]` intenção dos 3 probes no CI-heavy e dos pins exatos, busca exaustiva de exemplares Rust, staging do payload num release build real no GitHub (exercitado só localmente no ciclo 116) e compatibilidade Qt/KF do `.so` embarcado — nomeados acima, não afirmados. A perna de loaders Nemo/Caja foi carregada do ciclo 108 (mesmo dia) sem re-fetch no recheck, e a rota PyO3 dentro do loader Python não foi investigada.
 
 ## Data/Status
 
