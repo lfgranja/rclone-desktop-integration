@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
@@ -48,17 +48,20 @@ struct PendingCopy {
 /// normalizes roots, so prefix stripping in `resolve` compares canonical
 /// paths with canonical paths.
 fn canonical_mount_point(mount_point: &Path) -> PathBuf {
-    let mut remainder = PathBuf::new();
+    let mut missing: Vec<std::ffi::OsString> = Vec::new();
     let mut current = mount_point.to_path_buf();
     loop {
-        if let Ok(canonical) = current.canonicalize() {
-            return canonical.join(remainder);
+        if let Ok(mut canonical) = current.canonicalize() {
+            // `missing` accumulated leaf-first; re-append root-first so the
+            // nonexistent tail keeps its original order.
+            for name in missing.iter().rev() {
+                canonical.push(name);
+            }
+            return canonical;
         }
         match current.file_name() {
             Some(name) => {
-                let mut next = remainder.clone();
-                next.push(name);
-                remainder = next;
+                missing.push(name.to_os_string());
                 if !current.pop() {
                     return mount_point.to_path_buf();
                 }
@@ -68,18 +71,19 @@ fn canonical_mount_point(mount_point: &Path) -> PathBuf {
     }
 }
 
+/// One fresh-or-expired capability snapshot for a single backend, with an
+/// independent timestamp per field so priming one capability never extends
+/// the freshness of another.
+#[derive(Debug, Default)]
+struct CapabilityEntry {
+    public_link: Option<(bool, Instant)>,
+    copy: Option<(bool, Instant)>,
+}
+
 /// Per-remote backend capability snapshot feeding menu gating.
 ///
 /// Cold or expired entries read as unsupported: the menu never probes the
 /// network to decide what to show.
-/// One fresh-or-expired capability snapshot for a single backend.
-#[derive(Debug)]
-struct CapabilityEntry {
-    public_link: Option<bool>,
-    copy: Option<bool>,
-    fetched_at: Instant,
-}
-
 #[derive(Debug)]
 pub struct CapabilityCache {
     entries: Mutex<HashMap<String, CapabilityEntry>>,
@@ -102,32 +106,31 @@ impl CapabilityCache {
         }
     }
 
-    fn fresh_entry(&self, fs: &str) -> Option<CapabilityEntry> {
+    fn fresh_value(
+        &self,
+        fs: &str,
+        pick: impl Fn(&CapabilityEntry) -> Option<(bool, Instant)>,
+    ) -> Option<bool> {
         let entries = self.entries.lock().ok()?;
-        let entry = entries.get(fs)?;
-        (entry.fetched_at.elapsed() < self.ttl).then_some(CapabilityEntry {
-            public_link: entry.public_link,
-            copy: entry.copy,
-            fetched_at: entry.fetched_at,
-        })
+        let (supported, fetched_at) = pick(entries.get(fs)?)?;
+        (fetched_at.elapsed() < self.ttl).then_some(supported)
     }
 
-    /// Returns the cached `PublicLink` support for `fs`, when fresh.
+    /// Returns the cached `PublicLink` support for `fs`, when fresh and
+    /// true. A fresh `false` reads as `None` exactly as before this cache
+    /// carried more than one field: menu gating only ever asked "supported
+    /// or not", and execution re-probes live on a miss.
     #[must_use]
     pub fn public_link(&self, fs: &str) -> Option<bool> {
-        self.fresh_entry(fs).and_then(|entry| entry.public_link)
+        self.fresh_value(fs, |entry| entry.public_link)
+            .filter(|supported| *supported)
     }
 
     /// Records the `PublicLink` support reported for `fs` right now.
     pub fn put_public_link(&self, fs: &str, supported: bool) {
         if let Ok(mut entries) = self.entries.lock() {
-            let entry = entries.entry(fs.to_owned()).or_insert(CapabilityEntry {
-                public_link: None,
-                copy: None,
-                fetched_at: Instant::now(),
-            });
-            entry.public_link = Some(supported);
-            entry.fetched_at = Instant::now();
+            let entry = entries.entry(fs.to_owned()).or_default();
+            entry.public_link = Some((supported, Instant::now()));
         }
     }
 
@@ -137,19 +140,14 @@ impl CapabilityCache {
     /// [`Self::known`] rather than this flag.
     #[must_use]
     pub fn copy(&self, fs: &str) -> Option<bool> {
-        self.fresh_entry(fs).and_then(|entry| entry.copy)
+        self.fresh_value(fs, |entry| entry.copy)
     }
 
     /// Records the `Copy` support reported for `fs` right now.
     pub fn put_copy(&self, fs: &str, supported: bool) {
         if let Ok(mut entries) = self.entries.lock() {
-            let entry = entries.entry(fs.to_owned()).or_insert(CapabilityEntry {
-                public_link: None,
-                copy: None,
-                fetched_at: Instant::now(),
-            });
-            entry.copy = Some(supported);
-            entry.fetched_at = Instant::now();
+            let entry = entries.entry(fs.to_owned()).or_default();
+            entry.copy = Some((supported, Instant::now()));
         }
     }
 
@@ -158,8 +156,16 @@ impl CapabilityCache {
     /// availability is a daemon property, e.g. copyfile) may be offered.
     #[must_use]
     pub fn known(&self, fs: &str) -> bool {
-        self.fresh_entry(fs)
-            .is_some_and(|entry| entry.public_link.is_some() || entry.copy.is_some())
+        let Ok(entries) = self.entries.lock() else {
+            return false;
+        };
+        let Some(entry) = entries.get(fs) else {
+            return false;
+        };
+        [entry.public_link, entry.copy]
+            .iter()
+            .flatten()
+            .any(|(_, fetched_at)| fetched_at.elapsed() < self.ttl)
     }
 }
 
@@ -366,7 +372,11 @@ impl RcOverlayActionService {
     /// must not lie under any configured mount root (copying back into the
     /// mount would loop source and destination into each other).
     fn validate_destination(&self, destination: &Path) -> Result<PathBuf, OverlayActionError> {
-        if !destination.is_absolute() {
+        if !destination.is_absolute()
+            || destination
+                .components()
+                .any(|component| matches!(component, Component::ParentDir))
+        {
             return Err(OverlayActionError::InvalidRequest);
         }
         let canonical = canonical_mount_point(destination);
@@ -1052,5 +1062,68 @@ mod tests {
         assert_eq!(dispatch_line(&service, &two), "ERR\tinvalid");
         let root_line = format!("DOWNLOAD_COPY\t{}", dir.path().display());
         assert_eq!(dispatch_line(&service, &root_line), "ERR\tinvalid");
+    }
+
+    #[test]
+    fn download_copy_confirm_preserves_deep_nonexistent_destination_order() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, b"x").expect("seed file");
+        let outside = tempfile::tempdir().expect("outside tempdir");
+        let destination = outside.path().join("a/b/copy.txt");
+        let (endpoint, server) = fake_rc_server(vec![http_response(r#"{"jobid":9}"#)]);
+        let service = service_with_endpoint(dir.path(), endpoint);
+
+        service.request_download_copy(&file).expect("request parks");
+        let outcome = service
+            .confirm_download_copy(&destination)
+            .expect("confirm copies");
+        assert_eq!(outcome.job_id(), Some("9"));
+
+        let captured = server.join().expect("server thread");
+        let request = String::from_utf8_lossy(&captured[0]);
+        assert!(request.contains("a/b/copy.txt"), "{request}");
+        assert!(
+            !request.contains("copy.txt/b/a"),
+            "nonexistent tail must keep its order: {request}"
+        );
+    }
+
+    #[test]
+    fn download_copy_rejects_parent_dir_destination_and_preserves_pending() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, b"x").expect("seed file");
+        let outside = tempfile::tempdir().expect("outside tempdir");
+        let service = service_with_mount(dir.path());
+
+        service.request_download_copy(&file).expect("request parks");
+        let escaping = outside.path().join("sub/../copy.txt");
+        assert_eq!(
+            service.confirm_download_copy(&escaping),
+            Err(OverlayActionError::InvalidRequest)
+        );
+        assert_eq!(
+            service.pending_download(),
+            Some(file),
+            "rejected destination keeps the request confirmable"
+        );
+    }
+
+    #[test]
+    fn cache_public_link_fresh_false_reads_as_none() {
+        let cache = CapabilityCache::new();
+        cache.put_public_link("memory:", false);
+        assert_eq!(
+            cache.public_link("memory:"),
+            None,
+            "fresh false keeps the shipped semantics: menu reads unsupported, execution re-probes"
+        );
+        assert!(
+            cache.known("memory:"),
+            "a primed false still proves the backend answered"
+        );
+        cache.put_public_link("memory:", true);
+        assert_eq!(cache.public_link("memory:"), Some(true));
     }
 }

@@ -7,7 +7,7 @@ CI reobservado ao vivo no head exato do PR).
 | Passo | Comando/ação | Saída observada | Resultado | Captura |
 |---|---|---|---|---|
 | 1 | `cargo fmt --all -- --check` + clippy workspace `-D warnings` | fmt exit 0; clippy "No issues found" (após corrigir `map_or` no Debug e `then` redundante no cache) | PASS | terminal (sem UI) |
-| 2 | `cargo nextest run -p rclone-domain -p rclone-infra --locked` | **237 passed, 3 skipped** (3 testes novos do broker entre eles) | PASS | terminal |
+| 2 | `cargo nextest run -p rclone-domain -p rclone-infra --locked` | **240 passed, 3 skipped** (3 testes novos do broker + 3 da rodada de correções ACR: cauda profunda, `..` no destino, fresh-false do cache) | PASS | terminal |
 | 3 | fluxo pendente→confirm no fake | cópia posta a `/operations/copyfile` com `dstFs:"/"`, job `9` retornado, pendente consumido | PASS | terminal |
 | 4 | rejeições pré-RPC | raiz/destino-sob-mount/relativo/sem-pendente ⇒ `InvalidRequest`; pendente preservado após destino inválido | PASS | terminal |
 | 5 | dispatch `DOWNLOAD_COPY` | 1 path ⇒ `PICKER_REQUIRED` + pendente; 2 paths/raiz ⇒ `ERR invalid` | PASS | terminal |
