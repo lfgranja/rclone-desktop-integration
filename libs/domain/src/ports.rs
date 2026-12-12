@@ -242,6 +242,23 @@ pub trait OverlayActionBroker: Send + Sync {
         &self,
         path: &ManagedPath,
     ) -> impl Future<Output = Result<String, OverlayActionError>> + Send;
+
+    /// Copies `path` to `destination`, a local path chosen inside the app
+    /// (spec 006). The destination never originates from the shell plugin:
+    /// broker requests carry only the source selection, and this method is
+    /// the app-side execution primitive the picker confirmation calls.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayActionError::InvalidRequest`] when the source
+    /// escapes the mount roots, names a mount root, or the destination is
+    /// relative or lies under a mount root; [`OverlayActionError::Unavailable`]
+    /// when the backend copy fails.
+    fn download_copy(
+        &self,
+        path: &ManagedPath,
+        destination: &ManagedPath,
+    ) -> impl Future<Output = Result<CopyOutcome, OverlayActionError>> + Send;
 }
 
 /// Platform adapter that renders overlay badges and progress for managed paths.

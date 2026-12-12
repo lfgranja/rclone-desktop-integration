@@ -5,7 +5,7 @@
 - [x] **T003**: infra RC — cópia assíncrona de arquivo no transporte validado, com job acompanhável e erros tipados/fixos
 - [x] **T004**: infra RC — snapshot de trabalhos/stats (`job/list|status` + `core/stats`) + parar trabalho, sem nenhum campo de pausa
 - [x] **T005**: infra RC — `operations/about` gated pela feature em `fsinfo` (cache app-side) + registro de prova de expiração no cliente (FR-009): helper dormente recusa sem prova registrada; a prova por backend ao vivo entra com o serviço do broker (T006)
-- [ ] **T006**: infra broker — verbo de cópia na allow-list: origem contida por raiz, destino só app-side (rejeita destino sob mount), cancelar = zero RC, respostas fixas sem segredo
+- [x] **T006**: infra broker — verbo de cópia na allow-list: origem contida por raiz, destino só app-side (rejeita destino sob mount), cancelar = zero RC, respostas fixas sem segredo
 - [ ] **T007**: tauri — comandos de transferências/cota/cópia com os três registros (handler, `build.rs`, capabilities) + modal-picker de destino no painel (sem plugin de diálogo novo, sem persistir destino)
 - [ ] **T008**: Dolphin — item "Baixar cópia para…" no plugin de ações existente, só de cache, ativação verbo+paths; entrega pela rota de payload por caminho
 - [ ] **T009**: Nautilus — mesmo item no `MenuProvider` existente (mesmo payload embutido, mesmo namespace); atualizar o pin de contagem do `verify.sh` se a suíte Python crescer
