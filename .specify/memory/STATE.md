@@ -1,3 +1,10 @@
+## 2026-12-12 — promoção #436 mergeada pelo SWE; ciclos 108–110 absorvidos
+
+- **Promoção `[EV]`**: SWE mergeou o #436 (`dev → main`) em 2026-12-12T01:49:23Z como `96ee00b`; o `release.yml` no push foi no-op rápido (run 48915301152, success em ~9s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#440, `2907fd6`); `main` ancestral de `dev` verificado ao vivo.
+- **Absorvidos na promoção `[EV]`**: ciclo 107 (spec 005 completa, T001–T012 `[x]`), ciclo 108 (assess `shell-plugin-languages`, `go` estreito — PR #437), ciclo 109 (assess `minimal-stack-deviations`, `go` estreito — PR #438), ciclo 110 (ADR 0007 de desvios em tiers A–D + índice em `AGENTS.md` — PR #439).
+- **Ledger `[EV]`**: sessões dos ciclos 107–110 `done/passed` com manifesto; worktrees e branches mergeadas removidas (local+remoto). Preservadas intactas: `pr181` (local) e `revert-156-feature/015-rc-client` (remota).
+- **Pendente do SWE `[NV]`**: bump/tag `0.0.4-alpha` e emissão formal de R4 para os escopos 004/005 — decisões humanas sinalizadas no PR #436; este bloco não afirma emissão alguma.
+
 ## 2026-12-11 — ciclo 107: probe C++ e higiene final da spec 005 (T010/T012)
 
 - **session_title**: `rclone-desktop-integration - probe C++ e higiene final spec 005 (ciclo 107)`. **session_id**: `20261211T230119Z-ciclo-107-probe-higiene`. Base `dev @ 5b01e81`; abertura drenou #431/#434 (reconciliações mergeadas), sem PRs abertos.
