@@ -27,6 +27,8 @@
 #include <QStringList>
 #include <QWidget>
 
+#include <cstdio>
+
 namespace {
 
 constexpr int kMenuQueryTimeoutMs = 100;
@@ -40,6 +42,12 @@ int remainingMs(const QElapsedTimer &timer, int budgetMs)
 {
     const qint64 left = static_cast<qint64>(budgetMs) - timer.elapsed();
     return left > 0 ? static_cast<int>(left) : 0;
+}
+
+bool brokerDebug()
+{
+    static const bool enabled = qEnvironmentVariableIsSet("RCLONE_BROKER_DEBUG");
+    return enabled;
 }
 
 QString brokerSocketPath()
@@ -69,15 +77,31 @@ QList<MenuReplyItem> queryMenuItems(const QStringList &paths)
     QLocalSocket socket;
     socket.connectToServer(socketPath);
     if (!socket.waitForConnected(remainingMs(timer, kMenuQueryTimeoutMs))) {
+        if (brokerDebug()) {
+            std::fprintf(stderr, "rcloneaction: connect failed path=%s error=%s\n",
+                         qPrintable(socketPath), qPrintable(socket.errorString()));
+        }
         return {};
     }
     const QString line = QStringLiteral("MENU_ITEMS\t") + paths.join(QLatin1Char('\t')) + QLatin1Char('\n');
     socket.write(line.toUtf8());
-    if (!socket.waitForBytesWritten(remainingMs(timer, kMenuQueryTimeoutMs))
-        || !socket.waitForReadyRead(remainingMs(timer, kMenuQueryTimeoutMs))) {
+    if (!socket.waitForBytesWritten(remainingMs(timer, kMenuQueryTimeoutMs))) {
+        if (brokerDebug()) {
+            std::fprintf(stderr, "rcloneaction: write failed error=%s\n", qPrintable(socket.errorString()));
+        }
+        return {};
+    }
+    if (!socket.waitForReadyRead(remainingMs(timer, kMenuQueryTimeoutMs))) {
+        if (brokerDebug()) {
+            std::fprintf(stderr, "rcloneaction: readyRead timed out after %lld ms error=%s\n",
+                         static_cast<long long>(timer.elapsed()), qPrintable(socket.errorString()));
+        }
         return {};
     }
     const QString reply = QString::fromUtf8(socket.readAll());
+    if (brokerDebug()) {
+        std::fprintf(stderr, "rcloneaction: reply=[%s]\n", qPrintable(reply));
+    }
     QList<MenuReplyItem> items;
     const QStringList lines = reply.split(QLatin1Char('\n'));
     for (const QString &entry : lines) {

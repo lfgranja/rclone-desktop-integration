@@ -15,3 +15,9 @@
   - negativo: sem broker, o mesmo gesto não mostra os itens — `dolphin-menu-nobroker.png`.
 - **Registro**: factory via `K_PLUGIN_FACTORY_WITH_JSON` + `registerPlugin` (o atalho de classe única foi abandonado após erro de moc no container — ver `rcloneactionplugin.cpp`); metadata com `MimeTypes`/`ServiceTypes` dentro de `KPlugin` (formato dos plugins shipped). Click-through do item REFRESH assertido no log do broker pelo lab.
 - **Não provado aqui**: probe C++ dedicado (T010 segue aberta por esta metade — o lab GUI cobre `actions()` ponta a ponta); runtime com broker+RC reais (fake roteia respostas fixas); Wayland real.
+
+## Probe C++ (ciclo 107, T010)
+
+- `shell_integration/dolphin/probe/action_probe.cpp`: carrega o `.so` via `QPluginLoader` + factory, chama `actions()` contra um broker fake em `QThread` própria (o round-trip síncrono do plugin faminto uma_thread única) e dispara o item REFRESH verificando o verbo no log do fake. Asserções: exatamente 2 ações, REFRESH ativa, PUBLICLINK desabilitada conforme o fake, verbo `REFRESH` observado.
+- Execução: estágio `PROBE_OK` do `dolphin_menu_validate.sh` (Fedora 45, offscreen) no run verde do ciclo 107 — saída `ACTION_PROBE_OK` no log do lab.
+- Achado do probe: comparação de rótulo acentuado com `QLatin1String` nunca casa (UTF-8) — corrigido para `QStringLiteral` no probe; o plugin já usava `QStringLiteral`.

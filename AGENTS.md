@@ -83,6 +83,7 @@ python3 scripts/ci/check_work_order_dag.py --self-test
 ## Conventions & governance
 
 - `#![forbid(unsafe_code)]` in crate roots; no `.unwrap()`/`.expect()` in runtime code (`build.rs` manifest check is the exception). Errors: `thiserror` domain enums, `Result` + `?`.
+- Stack deviations are registered in `docs/adr/0007-desvios-da-stack.md` (tiers A–D); a new deviation enters only with dated necessity evidence + a review trigger recorded there — never by loose prose. Known stale-prose debts are listed in that ADR, not grandfathered.
 - SDD tasks live in `specs/001-…/tasks.md` (40) and `specs/002-…/tasks.md` (20), currently all unchecked — **do not mark `[x]` without `[EV]` evidence or explicit operator authorization**. `[NV]` never becomes `[EV]` by inference. Binding docs: `.specify/memory/constitution.md`, `.specify/memory/STATE.md` (only the top block is current).
 - Branches `dev → main`: before promotion verify `origin/main` is an ancestor of `origin/dev`; if not, reconcile via `main → dev` PR. No force-push, no protection bypass. Conventional Commits; stage explicit paths, never `git add -A` at root.
 - A red gate blocks commit/PR. Never edit baselines (`docs/governance/*.json`), `deny.toml`, timeouts, or checks to force green.

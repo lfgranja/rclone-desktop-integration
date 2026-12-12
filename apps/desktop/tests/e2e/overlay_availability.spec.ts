@@ -53,6 +53,12 @@ test.describe('overlay host availability (mock client)', () => {
       'install python3-nautilus (nautilus-python)',
     );
     await expect(page.locator('[data-host="thunar"]')).toHaveCount(0);
+    await expect(page.getByTestId('overlay-hosts-actions-note')).toContainText(
+      'Atualizar listagem',
+    );
+    await expect(page.getByTestId('overlay-hosts-actions-note')).toContainText(
+      'Copiar link público',
+    );
     await page.screenshot({ path: 'test-results/overlay-hosts.png' });
   });
 

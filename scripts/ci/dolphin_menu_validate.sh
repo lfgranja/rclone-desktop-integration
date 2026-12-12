@@ -66,6 +66,16 @@ cp "$overlay_so" "$H/.local/share/qt6/plugins/kf6/overlayicon/rcloneoverlay.so"
 cp "$action_so" "$H/.local/share/qt6/plugins/kf6/kfileitemaction/rcloneaction.so"
 export QT_PLUGIN_PATH="$H/.local/share/qt6/plugins"
 
+# T010 probe: deterministic in-process run (offscreen Qt, fake broker
+# hosted by the probe itself) — load, actions(), trigger REFRESH.
+probe_bin=$(find /tmp/build -name 'rclone-action-probe' -type f | head -1)
+[ -n "$probe_bin" ] || fail "probe não construído"
+mkdir -p "$W/runtime/rclone-desktop-integration"
+QT_QPA_PLATFORM=offscreen RCLONE_BROKER_DEBUG=1 XDG_RUNTIME_DIR="$W/runtime" "$probe_bin" "$action_so" "$W/runtime" \
+  > /tmp/out/probe.log 2>&1 || { cat /tmp/out/probe.log; fail "action probe falhou"; }
+grep -q "ACTION_PROBE_OK" /tmp/out/probe.log || fail "probe sem ACTION_PROBE_OK"
+echo "PROBE_OK"
+
 cat > /tmp/fake_broker.py <<'PY'
 import os, signal, socket, sys
 path = "/tmp/w/runtime/rclone-desktop-integration/broker.sock"
@@ -185,7 +195,7 @@ INNER
 docker cp "$OUT/inner.sh" "$NAME:/tmp/inner.sh" >/dev/null
 inner_rc=0
 docker exec "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
-for f in warmup.png withbroker.png nobroker.png withbroker.log nobroker.log broker.log build.log; do
+for f in warmup.png withbroker.png nobroker.png withbroker.log nobroker.log broker.log build.log probe.log; do
   docker cp "$NAME:/tmp/out/$f" "$OUT/$f" >/dev/null 2>&1 || true
   docker cp "$NAME:/tmp/$f" "$OUT/$f" >/dev/null 2>&1 || true
 done

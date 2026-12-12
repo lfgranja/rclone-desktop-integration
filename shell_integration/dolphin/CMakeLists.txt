@@ -25,6 +25,11 @@ kcoreaddons_add_plugin(rcloneaction
 )
 target_link_libraries(rcloneaction PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Widgets KF6::KIOWidgets KF6::KIOCore)
 
+# Diagnostic probe (T010): loads the action plugin and drives actions()
+# against an in-process fake broker. Built but never installed.
+add_executable(rclone-action-probe probe/action_probe.cpp)
+target_link_libraries(rclone-action-probe PRIVATE Qt6::Core Qt6::Gui Qt6::Network Qt6::Widgets KF6::KIOWidgets KF6::KIOCore)
+
 install(FILES
     icons/rclone-ok.svg
     icons/rclone-remote.svg
