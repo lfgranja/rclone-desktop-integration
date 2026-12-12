@@ -2,7 +2,7 @@
 
 Base: `origin/dev@be84f28` (pós-reconciliação #460 aberta e drenada neste ciclo).
 Execução local na worktree da branch em 2026-12-12T13:22–13:29Z (antes do push;
-CI reobservado ao vivo no head exato do PR).
+CI do head exato `[NV]` até observação ao vivo pós-push — ver rodapé).
 
 | Passo | Comando/ação | Saída observada | Resultado | Captura |
 |---|---|---|---|---|
@@ -16,10 +16,11 @@ CI reobservado ao vivo no head exato do PR).
 
 Drenagem prévia neste ciclo: reconciliação #460 (`main → dev`, aberta neste ciclo
 por ausência de PR) com tríade completa — diff vazio e merge-tree idêntico à
-árvore de `dev` executados em worktree própria do head, CI GREEN no head exato
-(run 48978917251), ACR `correct-with-findings` apenas procedimentais (gate verde
-observado + merge-commit); mergeada como `be84f28` em 2026-12-12T13:28:44Z
-(evidência comentada no PR #460).
+árvore de `dev` executados em worktree própria do head, CI GREEN no commit exato
+(run 48978917251, event `push` em `main` com `headSha=50becca` = head do #460,
+success concluído antes do merge), ACR `correct-with-findings` apenas
+procedimentais (gate verde observado + merge-commit); mergeada como `be84f28`
+em 2026-12-12T13:28:44Z (evidência comentada no PR #460).
 
 Superfície de usuário: nenhuma — `N/A — sem superfície de usuário`, sem capturas
 (Anexo B). CI remoto no head exato: `[NV]` até observação ao vivo pós-push.
