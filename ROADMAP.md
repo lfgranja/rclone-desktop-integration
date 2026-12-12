@@ -1,48 +1,45 @@
 # ROADMAP — rclone-desktop-integration
 
-**Atualizado em:** 2026-12-05.
-**Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0004 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
+**Atualizado em:** 2026-12-12.
+**Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0007 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
-## 1. Estado verificado (2026-12-05)
+## 1. Estado verificado (2026-12-12T14:07Z)
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Checkout | checkout principal em `dev` (`ea86a34`, sujo: `M AGENTS.md` alterado localmente nesta sessão); worktrees ativos sob `.specify/queue/worktrees/` (gitignored): `connect-disconnect` (`feature/042-remote-connect-disconnect` @ `ea86a34`, sujo, WIP connect/disconnect) e `reconcile-post230` (`chore/reconcile-main-dev-post230` @ `9062916`, limpo) | `git worktree list`, `git status --short`, `git -C .specify/queue/worktrees/* status --short` |
-| `dev` | `ea86a34` = `origin/dev` (PR #229 mesclado; contém ciclo 041) | `git rev-parse --short HEAD`, `git branch -vv` |
-| `main` | `594458f` = `origin/main` (PR #230 `dev -> main` mesclado) | `git ls-remote --heads origin dev main` |
-| Topologia | `origin/dev` é ancestral de `origin/main`; `origin/main` está **1 commit à frente** de `origin/dev` (`main...dev = 1 0`). `main` **não** é ancestral de `dev` (`exit 1`) — reconciliação `main -> dev` pendente; worktree/branch `chore/reconcile-main-dev-post230` existe para isso | `git rev-list --left-right --count origin/main...origin/dev`, `git merge-base --is-ancestor ...` |
-| Suíte Rust (último `[EV]` registrado) | **167/167** (workspace `libs/domain` + `libs/infra` + contratos raiz) | STATE ciclo 038 (`.specify/memory/STATE.md`, 2026-12-04) |
-| Crate Tauri (último `[EV]` registrado) | **33/33** em 11 suítes | STATE ciclo 038 |
-| Frontend estático (último `[EV]` registrado) | **246 arquivos, 0 erros, 0 warnings** | STATE ciclo 038 |
-| Vitest (último `[EV]` registrado) | **74/74** em 13 arquivos | STATE ciclo 038 |
-| Playwright (último `[EV]` registrado) | **33/33** | STATE ciclo 038 |
-| Gates determinísticos (último `[EV]` registrado) | SDD completeness, DAG (40 tarefas/62 arestas), task-ID, converge append-only e secrets (523 escaneados/0) PASS | STATE ciclo 038 |
-| Código de produto desde último `[EV]` de suíte | Sem commits de código de produto em `dev` após `8fd5816`/`ea86a34`; commits posteriores no histórico recente são docs/merge (`#226/#227/#228/#229`). WIP de connect/disconnect existe apenas no worktree sujo, não mesclado. | `git log --oneline -8`, status do worktree |
-| Release/deploy | **não executados** | `[NV]`; `ci.yml` não tem job de deploy |
+| Checkout | limpo em `dev` (`4b2cbff` = `origin/dev`); worktree única (a principal); sem stash; sem arquivos sujos | `git status --short` (vazio), `git worktree list`, `git stash list` |
+| `dev` | `4b2cbff` = `origin/dev` (merge do PR #461, ciclo 122) | `git rev-parse --short origin/dev` |
+| `main` | `50becca` = `origin/main` (merge do PR #459 pelo SWE em 2026-12-12T13:18:26Z) | `gh pr view 459` |
+| Topologia | `origin/main` **é** ancestral de `origin/dev` (exit 0); `main...dev = 0 4` (dev 4 à frente: reconciliação #460 + ciclo 122) | `git merge-base --is-ancestor origin/main origin/dev`, `git rev-list --left-right --count` |
+| PR aberto | único: **#462** `dev → main` (promoção do ciclo 122), MERGEABLE, fila do SWE | `gh pr list --state open` |
+| CI/CD | **nenhum check falhando**: runs 48981954906 e 48981991844 (head `4b2cbff`) success — heavy gate + agregador `verify.sh (MDMV satellite gate)` pass nos dois | `gh pr checks 462`, `gh run list --branch dev` |
+| Gate autoritativo | `verify.sh` local (fmt → clippy pedantic → nextest → deny → audit → suíte Python do Nautilus pinada em 30 → `docs_gates.sh` → npm ci → svelte-check → vitest → playwright → secrets) **mais** job CI-heavy (crate Tauri, testes reais vs `rclone rcd` `--ignored`, smoke de janela Tauri real, build/staging dos plugins Dolphin, probe de instalação limpa, probe de latência) — verde local não substitui check remoto | `verify.sh`, `.github/workflows/ci.yml` |
+| Release/deploy | tags `v0.0.1-alpha`, `v0.0.2-alpha`, `v0.0.3-alpha` existem; bump para `0.0.4-alpha` **pendente** (decisão SWE); deploy é consequência do merge em `main` pelo SWE, nunca do agente | `git tag --list`, `release.yml` (asset-gated no-op sem bump) |
 | Tag `v0.1.0` | pertence ao legado Python (`bc9995d`, 2025-09-15), **não** a este produto | `git show -s v0.1.0` |
-| T001–T040 | **0 marcados `[x]`** | `specs/*/tasks.md`; marcação exige `[EV]` por tarefa ou autorização B9 |
+| T001–T040 (spec 001) | **0 marcados `[x]`** no arquivo (idem spec 002: 0/20) — divergência de bookkeeping: o código existe e está mergeado, mas marcar exige `[EV]` por tarefa ou autorização do operador, nunca inferência | `specs/001-…/tasks.md`, `specs/002-…/tasks.md` |
+| Specs 003/004/005 | tasks todas marcadas e implementadas: 003 = 7/7, 004 = 8/8, 005 = 12/12 | `specs/003-…/tasks.md` etc. |
 
-Números podem variar por ambiente: Playwright depende de Chromium local; permissões Windows e FUSE real seguem `[NV]`.
-
-O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este satélite entre as frentes acompanhadas. **0% do caminho deste projeto está mapeado no roadmap do HQ**; o progresso abaixo deriva de `spec.md`/`tasks.md`.
+O progresso abaixo deriva de `spec.md`/`tasks.md`, do código mergeado e dos runs de CI citados. Percentuais por trilha/superfície são estimativas de leitura (metodologia na §3), não gates.
 
 ## 2. Progresso por trilha
 
 | Trilha | % | O que está pronto | Gap principal |
 |---|---:|---|---|
-| Fundação, workspace e gates | 100% | crates, toolchain, CI, 4 gates SDD, secrets, supply chain | — |
-| Domínio canônico e portas | 95% | 10 estados, `PathStatus`, 5 portas, classificação, staleness, geração, lifecycle puro | endpoint de status upstream real |
-| Adaptadores RC | 90% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, chunked, CRUD de remotes no adaptador, `/mount/listmounts` | teste permanente com `rclone rcd` real; `/vfs/file-status` upstream `[NV]` |
-| Persistência de preferências | 100% | `FileStateStore`, `PathValidator`, `SecureFileCreator` 0o600, proptest | permissões Windows `[NV]` |
-| P1 — Painel | ~85% | pipeline de status, shell VFS Observatory, espectro/filtros, auto-refresh 2 s, `PathManager` em `?paths=`, timestamp por arquivo, foco acessível no erro, aviso de overlay indisponível, tema claro/escuro e guia `/design-system`; mocks, e2e | consulta real ao `rclone rcd` ponta a ponta, descoberta automática das entradas visíveis, p95 medido, janela Tauri real |
-| Design system | implementado; R4/a11y pendente | tokens MDMV, temas, 10 estados, componentes, guia vivo, `PRODUCT.md`/`DESIGN.md`, capturas | contraste medido, axe/leitor de tela, janela Tauri real `[NV]` |
-| P2 — Overlays | ~10% | `OverlayDecisionService` puro + agregação de capabilities + aviso FR-007 no painel | zero adaptadores (Explorer/Finder/Nemo/Nautilus/Dolphin), zero contratos por SO, zero detecção real de capacidade |
-| P3 — Remotes | ~75% | `RemoteService`, CRUD no adaptador RC, listagem read-only, lifecycle por remote via `/mount/listmounts`, badge no painel, criação/remoção/edição de parâmetros pela GUI (`create_remote`/`remove_remote`/`update_remote`) | conectar e desconectar; fluxo de reconexão (FR-018). WIP local não mesclado existe em `.specify/queue/worktrees/connect-disconnect` (`[NV]`) |
-| P4 — Android | 0% | — | `DocumentsProvider`/SAF, projeto Kotlin, ponte de status, testes de dispositivo |
-| Validação e release | ~15% | gates locais/CI, ledgers de evidência, R1/R3/R6, matriz bind/auth, `.deb` debug provado na CI (ciclo 046) | R4 com capturas SC-001–SC-008, SC-005/SC-008, R7, anexar bundle à release, deploy |
+| Fundação, workspace e gates | 100% | crates, toolchain pinado, CI path-aware (light/heavy), 4 gates SDD, secrets, supply chain (`deny`/`audit`) | — |
+| Domínio canônico e portas | ~95% | 10 estados, `PathStatus`, portas RPITIT, classificação, staleness, geração, lifecycle, `StatusService` em lotes | contrato de status upstream real (`/vfs/file-status`, issue #8779 do rclone) segue `[NV]` — os dois parsers existem e passam 20/20 em fixtures |
+| Adaptadores RC | ~95% | HTTP loopback/Basic auth/5 s, fork+upstream 20/20, chunked, CRUD + mount/unmount de remotes, `/mount/listmounts`; testes reais vs `rclone rcd` rodam no CI-heavy (`--ignored`) e a janela Tauri real é exercitada pelo smoke na CI | comportamento contra daemon upstream real em produção segue `[NV]` |
+| Persistência de preferências | infra 100%; fiação no app 0% | `FileStateStore` (atômico, `0o600`, rejeita chaves estranhas), `PathValidator` (40 saltos de symlink), `SecureFileCreator`, proptest — tudo em `libs/infra`, **sem uso pelo app Tauri** | a GUI persiste só o tema em `localStorage` (`vfs-observatory-theme`); fiar o `FileStateStore` ou emendar o invariante é decisão pendente |
+| P1 — Painel | ~95% (Linux) | pipeline de status ponta a ponta (RC → `HttpRcClient` → `parse_contract` → `StatusService` → `StatusDto` → store → UI), shell VFS Observatory, espectro/filtros, auto-refresh 2 s single-flight, `?paths=`, descoberta automática (`discover_paths`), timestamp por arquivo, foco acessível no erro, aviso FR-007, tema claro/escuro, guia `/design-system`; R4-1 (P1+P3 desktop Linux) **aprovado pelo SWE em 2026-12-09 com ressalva** | R4 completo formal; auditoria axe/leitor de tela |
+| Design system | implementado; R4/a11y pendente | tokens MDMV, temas, 10 estados com texto+ícone+tom, componentes, guia vivo, `PRODUCT.md`/`DESIGN.md`, capturas | `validate.md` da spec 002 com **R4 não emitido** (assinatura SWE); axe ausente; Tailwind v4/shadcn/lucide prescritos e não ligados (dívida 4 da ADR 0007) |
+| P2 — Overlays | Linux ~100%; multipataforma ~40% | projeção efêmera TTL (ADR 0005) + payload Python embutido (script + 6 SVGs + 24 PNGs sized) para Nautilus/Nemo/Caja, plugins C++ do Dolphin (overlay + ações) construídos em container na CI e embarcados no `.deb` com hash conferido, broker Unix de ações lite (spec 005: refresh + link público gated, sem credencial no plugin), detecção de capacidade e instalação per-user | Explorer (Windows) e Finder Sync (macOS): 0%; compatibilidade Qt/KF do `.so` embarcado em máquinas variadas `[NV]` |
+| P3 — Remotes | ~95% | CRUD, lifecycle via `/mount/listmounts`, conectar/desconectar (`mount_remote`/`unmount_remote`), reconexão FR-018 (invalida status sob o mount ao desconectar; refresh imediato ao conectar), validação de nome, erros fixos sem segredo | R4-1 já aprovado com ressalva; cenários reais de FUSE neste host `[NV]` (sem permissão `fusermount3`) |
+| P4 — Android | 0% | — | `DocumentsProvider`/SAF, projeto Kotlin, ponte de status, testes de dispositivo; sem device/emulador nem toolchain (`gradle`/`kotlinc`) confirmados neste host |
+| Validação e release | ~60% | gates locais + CI-heavy com probes (smoke de janela real, instalação limpa em container, latência formal), workflow de regressão tripla (SC-008, semanal/dispatch), `.deb` instalável com payload completo, `validate.md` das 5 specs e `release.md` das 5 (spec 003 com R4+R7 emitidos) | R4 formal pendente nas specs 002/004/005; R7 só na 003; bump `0.0.4-alpha` e publicação são decisão SWE |
 
 ## 3. Progresso por tarefa
+
+Tabela de leitura em 2026-12-05 (preservada como baseline histórico):
 
 | Fase | Tarefas | Completas | Parciais | Intocadas |
 |---|---|---:|---:|---:|
@@ -55,11 +52,9 @@ O roadmap consolidado do HQ (`~/development/MDMV/ROADMAP.md`) não lista este sa
 | 7 — Polish | T037–T040 | 1 | 2 | 1 |
 | **Total** | **40** | **13** | **16** | **11** |
 
-- **Completas (13):** T001–T005, T007, T009, T011, T012, T017, T019, T029, T040.
-- **Parciais (16):** T006, T008, T010, T013, T014, T015, T016, T018, T022, T026, T027, T028, T030, T032, T037, T039.
-- **Intocadas (11):** T020, T021, T023, T024, T025, T031, T033, T034, T035, T036, T038.
+**Atualização 2026-12-12 (leitura, não marcação):** desde a baseline, entraram por specs próprias e ciclos mergeados — overlays Linux completos + projeção/broker (specs 003–005; substitui a arquitetura prevista em T020–T025, cujos arquivos como escritos — ex.: `tests/contract/overlay_windows_explorer.rs`, `libs/domain/tests/overlay_decision_proptest.rs` — não existem), conectar/desconectar + reconexão FR-018 (T031), script e suíte de regressão (T038), descoberta automática de entradas e integração real com `rcd` na CI. Permanecem intocadas como escritas: adaptadores Windows/macOS (T023/T024), Android/SAF (T033–T036) e o painel egui de T018 (substituído pela GUI Tauri, desvio registrado). `tasks.md` das specs 001/002 continua com 0 `[x]` por disciplina de evidência — a divergência é de bookkeeping, não de código.
 
-**Estimativa:** ~52% ponderado por tarefa (13 completas + metade das 16 parciais). Por superfície de produto — 4 plataformas, 5 integrações de gerenciador, SAF — o avanço real é **~35%**, porque as tarefas ausentes são as de maior esforço (overlays por SO e Android). Nenhuma tarefa recebe `[x]` enquanto faltar `[EV]` por tarefa.
+**Estimativa revisada:** escopo Linux do produto ~95% (faltam assinaturas formais de R4 e itens `[NV]` de compatibilidade); promessa multiplataforma completa ~60% por superfície (1/4 plataformas — Linux —; 4/4 gerenciadores Linux entregues contra 3/3 do SC-002; Windows, macOS e Android a 0%). Em 2026-12-05 a leitura era ~52% por tarefa e ~35% por superfície.
 
 Desvios de implementação que não contam como pendência: o código vive em `libs/domain/src/model.rs` e `service/*.rs` (não em `model/`), e o painel egui de T018 (`apps/status-bar/`) não foi construído — a GUI Tauri cobre o caso de uso.
 
@@ -68,50 +63,52 @@ Desvios de implementação que não contam como pendência: o código vive em `l
 ### M0 — Fundação (concluída)
 Workspace Aroeira adaptado, toolchain 1.100.0, `verify.sh`, CI, gates SDD, fixtures de contrato, crates `rclone-domain`/`rclone-infra`.
 
-### M1 — P1 Painel (MVP parcial, ~85%)
-Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), command assíncrono, shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, `PathManager` em `?paths=`, timestamp da última observação por arquivo, foco acessível no erro (retry na falha, heading na recuperação, sem roubo de foco), aviso FR-007 quando não há overlay, PBT e contratos.
-Falta: consulta real ao `rclone rcd` ponta a ponta no app; descoberta automática das entradas visíveis; teste de integração permanente com `rclone rcd` (a verificação local de `list_remotes` não é versionada); p95 medido com RC real; captura da janela Tauri real.
+### M1 — P1 Painel (quase concluído no Linux, ~95%)
+Concluído: modelo canônico, `StatusService` (classificação, lote, retry limitado, present-current), pipeline RC real ponta a ponta exercitado na CI (integração permanente vs `rclone rcd`, descoberta automática, smoke de janela Tauri real, probe formal de latência), shell VFS Observatory com auto-refresh de 2 s, espectro/filtros, estados degradados, tema claro/escuro e guia `/design-system`.
+Falta: R4 completo formal (o R4-1 de P1+P3 já foi aprovado pelo SWE com ressalva); auditoria axe/leitor de tela.
 
 ### M1.5 — Design system VFS Observatory (implementado; R4/a11y pendente)
-Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estados canônicos, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md` e capturas em `docs/design-system/`. Contraste medido, leitor de tela e janela Tauri real seguem `[NV]`.
+Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estados canônicos, guia vivo `/design-system`, `PRODUCT.md`/`DESIGN.md`, capturas. Pendente: R4 da spec 002 (`validate.md` existe, aprovação não emitida), axe, decisão sobre Tailwind v4 (dívida 4 da ADR 0007: ligar ou emendar a ADR 0001).
 
-### M2 — P2 Overlays (não iniciado, ~10%)
-Concluído parcialmente: `OverlayDecisionService` puro e `OverlaySupport`; aviso FR-007 no painel quando nenhum adaptador está disponível.
-Falta: adaptadores Windows/macOS/Linux, contratos de overlay por gerenciador, detecção real de capacidade, atualização incremental por geração (FR-006), medição p95.
+### M2 — P2 Overlays (Linux concluído; Windows/macOS não iniciados)
+Concluído no Linux: projeção efêmera com TTL lida em O(1) pelos plugins, payload Python embutido por `include_bytes!` (precedência override-completo-ou-erro-fixo, PNGs sized para o Nautilus), plugins C++ do Dolphin (emblemas + ações) com build em container na CI/release e staging com hash no `.deb`, broker de ações lite no app (refresh + link público gated), detecção de capacidade e instalação/remoção per-user pela GUI.
+Falta: Explorer (Windows) e Finder Sync (macOS) — sem venue neste host; compatibilidade do `.so` do Dolphin em máquinas Qt/KF variadas `[NV]` até lab em alvo.
 
-### M3 — P3 Remotes (parcial, ~75%)
-Concluído: validação de nome/provider, CRUD no `HttpRcClient` (`/config/create|update|delete`), listagem read-only via Tauri, projeção local `Invalid → Connected → Disconnected`, lifecycle por remote via `/mount/listmounts` com badge no painel, criação pelo formulário (`create_remote`), remoção (`remove_remote`, confirmação) e edição de parâmetros por remote (`update_remote`, editor `chave=valor`, erros fixos e sem segredo).
-Falta: conectar e desconectar pela GUI; fluxo de reconexão por comando (FR-018). Existe WIP local não mesclado em `.specify/queue/worktrees/connect-disconnect` (`feature/042-remote-connect-disconnect`, sujo), sem `[EV]` de gates/merge.
+### M3 — P3 Remotes (quase concluído, ~95%)
+Concluído: CRUD no `HttpRcClient`, lifecycle via `/mount/listmounts`, criação/remoção/edição pela GUI, conectar e desconectar (`mount_remote`/`unmount_remote`), reconexão FR-018 consolidada (invalidação sob o mount + refresh imediato, com testes unitários e e2e).
+Falta: validação em mount FUSE real neste host segue `[NV]` por permissão; R4-1 já aprovado com ressalva.
 
-### M4 — P4 Android (não iniciado)
-Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin.
+### M4 — P4 Android (não iniciado, 0%)
+Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin — e venue (device/emulador + toolchain) a confirmar.
 
-### M5 — Hardening e validação (parcial)
-Concluído: segurança de path/symlink, 0o600, bind/auth, secrets, supply chain, 10k em 4 lotes.
-Falta: R4 com capturas SC-001–SC-008, matriz FUSE/rclone real, regressão tripla (SC-008), instalação limpa 4/4+3/3, matriz Windows/macOS, performance medida em produto.
+### M5 — Hardening e validação (substancial, ~60–70%)
+Concluído: segurança de path/symlink, `0o600`, matriz bind/auth, secrets, supply chain, 10k em lotes, CI-heavy com integração real vs `rcd`, smoke de janela, instalação limpa em container, latência formal, workflow de regressão tripla.
+Falta: R4 formal das specs 002/004/005 (SWE), matriz Windows/macOS, axe, e os itens `[NV]` de compatibilidade em máquinas variadas.
 
-### M6 — Release (não iniciado)
-Falta: `README` de produto (T039), `regression_runs` (T038), SemVer/changelog vinculando FR/T/bug, rollback, comunicação, anexar o bundle (hoje `bundle.active = true`, targets `["deb"]`, artefato debug na CI desde o ciclo 046) à release publicada, decisão humana de `dev → main` e deploy. O tag `v0.1.0` existente é do legado Python.
+### M6 — Release (mecanismo pronto; ato pendente de decisão)
+Pronto: `.deb` instalável construído na CI com payload completo (plugins Dolphin embarcados + payload Python embutido), workflow `release.yml` asset-gated por tag, tags até `v0.0.3-alpha`, `release.md` das cinco specs (spec 003 com R7 emitido).
+Falta (decisão SWE): bump para `0.0.4-alpha` (mexendo junto em `tauri.conf.json` + `Cargo.toml` do crate Tauri), anexação/publicação do bundle na GitHub Release, deploy. O tag `v0.1.0` existente é do legado Python. `README.md` raiz ainda descreve o legado Python/GTK — README de produto é pendência documental conhecida.
 
 ## 5. Próximos passos 80/20
 
-1. **Reconciliar topologia `main -> dev`** (PR #230 deixou `main` 1 commit à frente; `main` não é ancestral de `dev`). Usar/fechar o fluxo do worktree `reconcile-post230` com evidência.
-2. **Fechar connect/disconnect de remotes (P3/FR-010)**: o worktree `connect-disconnect` tem WIP sujo local; validar, testar, revisar e só então promover. Manter credenciais fora do IPC.
-3. **Fechar o P1 de verdade:** integração permanente com `rclone rcd` real em loopback, descoberta de entradas visíveis, p95 com 100 arquivos e captura da janela Tauri.
-4. **Um overlay Linux primeiro** (Nemo ou Nautilus) como prova de arquitetura, com contrato e medição; replicar depois.
-5. **Android SAF mínimo** somente após P1 estável, com emulador e `DocumentsProvider`.
-6. **R4/R7:** montar a matriz de SCs com capturas reais; release e deploy são decisão humana.
+1. **Promoção #462 (`dev → main`)**: merge é do SWE; após o merge, reconciliação `main → dev` (o ciclo seguinte a abre/colhe, como em #457/#460).
+2. **Decisões SWE pendentes**: bump/tag `0.0.4-alpha` e emissão formal do R4 das specs 002/004/005 sobre os `validate.md` já escritos (a spec 001 tem R4-1 aprovado; a 003, R4+R7 emitidos).
+3. **Portaria da dívida 4 da ADR 0007**: ligar Tailwind v4 (e afins) ou emendar a ADR 0001 — decisão própria, não subproduto cosmético. A dívida 5 (necessidade dos pins exatos do Tauri) pode ser registrada no mesmo ciclo de toolchain.
+4. **Decisão de persistência**: fiar `FileStateStore` no app Tauri ou emendar o invariante para refletir o tema em `localStorage` como estado completo da GUI.
+5. **Windows/macOS e Android**: assess próprio por plataforma, somente com venue confirmada (SO/device/toolchain); fora dela, permanecem `[NV]`, não estimativa.
+6. **A11y**: auditoria axe somente com violação demonstrada ou como parte do R4 formal — gate novo sem falso-verde provado é inelegível pelo critério 80/20.
 
 ## 6. Riscos e dependências
 
-- Contrato upstream do rclone (issue #8779) segue `[NV]`; o desenho de dois adaptadores é a mitigação, não uma garantia.
-- Topologia atual quebrada para promoção: `origin/main` (`594458f`, PR #230) está 1 commit à frente de `origin/dev` (`ea86a34`); é preciso reconciliação `main -> dev` antes de novo ciclo `dev -> main`.
-- Sem dispositivo/emulador Android e sem `gradle`/`kotlinc` (`adb` está presente): P4 não é executável agora.
-- Sem FUSE/overlays reais instalados, P2 permanece arquitetural até haver ambiente.
-- `verify.sh` não cobre o crate Tauri; o CI cobre. Gate raiz verde não significa app instalável.
-- Branch local `pr181` (1 commit à frente de `dev`, 84 atrás) e `origin/revert-156-feature/015-rc-client` (`f9060b3`) permanecem preservadas como não mescladas; não apagar sem decisão.
-- Worktree `connect-disconnect` tem mudanças locais não commitadas (`[NV]`, risco de perda/confusão se não for tratado).
+- Contrato upstream do rclone (issue #8779) segue `[NV]`; o desenho de dois adaptadores (fork/upstream) é a mitigação, não uma garantia.
+- Topologia saudável neste momento (`main` ancestral de `dev`, exit 0); cada merge de promoção pelo SWE exige nova reconciliação `main → dev` antes da promoção seguinte.
+- Sem device/emulador Android e sem `gradle`/`kotlinc` confirmados: P4 não é executável agora.
+- Sem venue Windows/macOS neste host: overlays dessas plataformas não têm como ser provados aqui.
+- Compatibilidade Qt/KF do `.so` do Dolphin embarcado em máquinas variadas segue `[NV]` até lab em alvo (proveniência do payload entregue está resolvida: build hasheado + staging conferido).
+- `verify.sh` não cobre o crate Tauri; o CI-heavy cobre. Gate raiz verde não significa app instalável.
+- Divergência de bookkeeping: `tasks.md` das specs 001/002 com 0 `[x]` apesar do código mergeado — não tratar a lista como backlog de código nem marcá-la sem `[EV]` por tarefa.
+- Branches preservadas como não mescladas: `pr181` (local) e `origin/revert-156-feature/015-rc-client` (remota); não apagar sem decisão.
 
 ## 7. Definição de pronto
 
-O projeto estará completo quando: P1–P4 funcionarem nas quatro plataformas e três gerenciadores Linux; SC-001–SC-008 tiverem evidência datada; R4 aprovado; R7 com SemVer/changelog/rollback; instalação limpa e regressão tripla verdes; release/deploy aprovados por humano. Até lá, nenhuma marcação de T### ou declaração de "completo" é válida.
+O projeto estará completo quando: P1–P4 funcionarem nas quatro plataformas e três gerenciadores Linux; SC-001–SC-008 tiverem evidência datada; R4 aprovado; R7 com SemVer/changelog/rollback; instalação limpa e regressão tripla verdes; release/deploy aprovados por humano. Até lá, nenhuma marcação de T### ou declaração de "completo" é válida. No recorte Linux já entregue, o restante é formal: assinaturas de R4, bump/publicação e os `[NV]` de compatibilidade acima.
