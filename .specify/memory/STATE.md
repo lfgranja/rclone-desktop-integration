@@ -1,3 +1,10 @@
+## 2026-12-12 — promoção #447 mergeada pelo SWE; ciclo 114 absorvido
+
+- **Promoção `[EV]`**: SWE mergeou o #447 (`dev → main`) em 2026-12-12T04:31:09Z como `b23504c`; o `release.yml` no push foi no-op rápido (run 48931172285, success em ~20s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#448, `d89e27c`); `main` ancestral de `dev` verificado ao vivo.
+- **Absorvido na promoção `[EV]`**: ciclo 114 (build CI dos plugins Dolphin — dívida 6 da ADR 0007 passo 1: `dolphin_build.sh` + workflow `dolphin-build` com artefato SHA256 e digest da imagem; hashes idênticos local/runner; PR #446). Embedding/staging dos `.so` no release segue aberto; dívidas 4–5 da ADR 0007 (Tailwind, pins exatos) também seguem abertas.
+- **Ledger `[EV]`**: sessão do ciclo 114 `done/passed` com manifesto; worktrees e branches mergeadas removidas (local+remoto). Preservadas intactas: `pr181` (local) e `revert-156-feature/015-rc-client` (remota).
+- **Pendente do SWE `[NV]`**: bump/tag `0.0.4-alpha` e emissão formal de R4 para os escopos 004/005 — decisões humanas sinalizadas no PR #436; este bloco não afirma emissão alguma.
+
 ## 2026-12-12 — promoção #443 mergeada pelo SWE; ciclo 112 absorvido
 
 - **Promoção `[EV]`**: SWE mergeou o #443 (`dev → main`) em 2026-12-12T03:11:57Z como `2e79b78`; o `release.yml` no push foi no-op rápido (run 48923690125, success em ~9s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#444, `d49e29a`); `main` ancestral de `dev` verificado ao vivo.
