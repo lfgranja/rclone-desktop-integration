@@ -5,8 +5,9 @@ use std::future::Future;
 
 use crate::error::{AuthError, OverlayActionError, OverlayError, StatusError, StoreError};
 use crate::model::{
-    AuthSession, CredentialRef, ManagedPath, MenuActionItem, MountEntry, OverlayCapabilities,
-    OverlayDecision, PathStatus, Preference, RcConfig, RemoteConfig,
+    AuthSession, CopyOutcome, CredentialRef, ManagedPath, MenuActionItem, MountEntry,
+    OverlayCapabilities, OverlayDecision, PathStatus, Preference, RcConfig, RemoteConfig,
+    RemoteQuota, TransferSnapshot,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -144,6 +145,57 @@ pub trait RcClient: Send + Sync {
         &self,
         mount_point: &str,
     ) -> impl Future<Output = Result<(), StatusError>> + Send;
+
+    /// Copies one file from `src_fs`/`src_remote` to `dst_fs`/`dst_remote`
+    /// (spec 006). The destination filesystem is supplied by the caller
+    /// (app-side for local copies); adapters forward it verbatim and never
+    /// derive it from the source.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn copy_file(
+        &self,
+        src_fs: &str,
+        src_remote: &str,
+        dst_fs: &str,
+        dst_remote: &str,
+    ) -> impl Future<Output = Result<CopyOutcome, StatusError>> + Send;
+
+    /// Snapshots the endpoint's running/finished jobs and in-flight
+    /// transfers (spec 006). This is a read-only observation: it never
+    /// implies a paused or resumable transfer.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn transfer_snapshot(
+        &self,
+    ) -> impl Future<Output = Result<TransferSnapshot, StatusError>> + Send;
+
+    /// Stops the job with the given identifier (spec 006). Stopping is
+    /// final: no resume is promised by this port.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when the job is unknown to the
+    /// endpoint, and [`StatusError`] otherwise on transport failure.
+    fn stop_job(&self, job_id: &str) -> impl Future<Output = Result<(), StatusError>> + Send;
+
+    /// Returns the quota/usage snapshot for `fs`, or `Ok(None)` when the
+    /// backend has no quota feature (spec 006). `None` is an explicit
+    /// unavailable state, never a zero measurement.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn remote_quota(
+        &self,
+        fs: &str,
+    ) -> impl Future<Output = Result<Option<RemoteQuota>, StatusError>> + Send;
 }
 
 /// Broker for user-initiated file-manager actions over mounted remotes

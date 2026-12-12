@@ -10,11 +10,12 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
-use std::time::Duration;
+use std::sync::RwLock;
+use std::time::{Duration, Instant};
 
 use rclone_domain::{
-    ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig, StatusError,
-    StatusSource,
+    CopyOutcome, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig,
+    RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
 };
 use serde_json::Value;
 
@@ -35,6 +36,8 @@ pub struct HttpRcClient {
     config: RcConfig,
     credential: Vec<u8>,
     contract: RcContractConfig,
+    about_cache: RwLock<BTreeMap<String, (bool, Instant)>>,
+    expire_proofs: RwLock<BTreeMap<String, bool>>,
 }
 
 /// A validated, parsed loopback endpoint.
@@ -61,6 +64,8 @@ impl HttpRcClient {
             config,
             credential,
             contract,
+            about_cache: RwLock::new(BTreeMap::new()),
+            expire_proofs: RwLock::new(BTreeMap::new()),
         }
     }
 
@@ -158,16 +163,7 @@ impl HttpRcClient {
     /// Returns [`StatusError`] when the endpoint rejects the request or its
     /// response is not valid JSON.
     pub fn operations_fsinfo_public_link(&self, fs: &str) -> Result<bool, StatusError> {
-        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs }))
-            .map_err(|_| StatusError::Unavailable)?;
-        let value = self.config_request("/operations/fsinfo", &body)?;
-        let flag = value
-            .get("features")
-            .and_then(|features| features.get("PublicLink"))
-            .or_else(|| value.get("PublicLink"))
-            .and_then(Value::as_bool)
-            .unwrap_or(false);
-        Ok(flag)
+        self.fsinfo_feature(fs, "PublicLink")
     }
 
     /// Obtains a public link for `remote` on `fs` via
@@ -194,6 +190,248 @@ impl HttpRcClient {
         }
         Ok(url.to_owned())
     }
+
+    /// Records, app-side, whether backend `fs` has recorded proof of
+    /// honouring link expiry (spec 006, FR-009). Proof is registered by the
+    /// caller that ran the lab; this client never invents it.
+    pub fn record_expire_proof(&self, fs: &str, proven: bool) {
+        match self.expire_proofs.write() {
+            Ok(mut proofs) => {
+                proofs.insert(fs.to_owned(), proven);
+            }
+            Err(poisoned) => {
+                poisoned.into_inner().insert(fs.to_owned(), proven);
+            }
+        }
+    }
+
+    /// Reports whether expiry proof is recorded for `fs`.
+    #[must_use]
+    pub fn expire_proven(&self, fs: &str) -> bool {
+        match self.expire_proofs.read() {
+            Ok(proofs) => proofs.get(fs).copied().unwrap_or(false),
+            Err(poisoned) => poisoned.into_inner().get(fs).copied().unwrap_or(false),
+        }
+    }
+
+    /// Obtains a public link requesting `expire` via `/operations/publiclink`
+    /// (spec 006, FR-009). Refused with `Unavailable` — before any RPC —
+    /// unless proof for `fs` was recorded via
+    /// [`Self::record_expire_proof`]. The shipped broker path never calls
+    /// this. When a proven backend still ignores `expire`, the returned
+    /// link simply does not expire.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request, the
+    /// response lacks a `url` string, or the JSON is invalid.
+    pub fn operations_public_link_with_expire(
+        &self,
+        fs: &str,
+        remote: &str,
+        expire: &str,
+    ) -> Result<String, StatusError> {
+        if !self.expire_proven(fs) {
+            return Err(StatusError::Unavailable);
+        }
+        let body = serde_json::to_vec(
+            &serde_json::json!({ "fs": fs, "remote": remote, "expire": expire }),
+        )
+        .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/publiclink", &body)?;
+        let url = value
+            .get("url")
+            .and_then(Value::as_str)
+            .ok_or(StatusError::Unavailable)?;
+        if url.is_empty() || url.chars().any(|c| c.is_control() || c == ' ' || c == '\t') {
+            return Err(StatusError::Unavailable);
+        }
+        Ok(url.to_owned())
+    }
+
+    /// Starts an asynchronous copy of one file via `/operations/copyfile`
+    /// (spec 006). The destination filesystem is forwarded verbatim; for a
+    /// local copy the caller supplies `dst_fs = "/"`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or the
+    /// response is not valid JSON.
+    pub fn operations_copy_file(
+        &self,
+        src_fs: &str,
+        src_remote: &str,
+        dst_fs: &str,
+        dst_remote: &str,
+    ) -> Result<CopyOutcome, StatusError> {
+        let body = serde_json::to_vec(&serde_json::json!({
+            "_async": true,
+            "srcFs": src_fs,
+            "srcRemote": src_remote,
+            "dstFs": dst_fs,
+            "dstRemote": dst_remote,
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/copyfile", &body)?;
+        let job_id = value.get("jobid").and_then(|job| match job {
+            Value::Number(number) => number.as_u64().map(|id| id.to_string()),
+            Value::String(text) if !text.is_empty() => Some(text.clone()),
+            _ => None,
+        });
+        Ok(CopyOutcome::new(job_id))
+    }
+
+    /// Snapshots jobs and in-flight transfers via `/core/stats` and
+    /// `/job/list` (spec 006). Read-only: nothing here pauses or resumes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when either request is rejected or the
+    /// responses are not valid JSON.
+    pub fn core_transfer_snapshot(&self) -> Result<TransferSnapshot, StatusError> {
+        let stats = self.config_request("/core/stats", b"{}")?;
+        // Absent or malformed fields are an explicit unavailable: an empty
+        // snapshot is only ever a daemon that truly reported no transfers.
+        let transferring_entries = stats
+            .get("transferring")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?;
+        let transferring = transferring_entries
+            .iter()
+            .filter_map(|entry| {
+                let name = entry.get("name")?.as_str()?;
+                Some(TransferView::new(
+                    name,
+                    entry.get("percentage").and_then(json_percentage),
+                    entry.get("bytes").and_then(json_u64),
+                    entry.get("size").and_then(json_u64),
+                ))
+            })
+            .collect::<Vec<_>>();
+        let jobs = self.config_request("/job/list", b"{}")?;
+        let ids = |key: &str| -> Result<Vec<String>, StatusError> {
+            let entries = jobs
+                .get(key)
+                .and_then(Value::as_array)
+                .ok_or(StatusError::Unavailable)?;
+            Ok(entries
+                .iter()
+                .filter_map(|entry| match entry {
+                    Value::Number(number) => number.as_u64().map(|id| id.to_string()),
+                    Value::String(text) if !text.is_empty() => Some(text.clone()),
+                    _ => None,
+                })
+                .collect::<Vec<_>>())
+        };
+        Ok(TransferSnapshot::new(
+            transferring,
+            ids("running")?,
+            ids("finished")?,
+        ))
+    }
+
+    /// Stops one job via `/job/stop` (spec 006). Stopping is final; this is
+    /// never labelled pause or resume anywhere in the product.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or the
+    /// response is not valid JSON.
+    pub fn job_stop(&self, job_id: &str) -> Result<(), StatusError> {
+        if job_id.is_empty() {
+            return Err(StatusError::Unavailable);
+        }
+        let job_value = job_id
+            .parse::<i64>()
+            .map_or_else(|_| Value::String(job_id.to_owned()), Value::from);
+        let body = serde_json::to_vec(&serde_json::json!({ "jobid": job_value }))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/job/stop", &body)?;
+        Ok(())
+    }
+
+    /// Returns the quota snapshot for `fs` via `/operations/about` when the
+    /// backend advertises the `About` feature, or `Ok(None)` when it does
+    /// not (spec 006). `None` is explicit unavailability, never zeros.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when either request is rejected or the
+    /// responses are not valid JSON.
+    pub fn operations_about(&self, fs: &str) -> Result<Option<RemoteQuota>, StatusError> {
+        if !self.cached_about_feature(fs)? {
+            return Ok(None);
+        }
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/about", &body)?;
+        let measure = |key: &str| value.get(key).and_then(json_u64);
+        let quota = RemoteQuota::new(
+            measure("total"),
+            measure("used"),
+            measure("free"),
+            measure("trashed"),
+            measure("objects"),
+        );
+        // A backend advertising About but reporting no measure at all is
+        // not a measurement: surface explicit unavailability, never zeros.
+        if quota == RemoteQuota::default() {
+            return Ok(None);
+        }
+        Ok(Some(quota))
+    }
+
+    /// Returns the cached `About` feature flag for `fs` (spec 006, FR-008):
+    /// a live `fsinfo` probe happens only on a cache miss or expiry (300 s),
+    /// never per quota call within the TTL.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when a needed probe is rejected or the
+    /// in-memory cache lock is poisoned.
+    fn cached_about_feature(&self, fs: &str) -> Result<bool, StatusError> {
+        let now = Instant::now();
+        if let Ok(cache) = self.about_cache.read() {
+            if let Some(&(supported, expires)) = cache.get(fs) {
+                if expires > now {
+                    return Ok(supported);
+                }
+            }
+        }
+        let supported = self.fsinfo_feature(fs, "About")?;
+        let expires = now + Duration::from_secs(300);
+        match self.about_cache.write() {
+            Ok(mut cache) => {
+                cache.insert(fs.to_owned(), (supported, expires));
+            }
+            Err(poisoned) => {
+                poisoned
+                    .into_inner()
+                    .insert(fs.to_owned(), (supported, expires));
+            }
+        }
+        Ok(supported)
+    }
+
+    /// Reports whether `fs` advertises `feature` via `/operations/fsinfo`.
+    /// A missing feature flag reads as unsupported.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint rejects the request or its
+    /// response is not valid JSON.
+    fn fsinfo_feature(&self, fs: &str, feature: &str) -> Result<bool, StatusError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/fsinfo", &body)?;
+        let flag = value
+            .get("features")
+            .and_then(|features| features.get(feature))
+            .or_else(|| value.get(feature))
+            .and_then(Value::as_bool)
+            .unwrap_or(false);
+        Ok(flag)
+    }
 }
 
 impl fmt::Debug for HttpRcClient {
@@ -203,6 +441,8 @@ impl fmt::Debug for HttpRcClient {
             .field("config", &self.config)
             .field("contract", &self.contract)
             .field("credential", &"<redacted>")
+            .field("about_cache", &"<cached>")
+            .field("expire_proofs", &"<registry>")
             .finish()
     }
 }
@@ -389,12 +629,92 @@ impl RcClient for HttpRcClient {
         self.config_request("/mount/unmount", &body)?;
         Ok(())
     }
+
+    /// Copies one file via `/operations/copyfile` (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    async fn copy_file(
+        &self,
+        src_fs: &str,
+        src_remote: &str,
+        dst_fs: &str,
+        dst_remote: &str,
+    ) -> Result<CopyOutcome, StatusError> {
+        std::future::ready(()).await;
+        self.operations_copy_file(src_fs, src_remote, dst_fs, dst_remote)
+    }
+
+    /// Snapshots jobs and transfers via `/core/stats` + `/job/list` (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    async fn transfer_snapshot(&self) -> Result<TransferSnapshot, StatusError> {
+        std::future::ready(()).await;
+        self.core_transfer_snapshot()
+    }
+
+    /// Stops one job via `/job/stop` (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    async fn stop_job(&self, job_id: &str) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        self.job_stop(job_id)
+    }
+
+    /// Returns the quota for `fs` via `/operations/about`, or `Ok(None)`
+    /// when the backend has no `About` feature (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    async fn remote_quota(&self, fs: &str) -> Result<Option<RemoteQuota>, StatusError> {
+        std::future::ready(()).await;
+        self.operations_about(fs)
+    }
 }
 
 impl StatusSource for HttpRcClient {
     async fn query(&self, paths: &[ManagedPath]) -> Result<Vec<PathStatus>, StatusError> {
         self.query_status(paths).await
     }
+}
+
+/// Reads a non-negative integer measure from a JSON value, accepting only
+/// exact integer encodings (the shape rclone's RC emits for byte counts).
+fn json_u64(value: &Value) -> Option<u64> {
+    match value {
+        Value::Number(number) => number.as_u64().or_else(|| {
+            number
+                .as_i64()
+                .and_then(|signed| u64::try_from(signed).ok())
+        }),
+        _ => None,
+    }
+}
+
+/// Reads a percentage from a JSON value, accepting only finite values in
+/// `0..=100` and truncating any fraction without float-to-int casts.
+fn json_percentage(value: &Value) -> Option<u8> {
+    let number = value.as_f64()?;
+    if !number.is_finite() || number < 0.0 || number > 100.0 {
+        return None;
+    }
+    let mut whole: u8 = 0;
+    let mut rest = number;
+    while rest >= 1.0 {
+        whole += 1;
+        rest -= 1.0;
+    }
+    Some(whole)
 }
 
 /// Parses a loopback `http://` endpoint into connection details.
@@ -657,5 +977,48 @@ mod chunked_tests {
             b"HTTP/1.1 200 OK\r\ntransfer-encoding: gzip, chunked\r\n"
         ));
         assert!(!is_chunked(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n"));
+    }
+
+    #[test]
+    fn json_percentage_covers_edges_without_casts() {
+        assert_eq!(
+            super::json_percentage(&serde_json::Value::from(0.0)),
+            Some(0)
+        );
+        assert_eq!(
+            super::json_percentage(&serde_json::Value::from(42.5)),
+            Some(42)
+        );
+        assert_eq!(
+            super::json_percentage(&serde_json::Value::from(100.0)),
+            Some(100)
+        );
+        assert_eq!(
+            super::json_percentage(&serde_json::Value::from(100.5)),
+            None
+        );
+        assert_eq!(super::json_percentage(&serde_json::Value::from(-1.0)), None);
+        assert_eq!(super::json_percentage(&serde_json::Value::Null), None);
+    }
+
+    #[test]
+    fn expiring_link_requires_recorded_proof_before_any_rpc() {
+        let client = super::HttpRcClient::new(
+            rclone_domain::RcConfig::new(
+                "http://127.0.0.1:1",
+                rclone_domain::BindMode::AuthenticatedLoopback,
+                true,
+            ),
+            "u",
+            "p",
+            super::RcContractConfig::Fork,
+        );
+        assert!(!client.expire_proven("gdrive:"));
+        assert_eq!(
+            client.operations_public_link_with_expire("gdrive:", "a.jpg", "168h"),
+            Err(StatusError::Unavailable)
+        );
+        client.record_expire_proof("gdrive:", true);
+        assert!(client.expire_proven("gdrive:"));
     }
 }
