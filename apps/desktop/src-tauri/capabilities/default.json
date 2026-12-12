@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Status, path discovery, remote lifecycle, remote listing, remote creation, remote removal, remote update, remote mount, overlay support, per-user overlay integration install/removal commands and a read-only installed-state query; no filesystem, shell or network permissions beyond the derived mount point, entry-name listing (top level plus one level deep) under it, and the user's own overlay payload directories.",
+  "description": "Status, path discovery, remote lifecycle, remote listing, remote creation, remote removal, remote update, remote mount, overlay support, per-user overlay integration install/removal commands, a read-only installed-state query, transfer listing/stop, remote quota and app-side download-copy confirmation; no filesystem, shell or network permissions beyond the derived mount point, entry-name listing (top level plus one level deep) under it, and the user's own overlay payload directories.",
   "windows": [
     "main"
   ],
@@ -22,6 +22,12 @@
     "allow-install-python-overlay",
     "allow-remove-python-overlay",
     "allow-python-overlay-installed",
-    "allow-overlay-availability"
+    "allow-overlay-availability",
+    "allow-pending-copy-request",
+    "allow-confirm-copy",
+    "allow-cancel-copy",
+    "allow-list-transfers",
+    "allow-stop-transfer",
+    "allow-remote-quota"
   ]
 }

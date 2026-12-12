@@ -276,7 +276,7 @@ fn in_memory_parity_surface_records_and_reports() {
     assert_eq!(cloned.stopped_jobs(), ["1".to_owned()]);
 
     let quota = block_on(client.remote_quota("gdrive:")).expect("quota should read");
-    assert_eq!(quota.map(RemoteQuota::total), Some(Some(10)));
+    assert_eq!(quota.as_ref().map(RemoteQuota::total), Some(Some(10)));
     let missing = block_on(client.remote_quota("local:")).expect("quota should read");
     assert_eq!(missing, None);
 }

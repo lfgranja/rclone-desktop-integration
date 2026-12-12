@@ -19,6 +19,9 @@ use commands::overlay::{
     install_dolphin_overlay, install_python_overlay, overlay_availability, overlay_support,
     python_overlay_installed, remove_dolphin_overlay, remove_python_overlay,
 };
+use commands::parity::{
+    cancel_copy, confirm_copy, list_transfers, pending_copy_request, remote_quota, stop_transfer,
+};
 use commands::remotes::{
     create_remote, list_remotes, mount_remote, remote_lifecycle, remote_lifecycles, remove_remote,
     unmount_remote, update_remote,
@@ -82,6 +85,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     let broker_service = Arc::new(
         RcOverlayActionService::new(client.clone(), broker_mounts).with_refresh_hook(hook),
     );
+    let broker_service_for_state = Arc::clone(&broker_service);
     let action_broker = std::env::var("XDG_RUNTIME_DIR")
         .ok()
         .filter(|value| !value.is_empty())
@@ -95,6 +99,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     )
     .with_generation(generation)
     .with_action_broker(action_broker)
+    .with_action_service(Some(broker_service_for_state))
     .with_rc_client(rc_client)
     .with_mount_root(PathBuf::from(mount_root))
     .with_overlay_projection(overlay_projection);
@@ -118,7 +123,13 @@ fn main() -> Result<(), Box<dyn Error>> {
             install_python_overlay,
             remove_python_overlay,
             python_overlay_installed,
-            overlay_availability
+            overlay_availability,
+            pending_copy_request,
+            confirm_copy,
+            cancel_copy,
+            list_transfers,
+            stop_transfer,
+            remote_quota
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)

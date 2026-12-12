@@ -557,31 +557,31 @@ impl RemoteQuota {
 
     /// Total capacity in bytes, when the backend reports it.
     #[must_use]
-    pub const fn total(self) -> Option<u64> {
+    pub const fn total(&self) -> Option<u64> {
         self.total
     }
 
     /// Used bytes, when the backend reports it.
     #[must_use]
-    pub const fn used(self) -> Option<u64> {
+    pub const fn used(&self) -> Option<u64> {
         self.used
     }
 
     /// Free bytes, when the backend reports it.
     #[must_use]
-    pub const fn free(self) -> Option<u64> {
+    pub const fn free(&self) -> Option<u64> {
         self.free
     }
 
     /// Bytes inside the backend trash, when reported.
     #[must_use]
-    pub const fn trashed(self) -> Option<u64> {
+    pub const fn trashed(&self) -> Option<u64> {
         self.trashed
     }
 
     /// Object count, when the backend reports it.
     #[must_use]
-    pub const fn objects(self) -> Option<u64> {
+    pub const fn objects(&self) -> Option<u64> {
         self.objects
     }
 }

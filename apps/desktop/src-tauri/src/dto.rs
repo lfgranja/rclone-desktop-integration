@@ -1,5 +1,6 @@
 use rclone_domain::{
-    CanonicalState, OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry,
+    CanonicalState, CopyOutcome, OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry,
+    RemoteQuota, TransferSnapshot, TransferView,
 };
 use rclone_infra::OverlayHostStatus;
 use serde::Serialize;
@@ -95,6 +96,94 @@ impl From<OverlayHostStatus> for OverlayHostAvailabilityDto {
             name: status.host().name(),
             availability: status.availability().id(),
             reason: status.reason(),
+        }
+    }
+}
+
+/// One in-flight transfer crossing the IPC boundary (spec 006).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TransferViewDto {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub percentage: Option<u8>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bytes_done: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<u64>,
+}
+
+impl From<&TransferView> for TransferViewDto {
+    fn from(view: &TransferView) -> Self {
+        Self {
+            name: view.name().to_owned(),
+            percentage: view.percentage(),
+            bytes_done: view.bytes_done(),
+            size: view.size(),
+        }
+    }
+}
+
+/// Jobs/transfers snapshot crossing the IPC boundary (spec 006).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TransferSnapshotDto {
+    pub transferring: Vec<TransferViewDto>,
+    pub running_jobs: Vec<String>,
+    pub finished_jobs: Vec<String>,
+}
+
+impl From<&TransferSnapshot> for TransferSnapshotDto {
+    fn from(snapshot: &TransferSnapshot) -> Self {
+        Self {
+            transferring: snapshot
+                .transferring()
+                .iter()
+                .map(TransferViewDto::from)
+                .collect(),
+            running_jobs: snapshot.running_jobs().to_vec(),
+            finished_jobs: snapshot.finished_jobs().to_vec(),
+        }
+    }
+}
+
+/// Remote quota crossing the IPC boundary (spec 006). Each measure is
+/// present only when the backend reported it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct RemoteQuotaDto {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub used: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub free: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub trashed: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub objects: Option<u64>,
+}
+
+impl From<&RemoteQuota> for RemoteQuotaDto {
+    fn from(quota: &RemoteQuota) -> Self {
+        Self {
+            total: quota.total(),
+            used: quota.used(),
+            free: quota.free(),
+            trashed: quota.trashed(),
+            objects: quota.objects(),
+        }
+    }
+}
+
+/// Copy start outcome crossing the IPC boundary (spec 006).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CopyOutcomeDto {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<String>,
+}
+
+impl From<&CopyOutcome> for CopyOutcomeDto {
+    fn from(outcome: &CopyOutcome) -> Self {
+        Self {
+            job_id: outcome.job_id().map(str::to_owned),
         }
     }
 }
