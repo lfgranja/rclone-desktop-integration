@@ -21,7 +21,8 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use rclone_domain::{
-    ManagedPath, MenuActionItem, MenuVerb, MountEntry, OverlayActionBroker, OverlayActionError,
+    CopyOutcome, ManagedPath, MenuActionItem, MenuVerb, MountEntry, OverlayActionBroker,
+    OverlayActionError,
 };
 
 use crate::rc::HttpRcClient;
@@ -29,6 +30,18 @@ use crate::storage::PathValidator;
 
 /// How long a cached backend capability stays authoritative for gating.
 const CAPABILITY_TTL: Duration = Duration::from_secs(300);
+
+/// How long a parked download-copy request stays confirmable in the app
+/// (spec 006): the shell plugin parks the source selection, then leaves;
+/// the destination is chosen app-side within this window.
+const PENDING_COPY_TTL: Duration = Duration::from_secs(120);
+
+/// A parked download-copy source selection awaiting an app-side destination.
+#[derive(Debug)]
+struct PendingCopy {
+    source: PathBuf,
+    requested_at: Instant,
+}
 
 /// Canonicalizes the deepest existing ancestor of a mount point and
 /// re-appends the remaining components, mirroring how [`PathValidator`]
@@ -59,9 +72,17 @@ fn canonical_mount_point(mount_point: &Path) -> PathBuf {
 ///
 /// Cold or expired entries read as unsupported: the menu never probes the
 /// network to decide what to show.
+/// One fresh-or-expired capability snapshot for a single backend.
+#[derive(Debug)]
+struct CapabilityEntry {
+    public_link: Option<bool>,
+    copy: Option<bool>,
+    fetched_at: Instant,
+}
+
 #[derive(Debug)]
 pub struct CapabilityCache {
-    entries: Mutex<HashMap<String, (bool, Instant)>>,
+    entries: Mutex<HashMap<String, CapabilityEntry>>,
     ttl: Duration,
 }
 
@@ -81,19 +102,64 @@ impl CapabilityCache {
         }
     }
 
+    fn fresh_entry(&self, fs: &str) -> Option<CapabilityEntry> {
+        let entries = self.entries.lock().ok()?;
+        let entry = entries.get(fs)?;
+        (entry.fetched_at.elapsed() < self.ttl).then_some(CapabilityEntry {
+            public_link: entry.public_link,
+            copy: entry.copy,
+            fetched_at: entry.fetched_at,
+        })
+    }
+
     /// Returns the cached `PublicLink` support for `fs`, when fresh.
     #[must_use]
     pub fn public_link(&self, fs: &str) -> Option<bool> {
-        let entries = self.entries.lock().ok()?;
-        let (supported, fetched_at) = entries.get(fs)?;
-        (*supported && fetched_at.elapsed() < self.ttl).then_some(*supported)
+        self.fresh_entry(fs).and_then(|entry| entry.public_link)
     }
 
     /// Records the `PublicLink` support reported for `fs` right now.
     pub fn put_public_link(&self, fs: &str, supported: bool) {
         if let Ok(mut entries) = self.entries.lock() {
-            entries.insert(fs.to_owned(), (supported, Instant::now()));
+            let entry = entries.entry(fs.to_owned()).or_insert(CapabilityEntry {
+                public_link: None,
+                copy: None,
+                fetched_at: Instant::now(),
+            });
+            entry.public_link = Some(supported);
+            entry.fetched_at = Instant::now();
         }
+    }
+
+    /// Returns the cached server-side `Copy` support for `fs`, when fresh.
+    /// This flag only signals server-side acceleration; a download-copy to
+    /// a local destination always works by transfer, so menu gating uses
+    /// [`Self::known`] rather than this flag.
+    #[must_use]
+    pub fn copy(&self, fs: &str) -> Option<bool> {
+        self.fresh_entry(fs).and_then(|entry| entry.copy)
+    }
+
+    /// Records the `Copy` support reported for `fs` right now.
+    pub fn put_copy(&self, fs: &str, supported: bool) {
+        if let Ok(mut entries) = self.entries.lock() {
+            let entry = entries.entry(fs.to_owned()).or_insert(CapabilityEntry {
+                public_link: None,
+                copy: None,
+                fetched_at: Instant::now(),
+            });
+            entry.copy = Some(supported);
+            entry.fetched_at = Instant::now();
+        }
+    }
+
+    /// Reports whether any capability for `fs` was primed while fresh: the
+    /// backend answered `fsinfo` recently, so endpoint-level actions (whose
+    /// availability is a daemon property, e.g. copyfile) may be offered.
+    #[must_use]
+    pub fn known(&self, fs: &str) -> bool {
+        self.fresh_entry(fs)
+            .is_some_and(|entry| entry.public_link.is_some() || entry.copy.is_some())
     }
 }
 
@@ -111,6 +177,7 @@ pub struct RcOverlayActionService {
     validator: PathValidator,
     cache: CapabilityCache,
     refresh_hook: Option<RefreshHook>,
+    pending_copy: Mutex<Option<PendingCopy>>,
 }
 
 impl std::fmt::Debug for RcOverlayActionService {
@@ -119,6 +186,13 @@ impl std::fmt::Debug for RcOverlayActionService {
             .debug_struct("RcOverlayActionService")
             .field("mounts", &self.mounts)
             .field("refresh_hook", &self.refresh_hook.is_some())
+            .field(
+                "pending_copy",
+                &self
+                    .pending_copy
+                    .lock()
+                    .is_ok_and(|pending| pending.is_some()),
+            )
             .finish_non_exhaustive()
     }
 }
@@ -147,6 +221,7 @@ impl RcOverlayActionService {
             validator: PathValidator::new(&roots),
             cache: CapabilityCache::new(),
             refresh_hook: None,
+            pending_copy: Mutex::new(None),
         }
     }
 
@@ -200,6 +275,9 @@ impl RcOverlayActionService {
     fn prime_fs(&self, fs: &str) {
         if let Ok(supported) = self.client.operations_fsinfo_public_link(fs) {
             self.cache.put_public_link(fs, supported);
+        }
+        if let Ok(supported) = self.client.operations_fsinfo_feature(fs, "Copy") {
+            self.cache.put_copy(fs, supported);
         }
     }
 
@@ -283,6 +361,126 @@ impl RcOverlayActionService {
             .operations_public_link(&fs, &remote)
             .map_err(|_| OverlayActionError::Unavailable)
     }
+
+    /// Validates an app-chosen copy destination: it must be absolute and
+    /// must not lie under any configured mount root (copying back into the
+    /// mount would loop source and destination into each other).
+    fn validate_destination(&self, destination: &Path) -> Result<PathBuf, OverlayActionError> {
+        if !destination.is_absolute() {
+            return Err(OverlayActionError::InvalidRequest);
+        }
+        let canonical = canonical_mount_point(destination);
+        if self
+            .mounts
+            .iter()
+            .any(|(root, _)| canonical == *root || canonical.starts_with(root))
+        {
+            return Err(OverlayActionError::InvalidRequest);
+        }
+        Ok(canonical)
+    }
+
+    /// Synchronous core of [`Self::download_copy_sync`]; see the port docs.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayActionError::InvalidRequest`] when the source
+    /// escapes the roots, names a mount root, or the destination is
+    /// relative or under a mount root; [`OverlayActionError::Unavailable`]
+    /// when the backend copy fails.
+    pub fn download_copy_sync(
+        &self,
+        path: &Path,
+        destination: &Path,
+    ) -> Result<CopyOutcome, OverlayActionError> {
+        let (fs, remote) = self.resolve(path)?;
+        if remote == "." {
+            return Err(OverlayActionError::InvalidRequest);
+        }
+        let destination = self.validate_destination(destination)?;
+        let dst_remote = destination.to_string_lossy().replace('\\', "/");
+        self.client
+            .operations_copy_file(&fs, &remote, "/", &dst_remote)
+            .map_err(|_| OverlayActionError::Unavailable)
+    }
+
+    /// Parks a download-copy source selection for app-side destination
+    /// picking (spec 006): the plugin sends only the source path, the
+    /// destination is chosen later inside the app via
+    /// [`Self::confirm_download_copy`]. A new request replaces any parked
+    /// one (single slot).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayActionError::InvalidRequest`] when the path escapes
+    /// the roots or names a mount root.
+    pub fn request_download_copy(&self, path: &Path) -> Result<(), OverlayActionError> {
+        let (_fs, remote) = self.resolve(path)?;
+        if remote == "." {
+            return Err(OverlayActionError::InvalidRequest);
+        }
+        let mut slot = self
+            .pending_copy
+            .lock()
+            .map_err(|_| OverlayActionError::Unavailable)?;
+        *slot = Some(PendingCopy {
+            source: path.to_path_buf(),
+            requested_at: Instant::now(),
+        });
+        Ok(())
+    }
+
+    /// Returns the parked download-copy source while it is fresh.
+    #[must_use]
+    pub fn pending_download(&self) -> Option<PathBuf> {
+        let mut slot = self.pending_copy.lock().ok()?;
+        let expired = slot
+            .as_ref()
+            .is_some_and(|pending| pending.requested_at.elapsed() > PENDING_COPY_TTL);
+        if expired {
+            *slot = None;
+            return None;
+        }
+        slot.as_ref().map(|pending| pending.source.clone())
+    }
+
+    /// Discards any parked download-copy request.
+    pub fn cancel_download_copy(&self) {
+        if let Ok(mut slot) = self.pending_copy.lock() {
+            *slot = None;
+        }
+    }
+
+    /// Executes the parked download-copy against an app-chosen destination.
+    /// The destination is validated before the parked request is consumed,
+    /// so an invalid destination leaves the request confirmable.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayActionError::InvalidRequest`] when no fresh request
+    /// is parked or the destination fails validation;
+    /// [`OverlayActionError::Unavailable`] when the backend copy fails.
+    pub fn confirm_download_copy(
+        &self,
+        destination: &Path,
+    ) -> Result<CopyOutcome, OverlayActionError> {
+        let destination = self.validate_destination(destination)?;
+        let pending = {
+            let mut slot = self
+                .pending_copy
+                .lock()
+                .map_err(|_| OverlayActionError::Unavailable)?;
+            let current = slot.take();
+            match current {
+                Some(pending) if pending.requested_at.elapsed() <= PENDING_COPY_TTL => {
+                    Some(pending)
+                }
+                _ => None,
+            }
+        };
+        let pending = pending.ok_or(OverlayActionError::InvalidRequest)?;
+        self.download_copy_sync(&pending.source, &destination)
+    }
 }
 
 impl OverlayActionBroker for RcOverlayActionService {
@@ -307,14 +505,29 @@ impl OverlayActionBroker for RcOverlayActionService {
         std::future::ready(()).await;
         self.public_link_sync(path.as_path())
     }
+
+    async fn download_copy(
+        &self,
+        path: &ManagedPath,
+        destination: &ManagedPath,
+    ) -> Result<CopyOutcome, OverlayActionError> {
+        std::future::ready(()).await;
+        self.download_copy_sync(path.as_path(), destination.as_path())
+    }
 }
 
 /// Answers one broker protocol line against `service`.
 ///
 /// Protocol (tab-separated, one response line per reply line):
-/// `MENU_ITEMS\t<path>...`, `REFRESH\t<path>`, `PUBLICLINK\t<path>` →
-/// `ITEM\t<verb>\t<enabled|disabled>`, `OK`, `OK\t<url>`, or
+/// `MENU_ITEMS\t<path>...`, `REFRESH\t<path>`, `PUBLICLINK\t<path>`,
+/// `DOWNLOAD_COPY\t<path>` →
+/// `ITEM\t<verb>\t<enabled|disabled>`, `OK`, `OK\t<url>`,
+/// `PICKER_REQUIRED`, or
 /// `ERR\t<invalid|unsupported|unavailable>` with fixed, secret-free tokens.
+/// `DOWNLOAD_COPY` only parks the source selection (the destination is
+/// chosen inside the app, never sent by the plugin) and answers
+/// `PICKER_REQUIRED` immediately; execution happens app-side via
+/// [`RcOverlayActionService::confirm_download_copy`].
 #[must_use]
 pub fn dispatch_line(service: &RcOverlayActionService, line: &str) -> String {
     let mut fields = line.split('\t');
@@ -345,6 +558,10 @@ pub fn dispatch_line(service: &RcOverlayActionService, line: &str) -> String {
         },
         "PUBLICLINK" if paths.len() == 1 => match service.public_link_sync(&paths[0]) {
             Ok(url) => format!("OK\t{url}"),
+            Err(error) => error_line(&error),
+        },
+        "DOWNLOAD_COPY" if paths.len() == 1 => match service.request_download_copy(&paths[0]) {
+            Ok(()) => "PICKER_REQUIRED".to_owned(),
             Err(error) => error_line(&error),
         },
         _ => "ERR\tinvalid".to_owned(),
@@ -743,5 +960,97 @@ mod tests {
             .expect("menu items");
         assert!(!items[1].enabled(), "one cold mount disables the action");
         let _ = file_a;
+    }
+
+    #[test]
+    fn download_copy_confirm_copies_to_local_destination() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, b"x").expect("seed file");
+        let outside = tempfile::tempdir().expect("outside tempdir");
+        let destination = outside.path().join("copy.txt");
+        let (endpoint, server) = fake_rc_server(vec![http_response(r#"{"jobid":9}"#)]);
+        let service = service_with_endpoint(dir.path(), endpoint);
+
+        service.request_download_copy(&file).expect("request parks");
+        assert_eq!(service.pending_download(), Some(file.clone()));
+
+        let outcome = service
+            .confirm_download_copy(&destination)
+            .expect("confirm copies");
+        assert_eq!(outcome.job_id(), Some("9"));
+        assert_eq!(
+            service.pending_download(),
+            None,
+            "confirm consumes the request"
+        );
+
+        let captured = server.join().expect("server thread");
+        let request = String::from_utf8_lossy(&captured[0]);
+        assert!(request.contains("POST /operations/copyfile"), "{request}");
+        assert!(request.contains("\"dstFs\":\"/\""), "{request}");
+        assert!(request.contains("\"srcRemote\":\"a.txt\""), "{request}");
+        assert!(request.contains("copy.txt"), "{request}");
+    }
+
+    #[test]
+    fn download_copy_rejects_root_bad_destination_and_missing_pending() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, b"x").expect("seed file");
+        let outside = tempfile::tempdir().expect("outside tempdir");
+        let service = service_with_mount(dir.path());
+
+        assert_eq!(
+            service.request_download_copy(dir.path()),
+            Err(OverlayActionError::InvalidRequest),
+            "mount root itself is not copyable"
+        );
+        assert_eq!(
+            service.confirm_download_copy(&outside.path().join("copy.txt")),
+            Err(OverlayActionError::InvalidRequest),
+            "confirm without a parked request is invalid"
+        );
+
+        service.request_download_copy(&file).expect("request parks");
+        assert_eq!(
+            service.confirm_download_copy(&dir.path().join("inside.txt")),
+            Err(OverlayActionError::InvalidRequest),
+            "destination under a mount root is rejected before any RPC"
+        );
+        assert_eq!(
+            service.pending_download(),
+            Some(file.clone()),
+            "invalid destination keeps the request confirmable"
+        );
+        assert_eq!(
+            service.confirm_download_copy(Path::new("relative.txt")),
+            Err(OverlayActionError::InvalidRequest),
+            "relative destination is rejected"
+        );
+
+        service.cancel_download_copy();
+        assert_eq!(service.pending_download(), None);
+        assert_eq!(
+            service.confirm_download_copy(&outside.path().join("copy.txt")),
+            Err(OverlayActionError::InvalidRequest),
+        );
+    }
+
+    #[test]
+    fn dispatch_download_copy_parks_pending_and_rejects_bad_arity() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, b"x").expect("seed file");
+        let service = service_with_mount(dir.path());
+
+        let line = format!("DOWNLOAD_COPY\t{}", file.display());
+        assert_eq!(dispatch_line(&service, &line), "PICKER_REQUIRED");
+        assert_eq!(service.pending_download(), Some(file.clone()));
+
+        let two = format!("DOWNLOAD_COPY\t{}\t{}", file.display(), file.display());
+        assert_eq!(dispatch_line(&service, &two), "ERR\tinvalid");
+        let root_line = format!("DOWNLOAD_COPY\t{}", dir.path().display());
+        assert_eq!(dispatch_line(&service, &root_line), "ERR\tinvalid");
     }
 }
