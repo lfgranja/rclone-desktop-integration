@@ -521,6 +521,195 @@ impl MountEntry {
     }
 }
 
+/// Quota and usage snapshot for one remote (spec 006).
+///
+/// Each measure is present only when the backend reports it; an absent
+/// measure is never derived from another field. A remote whose backend has
+/// no quota feature is represented by the absence of this snapshot at the
+/// port level, not by an all-`None` value presented as a measurement.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RemoteQuota {
+    total: Option<u64>,
+    used: Option<u64>,
+    free: Option<u64>,
+    trashed: Option<u64>,
+    objects: Option<u64>,
+}
+
+impl RemoteQuota {
+    /// Builds a quota snapshot from backend-reported measures.
+    #[must_use]
+    pub const fn new(
+        total: Option<u64>,
+        used: Option<u64>,
+        free: Option<u64>,
+        trashed: Option<u64>,
+        objects: Option<u64>,
+    ) -> Self {
+        Self {
+            total,
+            used,
+            free,
+            trashed,
+            objects,
+        }
+    }
+
+    /// Total capacity in bytes, when the backend reports it.
+    #[must_use]
+    pub const fn total(self) -> Option<u64> {
+        self.total
+    }
+
+    /// Used bytes, when the backend reports it.
+    #[must_use]
+    pub const fn used(self) -> Option<u64> {
+        self.used
+    }
+
+    /// Free bytes, when the backend reports it.
+    #[must_use]
+    pub const fn free(self) -> Option<u64> {
+        self.free
+    }
+
+    /// Bytes inside the backend trash, when reported.
+    #[must_use]
+    pub const fn trashed(self) -> Option<u64> {
+        self.trashed
+    }
+
+    /// Object count, when the backend reports it.
+    #[must_use]
+    pub const fn objects(self) -> Option<u64> {
+        self.objects
+    }
+}
+
+/// One in-flight transfer as reported by the endpoint (spec 006).
+///
+/// This is job-scoped progress from endpoint statistics, not per-path VFS
+/// status: `percentage` is `Some` only when the endpoint supplied a value
+/// within `0..=100`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferView {
+    name: String,
+    percentage: Option<u8>,
+    bytes_done: Option<u64>,
+    size: Option<u64>,
+}
+
+impl TransferView {
+    /// Builds one transfer view; out-of-range percentages are dropped.
+    #[must_use]
+    pub fn new(
+        name: impl Into<String>,
+        percentage: Option<u8>,
+        bytes_done: Option<u64>,
+        size: Option<u64>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            percentage: percentage.filter(|value| *value <= 100),
+            bytes_done,
+            size,
+        }
+    }
+
+    /// Borrows the transfer name as reported by the endpoint.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Percentage complete, only within `0..=100` and only when reported.
+    #[must_use]
+    pub fn percentage(&self) -> Option<u8> {
+        self.percentage
+    }
+
+    /// Bytes transferred so far, when reported.
+    #[must_use]
+    pub fn bytes_done(&self) -> Option<u64> {
+        self.bytes_done
+    }
+
+    /// Total bytes, when reported.
+    #[must_use]
+    pub fn size(&self) -> Option<u64> {
+        self.size
+    }
+}
+
+/// Point-in-time snapshot of endpoint jobs and transfers (spec 006).
+///
+/// Stopping a job is a final action; this snapshot never implies a paused
+/// or resumable transfer, because the endpoint exposes no such primitive.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct TransferSnapshot {
+    transferring: Vec<TransferView>,
+    running_jobs: Vec<String>,
+    finished_jobs: Vec<String>,
+}
+
+impl TransferSnapshot {
+    /// Builds a snapshot from its parts.
+    #[must_use]
+    pub fn new(
+        transferring: Vec<TransferView>,
+        running_jobs: Vec<String>,
+        finished_jobs: Vec<String>,
+    ) -> Self {
+        Self {
+            transferring,
+            running_jobs,
+            finished_jobs,
+        }
+    }
+
+    /// Borrows the in-flight transfers.
+    #[must_use]
+    pub fn transferring(&self) -> &[TransferView] {
+        &self.transferring
+    }
+
+    /// Borrows the running job identifiers.
+    #[must_use]
+    pub fn running_jobs(&self) -> &[String] {
+        &self.running_jobs
+    }
+
+    /// Borrows the finished job identifiers.
+    #[must_use]
+    pub fn finished_jobs(&self) -> &[String] {
+        &self.finished_jobs
+    }
+}
+
+/// Outcome of starting an asynchronous file copy (spec 006).
+///
+/// The job identifier is present only when the endpoint supplied one; its
+/// absence never means the copy finished — only the transfer snapshot can
+/// prove completion.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CopyOutcome {
+    job_id: Option<String>,
+}
+
+impl CopyOutcome {
+    /// Builds an outcome from the endpoint-supplied job identifier.
+    #[must_use]
+    pub fn new(job_id: Option<String>) -> Self {
+        Self { job_id }
+    }
+
+    /// Borrows the job identifier, when the endpoint supplied one.
+    #[must_use]
+    pub fn job_id(&self) -> Option<&str> {
+        self.job_id.as_deref()
+    }
+}
+
 /// Opaque reference to credential material stored outside the domain.
 ///
 /// Only the location is held here; the secret itself never enters the domain.

@@ -10,7 +10,8 @@ use std::future::Future;
 use std::sync::RwLock;
 
 use rclone_domain::{
-    ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig, StatusError,
+    CopyOutcome, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig,
+    RemoteQuota, StatusError, TransferSnapshot,
 };
 
 /// Deterministic RC client holding its configuration and answers in memory.
@@ -20,6 +21,10 @@ pub struct InMemoryRcClient {
     statuses: Vec<PathStatus>,
     remotes: RwLock<BTreeMap<String, BTreeMap<String, String>>>,
     mounts: RwLock<Vec<MountEntry>>,
+    copies: RwLock<Vec<(String, String, String, String)>>,
+    stopped_jobs: RwLock<Vec<String>>,
+    snapshot: RwLock<TransferSnapshot>,
+    quotas: RwLock<BTreeMap<String, RemoteQuota>>,
 }
 
 impl InMemoryRcClient {
@@ -31,6 +36,10 @@ impl InMemoryRcClient {
             statuses,
             remotes: RwLock::new(BTreeMap::new()),
             mounts: RwLock::new(Vec::new()),
+            copies: RwLock::new(Vec::new()),
+            stopped_jobs: RwLock::new(Vec::new()),
+            snapshot: RwLock::new(TransferSnapshot::default()),
+            quotas: RwLock::new(BTreeMap::new()),
         }
     }
 
@@ -42,6 +51,41 @@ impl InMemoryRcClient {
     /// Replaces the mounts returned by [`RcClient::list_mounts`].
     pub fn set_mounts(&mut self, mounts: Vec<MountEntry>) {
         self.mounts = RwLock::new(mounts);
+    }
+
+    /// Replaces the snapshot returned by [`RcClient::transfer_snapshot`].
+    pub fn set_transfer_snapshot(&mut self, snapshot: TransferSnapshot) {
+        self.snapshot = RwLock::new(snapshot);
+    }
+
+    /// Records the quota returned by [`RcClient::remote_quota`] for `fs`.
+    pub fn set_quota(&mut self, fs: &str, quota: RemoteQuota) {
+        match self.quotas.get_mut() {
+            Ok(quotas) => {
+                quotas.insert(fs.to_owned(), quota);
+            }
+            Err(poisoned) => {
+                poisoned.into_inner().insert(fs.to_owned(), quota);
+            }
+        }
+    }
+
+    /// Returns every copy recorded by [`RcClient::copy_file`], in order.
+    #[must_use]
+    pub fn copy_requests(&self) -> Vec<(String, String, String, String)> {
+        match self.copies.read() {
+            Ok(copies) => copies.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        }
+    }
+
+    /// Returns every job identifier stopped via [`RcClient::stop_job`].
+    #[must_use]
+    pub fn stopped_jobs(&self) -> Vec<String> {
+        match self.stopped_jobs.read() {
+            Ok(stopped) => stopped.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        }
     }
 
     fn insert_remote(&self, remote: &RemoteConfig) -> Result<(), StatusError> {
@@ -75,11 +119,31 @@ impl Clone for InMemoryRcClient {
             Ok(mounts) => mounts.clone(),
             Err(poisoned) => poisoned.into_inner().clone(),
         };
+        let copies = match self.copies.read() {
+            Ok(copies) => copies.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        };
+        let stopped_jobs = match self.stopped_jobs.read() {
+            Ok(stopped) => stopped.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        };
+        let snapshot = match self.snapshot.read() {
+            Ok(snapshot) => snapshot.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        };
+        let quotas = match self.quotas.read() {
+            Ok(quotas) => quotas.clone(),
+            Err(poisoned) => poisoned.into_inner().clone(),
+        };
         Self {
             config: self.config.clone(),
             statuses: self.statuses.clone(),
             remotes: RwLock::new(remotes),
             mounts: RwLock::new(mounts),
+            copies: RwLock::new(copies),
+            stopped_jobs: RwLock::new(stopped_jobs),
+            snapshot: RwLock::new(snapshot),
+            quotas: RwLock::new(quotas),
         }
     }
 }
@@ -248,6 +312,90 @@ impl RcClient for InMemoryRcClient {
         async move {
             std::future::ready(()).await;
             unmounted
+        }
+    }
+
+    /// Records the copy and assigns sequential job identifiers from 1.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] if the in-memory state lock is poisoned.
+    fn copy_file(
+        &self,
+        src_fs: &str,
+        src_remote: &str,
+        dst_fs: &str,
+        dst_remote: &str,
+    ) -> impl Future<Output = Result<CopyOutcome, StatusError>> + Send {
+        let recorded = self.copies.write().map(|mut copies| {
+            copies.push((
+                src_fs.to_owned(),
+                src_remote.to_owned(),
+                dst_fs.to_owned(),
+                dst_remote.to_owned(),
+            ));
+            copies.len().to_string()
+        });
+        let recorded = recorded.map_err(|_| StatusError::Unavailable);
+        async move {
+            std::future::ready(()).await;
+            recorded.map(|job_id| CopyOutcome::new(Some(job_id)))
+        }
+    }
+
+    /// Returns the configured snapshot.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] if the in-memory state lock is poisoned.
+    fn transfer_snapshot(
+        &self,
+    ) -> impl Future<Output = Result<TransferSnapshot, StatusError>> + Send {
+        let snapshot = self
+            .snapshot
+            .read()
+            .map(|snapshot| snapshot.clone())
+            .map_err(|_| StatusError::Unavailable);
+        async move {
+            std::future::ready(()).await;
+            snapshot
+        }
+    }
+
+    /// Records the stopped job identifier.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] if the in-memory state lock is poisoned.
+    fn stop_job(&self, job_id: &str) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let stopped = self
+            .stopped_jobs
+            .write()
+            .map(|mut stopped| stopped.push(job_id.to_owned()));
+        let stopped = stopped.map_err(|_| StatusError::Unavailable);
+        async move {
+            std::future::ready(()).await;
+            stopped
+        }
+    }
+
+    /// Returns the quota recorded for `fs`, or `None` when none was set.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] if the in-memory state lock is poisoned.
+    fn remote_quota(
+        &self,
+        fs: &str,
+    ) -> impl Future<Output = Result<Option<RemoteQuota>, StatusError>> + Send {
+        let quota = self
+            .quotas
+            .read()
+            .map(|quotas| quotas.get(fs).cloned())
+            .map_err(|_| StatusError::Unavailable);
+        async move {
+            std::future::ready(()).await;
+            quota
         }
     }
 }

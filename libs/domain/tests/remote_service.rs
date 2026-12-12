@@ -11,8 +11,8 @@ use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 
 use rclone_domain::{
-    BindMode, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig, RemoteService,
-    StatusError,
+    BindMode, CopyOutcome, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig,
+    RemoteQuota, RemoteService, StatusError, TransferSnapshot,
 };
 
 /// Drives an immediately-ready future without a runtime dependency.
@@ -142,6 +142,44 @@ impl RcClient for FakeRcClient {
             return Err(StatusError::Unauthorized);
         }
         Ok(())
+    }
+
+    async fn copy_file(
+        &self,
+        _src_fs: &str,
+        _src_remote: &str,
+        _dst_fs: &str,
+        _dst_remote: &str,
+    ) -> Result<CopyOutcome, StatusError> {
+        ready(()).await;
+        if self.fail {
+            return Err(StatusError::Unauthorized);
+        }
+        Err(StatusError::Unavailable)
+    }
+
+    async fn transfer_snapshot(&self) -> Result<TransferSnapshot, StatusError> {
+        ready(()).await;
+        if self.fail {
+            return Err(StatusError::Unauthorized);
+        }
+        Err(StatusError::Unavailable)
+    }
+
+    async fn stop_job(&self, _job_id: &str) -> Result<(), StatusError> {
+        ready(()).await;
+        if self.fail {
+            return Err(StatusError::Unauthorized);
+        }
+        Err(StatusError::Unavailable)
+    }
+
+    async fn remote_quota(&self, _fs: &str) -> Result<Option<RemoteQuota>, StatusError> {
+        ready(()).await;
+        if self.fail {
+            return Err(StatusError::Unauthorized);
+        }
+        Err(StatusError::Unavailable)
     }
 }
 
