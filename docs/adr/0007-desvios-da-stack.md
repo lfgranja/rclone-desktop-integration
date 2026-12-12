@@ -29,9 +29,9 @@ Dois assesses responderam a pergunta do operador ("são mínimos e estritamente 
 
 | # | Dívida | Classe | Gatilho de resolução |
 |---|---|---|---|
-| 1 | `AGENTS.md` manda construir o Dolphin "only with its own CMake", mas o README local registra que o CMake **nunca foi configurado neste host** (só `moc`+`g++` manual foi verificado) | `[MT]` prosa vs árvore | Corrigir a frase ou provar o build CMake em ciclo próprio |
-| 2 | `AGENTS.md` diz que os probes "never part of the default gate", mas 3 rodam no CI-heavy antes de `verify.sh` | `[MT]` | Redigir a fronteira real (local vs CI) quando o gate for tocado |
-| 3 | Spec 004 afirma 20 testes Python; a suíte roda e o gate asserta 30 | `[MT]` stale | Corrigir na próxima emenda da spec 004 (não reabrir o escopo dela por isto) |
+| 1 | `AGENTS.md` manda construir o Dolphin "only with its own CMake", mas o README local registra que o CMake **nunca foi configurado neste host** (só `moc`+`g++` manual foi verificado) | `[MT]` prosa vs árvore | **Resolvido no ciclo 112**: frase do `AGENTS.md` corrigida p/ a verdade do README (CMake nunca configurado; labs usam `moc`+`g++` direto) |
+| 2 | `AGENTS.md` diz que os probes "never part of the default gate", mas 3 rodam no CI-heavy antes de `verify.sh` | `[MT]` | **Resolvido no ciclo 112**: `AGENTS.md` distingue `verify.sh` do job CI-heavy e nomeia os 3 probes executados |
+| 3 | Spec 004 afirma 20 testes Python; a suíte roda e o gate asserta 30 | `[MT]` stale | **Resolvido no ciclo 112**: SC-005 corrigido p/ 30 testes (errata factual, sem reabrir o escopo da spec) |
 | 4 | ADR 0001 prescreve Tailwind v4 + shadcn-svelte/lucide/`cn()`; nada disso está ligado na árvore | `[MT]` prescrição vs árvore | Decisão própria de ligação ou de emenda da ADR 0001 (R-01 segue aberto) |
 | 5 | Necessidade dos pins exatos (`=`) do Tauri não está registrada — só a disciplina de sincronia | lacuna | Registrar a evidência ou trocar para caret em ciclo de toolchain |
 | 6 | Build/proveniência do `.so` do Dolphin entregue por payload: nenhum build em CI/release; proveniência `[NV]` | lacuna `[NV]` | Trazer o build para o pipeline ou embutir como o Python (decisão própria) |

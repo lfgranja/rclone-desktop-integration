@@ -2,7 +2,7 @@
 
 Cross-platform desktop GUI for rclone (Tauri 2 + Svelte 5) exposing a canonical read-only view of rclone VFS/cache/upload state. Product contract: `specs/001-rclone-desktop-integration/spec.md`; design contract: `specs/002-design-system/spec.md` ("VFS Observatory", `/design-system` route is the living guide).
 
-- **Ignore `README.md` and the Python/GTK tree** (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): legacy, out of scope, not in `verify.sh`. Trust code/config over prose. `.pre-commit-config.yaml` hooks target that legacy tree (ruff/typos/poetry pytest/mypy), not the Rust/Svelte gate. `shell_integration/` (Dolphin KOverlayIconPlugin, C++/Qt/CMake) is active but also **outside the gate** — build it only with its own CMake, never expect `verify.sh` coverage.
+- **Ignore `README.md` and the Python/GTK tree** (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): legacy, out of scope, not in `verify.sh`. Trust code/config over prose. `.pre-commit-config.yaml` hooks target that legacy tree (ruff/typos/poetry pytest/mypy), not the Rust/Svelte gate. `shell_integration/` (Dolphin KOverlayIconPlugin, C++/Qt/CMake) is active but also **outside the gate** — its CMake project was never configured on this host (see `shell_integration/dolphin/README.md`) — labs build it with direct `moc`+`g++`; never expect `verify.sh` coverage.
 - Operational truth stays in rclone config/RC/cache. The app persists only GUI `Preference` (exactly 6 keys: `theme`, `rclone_config_path`, `overlay_enabled`, `last_remote_id`, `contract`, `credential_ref`) via `StateStore` — never duplicate DB/cache/upload/credential values locally.
 
 ## Architecture
@@ -78,7 +78,7 @@ python3 scripts/ci/check_work_order_dag.py --self-test
 
 - Toolchain is pinned: Rust `1.100.0` (`rust-toolchain.toml`, also `msrv` in `clippy.toml`), `rustfmt.max_width = 100`, `clippy::pedantic = "deny"` + `-D warnings`. Don't bump pins casually. CI pins `nextest@0.9.149`, `cargo-deny@0.20.2`, `cargo-audit@0.22.2`, Node 22, Playwright 1.65.1. Tauri is exact-pinned and must stay in sync across `apps/desktop/src-tauri/Cargo.toml` (`tauri = "=2.13.0"`, `tauri-build = "=2.8.0"`) and `apps/desktop/package.json` (`@tauri-apps/api`/`@tauri-apps/cli` `2.13.0`).
 - npm only (`npm ci`); never pnpm/yarn/bun here. No ESLint/Prettier — `svelte-check` is the static gate. No coverage gate configured; contract/property tests are the quality bar.
-- `scripts/ci/*probe*.sh`, `tauri_real_smoke.sh` and `regression_runs.sh` are opt-in lab tooling (need `rclone`/`curl`/Qt/Xvfb), never part of the default gate. `.github/workflows/regression.yml` dispatches the SC-008 triple `verify.sh` run weekly/on demand; `release.yml` is the release path.
+- `scripts/ci/*probe*.sh`, `tauri_real_smoke.sh` and `regression_runs.sh` are opt-in lab tooling for `verify.sh` (need `rclone`/`curl`/Qt/Xvfb) — never run by `verify.sh` itself; note the CI heavy job does run `tauri_real_smoke.sh`, `clean_install_probe.sh` and `latency_probe.sh` before `verify.sh` (`.github/workflows/ci.yml`). `.github/workflows/regression.yml` dispatches the SC-008 triple `verify.sh` run weekly/on demand; `release.yml` is the release path.
 
 ## Conventions & governance
 
