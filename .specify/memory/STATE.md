@@ -1,3 +1,10 @@
+## 2026-12-12 — promoção #459 mergeada pelo SWE; ciclo 121 absorvido
+
+- **Promoção `[EV]`**: SWE mergeou o #459 (`dev → main`) em 2026-12-12T13:18:26Z como `50becca`; o `release.yml` no push foi no-op rápido (run 48978917234, success em ~18s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#460, `be84f28`); `main` ancestral de `dev` verificado ao vivo.
+- **Absorvido na promoção `[EV]`**: ciclo 121 (bloco STATE pós-promoção #455 + reconciliação drenada #457; PR #458). Compatibilidade Qt/KF do `.so` embarcado em máquinas variadas segue `[NV]`; dívidas 4–5 da ADR 0007 (Tailwind, pins exatos) seguem abertas.
+- **Ledger `[EV]`**: sessão do ciclo 121 `done/passed` com manifesto; worktree e branch mergeadas removidas (local+remoto). Preservadas intactas: `pr181` (local) e `revert-156-feature/015-rc-client` (remota).
+- **Pendente do SWE `[NV]`**: bump/tag `0.0.4-alpha` e emissão formal de R4 para os escopos 004/005 — decisões humanas sinalizadas no PR #436; este bloco não afirma emissão alguma.
+
 ## 2026-12-12 — promoção #455 mergeada pelo SWE; ciclos 118–119 absorvidos
 
 - **Promoção `[EV]`**: SWE mergeou o #455 (`dev → main`) em 2026-12-12T12:41:38Z como `9ccaf3d`; o `release.yml` no push foi no-op rápido (run 48975470770, success em ~10s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#457, `3e4a071`); `main` ancestral de `dev` verificado ao vivo.
