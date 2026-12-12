@@ -7,7 +7,7 @@ CI reobservado ao vivo no head exato do PR).
 | Passo | Comando/ação | Saída observada | Resultado | Captura |
 |---|---|---|---|---|
 | 1 | `cargo fmt --all` + `cargo clippy --workspace --all-targets --locked -- -D warnings` | "No issues found" | PASS | terminal (sem UI) |
-| 2 | `cargo nextest run -p rclone-domain -p rclone-infra --locked` | **241 passed, 3 skipped** | PASS | terminal |
+| 2 | `cargo nextest run -p rclone-domain -p rclone-infra --locked` | **242 passed, 3 skipped** (incl. gating multi/raiz/pasta da rodada 2) | PASS | terminal |
 | 3 | suíte Python do Nautilus | `Ran 32 tests in 0.421s OK (skipped=1)` — pin do `verify.sh` atualizado 30→32 na mesma fatia | PASS | terminal |
 | 4 | Lab Nautilus (container): `nautilus_menu_validate.sh` | `PASS nautilus_menu_validate menu-shown-with-broker absent-without` (2026-12-12T21:40:07Z) | PASS | container headless, screenshots em `/tmp/opencode/nautilus-menu-lab/` (fora do git) |
 | 5 | Lab Dolphin (container Fedora): `dolphin_menu_validate.sh` | `PASS dolphin_menu_validate menu-shown-with-broker absent-without` (2026-12-12T21:46:00Z) — inclui build CMake do plugin C++ alterado | PASS | container headless, screenshots em `/tmp/opencode/dolphin-menu-lab/` (fora do git) |

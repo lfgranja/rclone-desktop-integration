@@ -311,7 +311,7 @@ impl RcOverlayActionService {
             // known from cache (endpoint-level availability); the
             // server-side `Copy` flag alone never gates it, since copyfile
             // always works by transfer.
-            download_copy &= remote != "." && self.cache.known(&fs);
+            download_copy &= remote != "." && self.cache.known(&fs) && path.is_file();
         }
         Ok(vec![
             MenuActionItem::new(MenuVerb::Refresh, true),
@@ -412,7 +412,7 @@ impl RcOverlayActionService {
         allow_overwrite: bool,
     ) -> Result<CopyOutcome, OverlayActionError> {
         let (fs, remote) = self.resolve(path)?;
-        if remote == "." {
+        if remote == "." || !path.is_file() {
             return Err(OverlayActionError::InvalidRequest);
         }
         let destination = self.validate_destination(destination)?;
@@ -437,7 +437,7 @@ impl RcOverlayActionService {
     /// the roots or names a mount root.
     pub fn request_download_copy(&self, path: &Path) -> Result<(), OverlayActionError> {
         let (_fs, remote) = self.resolve(path)?;
-        if remote == "." {
+        if remote == "." || !path.is_file() {
             return Err(OverlayActionError::InvalidRequest);
         }
         let mut slot = self
@@ -1180,5 +1180,49 @@ mod tests {
         let captured = server.join().expect("server thread");
         let request = String::from_utf8_lossy(&captured[0]);
         assert!(request.contains("POST /operations/copyfile"), "{request}");
+    }
+
+    #[test]
+    fn download_copy_menu_gating_covers_multi_root_and_directory() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let sub = dir.path().join("sub");
+        std::fs::create_dir(&sub).expect("subdir");
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, b"x").expect("seed file");
+        let service = service_with_mount(dir.path());
+        service.cache.put_copy("memory:", true);
+
+        let single = service
+            .menu_items_sync(std::slice::from_ref(&file))
+            .expect("menu items");
+        assert!(single[2].enabled(), "single primed file enables copy");
+
+        let both = vec![file.clone(), file.clone()];
+        let multi = service.menu_items_sync(&both).expect("menu items");
+        assert!(
+            !multi[2].enabled(),
+            "multi-selection disables single-file copy"
+        );
+
+        let root = service
+            .menu_items_sync(&[dir.path().to_path_buf()])
+            .expect("menu items");
+        assert!(!root[2].enabled(), "mount root disables copy");
+
+        let subdir = service
+            .menu_items_sync(std::slice::from_ref(&sub))
+            .expect("menu items");
+        assert!(!subdir[2].enabled(), "directory disables copy");
+
+        assert_eq!(
+            service.request_download_copy(&sub),
+            Err(OverlayActionError::InvalidRequest),
+            "parking a directory is refused before any picker"
+        );
+        assert_eq!(
+            service.download_copy_sync(&sub, &dir.path().join("copy.txt"), false),
+            Err(OverlayActionError::InvalidRequest),
+            "executing a copy of a directory is refused before any RPC"
+        );
     }
 }
