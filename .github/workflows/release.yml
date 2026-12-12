@@ -54,6 +54,24 @@ jobs:
               ;;
           esac
 
+      # Build the Dolphin plugins in a Fedora container (ADR 0007 debt 6
+      # step 2) and stage them under src-tauri resources so the deb ships the
+      # payload; hashes are rechecked against the build's SHA256SUMS.
+      - name: Build Dolphin plugins and stage bundled payload
+        if: steps.check.outputs.needed == 'true'
+        timeout-minutes: 45
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/dolphin-out
+        run: |
+          set -eu
+          bash scripts/ci/dolphin_build.sh
+          (cd "$SMOKE_OUT" && sha256sum -c SHA256SUMS)
+          DEST=apps/desktop/src-tauri/resources/overlay-payload
+          mkdir -p "$DEST"
+          cp "$SMOKE_OUT/rcloneoverlay.so" "$SMOKE_OUT/rcloneaction.so" "$DEST/"
+          cp shell_integration/dolphin/icons/*.svg "$DEST/"
+          (cd "$DEST" && sha256sum rcloneoverlay.so rcloneaction.so)
+
       # The steps below mirror the proven deb build in ci.yml (same pins,
       # same apt prerequisites, same build commands) so a freshly created
       # release carries the installable .deb as an asset from birth.
