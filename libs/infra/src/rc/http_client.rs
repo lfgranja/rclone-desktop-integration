@@ -163,7 +163,7 @@ impl HttpRcClient {
     /// Returns [`StatusError`] when the endpoint rejects the request or its
     /// response is not valid JSON.
     pub fn operations_fsinfo_public_link(&self, fs: &str) -> Result<bool, StatusError> {
-        self.fsinfo_feature(fs, "PublicLink")
+        self.operations_fsinfo_feature(fs, "PublicLink")
     }
 
     /// Obtains a public link for `remote` on `fs` via
@@ -398,7 +398,7 @@ impl HttpRcClient {
                 }
             }
         }
-        let supported = self.fsinfo_feature(fs, "About")?;
+        let supported = self.operations_fsinfo_feature(fs, "About")?;
         let expires = now + Duration::from_secs(300);
         match self.about_cache.write() {
             Ok(mut cache) => {
@@ -420,7 +420,7 @@ impl HttpRcClient {
     ///
     /// Returns [`StatusError`] when the endpoint rejects the request or its
     /// response is not valid JSON.
-    fn fsinfo_feature(&self, fs: &str, feature: &str) -> Result<bool, StatusError> {
+    pub fn operations_fsinfo_feature(&self, fs: &str, feature: &str) -> Result<bool, StatusError> {
         let body = serde_json::to_vec(&serde_json::json!({ "fs": fs }))
             .map_err(|_| StatusError::Unavailable)?;
         let value = self.config_request("/operations/fsinfo", &body)?;

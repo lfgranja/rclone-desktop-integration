@@ -1035,6 +1035,9 @@ pub enum MenuVerb {
     Refresh,
     /// Obtain a public link for the selected path from the backend.
     PublicLink,
+    /// Copy the selected file to a destination chosen inside the app
+    /// (spec 006); the destination never travels through the shell plugin.
+    DownloadCopy,
 }
 
 impl MenuVerb {
@@ -1044,6 +1047,7 @@ impl MenuVerb {
         match self {
             Self::Refresh => "REFRESH",
             Self::PublicLink => "PUBLICLINK",
+            Self::DownloadCopy => "DOWNLOAD_COPY",
         }
     }
 }
