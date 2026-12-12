@@ -59,8 +59,11 @@ export async function pendingCopyRequest(): Promise<string | null> {
 }
 
 /** Executes the parked copy against an app-chosen local destination. */
-export async function confirmCopy(destination: string): Promise<CopyOutcome> {
-  const result: unknown = await invoke('confirm_copy', { destination });
+export async function confirmCopy(
+  destination: string,
+  allowOverwrite = false,
+): Promise<CopyOutcome> {
+  const result: unknown = await invoke('confirm_copy', { destination, allowOverwrite });
   if (!isRecord(result)) throw new Error('invalid copy outcome payload');
   const jobId = result.job_id;
   if (jobId === undefined || jobId === null) return { job_id: null };
@@ -89,15 +92,13 @@ export async function listTransfers(): Promise<TransferSnapshot> {
     if (percentage !== undefined && percentage > 100) {
       throw new Error('invalid transfers payload');
     }
+    const bytesDone = optionalNonNegativeInteger(entry, 'bytes_done', 'invalid transfers payload');
+    const size = optionalNonNegativeInteger(entry, 'size', 'invalid transfers payload');
     return {
       name: entry.name,
       ...(percentage === undefined ? {} : { percentage }),
-      ...(optionalNonNegativeInteger(entry, 'bytes_done') === undefined
-        ? {}
-        : { bytes_done: optionalNonNegativeInteger(entry, 'bytes_done') }),
-      ...(optionalNonNegativeInteger(entry, 'size') === undefined
-        ? {}
-        : { size: optionalNonNegativeInteger(entry, 'size') }),
+      ...(bytesDone === undefined ? {} : { bytes_done: bytesDone }),
+      ...(size === undefined ? {} : { size }),
     };
   });
   return { transferring: views, running_jobs: running, finished_jobs: finished };
@@ -106,7 +107,7 @@ export async function listTransfers(): Promise<TransferSnapshot> {
 /** Stops one transfer job. Stopping is final; this is never a pause. */
 export async function stopTransfer(jobId: string): Promise<void> {
   if (jobId.trim().length === 0) throw new Error('invalid transfer identifier');
-  await invoke('stop_transfer', { jobId });
+  await invoke('stop_transfer', { jobId: jobId.trim() });
 }
 
 /** Returns the remote quota snapshot, or `null` when the backend has none. */

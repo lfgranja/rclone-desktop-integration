@@ -402,12 +402,16 @@ impl RcOverlayActionService {
         &self,
         path: &Path,
         destination: &Path,
+        allow_overwrite: bool,
     ) -> Result<CopyOutcome, OverlayActionError> {
         let (fs, remote) = self.resolve(path)?;
         if remote == "." {
             return Err(OverlayActionError::InvalidRequest);
         }
         let destination = self.validate_destination(destination)?;
+        if destination.exists() && !allow_overwrite {
+            return Err(OverlayActionError::OverwriteConfirmationRequired);
+        }
         let dst_remote = destination.to_string_lossy().replace('\\', "/");
         self.client
             .operations_copy_file(&fs, &remote, "/", &dst_remote)
@@ -473,8 +477,12 @@ impl RcOverlayActionService {
     pub fn confirm_download_copy(
         &self,
         destination: &Path,
+        allow_overwrite: bool,
     ) -> Result<CopyOutcome, OverlayActionError> {
         let destination = self.validate_destination(destination)?;
+        if destination.exists() && !allow_overwrite {
+            return Err(OverlayActionError::OverwriteConfirmationRequired);
+        }
         let pending = {
             let mut slot = self
                 .pending_copy
@@ -489,7 +497,7 @@ impl RcOverlayActionService {
             }
         };
         let pending = pending.ok_or(OverlayActionError::InvalidRequest)?;
-        self.download_copy_sync(&pending.source, &destination)
+        self.download_copy_sync(&pending.source, &destination, allow_overwrite)
     }
 }
 
@@ -520,9 +528,10 @@ impl OverlayActionBroker for RcOverlayActionService {
         &self,
         path: &ManagedPath,
         destination: &ManagedPath,
+        allow_overwrite: bool,
     ) -> Result<CopyOutcome, OverlayActionError> {
         std::future::ready(()).await;
-        self.download_copy_sync(path.as_path(), destination.as_path())
+        self.download_copy_sync(path.as_path(), destination.as_path(), allow_overwrite)
     }
 }
 
@@ -583,6 +592,7 @@ fn error_line(error: &OverlayActionError) -> String {
         OverlayActionError::InvalidRequest => "invalid",
         OverlayActionError::Unsupported => "unsupported",
         OverlayActionError::Unavailable => "unavailable",
+        OverlayActionError::OverwriteConfirmationRequired => "overwrite_required",
     };
     format!("ERR\t{token}")
 }
@@ -986,7 +996,7 @@ mod tests {
         assert_eq!(service.pending_download(), Some(file.clone()));
 
         let outcome = service
-            .confirm_download_copy(&destination)
+            .confirm_download_copy(&destination, false)
             .expect("confirm copies");
         assert_eq!(outcome.job_id(), Some("9"));
         assert_eq!(
@@ -1017,14 +1027,14 @@ mod tests {
             "mount root itself is not copyable"
         );
         assert_eq!(
-            service.confirm_download_copy(&outside.path().join("copy.txt")),
+            service.confirm_download_copy(&outside.path().join("copy.txt"), false),
             Err(OverlayActionError::InvalidRequest),
             "confirm without a parked request is invalid"
         );
 
         service.request_download_copy(&file).expect("request parks");
         assert_eq!(
-            service.confirm_download_copy(&dir.path().join("inside.txt")),
+            service.confirm_download_copy(&dir.path().join("inside.txt"), false),
             Err(OverlayActionError::InvalidRequest),
             "destination under a mount root is rejected before any RPC"
         );
@@ -1034,7 +1044,7 @@ mod tests {
             "invalid destination keeps the request confirmable"
         );
         assert_eq!(
-            service.confirm_download_copy(Path::new("relative.txt")),
+            service.confirm_download_copy(Path::new("relative.txt"), false),
             Err(OverlayActionError::InvalidRequest),
             "relative destination is rejected"
         );
@@ -1042,7 +1052,7 @@ mod tests {
         service.cancel_download_copy();
         assert_eq!(service.pending_download(), None);
         assert_eq!(
-            service.confirm_download_copy(&outside.path().join("copy.txt")),
+            service.confirm_download_copy(&outside.path().join("copy.txt"), false),
             Err(OverlayActionError::InvalidRequest),
         );
     }
@@ -1076,7 +1086,7 @@ mod tests {
 
         service.request_download_copy(&file).expect("request parks");
         let outcome = service
-            .confirm_download_copy(&destination)
+            .confirm_download_copy(&destination, false)
             .expect("confirm copies");
         assert_eq!(outcome.job_id(), Some("9"));
 
@@ -1100,7 +1110,7 @@ mod tests {
         service.request_download_copy(&file).expect("request parks");
         let escaping = outside.path().join("sub/../copy.txt");
         assert_eq!(
-            service.confirm_download_copy(&escaping),
+            service.confirm_download_copy(&escaping, false),
             Err(OverlayActionError::InvalidRequest)
         );
         assert_eq!(
@@ -1125,5 +1135,36 @@ mod tests {
         );
         cache.put_public_link("memory:", true);
         assert_eq!(cache.public_link("memory:"), Some(true));
+    }
+
+    #[test]
+    fn download_copy_existing_destination_requires_overwrite_confirmation() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, b"x").expect("seed file");
+        let outside = tempfile::tempdir().expect("outside tempdir");
+        let destination = outside.path().join("copy.txt");
+        std::fs::write(&destination, b"old").expect("seed destination");
+        let (endpoint, server) = fake_rc_server(vec![http_response(r#"{"jobid":5}"#)]);
+        let service = service_with_endpoint(dir.path(), endpoint);
+
+        service.request_download_copy(&file).expect("request parks");
+        assert_eq!(
+            service.confirm_download_copy(&destination, false),
+            Err(OverlayActionError::OverwriteConfirmationRequired)
+        );
+        assert_eq!(
+            service.pending_download(),
+            Some(file.clone()),
+            "refused overwrite keeps the request confirmable"
+        );
+
+        let outcome = service
+            .confirm_download_copy(&destination, true)
+            .expect("explicit overwrite copies");
+        assert_eq!(outcome.job_id(), Some("5"));
+        let captured = server.join().expect("server thread");
+        let request = String::from_utf8_lossy(&captured[0]);
+        assert!(request.contains("POST /operations/copyfile"), "{request}");
     }
 }

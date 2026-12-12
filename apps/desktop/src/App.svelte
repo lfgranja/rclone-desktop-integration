@@ -80,14 +80,32 @@
   // the shell plugin. Mock mode never polls IPC.
   let pendingCopy = $state<string | null>(null);
   let copyDestination = $state('');
+  let copyAllowOverwrite = $state(false);
   let copyError = $state<string | null>(null);
   let copyBusy = $state(false);
+  let copyInput = $state<HTMLInputElement | null>(null);
+
+  // The picker is a non-modal dialog: it takes focus when it appears and
+  // Esc dismisses it, but the panel behind it stays interactive by design.
+  $effect(() => {
+    if (pendingCopy && copyInput) copyInput.focus();
+  });
 
   async function pollPendingCopy(): Promise<void> {
     try {
-      pendingCopy = await pendingCopyRequest();
+      const next = await pendingCopyRequest();
+      if (next === null) {
+        // Expired or cancelled elsewhere: clear the form with the request.
+        pendingCopy = null;
+        copyDestination = '';
+        copyAllowOverwrite = false;
+        copyError = null;
+      } else {
+        pendingCopy = next;
+      }
     } catch {
-      pendingCopy = null;
+      // Transient IPC failure keeps the visible picker (and its error)
+      // instead of silently discarding the user's entered destination.
     }
   }
 
@@ -95,9 +113,10 @@
     copyBusy = true;
     copyError = null;
     try {
-      await confirmCopy(copyDestination);
+      await confirmCopy(copyDestination, copyAllowOverwrite);
       pendingCopy = null;
       copyDestination = '';
+      copyAllowOverwrite = false;
       void statusStore.forceRefresh();
     } catch (error) {
       copyError =
@@ -117,6 +136,7 @@
     }
     pendingCopy = null;
     copyDestination = '';
+    copyAllowOverwrite = false;
   }
 
   function changePaths(next: readonly string[]): void {
@@ -417,7 +437,7 @@
   </aside>
 
   {#if pendingCopy}
-    <div class="copy-picker ds-panel" role="dialog" aria-modal="true" aria-labelledby="copy-picker-title">
+    <div class="copy-picker ds-panel" role="dialog" tabindex="-1" aria-labelledby="copy-picker-title" onkeydown={(event) => { if (event.key === 'Escape') void cancelPendingCopy(); }}>
       <div class="ds-panel__header">
         <h2 class="ds-panel__title" id="copy-picker-title">Baixar cópia</h2>
       </div>
@@ -429,12 +449,17 @@
         <label for="copy-destination">Destino local</label>
         <input
           id="copy-destination"
+          bind:this={copyInput}
           class="copy-picker__input"
           type="text"
           bind:value={copyDestination}
           placeholder="/caminho/para/destino"
           autocomplete="off"
         />
+        <label class="copy-picker__overwrite">
+          <input type="checkbox" bind:checked={copyAllowOverwrite} />
+          Substituir o destino se já existir
+        </label>
         {#if copyError}
           <p class="copy-picker__error" role="alert">{copyError}</p>
         {/if}
@@ -778,6 +803,13 @@
     background: var(--ds-color-inner);
     color: var(--ds-color-text);
     font-family: var(--ds-font-mono);
+  }
+
+  .copy-picker__overwrite {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-height: var(--ds-touch-target);
   }
 
   .copy-picker__error {

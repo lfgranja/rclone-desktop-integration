@@ -74,6 +74,10 @@ pub enum OverlayActionError {
     /// The action could not be completed right now.
     #[error("overlay action is unavailable")]
     Unavailable,
+    /// The copy destination already exists and overwrite was not
+    /// explicitly allowed by the user (spec 006, FR-003).
+    #[error("overlay action needs overwrite confirmation")]
+    OverwriteConfirmationRequired,
 }
 
 /// Failures produced while validating or writing local state.

@@ -17,6 +17,9 @@ fn action_error_message(error: &OverlayActionError) -> String {
         OverlayActionError::InvalidRequest => "copy request is invalid".to_owned(),
         OverlayActionError::Unsupported => "copy is not supported by this backend".to_owned(),
         OverlayActionError::Unavailable => "copy is unavailable right now".to_owned(),
+        OverlayActionError::OverwriteConfirmationRequired => {
+            "copy destination exists and needs confirmation".to_owned()
+        }
     }
 }
 
@@ -58,8 +61,9 @@ pub async fn pending_copy_request_impl(state: &AppState) -> Result<Option<String
 pub async fn confirm_copy(
     state: State<'_, AppState>,
     destination: String,
+    allow_overwrite: bool,
 ) -> Result<CopyOutcomeDto, String> {
-    confirm_copy_impl(&state, destination).await
+    confirm_copy_impl(&state, destination, allow_overwrite).await
 }
 
 /// Testable command body without the Tauri runtime state wrapper.
@@ -70,6 +74,7 @@ pub async fn confirm_copy(
 pub async fn confirm_copy_impl(
     state: &AppState,
     destination: String,
+    allow_overwrite: bool,
 ) -> Result<CopyOutcomeDto, String> {
     std::future::ready(()).await;
     let service = state
@@ -79,7 +84,7 @@ pub async fn confirm_copy_impl(
         return Err("copy destination is invalid".to_owned());
     }
     let outcome = service
-        .confirm_download_copy(&PathBuf::from(destination))
+        .confirm_download_copy(&PathBuf::from(destination), allow_overwrite)
         .map_err(|error| action_error_message(&error))?;
     Ok(CopyOutcomeDto::from(&outcome))
 }

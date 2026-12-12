@@ -31,7 +31,10 @@ describe('parity api', () => {
   it('confirmCopy sends only the app-chosen destination and validates the outcome', async () => {
     invoke.mockResolvedValueOnce({ job_id: '7' });
     await expect(confirmCopy('/tmp/dest/a.txt')).resolves.toEqual({ job_id: '7' });
-    expect(invoke).toHaveBeenCalledWith('confirm_copy', { destination: '/tmp/dest/a.txt' });
+    expect(invoke).toHaveBeenCalledWith('confirm_copy', {
+      destination: '/tmp/dest/a.txt',
+      allowOverwrite: false,
+    });
 
     invoke.mockResolvedValueOnce({});
     await expect(confirmCopy('/tmp/dest/a.txt')).resolves.toEqual({ job_id: null });
@@ -64,6 +67,13 @@ describe('parity api', () => {
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
     invoke.mockResolvedValueOnce({ transferring: [], running_jobs: [7], finished_jobs: [] });
+    await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
+
+    invoke.mockResolvedValueOnce({
+      transferring: [{ name: 'a.jpg', percentage: 101 }],
+      running_jobs: [],
+      finished_jobs: [],
+    });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
   });
 
