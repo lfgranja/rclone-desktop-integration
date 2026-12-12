@@ -67,15 +67,20 @@ pub fn overlay_availability() -> Vec<OverlayHostAvailabilityDto> {
 /// Returns a fixed message when the payload or home is unavailable or the
 /// copy fails.
 #[tauri::command]
-pub fn install_dolphin_overlay() -> Result<Vec<String>, String> {
+#[allow(clippy::needless_pass_by_value)]
+pub fn install_dolphin_overlay(app: tauri::AppHandle) -> Result<Vec<String>, String> {
+    use tauri::Manager as _;
+
     let env_override = std::env::var("RCLONE_OVERLAY_PAYLOAD_DIR").ok();
+    let bundled_dir = app.path().resource_dir().ok();
     let data_dirs = payload_search_dirs(
         std::env::var("XDG_DATA_HOME").ok().as_deref(),
         std::env::var("XDG_DATA_DIRS").ok().as_deref(),
         std::env::var("HOME").ok().as_deref(),
     );
-    let payload_dir = resolve_payload_dir(env_override.as_deref(), &data_dirs)
-        .ok_or_else(|| "overlay payload is not available".to_owned())?;
+    let payload_dir =
+        resolve_payload_dir(env_override.as_deref(), &data_dirs, bundled_dir.as_deref())
+            .ok_or_else(|| "overlay payload is not available".to_owned())?;
     // Qt scans `$HOME/.local/share/qt6/plugins` (and QT_PLUGIN_PATH); it does
     // not honour XDG_DATA_HOME, so this family keeps the home-based target
     // that capability detection also probes.
@@ -190,21 +195,36 @@ fn data_home_from_env() -> Result<PathBuf, String> {
 /// Otherwise the first absolute
 /// `<data dir>/rclone-desktop-integration/overlay-payload` containing the
 /// complete payload is used, so a partial user-local payload never shadows a
-/// complete distribution one, and a missing payload keeps the fixed
-/// unavailable error.
+/// complete distribution one. As a last resort, the bundle's own resources
+/// (`<resource dir>/resources/overlay-payload`, shipped inside the deb) are used when
+/// complete; a missing payload keeps the fixed unavailable error.
 #[must_use]
-pub fn resolve_payload_dir(env_override: Option<&str>, data_dirs: &[PathBuf]) -> Option<PathBuf> {
+pub fn resolve_payload_dir(
+    env_override: Option<&str>,
+    data_dirs: &[PathBuf],
+    bundled_resource_dir: Option<&Path>,
+) -> Option<PathBuf> {
     if let Some(dir) = env_override
         .map(str::trim)
         .filter(|value| !value.is_empty())
     {
         return Some(PathBuf::from(dir));
     }
-    data_dirs
+    if let Some(found) = data_dirs
         .iter()
         .filter(|dir| dir.is_absolute())
         .map(|dir| dir.join(OVERLAY_PAYLOAD_DIR))
         .find(|candidate| payload_is_complete(candidate))
+    {
+        return Some(found);
+    }
+    // The deb layout nests resources under `resources/`; accept the bare
+    // layout too so dev bundles resolve the same way.
+    bundled_resource_dir.and_then(|dir| {
+        [dir.join("resources").join("overlay-payload"), dir.join("overlay-payload")]
+            .into_iter()
+            .find(|candidate| payload_is_complete(candidate))
+    })
 }
 
 /// Testable command body for [`install_dolphin_overlay`].
@@ -653,26 +673,39 @@ mod tests {
         complete_payload(&payload);
 
         assert_eq!(
-            resolve_payload_dir(Some("/opt/payload"), std::slice::from_ref(&data_home)),
+            resolve_payload_dir(Some("/opt/payload"), std::slice::from_ref(&data_home), None),
             Some(PathBuf::from("/opt/payload")),
             "the explicit override wins verbatim"
         );
         assert_eq!(
-            resolve_payload_dir(Some("  "), std::slice::from_ref(&data_home)),
+            resolve_payload_dir(Some("  "), std::slice::from_ref(&data_home), None),
             Some(payload.clone()),
             "a blank override is ignored"
         );
         assert_eq!(
-            resolve_payload_dir(None, &[temp.clone(), data_home.clone()]),
+            resolve_payload_dir(None, &[temp.clone(), data_home.clone()], None),
             Some(payload),
             "the first existing data dir wins"
         );
         assert_eq!(
-            resolve_payload_dir(None, std::slice::from_ref(&temp)),
+            resolve_payload_dir(None, std::slice::from_ref(&temp), None),
             None,
             "a missing payload is not invented"
         );
-        assert_eq!(resolve_payload_dir(None, &[]), None);
+        assert_eq!(resolve_payload_dir(None, &[], None), None);
+
+        let bundled = temp.join("resources");
+        complete_payload(&bundled.join("resources").join("overlay-payload"));
+        assert_eq!(
+            resolve_payload_dir(None, std::slice::from_ref(&temp), Some(&bundled)),
+            Some(bundled.join("resources").join("overlay-payload")),
+            "the bundled payload is the last resort"
+        );
+        assert_eq!(
+            resolve_payload_dir(None, std::slice::from_ref(&data_home), Some(&bundled)),
+            Some(data_home.join(OVERLAY_PAYLOAD_DIR)),
+            "a complete XDG payload still beats the bundled one"
+        );
 
         assert_eq!(
             payload_search_dirs(Some("/custom"), Some("/a:/b"), Some("/home/u")),
@@ -728,12 +761,12 @@ mod tests {
         complete_payload(&complete);
 
         assert_eq!(
-            resolve_payload_dir(None, &[partial_root.clone(), complete_root.clone()]),
+            resolve_payload_dir(None, &[partial_root.clone(), complete_root.clone()], None),
             Some(complete.clone()),
             "an incomplete user-local payload must not shadow a complete distro one"
         );
         assert_eq!(
-            resolve_payload_dir(None, std::slice::from_ref(&partial_root)),
+            resolve_payload_dir(None, std::slice::from_ref(&partial_root), None),
             None,
             "an incomplete payload alone is not accepted"
         );
@@ -771,12 +804,12 @@ mod tests {
         complete_payload(&readable);
 
         assert_eq!(
-            resolve_payload_dir(None, &[unreadable_root, readable_root.clone()]),
+            resolve_payload_dir(None, &[unreadable_root, readable_root.clone()], None),
             Some(readable.clone()),
             "an unreadable payload must not shadow a readable one"
         );
         assert_eq!(
-            resolve_payload_dir(None, &[readable_root]),
+            resolve_payload_dir(None, &[readable_root], None),
             Some(readable),
             "the readable payload is still accepted"
         );
