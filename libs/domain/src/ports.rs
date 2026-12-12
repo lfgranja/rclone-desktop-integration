@@ -252,12 +252,15 @@ pub trait OverlayActionBroker: Send + Sync {
     ///
     /// Returns [`OverlayActionError::InvalidRequest`] when the source
     /// escapes the mount roots, names a mount root, or the destination is
-    /// relative or lies under a mount root; [`OverlayActionError::Unavailable`]
-    /// when the backend copy fails.
+    /// relative or lies under a mount root;
+    /// [`OverlayActionError::OverwriteConfirmationRequired`] when the
+    /// destination exists and `allow_overwrite` is false; and
+    /// [`OverlayActionError::Unavailable`] when the backend copy fails.
     fn download_copy(
         &self,
         path: &ManagedPath,
         destination: &ManagedPath,
+        allow_overwrite: bool,
     ) -> impl Future<Output = Result<CopyOutcome, OverlayActionError>> + Send;
 }
 

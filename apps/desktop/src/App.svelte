@@ -19,6 +19,7 @@
     removeRemote,
     updateRemote,
   } from './lib/api/remotes';
+  import { cancelCopy, confirmCopy, pendingCopyRequest } from './lib/api/parity';
   import { overlaySupport } from './lib/api/overlay';
   import { installDolphinOverlay, removeDolphinOverlay } from './lib/api/overlay_setup';
   import {
@@ -73,6 +74,70 @@
   const statusStore = createStatusStore(statusClient, untrack(() => initialPaths));
 
   let paths = $derived(statusStore.paths);
+
+  // Spec 006 picker: a download-copy parked by the file-manager broker is
+  // confirmed here, in the app, so the destination never travels through
+  // the shell plugin. Mock mode never polls IPC.
+  let pendingCopy = $state<string | null>(null);
+  let copyDestination = $state('');
+  let copyAllowOverwrite = $state(false);
+  let copyError = $state<string | null>(null);
+  let copyBusy = $state(false);
+  let copyInput = $state<HTMLInputElement | null>(null);
+
+  // The picker is a non-modal dialog: it takes focus when it appears and
+  // Esc dismisses it, but the panel behind it stays interactive by design.
+  $effect(() => {
+    if (pendingCopy && copyInput) copyInput.focus();
+  });
+
+  async function pollPendingCopy(): Promise<void> {
+    try {
+      const next = await pendingCopyRequest();
+      if (next === null) {
+        // Expired or cancelled elsewhere: clear the form with the request.
+        pendingCopy = null;
+        copyDestination = '';
+        copyAllowOverwrite = false;
+        copyError = null;
+      } else {
+        pendingCopy = next;
+      }
+    } catch {
+      // Transient IPC failure keeps the visible picker (and its error)
+      // instead of silently discarding the user's entered destination.
+    }
+  }
+
+  async function confirmPendingCopy(): Promise<void> {
+    copyBusy = true;
+    copyError = null;
+    try {
+      await confirmCopy(copyDestination, copyAllowOverwrite);
+      pendingCopy = null;
+      copyDestination = '';
+      copyAllowOverwrite = false;
+      void statusStore.forceRefresh();
+    } catch (error) {
+      copyError =
+        error instanceof Error && error.message ? error.message : 'Não foi possível copiar o arquivo.';
+    } finally {
+      copyBusy = false;
+    }
+  }
+
+  async function cancelPendingCopy(): Promise<void> {
+    copyError = null;
+    try {
+      await cancelCopy();
+    } catch {
+      // Cancelling is local dismissal first: the parked request also
+      // expires broker-side, so a failed cancel still closes the picker.
+    }
+    pendingCopy = null;
+    copyDestination = '';
+    copyAllowOverwrite = false;
+  }
 
   function changePaths(next: readonly string[]): void {
     const normalized = normalizePaths(next);
@@ -239,7 +304,15 @@
     // contract (FR-018). Polling every 2 s leaves margin for the RC latency;
     // the store single-flights and stays silent.
     const stopRemotesRefresh = remotesStore.startAutoRefresh(2000);
+    let pendingCopyTimer: ReturnType<typeof setInterval> | undefined;
+    if (!isMock) {
+      void pollPendingCopy();
+      pendingCopyTimer = setInterval(() => {
+        void pollPendingCopy();
+      }, 2000);
+    }
     return () => {
+      if (pendingCopyTimer) clearInterval(pendingCopyTimer);
       stopRemotesRefresh();
       stopAutoRefresh();
     };
@@ -362,6 +435,45 @@
       </div>
     </section>
   </aside>
+
+  {#if pendingCopy}
+    <div class="copy-picker ds-panel" role="dialog" tabindex="-1" aria-labelledby="copy-picker-title" onkeydown={(event) => { if (event.key === 'Escape') void cancelPendingCopy(); }}>
+      <div class="ds-panel__header">
+        <h2 class="ds-panel__title" id="copy-picker-title">Baixar cópia</h2>
+      </div>
+      <div class="ds-panel__body copy-picker__body">
+        <p>
+          Arquivo selecionado no gerenciador:
+          <code>{pendingCopy}</code>
+        </p>
+        <label for="copy-destination">Destino local</label>
+        <input
+          id="copy-destination"
+          bind:this={copyInput}
+          class="copy-picker__input"
+          type="text"
+          bind:value={copyDestination}
+          placeholder="/caminho/para/destino"
+          autocomplete="off"
+        />
+        <label class="copy-picker__overwrite">
+          <input type="checkbox" bind:checked={copyAllowOverwrite} />
+          Substituir o destino se já existir
+        </label>
+        {#if copyError}
+          <p class="copy-picker__error" role="alert">{copyError}</p>
+        {/if}
+        <div class="copy-picker__actions">
+          <button type="button" disabled={copyBusy} onclick={() => void confirmPendingCopy()}>
+            Copiar
+          </button>
+          <button type="button" disabled={copyBusy} onclick={() => void cancelPendingCopy()}>
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -668,5 +780,59 @@
       display: flex;
       padding: 0 var(--ds-space-4) var(--ds-space-8);
     }
+  }
+  .copy-picker {
+    position: fixed;
+    right: var(--ds-space-4);
+    bottom: var(--ds-space-4);
+    z-index: 40;
+    width: min(28rem, calc(100vw - var(--ds-space-4) - var(--ds-space-4)));
+  }
+
+  .copy-picker__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-3);
+  }
+
+  .copy-picker__input {
+    min-height: var(--ds-touch-target);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-color-inner);
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-mono);
+  }
+
+  .copy-picker__overwrite {
+    display: flex;
+    align-items: center;
+    gap: var(--ds-space-2);
+    min-height: var(--ds-touch-target);
+  }
+
+  .copy-picker__error {
+    color: var(--ds-color-danger, var(--ds-color-text));
+  }
+
+  .copy-picker__actions {
+    display: flex;
+    gap: var(--ds-space-2);
+  }
+
+  .copy-picker__actions button {
+    min-height: var(--ds-touch-target);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-color-elevated);
+    color: var(--ds-color-text);
+    cursor: pointer;
+  }
+
+  .copy-picker__actions button:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 </style>

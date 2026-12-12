@@ -8,10 +8,10 @@ use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
-    ManagedPath, MountEntry, PathClassifier, PathStatus, RcClient, RemoteConfig, StatusError,
-    StatusSource,
+    ManagedPath, MountEntry, PathClassifier, PathStatus, RcClient, RemoteConfig, RemoteQuota,
+    StatusError, StatusSource, TransferSnapshot,
 };
-use rclone_infra::{BrokerServer, OverlayProjectionPublisher};
+use rclone_infra::{BrokerServer, OverlayProjectionPublisher, RcOverlayActionService};
 
 /// Object-safe bridge over the RPITIT [`StatusSource`] port.
 ///
@@ -117,6 +117,36 @@ pub trait ErasedRcClient: Send + Sync {
         &'a self,
         mount_point: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
+
+    /// Snapshots endpoint jobs and in-flight transfers (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn transfer_snapshot<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<TransferSnapshot, StatusError>> + Send + 'a>>;
+
+    /// Stops one job by identifier (spec 006). Stopping is final.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot stop the job.
+    fn stop_job<'a>(
+        &'a self,
+        job_id: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
+
+    /// Returns the quota snapshot for `fs`, or `Ok(None)` when the backend
+    /// has no quota feature (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn remote_quota<'a>(
+        &'a self,
+        fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<RemoteQuota>, StatusError>> + Send + 'a>>;
 }
 
 impl<T: RcClient> ErasedRcClient for T {
@@ -174,6 +204,26 @@ impl<T: RcClient> ErasedRcClient for T {
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::unmount_remote(self, mount_point))
     }
+
+    fn transfer_snapshot<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<TransferSnapshot, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::transfer_snapshot(self))
+    }
+
+    fn stop_job<'a>(
+        &'a self,
+        job_id: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::stop_job(self, job_id))
+    }
+
+    fn remote_quota<'a>(
+        &'a self,
+        fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Option<RemoteQuota>, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::remote_quota(self, fs))
+    }
 }
 
 struct SharedStatusSource(Arc<dyn ErasedStatusSource>);
@@ -195,6 +245,7 @@ pub struct AppState {
     mount_root: Option<PathBuf>,
     overlay_projection: Option<Arc<OverlayProjectionPublisher>>,
     action_broker: Option<BrokerServer>,
+    action_service: Option<Arc<RcOverlayActionService>>,
 }
 
 impl AppState {
@@ -210,6 +261,7 @@ impl AppState {
             mount_root: None,
             overlay_projection: None,
             action_broker: None,
+            action_service: None,
         }
     }
 
@@ -229,6 +281,21 @@ impl AppState {
     pub fn with_action_broker(mut self, broker: Option<BrokerServer>) -> Self {
         self.action_broker = broker;
         self
+    }
+
+    /// Retains the app-side action service (spec 006) so commands can
+    /// confirm parked download-copy requests and cancel them. The service
+    /// is also owned by the running broker server.
+    #[must_use]
+    pub fn with_action_service(mut self, service: Option<Arc<RcOverlayActionService>>) -> Self {
+        self.action_service = service;
+        self
+    }
+
+    /// The retained action service, when the broker was built.
+    #[must_use]
+    pub(crate) fn action_service(&self) -> Option<&Arc<RcOverlayActionService>> {
+        self.action_service.as_ref()
     }
 
     /// Attaches the erased RC bridge used by remote-management commands.
@@ -385,6 +452,48 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .unmount_remote(mount_point)
+            .await
+    }
+
+    /// Snapshots jobs and transfers through the attached RC bridge (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the snapshot cannot be read.
+    pub(crate) async fn transfers(&self) -> Result<TransferSnapshot, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .transfer_snapshot()
+            .await
+    }
+
+    /// Stops one job through the attached RC bridge (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached or the
+    /// job is unknown, or the bridge's error when it cannot be stopped.
+    pub(crate) async fn stop_transfer(&self, job_id: &str) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .stop_job(job_id)
+            .await
+    }
+
+    /// Reads the quota for `fs` through the attached RC bridge (spec 006).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the quota cannot be read.
+    pub(crate) async fn quota(&self, fs: &str) -> Result<Option<RemoteQuota>, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .remote_quota(fs)
             .await
     }
 
