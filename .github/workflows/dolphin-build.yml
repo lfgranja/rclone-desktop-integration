@@ -1,0 +1,51 @@
+name: Dolphin plugins build
+
+# Provenance build for the Dolphin C++ plugins (ADR 0007 debt 6, cycle 114):
+# compiles rcloneoverlay.so + rcloneaction.so from this tree in a Fedora
+# container via CMake and uploads them as a hash-pinned CI artifact. This
+# workflow deliberately does NOT stage anything into a release; embedding or
+# staging the plugins into the deb payload remains a separate decision.
+on:
+  pull_request:
+    branches: ["dev", "main"]
+    paths:
+      - "shell_integration/dolphin/**"
+      - "scripts/ci/dolphin_build.sh"
+      - ".github/workflows/dolphin-build.yml"
+  push:
+    branches: ["main"]
+    paths:
+      - "shell_integration/dolphin/**"
+      - "scripts/ci/dolphin_build.sh"
+      - ".github/workflows/dolphin-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dolphin-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: build Dolphin plugins (Fedora container)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Build Dolphin plugins in Fedora container
+        env:
+          SMOKE_OUT: ${{ runner.temp }}/dolphin-out
+        run: bash scripts/ci/dolphin_build.sh
+
+      - name: Upload Dolphin plugin artifacts
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dolphin-plugins-${{ github.sha }}
+          path: ${{ runner.temp }}/dolphin-out
+          if-no-files-found: error
