@@ -79,7 +79,7 @@ Autoridade, da maior para a menor: constituição → stack MDMV → `spec.md`/`
 
 ## 10. Paridade com OneDrive/Google Drive/Dropbox — o que falta (2026-12-12)
 
-**Premissa (não negociável):** paridade de 100% como *produtos de sincronização* não é o objetivo deste satélite e contradiria as anti-metas da §7. O alvo de paridade é a **camada de apresentação/gestão sobre o rclone** — o rclone continua dono de transferência, sync, mount e conta. A análise item a item já foi feita no assess `.specify/assessments/drive-parity-rclone/decision.md` (2026-12-11, `Verdict: go` estreito): 11 itens — ADOPT 1, ADAPT 2, DEFER 2, AVOID 1, REJECT 5.
+**Premissa (não negociável):** paridade de 100% como *produtos de sincronização* não é o objetivo deste satélite e contradiria as anti-metas da §7. O alvo de paridade é a **camada de apresentação/gestão sobre o rclone** — o rclone continua dono de transferência, sync, mount e conta. A análise item a item começou no assess `.specify/assessments/drive-parity-rclone/decision.md` (2026-12-11, `Verdict: go` estreito, 11 itens) e foi refeita no assess mais amplo `.specify/assessments/max-parity-experience-rclone/decision.md` (2026-12-12, `Verdict: go` para a Option B): **14 itens — ADOPT 1, ADAPT 5, DEFER 2, AVOID 1, REJECT 5**. É esta matriz que esta seção segue.
 
 **Já em paridade no escopo entregue (Linux):**
 
@@ -88,20 +88,25 @@ Autoridade, da maior para a menor: constituição → stack MDMV → `spec.md`/`
 - Ações no menu do gerenciador: **atualizar listagem** e **copiar link público gated** pelo backend (ADAPT, spec 005 entregue) — sem promessa de expiração, porque o backend não a prova.
 - Gestão de remotes pela GUI (listar/criar/editar/remover/conectar/desconectar) como análogo de "conectar conta/pasta" — sem expor segredo.
 
-**Falta, mas é alcançável dentro do produto (exige assess/spec novos; nada iniciado):**
+**Falta, mas é alcançável dentro do produto (ADAPT na matriz nova; exige spec própria por fatia, nada iniciado além do lite):**
 
+- **"Baixar cópia para local escolhido"** no gerenciador — ADAPT: a primitiva é real (`operations/copyfile`/`sync/copy` via RC, provada no assess); o chooser por shell (Dolphin/Nautilus) é trabalho próprio que exige spike antes de qualquer UX.
+- **Painel de transferências/jobs/stats** — ADAPT: `core/stats` e `job/list|status|stop` reais dão fila, progresso e parada rotulada como parar (nunca como pausar, que não tem primitiva).
+- **Cota/uso do remote gated** — ADAPT: `operations/about` real onde o backend expõe a feature `About` (checável via `fsinfo`); exibir cota não é serviço de conta.
 - **Superfícies Windows e macOS**: overlay do Explorer e Finder Sync equivalentes (pernas restantes do SC-002) — bloqueadas por venue (host Linux), não por desenho.
 - **Android (P4)**: `DocumentsProvider`/SAF com estado por arquivo — 0%, sem venue (device/emulador/toolchain).
-- **"Baixar cópia para local escolhido"** no gerenciador — DEFER no assess: o chooser por shell é trabalho próprio; reabrir só com spike dedicado.
-- **Versões / atividade / lixeira na UI** — DEFER: não há list/restore uniforme no RC; reabrir se o upstream expuser a primitiva.
+
+**DEFER (só reabre com primitiva upstream ou venue):**
+
+- **Versões / atividade / lixeira na UI**: sem list/restore uniforme no RC; só o recorte gated por feature do backend (ex.: cleanup/untrash onde provado) poderia entrar em assess futuro.
 
 **Não é paridade possível sem mudar a natureza do produto (REJECT no assess; §7):**
 
 - **Pin "sempre neste dispositivo"** (Always keep on this device): sem primitiva de retenção no VFS/RC — simulá-lo seria paridade falsa.
 - **"Liberar espaço" por arquivo**: `forget ≠ evict`; emular arrisca upload pendente e o cache.
-- **Compartilhar por pessoa/permissões e links com expiração**: o RC só tem link público; ACL por pessoa é serviço de conta de nuvem, fora do ALVO.
-- **Motor de sync contínuo** (sync seletivo, pausa/retomada, resolução de conflitos): é outro produto — sync-ownership foi rejeitado pelo repo; o motor é o `rclone` (ex.: `bisync`) fora desta GUI.
-- **Serviços de conta dos fornecedores**: identidade/login, busca em nuvem, cota/contabilidade, web app, colaboração/coautoria/comentários, notificações — camada de serviço das nuvens, explicitamente fora (§4/§7).
+- **Compartilhar por pessoa/permissões e senha; expiração garantida sem prova do backend**: o RC só tem link público; ACL por pessoa é serviço de conta de nuvem, fora do ALVO; expiração só onde o backend a honra.
+- **Motor de sync contínuo** (sync seletivo, pausa/retomada, resolução de conflitos): é outro produto — sync-ownership foi rejeitado pelo repo; o motor é o `rclone` (ex.: `bisync` sob demanda/agendado) fora desta GUI, e pausa de transfer não tem primitiva.
+- **Serviços de conta dos fornecedores**: identidade/login, busca em nuvem indexada, web app, colaboração/coautoria/comentários, notificações — camada de serviço das nuvens, explicitamente fora (§4/§7). (Cota *exibida* via `about` gated é ADAPT acima; cota como serviço de conta fica aqui.)
 - **Daemon/tray** para manter ações vivas com o app fechado: vedado pelo desenho (broker vive com o app; sem app, sem menu).
 
-**Leitura de fechamento:** no recorte avaliado pelo assess, 3 de 11 itens foram entregues (1 ADOPT + 2 ADAPT, todos no Linux); 2 DEFER só reabrem com primitiva upstream ou spike próprio; 1 AVOID é decisão permanente de desenho; 5 REJECT são fronteira de produto. Portanto, "100% de paridade OneDrive/Drive/Dropbox" é inalcançável **por desenho** neste satélite: o máximo coerente é a paridade de apresentação multiplataforma (Windows/macOS/Android pendentes) mais os 2 DEFER condicionais. Qualquer item REJECT só entra com emenda à constituição/às anti-metas — nunca por acúmulo de features.
+**Leitura de fechamento:** na matriz vigente (max-parity, 14 itens), 3 foram entregues (1 ADOPT + 2 ADAPT do lite, todos no Linux); 3 ADAPT são construíveis no Linux com primitiva real (cópia p/ local, painel de jobs/stats, cota gated — cada uma com spec própria); 2 DEFER só reabrem com primitiva upstream (versões/atividade/lixeira) ou venue (superfícies Win/mac/Android); 1 AVOID é decisão permanente de desenho; 5 REJECT são fronteira de produto. Portanto, "100% de paridade OneDrive/Drive/Dropbox" é inalcançável **por desenho** neste satélite: o máximo coerente é a paridade de apresentação multiplataforma (Windows/macOS/Android pendentes) mais os ADAPT/DEFER condicionais acima. Qualquer item REJECT só entra com emenda à constituição/às anti-metas — nunca por acúmulo de features.
