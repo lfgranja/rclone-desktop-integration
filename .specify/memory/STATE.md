@@ -1,3 +1,10 @@
+## 2026-12-12 — promoção #455 mergeada pelo SWE; ciclos 118–119 absorvidos
+
+- **Promoção `[EV]`**: SWE mergeou o #455 (`dev → main`) em 2026-12-12T12:41:38Z como `9ccaf3d`; o `release.yml` no push foi no-op rápido (run 48975470770, success em ~10s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#457, `3e4a071`); `main` ancestral de `dev` verificado ao vivo.
+- **Absorvido na promoção `[EV]`**: ciclo 118 (stage dos plugins Dolphin no `.deb` do job CI-heavy, payload completo hash-conferido; PR #454) e ciclo 119 (correção das claims stale do `AGENTS.md` contra o código vigente — escopo mutante real, `Preference` não fiado no app, cobertura partida de `shell_integration/`, pin de 30 testes, subsistema projection/broker; PR #456). Ciclo 120 foi diagnóstico anti-loop sem incremento (escalado, sem diff). Compatibilidade Qt/KF do `.so` embarcado em máquinas variadas segue `[NV]`; dívidas 4–5 da ADR 0007 (Tailwind, pins exatos) seguem abertas.
+- **Ledger `[EV]`**: sessões dos ciclos 118/119 `done/passed` com manifesto; worktrees e branches mergeadas removidas (local+remoto). Preservadas intactas: `pr181` (local) e `revert-156-feature/015-rc-client` (remota).
+- **Pendente do SWE `[NV]`**: bump/tag `0.0.4-alpha` e emissão formal de R4 para os escopos 004/005 — decisões humanas sinalizadas no PR #436; este bloco não afirma emissão alguma.
+
 ## 2026-12-12 — promoção #451 mergeada pelo SWE; ciclo 116 absorvido
 
 - **Promoção `[EV]`**: SWE mergeou o #451 (`dev → main`) em 2026-12-12T11:05:22Z como `6eb8937`; o `release.yml` no push foi no-op rápido (run 48966659326, success em ~9s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#452, `5544669`); `main` ancestral de `dev` verificado ao vivo.
