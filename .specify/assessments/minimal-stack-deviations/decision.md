@@ -8,7 +8,7 @@
 
 ## Resposta curta ao operador
 
-O mínimo **já é menor do que parece**: fora de Rust+Svelte, o que é shipped (Python 524 + C++ 468 linhas) é estritamente necessário **sob condição** — os loaders GNOME/KDE não têm caminho Rust mantido hoje (recheck 2026-12-12: bindings parados em 2021–22, issue do export cxx-qt aberto). O resto não é necessidade, é conveniência aceita (glue bash/Python de gate, labs como única prova de manager real) ou legado morto por decisão registrada. Restam 4 dívidas indocumentadas/contraditas para **não** grandfather: build/proveniência do `.so` do Dolphin, frase dos probes no CI-heavy, necessidade dos pins exatos e Tailwind prescrito-não-ligado. A garantia sai como regra auditável: desvio novo só com necessidade ancorada + gatilho, escrito em ADR.
+O mínimo **já é menor do que parece**: fora de Rust+Svelte, o que é shipped (Python 524 + C++ 468 linhas) é estritamente necessário **sob condição** — os loaders GNOME/KDE não têm caminho Rust mantido hoje (recheck 2026-12-12: bindings parados em 2021–22, issue do export cxx-qt aberto). O resto não é necessidade, é conveniência aceita (glue bash/Python de gate, labs como única prova de manager real) ou legado morto por decisão registrada. Restam dívidas para **não** grandfather: 4 contradições `[MT]` (CMake nunca configurado neste host; probes "nunca no gate" rodando no CI-heavy; contagem stale 20-vs-30 na spec 004; Tailwind prescrito e não ligado) e 2 lacunas sem justificativa (necessidade dos pins exatos; proveniência do `.so` em release `[NV]`). A garantia sai como regra auditável: desvio novo só com necessidade ancorada + gatilho, escrito em ADR.
 
 ## Scorecard
 
@@ -47,7 +47,7 @@ Divergência DEFER×go (justificativa única): os itens DEFER são dívidas/gati
 
 ## Verdict & Rationale
 
-**go estreito e condicional** para a Option A. A pergunta pressupunha desvios por inércia; o inventário mostra o contrário no que é shipped (necessidade condicional ancorada em 2026-12-12, MD-02) e conveniência tolerada no resto — com a ressalva honesta de que 4 itens vivem hoje sem justificativa válida (MD-06), incluindo um artefato shipped sem proveniência demonstrável. "Mínimo e estritamente necessário" não se cumpre apagando glue e labs sem substituto de prova; cumpre-se congelando a fronteira em ADR, importando as exceções sem grandfather e exigindo necessidade+gatilho para qualquer desvio novo. NC-1 resolve-se pelos tiers (item 1), NC-2 pela escolha registrar-agora/remover-depois-com-evidência (itens 4/7/8), NC-3 pela importação total com lacunas sinalizadas (item 5).
+**go estreito e condicional** para a Option A. A pergunta pressupunha desvios por inércia; o inventário mostra o contrário no que é shipped (necessidade condicional ancorada em 2026-12-12, MD-02) e conveniência tolerada no resto — com a ressalva honesta de que contradições e lacunas vivem hoje sem justificativa válida (MD-04/MD-06), incluindo um artefato shipped sem proveniência demonstrável. "Mínimo e estritamente necessário" não se cumpre apagando glue e labs sem substituto de prova; cumpre-se congelando a fronteira em ADR, importando as exceções sem grandfather e exigindo necessidade+gatilho para qualquer desvio novo. NC-1 resolve-se pelos tiers (item 1), NC-2 pela escolha registrar-agora/remover-depois-com-evidência (itens 4/7/8), NC-3 pela importação total com lacunas sinalizadas (item 5).
 
 ## If needs-clarification
 
@@ -57,7 +57,7 @@ N/A — NC-1 adotada nos tiers; NC-2/NC-3 resolvidas por esta decisão nos termo
 
 - **Problem**: desvios fora de Rust+Svelte sem fronteira única entre necessário, conveniência, dívida e legado; afirmações de minimalidade inverificáveis.
 - **Chosen approach**: Option A — ADR curta (próximo número livre em `docs/adr/`) classificando D-01..D-17/E-01..E-14 em tiers A–D com necessidade, gatilho ou dívida sinalizada, + ponteiro em `AGENTS.md`; nenhum comportamento muda.
-- **In scope**: o artefato de registro e o índice; importar as contradições conhecidas como dívidas nomeadas (sem repeti-las como fato).
+- **In scope**: o artefato de registro e o índice; importar as contradições conhecidas como dívidas nomeadas (sem repeti-las como fato); fixar dono da revisão e cadência/gatilho de cada dívida.
 - **Out of scope**: remover/reescrever plugins, gates ou labs; apagar legado; build/proveniência do `.so`; pins exatos; Tailwind; novo checker automático sem consumidor definido na specify.
-- **Success metrics**: leitor encontra em ≤1 artefato a classe, a âncora e o gatilho de cada item; zero desvio shipped sem âncora datada; zero contradição `[MT]` fora da lista de dívidas.
+- **Success metrics**: leitor encontra em ≤1 artefato a classe, a âncora e o gatilho de cada item; zero desvio shipped sem âncora datada; zero contradição `[MT]` fora da lista de dívidas, cada uma com dono nomeado e gatilho.
 - **Carried-forward open questions**: proveniência/build do `.so` Dolphin (`[NV]`); intenção dos 3 probes no CI-heavy e dos pins exatos (`[NV]`); busca exaustiva de exemplares Rust (`[NV]`, ausências seguem escopadas); recheck Nemo/Caja se algum gatilho disparar.

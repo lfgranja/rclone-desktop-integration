@@ -32,7 +32,7 @@ Não-carregantes (risco nomeado): existência de binding gir fora das fontes var
 ## Users & Demand
 
 - A demanda nomeável é a do operador/mantenedor (pergunta explícita no intake, logo após o ciclo 108) — não há ticket, pesquisa ou métrica de usuário final fundamentando isto; tratar como demanda de governança, não de produto — `[source: intake.md:14-18]` (confidence: medium).
-- O comportamento observável que sustenta a dor é local: exceções dispersas em ADRs, AGENTS e specs, com pelo menos 3 contradições `[MT]` entre prosa e árvore (MD-04/MD-06) obrigando qualquer leitor a re-derivar o estado — `[source: deviation-inventory §7]` (confidence: high).
+- O comportamento observável que sustenta a dor é local: exceções dispersas em ADRs, AGENTS e specs, com 4 contradições `[MT]` entre prosa e árvore (MD-04/MD-06) obrigando qualquer leitor a re-derivar o estado — `[source: deviation-inventory §7]` (confidence: high).
 
 ## Prior Art
 
@@ -47,7 +47,7 @@ Não-carregantes (risco nomeado): existência de binding gir fora das fontes var
 
 ## Data & Constraints
 
-- Escala medida (HEAD `73fc7d3`, 2026-12-11): Rust 16.098 linhas e Svelte/TS 6.807 são a stack; fora dela vivem 524 (Python prod) + 468 (C++ prod) + 807 (Python SDD/secrets) + 3.827 (`scripts/ci/` total) + 3.278 (legado inerte) — `[source: deviation-inventory §8]` (confidence: high).
+- Escala medida (HEAD `73fc7d3`, 2026-12-11): Rust 16.098 linhas e Svelte/TS 6.807 são a stack; fora dela vivem 524 (Python prod) + 468 (C++ prod) + 3.827 em `scripts/ci/` (inclui 807 de Python SDD/secrets) + 3.278 (legado inerte) — `[source: deviation-inventory §8]` (confidence: high).
 - Restrições que mandam no desenho: justificativa em ADR para Python (`STACK:44`), bash só glue (`STACK:43`), `forbid(unsafe_code)` nas crate roots, predicados/contratos pinados das specs 003/004/005, e a decisão registrada no ADR 0004 de preservar o legado — `[source: deviation-governance §1/§3]` (confidence: high, mesma família HQ).
 - Hierarquia deste repo: constituição → STACK → specs → ADRs → AGENTS; um register só em AGENTS não satisfaz a cláusula de ADR para a classe Python — `[source: deviation-governance §5]` (confidence: medium, `[INF]` declarada).
 

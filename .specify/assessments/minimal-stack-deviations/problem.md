@@ -31,7 +31,7 @@ O repositório mantém código e tooling fora de Rust+Svelte em quatro classes o
 
 - Cobertura do inventário: 17 itens (D-01..D-17) e 14 exceções (E-01..E-14) classificados, zero fora das quatro classes (baseline: dispersos em ADRs/AGENTS/specs, sem artefato único).
 - Zero desvios shipped sem âncora de necessidade + gatilho escritos (baseline: racional do ciclo 108 existe no assess-mãe, sem ADR/register entregue `[NV]`).
-- Zero contradição conhecida repetida como fato: as 3 `[MT]` de MD-04/MD-06 listadas como dívida com dono/gatilho (baseline: 3 ativas na prosa).
+- Zero contradição conhecida repetida como fato: as 4 `[MT]` de MD-04/MD-06 listadas como dívida com dono/gatilho (baseline: 4 ativas na prosa).
 
 ## "Pronto parece" (comportamento observável)
 

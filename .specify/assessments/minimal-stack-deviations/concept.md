@@ -19,7 +19,7 @@
 - **Sketch**: programa de remoção — gates SDD/secrets e glue reescritos na stack, labs reduzidos ao mínimo, árvore legada apagada, build do Dolphin trazido ao CI — até sobrar só o estritamente inevitável, provado por tentativa de remoção.
 - **Appetite**: large
 - **Trade-offs**: maximiza pureza de linguagem no papel; na prática troca determinismo barato (stdlib Python lido em minutos) por reimplementações sem evidência de ganho, arrisca a prova de manager real que os labs únicos fornecem e contradiz o aceite explícito de bash-glue na STACK (`:43`) e a preservação decidida no ADR 0004.
-- **Rabbit holes**: reescrever 807 linhas de gates + 3.827 de `scripts/ci/`; container-vs-host dos labs sem evidência de preço; apagar legado com 9,9M de gerados e reabrir histórico; build Qt/KF6 em CI sem proveniência atual.
+- **Rabbit holes**: reescrever as 807 linhas de gates Python (subset dos 3.827 de `scripts/ci/`); container-vs-host dos labs sem evidência de preço; apagar legado com 9,9M de gerados e reabrir histórico; build Qt/KF6 em CI sem proveniência atual.
 - **O que a derruba**: já está derrubada hoje — não há evidência local de que conveniência removível seja custo de produto, e há evidência contrária (labs são a única prova de comportamento real; MD-03/MD-04).
 
 ### Option C — Só o racional shipped do ciclo 108, resto grandfathered
@@ -51,7 +51,7 @@
 
 ## Assumptions to Validate
 
-- A taxonomia em tiers A–D é aceita pelo operador/SWE como a definição de "desvio" (NC-1→decide confirma); se Tier B/C forem excluídos da contagem, o artefato muda de escopo, não de veredito.
+- A taxonomia em tiers A–D é aceita pelo operador/SWE como a definição de "desvio" (NC-1 resolvida no define, ratificada no decide); se Tier B/C forem excluídos da contagem, o artefato muda de escopo, não de veredito.
 - Uma ADR curta satisfaz a cláusula Python da STACK (`:44`) para este satélite, dado o precedente ADR 0002/0005/0006 — a validar na specify contra a constituição local.
 - Os loaders externos seguem como no recheck de 2026-12-12; os gatilhos nomeados (binding mantido, exemplar Rust, export suportado) são observáveis sem nova rodada de pesquisa quando dispararem.
 - O registro terá consumidor nomeado (mantenedor via índice em AGENTS + gatilhos datados); sem isso, A degrada para D — a specify deve fixar dono e revisão.
