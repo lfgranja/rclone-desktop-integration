@@ -34,7 +34,7 @@ Dois assesses responderam a pergunta do operador ("são mínimos e estritamente 
 | 3 | Spec 004 afirma 20 testes Python; a suíte roda e o gate asserta 30 | `[MT]` stale | **Resolvido no ciclo 112**: SC-005 corrigido p/ 30 testes (errata factual, sem reabrir o escopo da spec) |
 | 4 | ADR 0001 prescreve Tailwind v4 + shadcn-svelte/lucide/`cn()`; nada disso está ligado na árvore | `[MT]` prescrição vs árvore | Decisão própria de ligação ou de emenda da ADR 0001 (R-01 segue aberto) |
 | 5 | Necessidade dos pins exatos (`=`) do Tauri não está registrada — só a disciplina de sincronia | lacuna | Registrar a evidência ou trocar para caret em ciclo de toolchain |
-| 6 | Build/proveniência do `.so` do Dolphin entregue por payload: nenhum build em CI/release; proveniência `[NV]` | lacuna `[NV]` | **Passo 1 no ciclo 114**: build CMake reprodutível em container Fedora (`scripts/ci/dolphin_build.sh` + workflow `dolphin-build`, artefato com SHA256); embutir/stage no release segue aberto (decisão própria) |
+| 6 | Build/proveniência do `.so` do Dolphin entregue por payload: build fora de CI/release até o ciclo 114; proveniência do payload entregue segue `[NV]` | lacuna `[NV]` | **Passo 1 no ciclo 114**: build CMake em container Fedora (imagem registrada por digest no `BUILD_INFO`) (`scripts/ci/dolphin_build.sh` + workflow `dolphin-build`, artefato com SHA256); embutir/stage no release segue aberto (decisão própria) |
 
 ## Consequências
 

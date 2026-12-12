@@ -66,6 +66,7 @@ docker cp "$OUT/inner.sh" "$NAME:/tmp/inner.sh" >/dev/null
 inner_rc=0
 docker exec "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
 for f in rcloneoverlay.so rcloneaction.so rclone-action-probe cmake-version.txt; do
+  rm -f "$OUT/$f"
   docker cp "$NAME:/tmp/out/$f" "$OUT/$f" >/dev/null 2>&1 || true
 done
 docker cp "$NAME:/tmp/build.log" "$OUT/build.log" >/dev/null 2>&1 || true
@@ -76,8 +77,9 @@ for f in rcloneoverlay.so rcloneaction.so rclone-action-probe; do
 done
 {
   printf 'image=%s\n' "$IMAGE"
+  printf 'image_id=%s\n' "$(docker image inspect "$IMAGE" --format '{{.Id}}' 2>/dev/null || echo unknown)"
   printf 'head_sha=%s\n' "$HEAD_SHA"
   printf 'built_at=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 } > "$OUT/BUILD_INFO"
 (cd "$OUT" && sha256sum rcloneoverlay.so rcloneaction.so rclone-action-probe > SHA256SUMS)
-pass "dolphin_build artifacts=$OUT/rcloneoverlay.so,$OUT/rcloneaction.so hashes=$OUT/SHA256SUMS"
+pass "dolphin_build artifacts=$OUT/rcloneoverlay.so,$OUT/rcloneaction.so,$OUT/rclone-action-probe hashes=$OUT/SHA256SUMS"
