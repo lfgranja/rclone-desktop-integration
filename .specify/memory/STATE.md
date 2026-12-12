@@ -1,3 +1,10 @@
+## 2026-12-12 — promoção #443 mergeada pelo SWE; ciclo 112 absorvido
+
+- **Promoção `[EV]`**: SWE mergeou o #443 (`dev → main`) em 2026-12-12T03:11:57Z como `2e79b78`; o `release.yml` no push foi no-op rápido (run 48923690125, success em ~9s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#444, `d49e29a`); `main` ancestral de `dev` verificado ao vivo.
+- **Absorvido na promoção `[EV]`**: ciclo 112 (correções de prosa stale — dívidas 1–3 da ADR 0007 resolvidas: frase do CMake do Dolphin reescopada, fronteira `verify.sh` vs CI-heavy dos probes, SC-005 da spec 004 20→30; PR #442). Dívidas 4–6 da ADR 0007 (Tailwind prescrito-não-ligado, necessidade dos pins exatos, proveniência do `.so` do Dolphin `[NV]`) seguem abertas para ciclos próprios.
+- **Ledger `[EV]`**: sessões dos ciclos 111–112 `done/passed` com manifesto; worktrees e branches mergeadas removidas (local+remoto). Preservadas intactas: `pr181` (local) e `revert-156-feature/015-rc-client` (remota).
+- **Pendente do SWE `[NV]`**: bump/tag `0.0.4-alpha` e emissão formal de R4 para os escopos 004/005 — decisões humanas sinalizadas no PR #436; este bloco não afirma emissão alguma.
+
 ## 2026-12-12 — promoção #436 mergeada pelo SWE; ciclos 108–110 absorvidos
 
 - **Promoção `[EV]`**: SWE mergeou o #436 (`dev → main`) em 2026-12-12T01:49:23Z como `96ee00b`; o `release.yml` no push foi no-op rápido (run 48915301152, success em ~9s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#440, `2907fd6`); `main` ancestral de `dev` verificado ao vivo.
