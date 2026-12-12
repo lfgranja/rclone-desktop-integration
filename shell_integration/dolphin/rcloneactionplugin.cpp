@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Dolphin file-item action plugin for rclone-desktop-integration (spec 005).
 //
-// Offers the broker-gated lite actions ("Atualizar listagem" refresh and
-// "Copiar link público" public link) in Dolphin's context menu. The plugin
+// Offers the broker-gated lite actions ("Atualizar listagem" refresh,
+// "Copiar link público" public link and "Baixar cópia para…" download-copy,
+// whose destination is picked inside the app) in Dolphin's context menu. The plugin
 // runs in Dolphin's process and therefore holds no credential and never
 // talks to rclone: it asks the app-side broker over a per-user Unix socket
 // (verb + canonical paths only), builds the menu from that cached reply
@@ -110,7 +111,8 @@ QList<MenuReplyItem> queryMenuItems(const QStringList &paths)
             continue;
         }
         const QString &verb = fields.at(1);
-        if (verb != QLatin1String("REFRESH") && verb != QLatin1String("PUBLICLINK")) {
+        if (verb != QLatin1String("REFRESH") && verb != QLatin1String("PUBLICLINK")
+            && verb != QLatin1String("DOWNLOAD_COPY")) {
             continue;
         }
         if (fields.at(2) != QLatin1String("enabled") && fields.at(2) != QLatin1String("disabled")) {
@@ -123,8 +125,13 @@ QList<MenuReplyItem> queryMenuItems(const QStringList &paths)
 
 QString labelForVerb(const QString &verb)
 {
-    return verb == QLatin1String("REFRESH") ? QStringLiteral("Atualizar listagem")
-                                             : QStringLiteral("Copiar link público");
+    if (verb == QLatin1String("REFRESH")) {
+        return QStringLiteral("Atualizar listagem");
+    }
+    if (verb == QLatin1String("DOWNLOAD_COPY")) {
+        return QStringLiteral("Baixar cópia para…");
+    }
+    return QStringLiteral("Copiar link público");
 }
 
 // Sends one activation verb. PUBLICLINK reads the reply line and puts the

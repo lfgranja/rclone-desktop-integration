@@ -301,15 +301,22 @@ impl RcOverlayActionService {
             return Err(OverlayActionError::InvalidRequest);
         }
         let mut public_link = true;
+        let mut download_copy = paths.len() == 1;
         for path in paths {
             let (fs, remote) = self.resolve(path)?;
             // Execution rejects mount roots for PUBLICLINK; the menu must
             // not advertise what execution would refuse.
             public_link &= remote != "." && self.cache.public_link(&fs).unwrap_or(false);
+            // Copy is a single-file action gated on the backend being
+            // known from cache (endpoint-level availability); the
+            // server-side `Copy` flag alone never gates it, since copyfile
+            // always works by transfer.
+            download_copy &= remote != "." && self.cache.known(&fs);
         }
         Ok(vec![
             MenuActionItem::new(MenuVerb::Refresh, true),
             MenuActionItem::new(MenuVerb::PublicLink, public_link),
+            MenuActionItem::new(MenuVerb::DownloadCopy, download_copy),
         ])
     }
 
@@ -749,11 +756,13 @@ mod tests {
         let service = service_with_mount(dir.path());
 
         let items = service.menu_items_sync(&[file]).expect("menu items");
-        assert_eq!(items.len(), 2);
+        assert_eq!(items.len(), 3);
         assert_eq!(items[0].verb(), MenuVerb::Refresh);
         assert!(items[0].enabled());
         assert_eq!(items[1].verb(), MenuVerb::PublicLink);
         assert!(!items[1].enabled(), "cold cache must gate the action off");
+        assert_eq!(items[2].verb(), MenuVerb::DownloadCopy);
+        assert!(!items[2].enabled(), "cold cache must gate copying off too");
     }
 
     #[test]
@@ -766,6 +775,11 @@ mod tests {
 
         let items = service.menu_items_sync(&[file]).expect("menu items");
         assert!(items[1].enabled());
+        assert_eq!(items[2].verb(), MenuVerb::DownloadCopy);
+        assert!(
+            items[2].enabled(),
+            "primed backend enables single-file copy"
+        );
     }
 
     #[test]
