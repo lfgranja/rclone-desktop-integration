@@ -34,7 +34,7 @@ Dois assesses responderam a pergunta do operador ("são mínimos e estritamente 
 | 3 | Spec 004 afirma 20 testes Python; a suíte roda e o gate asserta 30 | `[MT]` stale | **Resolvido no ciclo 112**: SC-005 corrigido p/ 30 testes (errata factual, sem reabrir o escopo da spec) |
 | 4 | ADR 0001 prescreve Tailwind v4 + shadcn-svelte/lucide/`cn()`; nada disso está ligado na árvore | `[MT]` prescrição vs árvore | Decisão própria de ligação ou de emenda da ADR 0001 (R-01 segue aberto) |
 | 5 | Necessidade dos pins exatos (`=`) do Tauri não está registrada — só a disciplina de sincronia | lacuna | Registrar a evidência ou trocar para caret em ciclo de toolchain |
-| 6 | Build/proveniência do `.so` do Dolphin entregue por payload: build fora de CI/release até o ciclo 114; proveniência do payload entregue segue `[NV]` | lacuna `[NV]` | **Passos 1–2 (ciclos 114/116)**: build CMake em CI (container Fedora, artefato hasheado) + bundle carrega os `.so` em `resources/overlay-payload/` e o instalador os usa como último fallback após override/XDG; proveniência do payload entregue resolvida. Compatibilidade Qt/KF do `.so` embarcado em máquinas variadas segue `[NV]` até lab em alvo |
+| 6 | Build/proveniência do `.so` do Dolphin entregue por payload: proveniência resolvida pelo build hasheado (ciclos 114/116); compatibilidade em máquinas variadas `[NV]` | resolvida (passos 1–2); compat. Qt/KF `[NV]` | **Passos 1–2 (ciclos 114/116)**: build CMake em CI (container Fedora, artefato hasheado) + bundle carrega os `.so` em `resources/overlay-payload/` e o instalador os usa como último fallback após override/XDG; proveniência do payload entregue resolvida. Compatibilidade Qt/KF do `.so` embarcado em máquinas variadas segue `[NV]` até lab em alvo |
 
 ## Consequências
 
@@ -55,7 +55,7 @@ Dois assesses responderam a pergunta do operador ("são mínimos e estritamente 
 - `[EV]` recheck externo de 2026-12-12: `.specify/assessments/minimal-stack-deviations/sources/necessity-recheck.md` (crates.io/docs.rs, issue/PR cxx-qt, contratos GNOME/KDE).
 - `[EV]` decisão `go` estreito: `.specify/assessments/shell-plugin-languages/decision.md` e `.specify/assessments/minimal-stack-deviations/decision.md` (matriz de 12 itens; handoff desta ADR).
 - `[EV]` cláusulas da STACK HQ (`STACK_TECNOLOGICA_MDMV.md:42-44`) e precedente de forma nas ADRs 0001–0006 deste repo.
-- `[NV]` proveniência do `.so` em release, intenção dos 3 probes no CI-heavy e dos pins exatos, busca exaustiva de exemplares Rust — nomeados acima, não afirmados. A perna de loaders Nemo/Caja foi carregada do ciclo 108 (mesmo dia) sem re-fetch no recheck, e a rota PyO3 dentro do loader Python não foi investigada.
+- `[NV]` intenção dos 3 probes no CI-heavy e dos pins exatos, busca exaustiva de exemplares Rust, staging do payload num release build real no GitHub (exercitado só localmente no ciclo 116) e compatibilidade Qt/KF do `.so` embarcado — nomeados acima, não afirmados. A perna de loaders Nemo/Caja foi carregada do ciclo 108 (mesmo dia) sem re-fetch no recheck, e a rota PyO3 dentro do loader Python não foi investigada.
 
 ## Data/Status
 
