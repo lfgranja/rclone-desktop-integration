@@ -362,17 +362,30 @@ impl RcClient for InMemoryRcClient {
         }
     }
 
-    /// Records the stopped job identifier.
+    /// Records the stopped job identifier when it is known: a running job
+    /// from the configured snapshot or a copy job this fake issued.
     ///
     /// # Errors
     ///
-    /// Returns [`StatusError::Unavailable`] if the in-memory state lock is poisoned.
+    /// Returns [`StatusError::Unavailable`] for an unknown job identifier
+    /// or if the in-memory state lock is poisoned.
     fn stop_job(&self, job_id: &str) -> impl Future<Output = Result<(), StatusError>> + Send {
-        let stopped = self
-            .stopped_jobs
-            .write()
-            .map(|mut stopped| stopped.push(job_id.to_owned()));
-        let stopped = stopped.map_err(|_| StatusError::Unavailable);
+        let known_from_snapshot = self
+            .snapshot
+            .read()
+            .is_ok_and(|snapshot| snapshot.running_jobs().iter().any(|id| id == job_id));
+        let known_from_copies = self
+            .copies
+            .read()
+            .is_ok_and(|copies| (1..=copies.len()).any(|index| index.to_string() == job_id));
+        let stopped = if known_from_snapshot || known_from_copies {
+            self.stopped_jobs
+                .write()
+                .map(|mut stopped| stopped.push(job_id.to_owned()))
+                .map_err(|_| StatusError::Unavailable)
+        } else {
+            Err(StatusError::Unavailable)
+        };
         async move {
             std::future::ready(()).await;
             stopped

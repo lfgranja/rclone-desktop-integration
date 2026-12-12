@@ -224,7 +224,9 @@ fn public_link_with_expire_forwards_expire_field() {
         "200 OK",
         r#"{"url":"https://example.invalid/x"}"#,
     )]);
-    let url = client(endpoint)
+    let client = client(endpoint);
+    client.record_expire_proof("gdrive:", true);
+    let url = client
         .operations_public_link_with_expire("gdrive:", "a.jpg", "168h")
         .expect("expiring link should decode");
     assert_eq!(url, "https://example.invalid/x");
@@ -264,9 +266,67 @@ fn in_memory_parity_surface_records_and_reports() {
 
     block_on(client.stop_job("1")).expect("stop should record");
     assert_eq!(client.stopped_jobs(), ["1".to_owned()]);
+    assert_eq!(
+        block_on(client.stop_job("zzz")),
+        Err(rclone_domain::StatusError::Unavailable),
+        "unknown job must be refused by the fake"
+    );
+    let cloned = client.clone();
+    assert_eq!(cloned.copy_requests().len(), 2);
+    assert_eq!(cloned.stopped_jobs(), ["1".to_owned()]);
 
     let quota = block_on(client.remote_quota("gdrive:")).expect("quota should read");
     assert_eq!(quota.map(RemoteQuota::total), Some(Some(10)));
     let missing = block_on(client.remote_quota("local:")).expect("quota should read");
     assert_eq!(missing, None);
+}
+
+#[test]
+fn about_feature_is_cached_across_calls() {
+    let about_body = r#"{"total":1000,"used":400,"free":600,"trashed":10,"objects":3}"#;
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"name":"gdrive:","features":{"About":true}}"#),
+        http_response("200 OK", about_body),
+        http_response("200 OK", about_body),
+    ]);
+    let client = client(endpoint);
+    let first = client
+        .operations_about("gdrive:")
+        .expect("first about should decode");
+    let second = client
+        .operations_about("gdrive:")
+        .expect("second about should decode");
+    assert_eq!(first, second);
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        requests.len(),
+        3,
+        "second about call must reuse the cached fsinfo feature"
+    );
+    let first_request = String::from_utf8(requests[0].clone()).expect("UTF-8 request");
+    assert!(
+        first_request.starts_with("POST /operations/fsinfo "),
+        "{first_request}"
+    );
+}
+
+#[test]
+fn job_stop_posts_string_job_id_verbatim() {
+    let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", "{}")]);
+    client(endpoint)
+        .job_stop("abc")
+        .expect("stop should succeed");
+    let requests = server.join().expect("fake server thread");
+    let request = String::from_utf8(requests[0].clone()).expect("UTF-8 request");
+    assert!(request.contains("\"jobid\":\"abc\""), "{request}");
+}
+
+#[test]
+fn job_stop_rejects_empty_id_without_rpc() {
+    let config = RcConfig::new("http://127.0.0.1:1", BindMode::AuthenticatedLoopback, true);
+    let client = HttpRcClient::new(config, "u", "p", RcContractConfig::Fork);
+    assert_eq!(
+        client.job_stop(""),
+        Err(rclone_domain::StatusError::Unavailable)
+    );
 }
