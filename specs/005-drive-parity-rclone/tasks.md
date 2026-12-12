@@ -11,4 +11,4 @@
 - [x] **T009**: Nautilus — `MenuProvider` na extensão existente (mesmo payload embutido): itens do cache, `sensitive` do servidor, ativação verbo+paths
 - [x] **T010**: testes — broker (allow-list/contenção/erros fixos), fake RC com contador (zero RC na montagem), Python do MenuProvider, probe C++ das ações
 - [x] **T011**: labs opt-in — `nautilus_menu_validate.sh` + probe do Dolphin: menu visível/executa com app aberto, ausente fechado, inspeção visual nos dois
-- [ ] **T012**: gate completo (root + crate), higiene textual (zero rótulo de expiração; zero credencial nos plugins), evidência pinada no head e PR com tríade
+- [x] **T012**: gate completo (root + crate), higiene textual (zero rótulo de expiração; zero credencial nos plugins), evidência pinada no head e PR com tríade
