@@ -1,60 +1,71 @@
 # Repository Guidelines — rclone-desktop-integration
 
-Cross-platform desktop GUI for rclone (Tauri 2 + Svelte 5) exposing a canonical read-only view of rclone VFS/cache/upload state. Product contract: `specs/001-rclone-desktop-integration/spec.md`; design contract: `specs/002-design-system/spec.md` ("VFS Observatory", `/design-system` route is the living guide).
+Cross-platform desktop GUI for rclone (Tauri 2 + Svelte 5 + SvelteKit static SPA). Status/overlay views are read-only; remote create/update/remove/mount, overlay install/remove, and broker actions (refresh, public-link, spec 005) mutate through the RC API / app-side broker. Contracts: `specs/001-rclone-desktop-integration/spec.md` (product), `specs/002-design-system/spec.md` ("VFS Observatory", `/design-system` route is the living guide), `specs/003-overlay-python-delivery/`, `specs/004-nautilus-emblem-rendering/`, `specs/005-drive-parity-rclone/`.
 
-- **Ignore `README.md` and the Python/GTK tree** (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): legacy, out of scope, not in `verify.sh`. Trust code/config over prose. `.pre-commit-config.yaml` hooks target that legacy tree (ruff/typos/poetry pytest/mypy), not the Rust/Svelte gate. `shell_integration/` (Dolphin KOverlayIconPlugin, C++/Qt/CMake) is active but also **outside the gate** — its CMake project was never configured on this host (see `shell_integration/dolphin/README.md`) — the host/manual build in the README and the host overlay lab use direct `moc`+`g++`, while the containerized menu lab configures CMake; never expect `verify.sh` coverage.
-- Operational truth stays in rclone config/RC/cache. The app persists only GUI `Preference` (exactly 6 keys: `theme`, `rclone_config_path`, `overlay_enabled`, `last_remote_id`, `contract`, `credential_ref`) via `StateStore` — never duplicate DB/cache/upload/credential values locally.
+- **Ignore `README.md` and the Python/GTK tree** (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): legacy (Tier D, ADR 0004), out of scope, not in `verify.sh`. Trust code/config over prose. `.pre-commit-config.yaml` hooks target that legacy tree (ruff/typos/poetry pytest/mypy), not the Rust/Svelte gate.
+- `shell_integration/` is **shipped Tier A, split coverage**: the Python extension (`nautilus/`, Nautilus/Nemo/Caja) *is* in `verify.sh` (30 pinned tests, see Commands); the Dolphin C++ plugins (`dolphin/`) are outside local `verify.sh` — built only in CI/release via containerized `scripts/ci/dolphin_build.sh` and staged into the `.deb`. On this host its CMake project was never configured (`shell_integration/dolphin/README.md` `[NV]`): host/manual builds use direct `moc`+`g++`, the container labs use CMake. Never expect local `verify.sh` to prove Dolphin.
+- Operational truth stays in rclone config/RC/cache. Domain/infra define a `Preference`-only store (exactly 6 keys: `theme`, `rclone_config_path`, `overlay_enabled`, `last_remote_id`, `contract`, `credential_ref`, via `StateStore`/`FileStateStore`) — but **the Tauri app does not wire it**: frontend theme persists in `localStorage` (`vfs-observatory-theme`). Never duplicate DB/cache/upload/credential values locally; don't assume `Preference` is persisted by the product.
 
 ## Architecture
 
 Pure domain ← adapters ← thin surfaces. New external dependency ⇒ new port in domain + adapter in infra.
 
 ```text
-libs/domain        pure Rust, IO-free (no rclone/OS/persistence/logging imports)
-libs/infra         adapters: RC HTTP + contract parsing, file/state/auth/storage, fakes
+libs/domain        pure Rust, IO-free (no rclone/OS/persistence/logging imports); ports.rs, model.rs, service/
+libs/infra         adapters: rc/ (HTTP + contract parsing), storage/, overlays/ (projection, broker, setup), fake.rs
 apps/desktop/src   Svelte 5 UI (routes, lib/{api,stores,components,design,styles})
 apps/desktop/src-tauri  Tauri bridge — SEPARATE Cargo workspace ([workspace] in its Cargo.toml)
-tests/             root contract/conformance, wired into rclone-infra test targets
+tests/             root contract/conformance, wired as [[test]] targets of rclone-infra (libs/infra/Cargo.toml)
+shell_integration/ nautilus/ Python payload (embedded, see below) + dolphin/ C++ plugins
 ```
 
-Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` (fork/upstream) → `StatusService` → `StatusDto` → Svelte store → UI.
+Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` (fork/upstream) → `StatusService` (domain `service/status_service.rs`, driven from Tauri `state.rs`) → `StatusDto` (`dto.rs`) → Svelte store → UI. Overlay flow is separate: app publishes an ephemeral projection → shell plugins read it O(1); file-manager actions go plugin → Unix-socket broker in the app → RC. Plugins never query rclone or hold credentials.
 
 ## Traps that bite
 
-### Domain (`libs/domain/src/model.rs`, `ports.rs`)
+### Domain (`libs/domain/src/model.rs`, `ports.rs`, `service/`)
 - Ports use RPITIT (`impl Future<Output=_> + Send`); domain/infra have **no async runtime**. `HttpRcClient` blocks on `TcpStream` inside `async fn` signatures. Tokio is only a Tauri dev-dependency.
 - `CanonicalState::ALL` order (LocalAvailable, RemoteOnly, Partial, PendingUpload, Uploading, Error, Unavailable, Disconnected, CacheRestarting, Unmanaged) is **not** the frontend spectrum order (`STATE_ORDER` in `lib/design/states.ts` puts Uploading second). Don't conflate them.
 - Progress exists only for `PendingUpload|Uploading`, clamped `0..=100`; `Unmanaged` never has progress. Stale/future observations are rejected by `PathStatus::current_state_as_of(now)` — never present them as current.
 - `PathStatus::observed_at` in the domain is an **adapter tick**, but `StatusDto::observed_at` at the Tauri boundary is wall-clock ms (`now_ms()`, 0 if clock unavailable). Conversions happen in `dto.rs`, not in the domain.
 
 ### Infra & security (`libs/infra/src`)
-- RC endpoint is validated **before any socket**: only `http://`, loopback unless authenticated, rejects userinfo/port 0. Non-loopback requires auth. 5s read/write timeouts.
-- `parse_contract` dispatches on `RCLONE_RC_CONTRACT` env (`RcContractConfig::from_env()`): fork (`paths[].statuses`) vs upstream (`cases[].status` / nested `vfs/dir-status`). Invalid progress degrades to "no progress", not an error.
+- RC endpoint is validated **before any socket**: only `http://`, rejects userinfo/port 0, 5s read/write timeouts. Domain `RcConfig::validate` allows non-loopback *with* auth, but `HttpRcClient` is stricter — loopback only, authenticated or not. Don't "fix" one layer to match the other.
+- `parse_contract` dispatches on `RCLONE_RC_CONTRACT` env (`RcContractConfig::from_env()`, invalid value falls back to Fork): fork (`paths[].statuses`) vs upstream (`cases[].status` / nested `vfs/dir-status`). Invalid progress degrades to "no progress", not an error.
 - Secret bytes never appear in `Debug`, DTOs, or error strings (`CredentialRef`, `AuthSession`, `HttpRcClient` redact). Credential compare is constant-time (`subtle::ConstantTimeEq`). Tauri commands return fixed secret-free strings on failure — keep it that way.
 - `FileStateStore`: atomic writes, `0o600` file in secure dir, rejects foreign JSON keys. `PathValidator`: canonicalizes with 40-hop symlink cap, rejects escapes outside the mount root.
 
+### Overlays & broker (`libs/infra/src/overlays/`, `shell_integration/`)
+- Projection (ADR 0005) is ephemeral: `$XDG_RUNTIME_DIR/rclone-desktop-integration/overlay-projection.json`, TTL-bound (default 5s); expired/absent snapshot = no badge. Publisher and plugins must stay O(1) readers — no rclone/RC/network calls from a plugin.
+- Broker (spec 005) is a Unix socket (`broker.sock` in the same runtime dir, `0700`), lives exactly as long as the app, speaks verb+paths only (no credential in the plugin). Mounts are a startup snapshot, fail-closed (RC down at startup ⇒ everything gated off); a `REFRESH` republishes the projection through the shared generation allocator. Without `XDG_RUNTIME_DIR` there is no broker and no projection — by design, not an error.
+- Python payload precedence: `RCLONE_OVERLAY_PAYLOAD_DIR` override (must be complete — script + six icons — or the fixed "overlay payload is not available" error, **no silent fallback**) else the embedded bytes. The binary embeds `shell_integration/nautilus/` via `include_bytes!` in `apps/desktop/src-tauri/src/commands/overlay.rs` (script + SVGs + sized PNGs, which Nautilus needs to resolve emblems) — edit the payload there and rebuild; removing it breaks the build on purpose. Dolphin `.so` files are *not* embedded: CI/release stages them (hash-checked) into `src-tauri/resources/overlay-payload/` for the deb.
+
 ### Tauri bridge (`apps/desktop/src-tauri`)
-- Runtime env in `main.rs`: `RCLONE_RC_ENDPOINT` (default `http://127.0.0.1:5572`), **`RCLONE_CREDENTIAL_ROOT` required** (fails startup without it), `RCLONE_DESKTOP_MOUNT_ROOT` (default `/mnt/rclone`). Credential material must be `username:password` UTF-8.
+- Runtime env in `main.rs`: `RCLONE_RC_ENDPOINT` (default `http://127.0.0.1:5572`), **`RCLONE_CREDENTIAL_ROOT` required** (fails startup without it), `RCLONE_DESKTOP_MOUNT_ROOT` (default `/mnt/rclone`), `RCLONE_RC_CONTRACT`, `RCLONE_OVERLAY_PAYLOAD_DIR`, `XDG_RUNTIME_DIR` (gates projection+broker, above). Credential material must be `username:password` UTF-8.
 - Adding a command requires **three registrations**: `generate_handler!` in `main.rs`, the command list in `build.rs` (`AppManifest`), and an `allow-*` entry in `capabilities/default.json`. Miss one and the command silently doesn't exist.
 - `state.rs` erases RPITIT ports into object-safe traits (`ErasedStatusSource`, `ErasedRcClient`) with a shared `Arc<AtomicU64>` generation allocator — generations are monotonic across calls; don't mint your own.
+- Version lives in two places that must move together: `src-tauri/Cargo.toml` and `src-tauri/tauri.conf.json` (`release.yml` tags from `tauri.conf.json` only).
 
 ### Frontend (`apps/desktop/src`)
 - Svelte 5 runes only (`$state/$derived/$props/$effect`); no `export let`, no legacy stores. Stores are getter objects from `create*Store(client,…)`; `runRefresh(markBusy)` single-flights — background polls must not toggle `refreshing`, failures clear presented state.
-- Mock mode is explicit: `?mock=1` selects deterministic mock clients and installs `window.__statusPanel/__remotesPanel/__overlayPanel` (Playwright e2e depends on these). Production never falls back to mock.
-- `App.svelte` auto-refreshes status/remotes every 2s; overlay is fetched once. Paths come from `?paths=` (comma-separated, deduped, order-preserved via `lib/paths.ts`); URL updates use `history.replaceState`, no reload.
-- Playwright (`apps/desktop/playwright.config.ts`) has `reuseExistingServer: true` on `127.0.0.1:4173` — if another project already serves that port, e2e silently runs against the wrong app and fails confusingly. Kill the squatter before rerunning.
+- Mock mode is explicit: `?mock=1` selects deterministic mock clients and installs `window.__statusPanel/__remotesPanel/__overlayPanel/__overlaySetupPanel/__overlayAvailabilityPanel` (Playwright e2e depends on these). Production never falls back to mock.
+- `App.svelte` auto-refreshes status and remotes every 2s (`startAutoRefresh(2000)`); overlay support/availability are fetched once on mount and re-read only via setup-change callbacks. Paths come from `?paths=` (comma-separated, deduped, order-preserved via `lib/paths.ts`); URL updates use `history.replaceState`, no reload.
+- Theme is frontend-only: `localStorage` key `vfs-observatory-theme` (dark default, `[data-theme="light"]`), read in `routes/+layout.svelte` — not the Rust `Preference` store (see top).
+- Playwright (`apps/desktop/playwright.config.ts`) has `reuseExistingServer: true` on `127.0.0.1:4173` — if another project already serves that port, e2e silently runs against the wrong app and fails confusingly. Kill the squatter before rerunning. (Tauri dev uses Vite's default via `tauri.conf.json` `devUrl :5173`; Playwright overrides to 4173.)
 - API clients in `lib/api/*.ts` validate untrusted Tauri payloads (shape/state/generation/percentage/stale/observedAt) before returning — don't trust `invoke` results blindly.
-- Styling: `--ds-*` tokens only (`lib/styles/tokens.css`; `:root` dark, `[data-theme="light"]`). No raw hex in components, no parallel palette, no new font. **Tailwind v4 is normative in the stack but not wired** (no plugin/config) — don't add it casually. Every canonical state carries text+icon+tone (`lib/design/states.ts`); 44px targets, visible focus, `prefers-reduced-motion`.
+- Styling: `--ds-*` tokens only (`lib/styles/tokens.css`; `:root` dark, `[data-theme="light"]`). No raw hex in components, no parallel palette, no new font. **Tailwind v4, lucide-svelte, shadcn-svelte and `cn()` are prescribed by the constitution but none is wired** (no plugin/deps in `apps/desktop/package.json`; icons are the local `Icon.svelte`) — ADR 0007 debt 4 is open; don't add them casually. Every canonical state carries text+icon+tone (`lib/design/states.ts`); 44px targets, visible focus, `prefers-reduced-motion`.
 
 ## Commands
 
 Authoritative gate (run from repo root; linear, `set -eu`):
 
 ```bash
-bash verify.sh   # fmt --check → clippy -D warnings → nextest → deny → audit →
-                 # SDD/DAG/task-uniqueness/append-only python gates → npm ci →
-                 # svelte-check → vitest → playwright → secrets scan
+bash verify.sh   # fmt --check → clippy -D warnings → nextest --workspace → deny → audit →
+                 # python nautilus suite (pinned: "Ran 30 tests") → docs_gates.sh →
+                 # npm ci → svelte-check → vitest → playwright → secrets scan
 ```
+
+- `verify.sh` pins the Python count (`grep -q 'Ran 30 tests'` over `shell_integration/nautilus/test_*.py`): adding/removing a test without updating that line breaks (or no-ops) the gate. Docs gates live only in `scripts/ci/docs_gates.sh` (shared with the CI docs-only path; the work-order DAG check there covers only `specs/001-…/tasks.md`) — edit the list there, not in `verify.sh`.
 
 ⚠️ `verify.sh` — like root `cargo` — does **not** cover the Tauri crate. When touching `apps/desktop/src-tauri`, always also run:
 
@@ -69,7 +80,8 @@ Narrow loops:
 
 ```bash
 cargo nextest run -p rclone-domain --locked
-cargo nextest run -p rclone-infra --locked   # also runs root tests/ contract suite
+cargo nextest run -p rclone-infra --locked   # also runs root tests/ contract suite (via [[test]] wiring)
+cargo test -p rclone-infra --locked --test real_rcd_integration -- --ignored   # needs real rclone binary; CI-only
 npm --prefix apps/desktop run test:unit -- src/lib/stores/tests/status_store.spec.ts
 npm --prefix apps/desktop run test:e2e  -- tests/e2e/status_panel.spec.ts
 npm --prefix apps/desktop run dev        # vite dev; e2e reuses 127.0.0.1:4173
@@ -78,13 +90,13 @@ python3 scripts/ci/check_work_order_dag.py --self-test
 
 - Toolchain is pinned: Rust `1.100.0` (`rust-toolchain.toml`, also `msrv` in `clippy.toml`), `rustfmt.max_width = 100`, `clippy::pedantic = "deny"` + `-D warnings`. Don't bump pins casually. CI pins `nextest@0.9.149`, `cargo-deny@0.20.2`, `cargo-audit@0.22.2`, Node 22, Playwright 1.65.1. Tauri is exact-pinned and must stay in sync across `apps/desktop/src-tauri/Cargo.toml` (`tauri = "=2.13.0"`, `tauri-build = "=2.8.0"`) and `apps/desktop/package.json` (`@tauri-apps/api`/`@tauri-apps/cli` `2.13.0`).
 - npm only (`npm ci`); never pnpm/yarn/bun here. No ESLint/Prettier — `svelte-check` is the static gate. No coverage gate configured; contract/property tests are the quality bar.
-- `scripts/ci/*probe*.sh`, `tauri_real_smoke.sh` and `regression_runs.sh` are opt-in lab tooling for `verify.sh` (need `rclone`/`curl`/Qt/Xvfb) — never run by `verify.sh` itself; note the CI heavy job does run `tauri_real_smoke.sh`, `clean_install_probe.sh` and `latency_probe.sh` before `verify.sh` (`.github/workflows/ci.yml`). `.github/workflows/regression.yml` dispatches the SC-008 triple `verify.sh` run weekly/on demand; `release.yml` is the release path.
+- Local `verify.sh` ≠ CI heavy (`.github/workflows/ci.yml`): the heavy job additionally runs the Tauri crate checks above, the ignored real-RCD integration tests, `tauri_real_smoke.sh`, the Dolphin container build + deb staging, `clean_install_probe.sh` and `latency_probe.sh` *before* `verify.sh`; docs-only PRs take the light path (`docs_gates.sh` + secrets). Other `scripts/ci/*probe*.sh` / `*validate*.sh` / `regression_runs.sh` are opt-in lab tooling (need `rclone`/`curl`/Qt/Xvfb/containers) — never run by `verify.sh` itself. `.github/workflows/regression.yml` dispatches the SC-008 triple `verify.sh` run weekly/on demand; `release.yml` is the release path.
 
 ## Conventions & governance
 
-- `#![forbid(unsafe_code)]` in crate roots; no `.unwrap()`/`.expect()` in runtime code (`build.rs` manifest check is the exception). Errors: `thiserror` domain enums, `Result` + `?`.
+- `#![forbid(unsafe_code)]` in crate roots; no `.unwrap()`/`.expect()` in runtime code (`build.rs` manifest check and `#[cfg(test)]` are the exceptions). Errors: `thiserror` domain enums, `Result` + `?`.
 - Stack deviations are registered in `docs/adr/0007-desvios-da-stack.md` (tiers A–D); a new deviation enters only with dated necessity evidence + a review trigger recorded there — never by loose prose. Known stale-prose debts are listed in that ADR, not grandfathered.
-- SDD tasks live in `specs/001-…/tasks.md` (40) and `specs/002-…/tasks.md` (20), currently all unchecked — **do not mark `[x]` without `[EV]` evidence or explicit operator authorization**. `[NV]` never becomes `[EV]` by inference. Binding docs: `.specify/memory/constitution.md`, `.specify/memory/STATE.md` (only the top block is current).
+- SDD tasks: `specs/001-…/tasks.md` (40) and `specs/002-…/tasks.md` (20) are still all unchecked; `specs/003` (7), `specs/004` (8) and `specs/005` (12) are checked. **Do not mark `[x]` without `[EV]` evidence or explicit operator authorization** — and don't treat the unchecked 001/002 scaffolds as a todo list. `[NV]` never becomes `[EV]` by inference. Binding docs: `.specify/memory/constitution.md`, `.specify/memory/STATE.md` (only the top block is current).
 - Branches `dev → main`: before promotion verify `origin/main` is an ancestor of `origin/dev`; if not, reconcile via `main → dev` PR. No force-push, no protection bypass. Conventional Commits; stage explicit paths, never `git add -A` at root.
 - A red gate blocks commit/PR. Never edit baselines (`docs/governance/*.json`), `deny.toml`, timeouts, or checks to force green.
-- Known `[NV]` (don't claim verified): real authenticated RC in product runtime, real FUSE mounts (this environment lacks `fusermount3` permission), real Tauri/WebKitGTK window, file-manager overlays, Android SAF, release/deploy.
+- Known `[NV]` (don't claim verified): real authenticated RC in product runtime (the ignored real-RCD tests run only in CI), real FUSE mounts (this environment lacks `fusermount3` permission), real Tauri/WebKitGTK window (CI smoke only), file-manager overlays on arbitrary Qt/KF machines (shipped Dolphin `.so` compat), Android SAF, release/deploy.
