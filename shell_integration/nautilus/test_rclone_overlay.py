@@ -575,6 +575,41 @@ class BrokerMenuTests(unittest.TestCase):
         self.assertEqual(copied, ["https://example.invalid/x"])
         self.assertNotIn("expir", copied[0])
 
+    def test_menu_items_for_includes_download_copy_when_enabled(self):
+        def query(_line):
+            return (
+                "ITEM\tREFRESH\tenabled\n"
+                "ITEM\tPUBLICLINK\tenabled\n"
+                "ITEM\tDOWNLOAD_COPY\tenabled\n"
+            )
+
+        items = MOD.menu_items_for(["/mnt/rclone/a.txt"], query)
+        self.assertEqual(
+            items,
+            [
+                ("REFRESH", "Atualizar listagem", True),
+                ("PUBLICLINK", "Copiar link público", True),
+                ("DOWNLOAD_COPY", "Baixar cópia para…", True),
+            ],
+        )
+
+    def test_activate_download_copy_expects_picker_required(self):
+        seen = []
+
+        def query(line):
+            seen.append(line)
+            return "PICKER_REQUIRED\n"
+
+        self.assertTrue(
+            MOD.activate_verb("DOWNLOAD_COPY", ["/mnt/rclone/a.txt"], query, lambda _t: None)
+        )
+        self.assertEqual(seen, ["DOWNLOAD_COPY\t/mnt/rclone/a.txt"])
+        self.assertFalse(
+            MOD.activate_verb(
+                "DOWNLOAD_COPY", ["/mnt/rclone/a.txt"], lambda _l: "OK\n", lambda _t: None
+            )
+        )
+
     def test_activate_refresh_ok_and_error_paths(self):
         self.assertTrue(
             MOD.activate_verb("REFRESH", ["/mnt/rclone/a.txt"], lambda _l: "OK\n", lambda _t: None)

@@ -4,21 +4,22 @@
 **Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0007 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
-## 1. Estado verificado (2026-12-12T14:07Z)
+## 1. Estado verificado (2026-12-12T22:56Z)
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Checkout | limpo em `dev` (`4b2cbff` = `origin/dev`); worktree única (a principal); sem stash; sem arquivos sujos | `git status --short` (vazio), `git worktree list`, `git stash list` |
-| `dev` | `4b2cbff` = `origin/dev` (merge do PR #461, ciclo 122) | `git rev-parse --short origin/dev` |
-| `main` | `50becca` = `origin/main` (merge do PR #459 pelo SWE em 2026-12-12T13:18:26Z) | `gh pr view 459` |
-| Topologia | `origin/main` **é** ancestral de `origin/dev` (exit 0); `main...dev = 0 4` (dev 4 à frente: reconciliação #460 + ciclo 122) | `git merge-base --is-ancestor origin/main origin/dev`, `git rev-list --left-right --count` |
-| PR aberto | único: **#462** `dev → main` (promoção do ciclo 122), MERGEABLE, fila do SWE | `gh pr list --state open` |
-| CI/CD | **nenhum check falhando**: runs 48981954906 e 48981991844 (head `4b2cbff`) success — heavy gate + agregador `verify.sh (MDMV satellite gate)` pass nos dois | `gh pr checks 462`, `gh run list --branch dev` |
-| Gate autoritativo | `verify.sh` local (fmt → clippy pedantic → nextest → deny → audit → suíte Python do Nautilus pinada em 30 → `docs_gates.sh` → npm ci → svelte-check → vitest → playwright → secrets) **mais** job CI-heavy (crate Tauri, testes reais vs `rclone rcd` `--ignored`, smoke de janela Tauri real, build/staging dos plugins Dolphin, probe de instalação limpa, probe de latência) — verde local não substitui check remoto | `verify.sh`, `.github/workflows/ci.yml` |
+| Checkout | principal limpo em `dev` (`817879b` = `origin/dev`); worktrees: principal + `agents-update-131` (ciclo 131, PR #494) + `parity-shells` (ciclo 128) + `roadmap-refresh-132` (este ciclo); sem stash | `git status --short`, `git worktree list`, `git stash list` |
+| `dev` | `817879b` = `origin/dev` (merge do PR #492; inclui #490/#491) | `git rev-parse --short origin/dev` |
+| `main` | `618130e` = `origin/main` (merge do PR #488 pelo SWE) | `gh pr view 488` |
+| Topologia | `origin/main` **é** ancestral de `origin/dev` (exit 0); `main...dev = 0 9` | `git merge-base --is-ancestor origin/main origin/dev`, `git rev-list --left-right --count` |
+| PRs abertos | **#493** `dev → main` (promoção do ciclo 128, fila do SWE) e **#494** (docs do AGENTS.md, ciclo 131, CI em andamento); este refresh em PR próprio para `dev` | `gh pr list --state open` |
+| CI/CD | **nenhuma falha** nas últimas 12 execuções amostradas (success/in_progress/pending; `cancelled` apenas em runs substituídos por push novo) | `gh run list` |
+| Gate autoritativo | `verify.sh` local (fmt → clippy pedantic → nextest → deny → audit → suíte Python do Nautilus pinada em 32 → `docs_gates.sh` → npm ci → svelte-check → vitest → playwright → secrets) **mais** job CI-heavy (crate Tauri, testes reais vs `rclone rcd` `--ignored`, smoke de janela Tauri real, build/staging dos plugins Dolphin, probe de instalação limpa, probe de latência) — verde local não substitui check remoto | `verify.sh`, `.github/workflows/ci.yml` |
 | Release/deploy | tags `v0.0.1-alpha`, `v0.0.2-alpha`, `v0.0.3-alpha` existem; bump para `0.0.4-alpha` **pendente** (decisão SWE); deploy é consequência do merge em `main` pelo SWE, nunca do agente | `git tag --list`, `release.yml` (asset-gated no-op sem bump) |
 | Tag `v0.1.0` | pertence ao legado Python (`bc9995d`, 2025-09-15), **não** a este produto | `git show -s v0.1.0` |
 | T001–T040 (spec 001) | **0 marcados `[x]`** no arquivo (idem spec 002: 0/20) — divergência de bookkeeping: o código existe e está mergeado, mas marcar exige `[EV]` por tarefa ou autorização do operador, nunca inferência | `specs/001-…/tasks.md`, `specs/002-…/tasks.md` |
 | Specs 003/004/005 | tasks todas marcadas e implementadas: 003 = 7/7, 004 = 8/8, 005 = 12/12 | `specs/003-…/tasks.md` etc. |
+| Spec 006 (paridade, em curso) | 9/12 marcadas (T001–T009, incluindo spike e itens de shell do ciclo 128); T010–T012 pendentes (frontend, testes, labs) | `specs/006-max-parity-experience-rclone/tasks.md` |
 
 O progresso abaixo deriva de `spec.md`/`tasks.md`, do código mergeado e dos runs de CI citados. Percentuais por trilha/superfície são estimativas de leitura (metodologia na §3), não gates.
 
@@ -34,6 +35,7 @@ O progresso abaixo deriva de `spec.md`/`tasks.md`, do código mergeado e dos run
 | Design system | implementado; R4/a11y pendente | tokens MDMV, temas, 10 estados com texto+ícone+tom, componentes, guia vivo, `PRODUCT.md`/`DESIGN.md`, capturas | `validate.md` da spec 002 com **R4 não emitido** (assinatura SWE); axe ausente; Tailwind v4/shadcn/lucide prescritos e não ligados (dívida 4 da ADR 0007) |
 | P2 — Overlays | Linux ~100%; multipataforma ~40% | projeção efêmera TTL (ADR 0005) + payload Python embutido (script + 6 SVGs + 24 PNGs sized) para Nautilus/Nemo/Caja, plugins C++ do Dolphin (overlay + ações) construídos em container na CI e embarcados no `.deb` com hash conferido, broker Unix de ações lite (spec 005: refresh + link público gated, sem credencial no plugin), detecção de capacidade e instalação per-user | Explorer (Windows) e Finder Sync (macOS): 0%; compatibilidade Qt/KF do `.so` embarcado em máquinas variadas `[NV]` |
 | P3 — Remotes | ~95% | CRUD, lifecycle via `/mount/listmounts`, conectar/desconectar (`mount_remote`/`unmount_remote`), reconexão FR-018 (invalida status sob o mount ao desconectar; refresh imediato ao conectar), validação de nome, erros fixos sem segredo | R4-1 já aprovado com ressalva; cenários reais de FUSE neste host `[NV]` (sem permissão `fusermount3`) |
+| Paridade máxima (spec 006) | 9/12 tarefas | broker download-copy (ciclo 126), comandos Tauri + picker no app (ciclo 127) e itens de menu nos shells (ciclo 128, PR #490) mergeados | T010 (painel de transferências/cota), T011 (testes), T012 (labs + gate completo) |
 | P4 — Android | 0% | — | `DocumentsProvider`/SAF, projeto Kotlin, ponte de status, testes de dispositivo; sem device/emulador nem toolchain (`gradle`/`kotlinc`) confirmados neste host |
 | Validação e release | ~60% | gates locais + CI-heavy com probes (smoke de janela real, instalação limpa em container, latência formal), workflow de regressão tripla (SC-008, semanal/dispatch), `.deb` instalável com payload completo, `validate.md` das 5 specs e `release.md` das 5 (spec 003 com R4+R7 emitidos) | R4 formal pendente nas specs 002/004/005; R7 só na 003; bump `0.0.4-alpha` e publicação são decisão SWE |
 
@@ -52,7 +54,7 @@ Tabela de leitura em 2026-12-05 (preservada como baseline histórico):
 | 7 — Polish | T037–T040 | 1 | 2 | 1 |
 | **Total** | **40** | **13** | **16** | **11** |
 
-**Atualização 2026-12-12 (leitura, não marcação):** desde a baseline, entraram por specs próprias e ciclos mergeados — overlays Linux completos + projeção/broker (specs 003–005; substitui a arquitetura prevista em T020–T025, cujos arquivos como escritos — ex.: `tests/contract/overlay_windows_explorer.rs`, `libs/domain/tests/overlay_decision_proptest.rs` — não existem), conectar/desconectar + reconexão FR-018 (T031), script e suíte de regressão (T038), descoberta automática de entradas e integração real com `rcd` na CI. Permanecem intocadas como escritas: adaptadores Windows/macOS (T023/T024), Android/SAF (T033–T036) e o painel egui de T018 (substituído pela GUI Tauri, desvio registrado). `tasks.md` das specs 001/002 continua com 0 `[x]` por disciplina de evidência — a divergência é de bookkeeping, não de código.
+**Atualização 2026-12-12 (leitura, não marcação):** desde a baseline, entraram por specs próprias e ciclos mergeados — overlays Linux completos + projeção/broker (specs 003–005; substitui a arquitetura prevista em T020–T025, cujos arquivos como escritos — ex.: `tests/contract/overlay_windows_explorer.rs`, `libs/domain/tests/overlay_decision_proptest.rs` — não existem), conectar/desconectar + reconexão FR-018 (T031), script e suíte de regressão (T038), descoberta automática de entradas e integração real com `rcd` na CI. Permanecem intocadas como escritas: adaptadores Windows/macOS (T023/T024), Android/SAF (T033–T036) e o painel egui de T018 (substituído pela GUI Tauri, desvio registrado). `tasks.md` das specs 001/002 continua com 0 `[x]` por disciplina de evidência — a divergência é de bookkeeping, não de código. Na spec 006, leitura de 2026-12-12T22:56Z: 9/12 marcadas (T001–T009, incluindo spike e itens de shell mergeados no ciclo 128/#490); T010–T012 pendentes.
 
 **Estimativa revisada:** escopo Linux do produto ~95% (faltam assinaturas formais de R4 e itens `[NV]` de compatibilidade); promessa multiplataforma completa ~60% por superfície (1/4 plataformas — Linux —; 4/4 gerenciadores Linux entregues contra 3/3 do SC-002; Windows, macOS e Android a 0%). Em 2026-12-05 a leitura era ~52% por tarefa e ~35% por superfície.
 
@@ -91,7 +93,7 @@ Falta (decisão SWE): bump para `0.0.4-alpha` (mexendo junto em `tauri.conf.json
 
 ## 5. Próximos passos 80/20
 
-1. **Promoção #462 (`dev → main`)**: merge é do SWE; após o merge, reconciliação `main → dev` (o ciclo seguinte a abre/colhe, como em #457/#460).
+1. **Merge dos PRs #494 (ciclo 131) e #495 (este refresh)** para `dev`; a promoção **#493** (`dev → main`, ciclo 128) já está aberta na fila do SWE e absorve 131+ via `dev` — após o merge pelo SWE, reconciliação `main → dev` pelo ciclo seguinte (como em #457/#460/#489).
 2. **Decisões SWE pendentes**: bump/tag `0.0.4-alpha` e emissão formal do R4 das specs 002/004/005 sobre os `validate.md` já escritos (a spec 001 tem R4-1 aprovado; a 003, R4+R7 emitidos).
 3. **Portaria da dívida 4 da ADR 0007**: ligar Tailwind v4 (e afins) ou emendar a ADR 0001 — decisão própria, não subproduto cosmético. A dívida 5 (necessidade dos pins exatos do Tauri) pode ser registrada no mesmo ciclo de toolchain.
 4. **Decisão de persistência**: fiar `FileStateStore` no app Tauri ou emendar o invariante para refletir o tema em `localStorage` como estado completo da GUI.

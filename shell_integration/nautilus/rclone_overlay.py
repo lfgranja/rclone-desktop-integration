@@ -335,6 +335,7 @@ def apply_update(file, cache: ProjectionCache) -> bool:
 MENU_VERB_LABELS = {
     "REFRESH": "Atualizar listagem",
     "PUBLICLINK": "Copiar link público",
+    "DOWNLOAD_COPY": "Baixar cópia para…",
 }
 BROKER_TIMEOUT_S = 0.2
 MAX_BROKER_BYTES = 64 * 1024
@@ -430,6 +431,10 @@ def activate_verb(verb: str, paths: List[str], query, set_clipboard) -> bool:
             set_clipboard(first[3:])
             return True
         return False
+    if verb == "DOWNLOAD_COPY":
+        # The broker parks the source and answers immediately; the
+        # destination is picked inside the app (spec 006, FR-003).
+        return first == "PICKER_REQUIRED"
     return first == "OK"
 
 
