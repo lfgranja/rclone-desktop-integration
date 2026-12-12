@@ -60,7 +60,7 @@ O predicado `python_overlay_installed` segue contando apenas os três arquivos d
 - **SC-002**: Nemo (validador existente) e Caja seguem pintando sem regressão.
 - **SC-003**: Instalar+remover deixa zero arquivos próprios (57 instalados na ativação embutida: 3 + 6 + 24×2), preserva estranhos e retém SVGs com Dolphin instalado.
 - **SC-004**: Override sem PNGs é rejeitado pelo erro fixo; override completo instala bytes distinguíveis (incl. PNGs).
-- **SC-005**: Gate completo verde nos dois workspaces; suíte Python segue com 20 testes.
+- **SC-005**: Gate completo verde nos dois workspaces; suíte Python segue com 30 testes.
 
 ## Assumptions
 
