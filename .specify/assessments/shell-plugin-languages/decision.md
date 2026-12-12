@@ -8,7 +8,7 @@
 
 ## Resposta curta ao operador
 
-Python **não é o único** caminho no GNOME (existe loader C nativo), mas é o único **por usuário** mantido hoje; Rust exigiria FFI manual ×3 sem binding. C++ no Dolphin é obrigatório **na prática**: o objeto plugin é uma subclasse C++ de `QObject` e o export genérico de plugin Qt via cxx-qt está declarado não suportado pelo mantenedor. Svelte não roda dentro de manager nenhum — a stack padrão já é dona de tudo que é decisão; os plugins são cascas finas nos loaders de cada ecossistema.
+Python **não é o único** caminho no GNOME (existe loader C nativo), mas é o único **por usuário documentado** mantido hoje; Rust exigiria FFI manual ×3 sem binding. C++ no Dolphin é obrigatório **na prática**: o objeto plugin é uma subclasse C++ de `QObject` e o export genérico de plugin Qt via cxx-qt está declarado não suportado pelo mantenedor. Svelte não roda dentro de manager nenhum — a stack padrão já é dona de tudo que é decisão; os plugins são cascas finas nos loaders de cada ecossistema.
 
 ## Scorecard
 
@@ -16,10 +16,10 @@ Python **não é o único** caminho no GNOME (existe loader C nativo), mas é o 
 |-----------|--------|---------------|
 | Problem validity | adequate | A dúvida é real e recorrente (pergunta do operador); o custo observável é de decisão/manutenção de labs+contratos, não de runtime (research CL-07). |
 | Evidence strength | adequate | Contratos de loader/ABI primários nas duas famílias (2+ upstreams independentes) + inventário local repetível; negativos de binding escopados e declarados (CL-01..CL-06). |
-| Value vs. inaction | adequate | Não registrar perpetua a pergunta a cada ciclo de shell; registrar custa um artefato curto e fecha a questão com gatilhos de reabertura. |
+| Value vs. inaction | adequate | Não registrar perpetua a pergunta a cada ciclo de shell (intake:14); registrar custa um artefato curto — custo do split medido em CL-07 (labs/contratos, não runtime). |
 | Feasibility / appetite | adequate | Option A é small (documento); as alternativas de troca são large sem caminho suportado (CL-02/CL-05). |
-| Strategic fit | adequate | Honestidade de stack: Rust+Svelte onde a plataforma permite decisão própria; linguagens nativas só na borda imposta pelo host — sem tocar a fronteira read-only. |
-| Risk posture | adequate | Manter o status quo validado em labs reais é o menor risco; os riscos residuais (proveniência do `.so`, bindings futuros) ficam nomeados com gatilho. |
+| Strategic fit | adequate | Honestidade de stack: Rust+Svelte onde a plataforma permite decisão própria; linguagens nativas só na borda imposta pelo host (CL-01/CL-04) — sem tocar a fronteira read-only. |
+| Risk posture | adequate | Manter o status quo validado em labs reais é o menor risco; proveniência do `.so` Dolphin segue `[NV]` nomeada (CL-08); bindings futuros são o gatilho do item 10. |
 
 **Trava do `go` conferida item a item**: ① Problem validity adequate ✓ · ② Evidence strength adequate ✓ · ③ `Recommended option: A ≠ none` ✓ → trava satisfeita para o escopo estreito. Nenhum critério repousa só em `[NV]`/`[INF]`: os negativos de binding são `[EV]`/`[MT]` escopados com fontes e data.
 
@@ -31,7 +31,7 @@ Python **não é o único** caminho no GNOME (existe loader C nativo), mas é o 
 | 2. Manter C++ (Dolphin overlay+ações) | ADOPT | A | A | A | A | Contrato Qt/KF é objeto C++; lab verde nos dois plugins. |
 | 3. Registrar o racional por superfície (+gatilhos) | ADAPT | A | A | M | A | É o entregável do go: fecha a pergunta com evidência e data de revisão. |
 | 4. Rust nativo GNOME (cdylib×3) | REJECT | B | B | M | B | Sem binding mantido p/ API atual; `InfoProvider` sem exemplar; install só em dir de sistema. |
-| 5. Rust Dolphin via cxx-qt | REJECT | B | B | M | B | Export de plugin Qt genérico não suportado pelo mantenedor (issue #1433). |
+| 5. Rust Dolphin via cxx-qt | REJECT | B | B | M | B | Export genérico não suportado pelo mantenedor (#1433 QML; extrapolação KIO `[INF]`) + construtores KF `[NV]`. |
 | 6. Servicemenus substituindo o plugin Dolphin | REJECT | A | B | B | M | Ações fixas sem gating e zero emblemas — regressão contra a spec 005 entregue. |
 | 7. Scripts Nautilus substituindo providers | REJECT | A | B | B | M | Sem emblemas; sem parâmetros em pastas remotas; status vivo `[NV]`. |
 | 8. Migrar GNOME p/ C nativo | REJECT | B | M | B | B | Troca Python por C e continua multi-linguagem, com instalação privilegiada. |
