@@ -1,7 +1,7 @@
 # OBJETIVO — rclone-desktop-integration
 
-**Natureza:** satélite da MDMV Dark Factory. Documento de produto, subordinado a `.specify/memory/constitution.md`, `../../STACK_TECNOLOGICA_MDMV.md`, `specs/001-rclone-desktop-integration/spec.md` e aos ADRs 0001–0004.
-**Atualizado em:** 2026-12-05.
+**Natureza:** satélite da MDMV Dark Factory. Documento de produto, subordinado a `.specify/memory/constitution.md`, `../../STACK_TECNOLOGICA_MDMV.md`, `specs/001-rclone-desktop-integration/spec.md` e aos ADRs 0001–0007.
+**Atualizado em:** 2026-12-12.
 
 ## 1. Propósito em uma frase
 
@@ -30,7 +30,7 @@ Contrato de status: os dois formatos (fork `paths`/`statuses`; upstream `status`
 ## 5. Invariantes de produto (não negociáveis)
 
 1. Todo estado de arquivo passa por uma única porta (`StatusSource`); a apresentação nunca fala com RC/config do rclone.
-2. Estado operacional (remotes, cache, uploads) pertence somente ao rclone; `StateStore` grava apenas `Preference`.
+2. Estado operacional (remotes, cache, uploads) pertence somente ao rclone; `StateStore` grava apenas `Preference`. (Realidade de 2026-12-12: o store existe em domínio/infra, mas o app Tauri ainda não o fia — a GUI persiste só o tema em `localStorage`; fiar ou emendar este invariante é decisão pendente, registrada no `ROADMAP.md`.)
 3. RC em loopback; bind não loopback sem autenticação é recusado antes de qualquer I/O.
 4. Nenhum segredo em log, erro, relatório ou arquivo legível; credenciais com permissão restrita.
 5. Preferências com escrita atômica `0o600`; sem SQLite, Postgres, ORM ou IdP neste cliente.
@@ -65,14 +65,43 @@ Contrato de status: os dois formatos (fork `paths`/`statuses`; upstream `status`
 
 Autoridade, da maior para a menor: constituição → stack MDMV → `spec.md`/`plan.md` → ADRs → `AGENTS.md`. O estado corrente e os gaps estão em `ROADMAP.md`; evidência em `.specify/validations/rclone-desktop-integration/evidence.md`. `[EV]` = comando + saída + data; `[NV]` = não verificado; nunca promover `[NV]` por inferência.
 
-## 9. Estado verificado e o que falta (2026-12-05)
+## 9. Estado verificado e o que falta (2026-12-12)
 
-- **Git/topologia `[EV]`**: `origin/dev = 9f5493d` (PR #240, reconciliação `main -> dev` pós PR #238). `origin/main = e3fead3` (PR #238 mesclado). `origin/main` é ancestral de `origin/dev`; `origin/dev` está 2 commits à frente de `origin/main` (`main...dev = 0 2`). Worktree único (checkout principal); sem worktrees extras em `.specify/queue/worktrees/`. Checkout principal limpo exceto `M AGENTS.md` local desta sessão.
-- **Última suíte consolidada `[EV]` registrada (STATE ciclo 038, 2026-12-04)**: `cargo nextest run --workspace --locked` **167/167**; crate Tauri **33/33** (11 suítes); `svelte-check` **246 arquivos, 0 erros, 0 warnings**; Vitest **74/74** (13 arquivos); Playwright **33/33**; `fmt` limpo, `clippy` sem achados. Ciclos posteriores registraram entregas com CI verde no head/PR (ex.: connect/disconnect PR #232, run 47517295012 SUCCESS; validação de nome de remote PR #239; release workflow PR #236) `[EV STATE/CI conforme ledger]`, mas este documento não consolida uma nova contagem total pós-ciclo-038.
-- **Funciona hoje (evidência de código + testes/evidências registradas)**: painel P1 no navegador (mock/Vite) com dez estados, filtros, espectro, auto-refresh de 2 s single-flight, paths monitorados em `?paths=`, timestamp da última observação por arquivo, foco acessível na falha/recuperação, aviso FR-007 de overlay indisponível, tema claro/escuro e guia `/design-system`; pipeline Rust contra fixtures e servidores RC falsos em loopback; contratos fork/upstream 20/20; resposta chunked do RC; CRUD de remotes no adaptador RC; projeção de lifecycle; listagem read-only de remotes, lifecycle por remote via `/mount/listmounts`, criação, remoção, edição de parâmetros, conectar e desconectar remotes pela GUI (`create_remote`/`remove_remote`/`update_remote`/`mount_remote`/`unmount_remote`); validação de nome de remote no fluxo Tauri (`[EV]` código + PR #239). Workflow de release GitHub Actions existe (`.github/workflows/release.yml`), mas publicação/efeito de release permanecem `[NV]` neste ambiente.
-- **P1 — falta**: estado fork consultado em daemon real ponta a ponta no app e p95 medido com RC real. (Integração permanente do adaptador no ciclo 043; descoberta automática no ciclo 044; janela Tauri real + transporte autenticado reais no ciclo 045 via `scripts/ci/tauri_real_smoke.sh` + CI, com degradação upstream honesta `[EV]`.)
-- **P2 — falta**: todos os adaptadores de overlay (Explorer, Finder, Nemo, Nautilus, Dolphin), detecção real de capacidade e medição; hoje existem apenas a decisão pura de overlay, a agregação de capabilities (registro vazio) e o aviso de indisponibilidade.
-- **P3 — falta**: fluxo de reconexão por comando (FR-018) e endurecimento/validação de cenários reais de mount FUSE (smoke local de mount falhou por permissão `fusermount3` no ambiente, `[NV]`). CRUD, lifecycle por remote, conectar e desconectar já existem no código/UI.
-- **P4 — falta**: `DocumentsProvider`/SAF, projeto Kotlin, ponte de status e testes de dispositivo — 0%.
-- **Validação/release — falta**: R4 com capturas SC-001–SC-008, regressão tripla, mediana SC-005 multi-plataforma (perna Ubuntu 24.04 atendida no ciclo 049: mediana CI 56,5s em n=8 instalações limpas, 100% sem intervenção; demais plataformas `[NV]`), R7 e deploy/efeito de release — `[NV]`/decisão humana. (Bundle instalável `.deb` entregue no ciclo 046 e corrigido para embedding release autocontido + probe na CI no ciclo 047 `[EV]`; anexação à release publicada segue decisão humana.) O tag `v0.1.0` existente é do legado Python, não deste produto.
-- **Contagem**: 14 tarefas completas, 16 parciais e 10 intocadas de 40 (~55% ponderado por tarefa; ~38% por superfície de produto); 0 `[x]` porque falta `[EV]` por tarefa. Detalhe em `ROADMAP.md` §§2–3.
+- **Git/topologia `[EV 2026-12-12T14:07Z]`**: checkout limpo em `dev` (`4b2cbff` = `origin/dev`, merge do PR #461); `origin/main = 50becca` (merge do PR #459 pelo SWE) **é** ancestral de `dev` (exit 0; `main...dev = 0 4`); worktree única, sem stash, sem arquivos sujos. Único PR aberto: **#462** (`dev → main`, promoção do ciclo 122), MERGEABLE e GREEN nos dois runs do head exato (48981954906/48981991844) — fila do SWE. Preservadas intactas: `pr181` (local) e `revert-156-feature/015-rc-client` (remota).
+- **Suítes/gates `[EV]`**: o gate local `verify.sh` (fmt → clippy pedantic → nextest → deny/audit → suíte Python do Nautilus pinada em 30 testes → gates SDD → npm ci → svelte-check → vitest → playwright → secrets) e o job CI-heavy (que acrescenta crate Tauri, testes reais vs `rclone rcd`, smoke de janela Tauri real, build/staging dos plugins Dolphin, instalação limpa em container e latência formal) estão verdes no head atual pelos runs citados. Contagens finas por suíte desta data não são consolidadas aqui — a evidência carregada é o CI no head exato, não um número local reexecutado. (A última contagem consolidada neste documento, do ciclo 038, está superseded.)
+- **Funciona hoje (código mergeado + testes + CI verde no head)**: painel P1 completo com dez estados, filtros, espectro, auto-refresh de 2 s single-flight, `?paths=`, descoberta automática de entradas, timestamp por arquivo, foco acessível, tema claro/escuro e guia `/design-system` — com pipeline real RC→domínio→DTO→UI exercitado na CI contra `rcd` real; contratos fork/upstream 20/20 em fixtures; remotes P3 completos na GUI (listar, criar, editar parâmetros, remover, conectar, desconectar) com reconexão FR-018 (invalidação sob o mount ao desconectar + refresh imediato ao conectar) testada em unitários e e2e; **overlays Linux completos**: projeção efêmera com TTL lida em O(1), payload Python embutido no binário (script + 6 SVGs + 24 PNGs sized) instalado per-user para Nautilus/Nemo/Caja, plugins C++ do Dolphin (overlay + ações) construídos em container na CI/release e embarcados no `.deb` com hash conferido, broker Unix no app servindo ações lite (atualizar listagem + copiar link público gated) sem credencial no plugin; `.deb` instalável com payload completo, workflow `release.yml` asset-gated e tags até `v0.0.3-alpha`.
+- **P1 — falta pouco**: R4 completo formal (o R4-1 de P1+P3 desktop Linux foi **aprovado pelo SWE em 2026-12-09 com ressalva**) e auditoria axe/leitor de tela. Consulta real ponta a ponta e p95 já são exercitados pelos probes da CI-heavy.
+- **P2 — falta**: Explorer (Windows) e Finder Sync (macOS) — 0%, sem venue neste host; compatibilidade Qt/KF do `.so` do Dolphin embarcado em máquinas variadas `[NV]`. No Linux (Nautilus, Nemo, Caja, Dolphin), P2 está implementado e provado por unitários, labs versionados e build/staging na CI — a perna Linux do SC-002 (3/3) está superada.
+- **P3 — falta**: endurecimento em mount FUSE real neste host segue `[NV]` (sem permissão `fusermount3`); o fluxo de reconexão (FR-018), antes pendente, está implementado e testado.
+- **P4 — falta tudo**: `DocumentsProvider`/SAF, projeto Kotlin, ponte de status e testes de dispositivo — 0%, e sem venue (device/emulador/toolchain) confirmada.
+- **Validação/release — falta (decisões SWE)**: emissão formal do R4 das specs 002/004/005 (os `validate.md` existem; spec 001 tem R4-1 aprovado e spec 003 tem R4 com ressalvas + R7 emitidos `[EV]` nos artefatos); bump/tag `0.0.4-alpha` (versão atual `0.0.3-alpha`, sincronizada em `tauri.conf.json` + `Cargo.toml` do crate Tauri); publicação do bundle e deploy — `[NV]`/decisão humana. Regressão tripla (SC-008) tem workflow e suíte versionados; instalação limpa tem perna Ubuntu provada (ciclo 049) e probe na CI-heavy, demais plataformas `[NV]`. O tag `v0.1.0` existente é do legado Python, não deste produto.
+- **Contagem de tarefas (bookkeeping)**: spec 001 com 0/40 `[x]` e spec 002 com 0/20 `[x]` apesar do código mergeado — marcar exige `[EV]` por tarefa ou autorização do operador; specs 003/004/005 estão 7/7, 8/8 e 12/12. Leitura de produto: escopo Linux ~95%, promessa multiplataforma ~60% por superfície (metodologia no `ROADMAP.md` §3).
+
+## 10. Paridade com OneDrive/Google Drive/Dropbox — o que falta (2026-12-12)
+
+**Premissa (não negociável):** paridade de 100% como *produtos de sincronização* não é o objetivo deste satélite e contradiria as anti-metas da §7. O alvo de paridade é a **camada de apresentação/gestão sobre o rclone** — o rclone continua dono de transferência, sync, mount e conta. A análise item a item já foi feita no assess `.specify/assessments/drive-parity-rclone/decision.md` (2026-12-11, `Verdict: go` estreito): 11 itens — ADOPT 1, ADAPT 2, DEFER 2, AVOID 1, REJECT 5.
+
+**Já em paridade no escopo entregue (Linux):**
+
+- Emblemas de status por arquivo no gerenciador (disponível local / somente-remoto / parcial / pendente / enviando / erro) — ADOPT, baseline entregue para Nautilus, Nemo, Caja e Dolphin.
+- Percentual de upload, filtros e espectro no painel (o equivalente ao "ver progresso/sincronização" dos concorrentes); percentual *dentro do emblema* é AVOID de propósito — emblema é nome de ícone e o número já está no painel.
+- Ações no menu do gerenciador: **atualizar listagem** e **copiar link público gated** pelo backend (ADAPT, spec 005 entregue) — sem promessa de expiração, porque o backend não a prova.
+- Gestão de remotes pela GUI (listar/criar/editar/remover/conectar/desconectar) como análogo de "conectar conta/pasta" — sem expor segredo.
+
+**Falta, mas é alcançável dentro do produto (exige assess/spec novos; nada iniciado):**
+
+- **Superfícies Windows e macOS**: overlay do Explorer e Finder Sync equivalentes (pernas restantes do SC-002) — bloqueadas por venue (host Linux), não por desenho.
+- **Android (P4)**: `DocumentsProvider`/SAF com estado por arquivo — 0%, sem venue (device/emulador/toolchain).
+- **"Baixar cópia para local escolhido"** no gerenciador — DEFER no assess: o chooser por shell é trabalho próprio; reabrir só com spike dedicado.
+- **Versões / atividade / lixeira na UI** — DEFER: não há list/restore uniforme no RC; reabrir se o upstream expuser a primitiva.
+
+**Não é paridade possível sem mudar a natureza do produto (REJECT no assess; §7):**
+
+- **Pin "sempre neste dispositivo"** (Always keep on this device): sem primitiva de retenção no VFS/RC — simulá-lo seria paridade falsa.
+- **"Liberar espaço" por arquivo**: `forget ≠ evict`; emular arrisca upload pendente e o cache.
+- **Compartilhar por pessoa/permissões e links com expiração**: o RC só tem link público; ACL por pessoa é serviço de conta de nuvem, fora do ALVO.
+- **Motor de sync contínuo** (sync seletivo, pausa/retomada, resolução de conflitos): é outro produto — sync-ownership foi rejeitado pelo repo; o motor é o `rclone` (ex.: `bisync`) fora desta GUI.
+- **Serviços de conta dos fornecedores**: identidade/login, busca em nuvem, cota/contabilidade, web app, colaboração/coautoria/comentários, notificações — camada de serviço das nuvens, explicitamente fora (§4/§7).
+- **Daemon/tray** para manter ações vivas com o app fechado: vedado pelo desenho (broker vive com o app; sem app, sem menu).
+
+**Leitura de fechamento:** no recorte avaliado pelo assess, 3 de 11 itens foram entregues (1 ADOPT + 2 ADAPT, todos no Linux); 2 DEFER só reabrem com primitiva upstream ou spike próprio; 1 AVOID é decisão permanente de desenho; 5 REJECT são fronteira de produto. Portanto, "100% de paridade OneDrive/Drive/Dropbox" é inalcançável **por desenho** neste satélite: o máximo coerente é a paridade de apresentação multiplataforma (Windows/macOS/Android pendentes) mais os 2 DEFER condicionais. Qualquer item REJECT só entra com emenda à constituição/às anti-metas — nunca por acúmulo de features.
