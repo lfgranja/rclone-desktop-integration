@@ -19,6 +19,7 @@
     removeRemote,
     updateRemote,
   } from './lib/api/remotes';
+  import { cancelCopy, confirmCopy, pendingCopyRequest } from './lib/api/parity';
   import { overlaySupport } from './lib/api/overlay';
   import { installDolphinOverlay, removeDolphinOverlay } from './lib/api/overlay_setup';
   import {
@@ -73,6 +74,50 @@
   const statusStore = createStatusStore(statusClient, untrack(() => initialPaths));
 
   let paths = $derived(statusStore.paths);
+
+  // Spec 006 picker: a download-copy parked by the file-manager broker is
+  // confirmed here, in the app, so the destination never travels through
+  // the shell plugin. Mock mode never polls IPC.
+  let pendingCopy = $state<string | null>(null);
+  let copyDestination = $state('');
+  let copyError = $state<string | null>(null);
+  let copyBusy = $state(false);
+
+  async function pollPendingCopy(): Promise<void> {
+    try {
+      pendingCopy = await pendingCopyRequest();
+    } catch {
+      pendingCopy = null;
+    }
+  }
+
+  async function confirmPendingCopy(): Promise<void> {
+    copyBusy = true;
+    copyError = null;
+    try {
+      await confirmCopy(copyDestination);
+      pendingCopy = null;
+      copyDestination = '';
+      void statusStore.forceRefresh();
+    } catch (error) {
+      copyError =
+        error instanceof Error && error.message ? error.message : 'Não foi possível copiar o arquivo.';
+    } finally {
+      copyBusy = false;
+    }
+  }
+
+  async function cancelPendingCopy(): Promise<void> {
+    copyError = null;
+    try {
+      await cancelCopy();
+    } catch {
+      // Cancelling is local dismissal first: the parked request also
+      // expires broker-side, so a failed cancel still closes the picker.
+    }
+    pendingCopy = null;
+    copyDestination = '';
+  }
 
   function changePaths(next: readonly string[]): void {
     const normalized = normalizePaths(next);
@@ -239,7 +284,15 @@
     // contract (FR-018). Polling every 2 s leaves margin for the RC latency;
     // the store single-flights and stays silent.
     const stopRemotesRefresh = remotesStore.startAutoRefresh(2000);
+    let pendingCopyTimer: ReturnType<typeof setInterval> | undefined;
+    if (!isMock) {
+      void pollPendingCopy();
+      pendingCopyTimer = setInterval(() => {
+        void pollPendingCopy();
+      }, 2000);
+    }
     return () => {
+      if (pendingCopyTimer) clearInterval(pendingCopyTimer);
       stopRemotesRefresh();
       stopAutoRefresh();
     };
@@ -362,6 +415,40 @@
       </div>
     </section>
   </aside>
+
+  {#if pendingCopy}
+    <div class="copy-picker ds-panel" role="dialog" aria-modal="true" aria-labelledby="copy-picker-title">
+      <div class="ds-panel__header">
+        <h2 class="ds-panel__title" id="copy-picker-title">Baixar cópia</h2>
+      </div>
+      <div class="ds-panel__body copy-picker__body">
+        <p>
+          Arquivo selecionado no gerenciador:
+          <code>{pendingCopy}</code>
+        </p>
+        <label for="copy-destination">Destino local</label>
+        <input
+          id="copy-destination"
+          class="copy-picker__input"
+          type="text"
+          bind:value={copyDestination}
+          placeholder="/caminho/para/destino"
+          autocomplete="off"
+        />
+        {#if copyError}
+          <p class="copy-picker__error" role="alert">{copyError}</p>
+        {/if}
+        <div class="copy-picker__actions">
+          <button type="button" disabled={copyBusy} onclick={() => void confirmPendingCopy()}>
+            Copiar
+          </button>
+          <button type="button" disabled={copyBusy} onclick={() => void cancelPendingCopy()}>
+            Cancelar
+          </button>
+        </div>
+      </div>
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -668,5 +755,52 @@
       display: flex;
       padding: 0 var(--ds-space-4) var(--ds-space-8);
     }
+  }
+  .copy-picker {
+    position: fixed;
+    right: var(--ds-space-4);
+    bottom: var(--ds-space-4);
+    z-index: 40;
+    width: min(28rem, calc(100vw - var(--ds-space-4) - var(--ds-space-4)));
+  }
+
+  .copy-picker__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--ds-space-3);
+  }
+
+  .copy-picker__input {
+    min-height: var(--ds-touch-target);
+    padding: var(--ds-space-2) var(--ds-space-3);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-color-inner);
+    color: var(--ds-color-text);
+    font-family: var(--ds-font-mono);
+  }
+
+  .copy-picker__error {
+    color: var(--ds-color-danger, var(--ds-color-text));
+  }
+
+  .copy-picker__actions {
+    display: flex;
+    gap: var(--ds-space-2);
+  }
+
+  .copy-picker__actions button {
+    min-height: var(--ds-touch-target);
+    padding: var(--ds-space-2) var(--ds-space-4);
+    border: 1px solid var(--ds-color-border);
+    border-radius: var(--ds-radius-md);
+    background: var(--ds-color-elevated);
+    color: var(--ds-color-text);
+    cursor: pointer;
+  }
+
+  .copy-picker__actions button:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 </style>

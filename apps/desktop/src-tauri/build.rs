@@ -20,6 +20,12 @@ fn main() {
             "remove_python_overlay",
             "python_overlay_installed",
             "overlay_availability",
+            "pending_copy_request",
+            "confirm_copy",
+            "cancel_copy",
+            "list_transfers",
+            "stop_transfer",
+            "remote_quota",
         ])),
     )
     .expect("valid Tauri build manifest");

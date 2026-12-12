@@ -127,6 +127,33 @@ impl ErasedRcClient for FakeRcBridge {
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
         Box::pin(async { Ok(()) })
     }
+    fn transfer_snapshot<'a>(
+        &'a self,
+    ) -> Pin<
+        Box<dyn Future<Output = Result<rclone_domain::TransferSnapshot, StatusError>> + Send + 'a>,
+    > {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    fn stop_job<'a>(
+        &'a self,
+        _job_id: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    fn remote_quota<'a>(
+        &'a self,
+        _fs: &'a str,
+    ) -> Pin<
+        Box<
+            dyn Future<Output = Result<Option<rclone_domain::RemoteQuota>, StatusError>>
+                + Send
+                + 'a,
+        >,
+    > {
+        Box::pin(async { Ok(None) })
+    }
 }
 
 fn rc_config(endpoint: &str) -> RcConfig {
