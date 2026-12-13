@@ -20,7 +20,17 @@ CACHE="$LAB/cache"
 mkdir -p "$SRC" "$MNT" "$CACHE"
 
 cleanup() {
-  fusermount3 -u "$MNT" 2>/dev/null || true
+  if mountpoint -q "$MNT" 2>/dev/null; then
+    fusermount3 -u "$MNT" 2>/dev/null || true
+    for _ in 1 2 3 4 5; do
+      mountpoint -q "$MNT" 2>/dev/null || break
+      sleep 1
+    done
+  fi
+  if mountpoint -q "$MNT" 2>/dev/null; then
+    echo "fuse-real-lab: refusing to remove LAB still mounted at $MNT" >&2
+    return 0
+  fi
   case "$LAB" in
     */fuse-real-lab.*) rm -rf "$LAB" ;;
     *) echo "fuse-real-lab: refusing to remove unexpected LAB=$LAB" >&2 ;;
@@ -50,17 +60,24 @@ for _ in $(seq 1 20); do
   if [ -f "$SRC/novo.txt" ]; then written=true; break; fi
   sleep 1
 done
-$written || { echo "fuse-real-lab: write-back did not land in source within 20s" >&2; exit 1; }
+[ "$written" = true ] || { echo "fuse-real-lab: write-back did not land in source within 20s" >&2; exit 1; }
+for _ in $(seq 1 10); do
+  [ "$(cat "$SRC/novo.txt" 2>/dev/null)" = "written-through-fuse" ] && break
+  sleep 1
+done
 [ "$(cat "$SRC/novo.txt")" = "written-through-fuse" ] || { echo "fuse-real-lab: write-back content mismatch" >&2; exit 1; }
 echo "write-back-to-source: PASS"
 
-fusermount3 -u "$MNT"
-trap - EXIT
+fusermount3 -u "$MNT" || { echo "fuse-real-lab: unmount failed (trap retries cleanup)" >&2; exit 1; }
+for _ in $(seq 1 10); do
+  mountpoint -q "$MNT" || break
+  sleep 1
+done
 if mountpoint -q "$MNT"; then
-  echo "fuse-real-lab: $MNT still a mountpoint after unmount" >&2
-  fusermount3 -u "$MNT" || true
+  echo "fuse-real-lab: $MNT still a mountpoint after unmount (trap retries cleanup)" >&2
   exit 1
 fi
-rm -rf "$LAB"
 echo "unmount-clean: PASS"
+cleanup
+trap - EXIT
 echo "fuse-real-lab: PASS"
