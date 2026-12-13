@@ -30,7 +30,7 @@ Contrato de status: os dois formatos (fork `paths`/`statuses`; upstream `status`
 ## 5. Invariantes de produto (não negociáveis)
 
 1. Todo estado de arquivo passa por uma única porta (`StatusSource`); a apresentação nunca fala com RC/config do rclone.
-2. Estado operacional (remotes, cache, uploads) pertence somente ao rclone; `StateStore` grava apenas `Preference`. (Realidade de 2026-12-12: o store existe em domínio/infra, mas o app Tauri ainda não o fia — a GUI persiste só o tema em `localStorage`; fiar ou emendar este invariante é decisão pendente, registrada no `ROADMAP.md`.)
+2. Estado operacional (remotes, cache, uploads) pertence somente ao rclone; `StateStore` grava apenas `Preference`. (Realidade de 2026-12-12: o store existe em domínio/infra, mas o app Tauri ainda não o fia — a GUI persiste só o tema em `localStorage`; decidido por entrevista do SWE em 2026-12-13 e registrado na ADR 0008 (exceção controlada, precedente ADR 0005); fiar o store só com consumidor novo.)
 3. RC em loopback; bind não loopback sem autenticação é recusado antes de qualquer I/O.
 4. Nenhum segredo em log, erro, relatório ou arquivo legível; credenciais com permissão restrita.
 5. Preferências com escrita atômica `0o600`; sem SQLite, Postgres, ORM ou IdP neste cliente.
