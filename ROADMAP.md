@@ -4,16 +4,16 @@
 **Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0008 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
-## 1. Estado verificado (2026-12-13T01:33Z)
+## 1. Estado verificado (2026-12-13T03:40Z)
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Checkout | principal limpo em `dev` (`5704d0b` = `origin/dev`); worktrees: principal + `agents-update-137` (ciclo 137, PR #503) + `roadmap-refresh-138` (este ciclo); sem stash | `git status --short`, `git worktree list`, `git stash list` |
-| `dev` | `5704d0b` = `origin/dev` (merge do PR #502; inclui #500/#501) | `git rev-parse --short origin/dev` |
+| Checkout | principal limpo em `dev` (`7a79aff` = `origin/dev`); worktrees: principal + `roadmap-refresh-141` (este ciclo); sem stash | `git status --short`, `git worktree list`, `git stash list` |
+| `dev` | `7a79aff` = `origin/dev` (merge do PR #506; inclui #503/#504/#505) | `git rev-parse --short origin/dev` |
 | `main` | `0de6b78` = `origin/main` (merge do PR #500 pelo SWE, 2026-12-13T01:01:38Z) | `gh pr view 500` |
-| Topologia | `origin/main` **é** ancestral de `origin/dev` (exit 0); `main...dev = 0 3` | `git merge-base --is-ancestor origin/main origin/dev`, `git rev-list --left-right --count` |
-| PRs abertos | **#503** (docs do AGENTS.md, ciclo 137, CI em andamento) para `dev`; este refresh em PR próprio para `dev` | `gh pr list --state open` |
-| CI/CD | **nenhuma falha** nas últimas 10 execuções amostradas (success/in_progress; runs do `main` pós-#500 verdes, incluindo o release real `49048840390`) | `gh run list` |
+| Topologia | `origin/main` **é** ancestral de `origin/dev` (exit 0); `main...dev = 0 14` | `git merge-base --is-ancestor origin/main origin/dev`, `git rev-list --left-right --count` |
+| PRs abertos | **nenhum** no instante da leitura; este refresh em PR próprio para `dev` | `gh pr list --state open` |
+| CI/CD | **nenhuma falha** nas últimas 8 execuções amostradas (success/in_progress; 1 `cancelled` de run substituído por push seguinte no mesmo PR) | `gh run list` |
 | Gate autoritativo | `verify.sh` local (fmt → clippy pedantic → nextest → deny → audit → suíte Python do Nautilus pinada em 32 → `docs_gates.sh` → npm ci → svelte-check → vitest → playwright → secrets) **mais** job CI-heavy (crate Tauri, testes reais vs `rclone rcd` `--ignored`, smoke de janela Tauri real, build/staging dos plugins Dolphin, probe de instalação limpa, probe de latência) — verde local não substitui check remoto | `verify.sh`, `.github/workflows/ci.yml` |
 | Release/deploy | tags do produto `v0.0.1-alpha`…`v0.0.4-alpha` existem; bump `0.0.4-alpha` executado (ciclo 133, PR #497) e release real publicada em 2026-12-13 (run 49048840390, asset inspecionado); deploy é consequência do merge em `main` pelo SWE, nunca do agente | `git tag --list`, `release.yml`, `gh release view v0.0.4-alpha` |
 | Tag `v0.1.0` | pertence ao legado Python (`bc9995d`, 2025-09-15), **não** a este produto | `git show -s v0.1.0` |
@@ -54,7 +54,7 @@ Tabela de leitura em 2026-12-05 (preservada como baseline histórico):
 | 7 — Polish | T037–T040 | 1 | 2 | 1 |
 | **Total** | **40** | **13** | **16** | **11** |
 
-**Atualização 2026-12-13 (leitura, não marcação):** desde a baseline, entraram por specs próprias e ciclos mergeados — overlays Linux completos + projeção/broker (specs 003–005; substitui a arquitetura prevista em T020–T025, cujos arquivos como escritos — ex.: `tests/contract/overlay_windows_explorer.rs`, `libs/domain/tests/overlay_decision_proptest.rs` — não existem), conectar/desconectar + reconexão FR-018 (T031), script e suíte de regressão (T038), descoberta automática de entradas e integração real com `rcd` na CI. Permanecem intocadas como escritas: adaptadores Windows/macOS (T023/T024), Android/SAF (T033–T036) e o painel egui de T018 (substituído pela GUI Tauri, desvio registrado). `tasks.md` das specs 001/002 continua com 0 `[x]` por disciplina de evidência — a divergência é de bookkeeping, não de código. Na spec 006, leitura de 2026-12-13T01:33Z: 9/12 marcadas (T001–T009, incluindo spike e itens de shell mergeados no ciclo 128/#490); T010–T012 pendentes.
+**Atualização 2026-12-13 (leitura, não marcação):** desde a baseline, entraram por specs próprias e ciclos mergeados — overlays Linux completos + projeção/broker (specs 003–005; substitui a arquitetura prevista em T020–T025, cujos arquivos como escritos — ex.: `tests/contract/overlay_windows_explorer.rs`, `libs/domain/tests/overlay_decision_proptest.rs` — não existem), conectar/desconectar + reconexão FR-018 (T031), script e suíte de regressão (T038), descoberta automática de entradas e integração real com `rcd` na CI. Permanecem intocadas como escritas: adaptadores Windows/macOS (T023/T024), Android/SAF (T033–T036) e o painel egui de T018 (substituído pela GUI Tauri, desvio registrado). `tasks.md` das specs 001/002 continua com 0 `[x]` por disciplina de evidência — a divergência é de bookkeeping, não de código. Na spec 006, leitura de 2026-12-13T03:40Z: 9/12 marcadas (T001–T009, incluindo spike e itens de shell mergeados no ciclo 128/#490); T010–T012 pendentes.
 
 **Estimativa revisada:** escopo Linux do produto ~95% (faltam spec 006 T010–T012, assinaturas formais de R4 e itens `[NV]` de compatibilidade); promessa multiplataforma completa ~60% por superfície (1/4 plataformas — Linux —; 4/4 gerenciadores Linux entregues contra 3/3 do SC-002; Windows, macOS e Android a 0%). Em 2026-12-05 a leitura era ~52% por tarefa e ~35% por superfície.
 
@@ -93,7 +93,7 @@ Falta: entrada de CHANGELOG da `0.0.4-alpha` (devida; o assess `auto-release-mai
 
 ## 5. Próximos passos 80/20
 
-1. **Merge dos PRs #503 (ciclo 137) e deste refresh (ciclo 138)** para `dev`. Nenhuma promoção pendente: a #500 foi mergeada pelo SWE e reconciliada (#501); a próxima promoção só nasce quando `dev` tiver mudança releasável — com bump + entrada de CHANGELOG no mesmo PR (política do assess `auto-release-main`).
+1. **Merge deste refresh (ciclo 141)** para `dev` (os PRs #503–#506 já estão mergeados). Nenhuma promoção pendente: a #500 foi mergeada pelo SWE e reconciliada (#501); a próxima promoção só nasce quando `dev` tiver mudança releasável — com bump + entrada de CHANGELOG no mesmo PR (política do assess `auto-release-main`).
 2. **R4 evidence-first (decisão SWE)**: produzir a evidência extra antes de qualquer emissão — auditoria axe (executável pelo agente), mount FUSE real e compatibilidade Qt/KF em máquinas variadas (venue/host a prover); então nova decisão do SWE sobre os `validate.md` das specs 002/004/005/006 (+ R4 completo da 001; a 003 já tem R4+R7).
 3. **Migração Tailwind (decisão SWE: ligar de verdade)**: ciclo próprio com spec para Tailwind v4/shadcn/lucide/`cn()` (dívida 4 da ADR 0007 sai por implementação). A dívida 5 (pins exatos do Tauri) permanece registrada na ADR.
 4. **Persistência (decidido 2026-12-13)**: ADR 0008 registra a exceção controlada — tema (e a dispensa do setup, ADR 0006) em `localStorage` são o estado persistido real da GUI; `FileStateStore` fica como capacidade de biblioteca até feature precisar persistir além do tema (gatilho na ADR).
