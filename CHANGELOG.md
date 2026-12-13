@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.5-alpha] — 2026-12-13
+
+Conteúdo pós-`0.0.4-alpha` acumulado em `dev` e promovido nesta leva: auditoria de acessibilidade axe zerada nas superfícies auditadas, com correção dos 5 rótulos WCAG 2.5.3 (ciclo 147); lab de FUSE real neste host (leitura, escrita com write-back e desmontagem limpa; ciclo 148); matriz de build Qt/KF em Fedora 44/45 com o achado de que o artefato fedora:45 exige Qt ≥6.12 em runtime (ciclo 149); probes opt-in de runners Windows/macOS gratuitos, com portabilidade localizada (broker `sun_path` `[INF]` no macOS — 79/80 na suíte `--lib` executada, causa-raiz a confirmar; APIs Unix não gated no Windows; ciclo 150); probe do emulador Android headless via TCG (ciclo 151); fundação Tailwind v4 (plugin Vite sem preflight), ponte `@theme` dos tokens `--ds-*` e adoção piloto pixel-idêntica no `/design-system` (ciclos 152–153); e o fechamento da spec 006 na T012 — labs de cópia click-through nos dois managers + gate completo + `converge.md` registrado (ciclo 155). A publicar na próxima promoção a `main` (a tag `v0.0.5-alpha` é criada pelo workflow de release nesse merge).
+
+## [0.0.4-alpha] — 2026-12-13
+
+Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 133) e primeira release real do produto (run 49048840390, 2026-12-13): pré-release publicada com `.deb` de payload completo (plugins Dolphin construídos em container, com hash conferido no staging). O asset publicado às 01:06Z de 2026-12-13 inclui o bump, a ADR 0008 (exceção controlada do `Preference` não fiado — a GUI persiste só tema/dispensa em `localStorage`) e a política de bump do assess `auto-release-main` (bump + entrada de CHANGELOG obrigatórios em toda promoção com mudança releasável; sem release automática por merge). Fora do asset, apenas em `main` via promoção #509 (merge `94fe68a` em 2026-12-13, sem nova release — no-op asset-gated): a fatia de paridade da spec 006, T010 painel de transferências com cota gated por remote e ação Parar (ciclo 142) e T011 testes de paridade (ciclo 143, pin da suíte Python em 34).
+
 ## [0.0.3-alpha] — 2026-12-10
 
 Tag sobre a correção do ciclo 091 (Nautilus sem glifo de emblema quebrado, PR #389) e mudança no workflow de release: a GitHub Release passa a nascer com o instalador `.deb` anexado (build dos mesmos steps provados no `ci.yml` antes da criação, gate pela presença do asset: release que já tem o `.deb` continua no-op sem build; release sem asset é completada no rerun).

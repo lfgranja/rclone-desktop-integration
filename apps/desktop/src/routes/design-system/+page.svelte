@@ -18,7 +18,7 @@
   <title>Design System — VFS Observatory</title>
 </svelte:head>
 
-<div class="guide">
+<div class="guide mx-auto w-full max-w-[78rem] px-[clamp(1rem,4vw,3rem)] pt-6 pb-16">
   <a class="ds-skip-link" href="#guide-main">Pular para o conteúdo</a>
   <header class="guide__header">
     <a class="ds-button ds-button--ghost" href="/">
@@ -36,9 +36,9 @@
     <ThemeToggle />
   </header>
 
-  <main class="guide__body" id="guide-main" tabindex="-1">
-    <section class="guide__section" aria-labelledby="color-title">
-      <div class="guide__section-head">
+  <main class="guide__body flex flex-col gap-12 pt-8" id="guide-main" tabindex="-1">
+    <section class="guide__section flex flex-col gap-5" aria-labelledby="color-title">
+      <div class="guide__section-head flex flex-col gap-1">
         <h2 id="color-title">Cor com função</h2>
         <p>Nenhum estado depende só da cor: ícone, rótulo e texto acompanham cada tom.</p>
       </div>
@@ -56,8 +56,8 @@
       </div>
     </section>
 
-    <section class="guide__section" aria-labelledby="type-title">
-      <div class="guide__section-head">
+    <section class="guide__section flex flex-col gap-5" aria-labelledby="type-title">
+      <div class="guide__section-head flex flex-col gap-1">
         <h2 id="type-title">Tipografia de instrumento</h2>
         <p>Noto Sans para leitura; Noto Sans Mono para paths, contadores e gerações.</p>
       </div>
@@ -72,8 +72,8 @@
       </div>
     </section>
 
-    <section class="guide__section" aria-labelledby="states-title">
-      <div class="guide__section-head">
+    <section class="guide__section flex flex-col gap-5" aria-labelledby="states-title">
+      <div class="guide__section-head flex flex-col gap-1">
         <h2 id="states-title">Dez estados canônicos</h2>
         <p>O mesmo vocabulário do painel, dos overlays futuros e do provedor Android.</p>
       </div>
@@ -92,8 +92,8 @@
       </ul>
     </section>
 
-    <section class="guide__section" aria-labelledby="components-title">
-      <div class="guide__section-head">
+    <section class="guide__section flex flex-col gap-5" aria-labelledby="components-title">
+      <div class="guide__section-head flex flex-col gap-1">
         <h2 id="components-title">Componentes de operação</h2>
         <p>Alvos de 44 px, foco visível e movimento com mola; reduzido sob preferência do sistema.</p>
       </div>
@@ -161,8 +161,8 @@
       </div>
     </section>
 
-    <section class="guide__section" aria-labelledby="principles-title">
-      <div class="guide__section-head">
+    <section class="guide__section flex flex-col gap-5" aria-labelledby="principles-title">
+      <div class="guide__section-head flex flex-col gap-1">
         <h2 id="principles-title">Princípios</h2>
       </div>
       <ol class="principles">
@@ -177,12 +177,6 @@
 </div>
 
 <style>
-  .guide {
-    max-width: 78rem;
-    margin: 0 auto;
-    padding: var(--ds-space-6) clamp(1rem, 4vw, 3rem) var(--ds-space-16);
-  }
-
   .guide__header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -215,25 +209,6 @@
   .guide__title p {
     max-width: 64ch;
     color: var(--ds-color-text-secondary);
-  }
-
-  .guide__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-12);
-    padding-top: var(--ds-space-8);
-  }
-
-  .guide__section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-5);
-  }
-
-  .guide__section-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-1);
   }
 
   .guide__section-head h2 {
