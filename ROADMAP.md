@@ -96,7 +96,7 @@ Falta (decisão SWE): bump para `0.0.4-alpha` (mexendo junto em `tauri.conf.json
 1. **Merge dos PRs #494 (ciclo 131) e #495 (este refresh)** para `dev`; a promoção **#493** (`dev → main`, ciclo 128) já está aberta na fila do SWE e absorve 131+ via `dev` — após o merge pelo SWE, reconciliação `main → dev` pelo ciclo seguinte (como em #457/#460/#489).
 2. **Decisões SWE pendentes**: bump/tag `0.0.4-alpha` e emissão formal do R4 das specs 002/004/005 sobre os `validate.md` já escritos (a spec 001 tem R4-1 aprovado; a 003, R4+R7 emitidos).
 3. **Portaria da dívida 4 da ADR 0007**: ligar Tailwind v4 (e afins) ou emendar a ADR 0001 — decisão própria, não subproduto cosmético. A dívida 5 (necessidade dos pins exatos do Tauri) pode ser registrada no mesmo ciclo de toolchain.
-4. **Persistência (decidido 2026-12-13)**: ADR 0008 registra a exceção controlada — tema em `localStorage` é o estado persistido real da GUI; `FileStateStore` fica como capacidade de biblioteca até feature precisar persistir além do tema (gatilho na ADR).
+4. **Persistência (decidido 2026-12-13)**: ADR 0008 registra a exceção controlada — tema (e a dispensa do setup, ADR 0006) em `localStorage` são o estado persistido real da GUI; `FileStateStore` fica como capacidade de biblioteca até feature precisar persistir além do tema (gatilho na ADR).
 5. **Windows/macOS e Android**: assess próprio por plataforma, somente com venue confirmada (SO/device/toolchain); fora dela, permanecem `[NV]`, não estimativa.
 6. **A11y**: auditoria axe somente com violação demonstrada ou como parte do R4 formal — gate novo sem falso-verde provado é inelegível pelo critério 80/20.
 
