@@ -117,7 +117,7 @@
               class="ds-button ds-button--ghost"
               type="button"
               data-testid="integration-dolphin-remove"
-              aria-label="Remover integração com o Dolphin"
+              aria-label="Desativar integração com o Dolphin"
               disabled={setup.busy}
               onclick={() => void setup.remove()}
             >
@@ -131,7 +131,7 @@
               class="ds-button"
               type="button"
               data-testid="integration-dolphin-install"
-              aria-label="Instalar integração com o Dolphin"
+              aria-label="Ativar integração com o Dolphin"
               disabled={setup.busy}
               onclick={() => void setup.install()}
             >
@@ -166,7 +166,7 @@
               class="ds-button ds-button--ghost"
               type="button"
               data-testid="integration-python-remove"
-              aria-label="Remover extensão Python para Nautilus, Nemo e Caja"
+              aria-label="Desativar extensão Python para Nautilus, Nemo e Caja"
               disabled={pythonSetup.busy}
               onclick={() => void pythonSetup.remove()}
             >
@@ -184,7 +184,7 @@
               class="ds-button"
               type="button"
               data-testid="integration-python-install"
-              aria-label="Instalar extensão Python para Nautilus, Nemo e Caja"
+              aria-label="Ativar extensão Python para Nautilus, Nemo e Caja"
               disabled={pythonSetup.busy}
               onclick={() => void pythonSetup.install()}
             >
