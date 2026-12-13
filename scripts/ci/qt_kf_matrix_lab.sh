@@ -41,14 +41,22 @@ for IMAGE in $IMAGES; do
   grep '^image_id=' "$BUILD_OUT/BUILD_INFO" || true
   QT_VER="$(docker run --rm "$IMAGE" bash -c 'dnf install -y -q qt6-qtbase kf6-kio >/dev/null 2>&1; rpm -q --qf "%{VERSION}\n" qt6-qtbase kf6-kio 2>/dev/null | paste -sd, -' 2>/dev/null || echo unknown)"
   echo "qt6-qtbase,kf6-kio: $QT_VER"
+  case "$QT_VER" in
+    ''|unknown|*"not installed"*)
+      echo "VERSION QUERY FAIL image=$IMAGE (ver $BUILD_OUT/lab-run.log)" >&2
+      fail=1
+      ;;
+  esac
   echo "sha256:"
   cat "$BUILD_OUT/SHA256SUMS"
-  echo "ldd rcloneoverlay.so (Qt/KF sonames):"
-  ldd "$BUILD_OUT/rcloneoverlay.so" 2>/dev/null | grep -E 'Qt6|KF6' || echo "(none matched)"
+  echo "ldd rcloneoverlay.so (Qt/KF sonames; stderr visível de propósito — avisos de versão Qt/KF são achado, não ruído):"
+  ldd "$BUILD_OUT/rcloneoverlay.so" | grep -E 'Qt6|KF6' || echo "(none matched)"
 done
 
 if [ "$fail" -ne 0 ]; then
   echo "qt-kf-matrix-lab: FAIL (some image failed; see per-image lab-run.log lines above)" >&2
+  trap - EXIT
+  echo "qt-kf-matrix-lab: artifacts kept at $OUT_ROOT for inspection" >&2
   exit 1
 fi
 echo "qt-kf-matrix-lab: PASS images=$IMAGES"

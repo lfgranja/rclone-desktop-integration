@@ -6,7 +6,7 @@
 | Passo | Ação | Resultado esperado | Automatizável? |
 |---|---|---|---|
 | 1 | Para cada imagem: `dolphin_build.sh` completo (dnf dev deps + cmake + build dos 2 `.so` + probe) | PASS com artefatos e `SHA256SUMS` | Sim |
-| 2 | Registrar versão `qt6-base`/`kf6-kio` da imagem (rpm no container) | Duas versões distintas documentadas | Sim |
+| 2 | Registrar versão `qt6-qtbase`/`kf6-kio` da imagem (rpm no container) | Duas versões distintas documentadas | Sim |
 | 3 | `ldd` dos artefatos (sonames Qt6/KF6) | Dependências coerentes por imagem | Sim |
 | 4 | Comparar hashes entre imagens | Divergência/convergência registrada (informativo; build-id/compilador diferem por ambiente) | Sim |
 
