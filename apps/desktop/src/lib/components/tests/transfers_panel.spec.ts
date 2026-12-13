@@ -43,7 +43,7 @@ describe('TransfersPanel', () => {
     expect(body).toContain('3 objetos');
     // FR-007/FR-009: no pause/resume or expiry-validity wording on this surface.
     expect(body).not.toMatch(/paus|retomar|resume/i);
-    expect(body).not.toMatch(/expir|validade/i);
+    expect(body).not.toMatch(/expir|válid|vence/i);
   });
 
   it('shows explicit unavailability instead of numbers for a quota-less remote', async () => {

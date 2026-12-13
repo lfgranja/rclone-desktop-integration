@@ -675,9 +675,10 @@ class PayloadHygieneTest(unittest.TestCase):
 
     The plugins are same-UID hint renderers over a Unix socket: they must
     never carry credential or RC-endpoint literals, and no surface may
-    offer pause/resume wording. The expiry word is deliberately not
-    banned here: projection TTL fields (`expiresAtMs`) are legitimate;
-    validity labelling is pinned at the rendered frontend surface.
+    offer pause/resume or validity wording. The bare expiry word is not
+    banned (projection TTL fields such as `expiresAtMs` are legitimate);
+    the PT validity phrasings are banned instead, and the rendered
+    frontend surface is pinned separately.
     """
 
     PAYLOADS = (
@@ -691,12 +692,37 @@ class PayloadHygieneTest(unittest.TestCase):
 
     def test_payloads_carry_no_credential_or_endpoint_literals(self):
         lowered = self._payload_text().lower()
-        for forbidden in ("password", "authorization", "bearer ", "5572", "http://", "https://"):
+        for forbidden in (
+            "password",
+            "authorization",
+            "bearer",
+            "token",
+            "secret",
+            "5572",
+            "127.0.0.1",
+            "http://",
+            "https://",
+        ):
             self.assertNotIn(forbidden, lowered)
 
     def test_payloads_carry_no_pause_or_resume_wording(self):
         lowered = self._payload_text().lower()
-        for forbidden in ("pausar", "pausa", "retomar", "resume", "pause"):
+        for forbidden in (
+            "pausar",
+            "pausa",
+            "pausing",
+            "suspender",
+            "retomar",
+            "resume",
+            "pause",
+            # Validity labelling (FR-009) in the shell surfaces: the natural
+            # PT wording must not slip past just because "expiry" is a
+            # legitimate projection-TTL concept elsewhere in these files.
+            "validade",
+            "válido",
+            "válida",
+            "expira ",
+        ):
             self.assertNotIn(forbidden, lowered)
 
 if __name__ == "__main__":

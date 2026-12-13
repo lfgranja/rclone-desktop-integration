@@ -17,8 +17,8 @@ Base: `origin/dev@3a1c5f5`. Execução local na worktree da branch em
 
 Evidência de comportamento por teste (não só de execução): o contador do
 broker aceita conexões num listener loopback real apontado pelo cliente —
-qualquer RPC na montagem do menu deixaria conexão no backlog e falharia a
-asserção; o teste cross-remote conta os POSTs ao fake server (fsinfo+about
+uma RPC síncrona na montagem do menu (cache primado ou frio) deixaria
+conexão no backlog e falharia a asserção; o teste cross-remote conta os POSTs ao fake server (fsinfo+about
 para um remote, só fsinfo para o outro); o painel SSR prova fixture,
 **Parar**, concluídos, números de cota, `indisponível` explícito com outro
 remote numérico ao lado, e a ausência de `paus|retomar|resume` e de
