@@ -19,7 +19,7 @@ Não, não está assim — **e não deveria estar**: o `release.yml` roda a cada
 | Value vs. inaction | adequate | Registrar a política custa um parágrafo e fecha a pergunta recorrente; não registrar perpetua no-op silencioso e changelog faltante (RA-02/RA-04). |
 | Feasibility / appetite | adequate | Option A é small (documento); as alternativas de automação são medium/large com spike `[NV]` (RA-06/RA-07). |
 | Strategic fit | adequate | Preserva R7 (registro antes do merge) e Tier-4 (promoção humana como portão) — os dois textos normativos que mandam neste repo (RA-09). |
-| Risk posture | adequate | Nenhuma mudança de comportamento; riscos residuais nomeados — tag reusada/`--clobber`, ferramenta sem registro na ADR 0007 — ficam fora por desenho. |
+| Risk posture | adequate | Nenhuma mudança de comportamento; riscos residuais nomeados — tag reusada/`--clobber`, ferramenta sem registro na ADR 0007 (RA-09) — ficam fora por desenho. |
 
 **Trava do `go` conferida item a item**: ① Problem validity adequate ✓ · ② Evidence strength adequate ✓ · ③ `Recommended option: A ≠ none` ✓ → trava satisfeita para o escopo estreito. Nenhum critério repousa só em `[NV]`/`[INF]`: os carregáveis são `[EV]` locais ou docs primárias; os `[NV]` (layout de workspace, zero-releasáveis do cog) são não-carregantes e nomeados.
 

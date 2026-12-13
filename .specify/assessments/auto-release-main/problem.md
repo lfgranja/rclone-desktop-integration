@@ -6,7 +6,7 @@
 
 ## Problem Statement
 
-O pipeline de release consome a versão já commitada, mas quem decide quando essa versão muda, por quanto e com qual registro não tem política escrita: na prática o bump é um ato manual esparso (3 tags em 6 dias contra 61 merges em `main`) e o `release.yml` responde a quase todos os merges com um no-op silencioso. Sem a fronteira explícita entre “merge que deve releasar” e “merge que não deve”, a pergunta sobre automação reabre a cada promoção — e a única inconsistência observada (CHANGELOG ausente em metade dos bumps) passa despercebida.
+O pipeline de release consome a versão já commitada, mas quem decide quando essa versão muda, por quanto e com qual registro não tem política escrita: na prática o bump é um ato manual esparso (3 tags em 2026-12-05..10 contra 61 merges em `main` no regime 2026-12-05..13) e o `release.yml` responde a quase todos os merges com um no-op silencioso. Sem a fronteira explícita entre “merge que deve releasar” e “merge que não deve”, a pergunta sobre automação reabre a cada promoção — e a única inconsistência observada (CHANGELOG ausente em metade dos bumps) passa despercebida.
 
 ## Affected Users & Stakeholders
 
