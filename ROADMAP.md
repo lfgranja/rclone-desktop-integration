@@ -4,16 +4,16 @@
 **Autoridade:** `.specify/memory/constitution.md` → `../../STACK_TECNOLOGICA_MDMV.md` → `specs/001-rclone-desktop-integration/{spec,plan,tasks}.md` → ADRs 0001–0007 → `AGENTS.md`. `OBJETIVO.md` é documento derivado de produto, não autoridade acima da constituição.
 **Escopo:** este repositório (satélite). Não é o roadmap consolidado do HQ.
 
-## 1. Estado verificado (2026-12-12T22:56Z)
+## 1. Estado verificado (2026-12-13T01:33Z)
 
 | Item | Estado | Evidência |
 |---|---|---|
-| Checkout | principal limpo em `dev` (`817879b` = `origin/dev`); worktrees: principal + `agents-update-131` (ciclo 131, PR #494) + `parity-shells` (ciclo 128) + `roadmap-refresh-132` (este ciclo); sem stash | `git status --short`, `git worktree list`, `git stash list` |
-| `dev` | `817879b` = `origin/dev` (merge do PR #492; inclui #490/#491) | `git rev-parse --short origin/dev` |
-| `main` | `618130e` = `origin/main` (merge do PR #488 pelo SWE) | `gh pr view 488` |
-| Topologia | `origin/main` **é** ancestral de `origin/dev` (exit 0); `main...dev = 0 9` | `git merge-base --is-ancestor origin/main origin/dev`, `git rev-list --left-right --count` |
-| PRs abertos | **#493** `dev → main` (promoção do ciclo 128, fila do SWE) e **#494** (docs do AGENTS.md, ciclo 131, CI em andamento); este refresh em PR próprio para `dev` | `gh pr list --state open` |
-| CI/CD | **nenhuma falha** nas últimas 12 execuções amostradas (success/in_progress/pending; `cancelled` apenas em runs substituídos por push novo) | `gh run list` |
+| Checkout | principal limpo em `dev` (`5704d0b` = `origin/dev`); worktrees: principal + `agents-update-137` (ciclo 137, PR #503) + `roadmap-refresh-138` (este ciclo); sem stash | `git status --short`, `git worktree list`, `git stash list` |
+| `dev` | `5704d0b` = `origin/dev` (merge do PR #502; inclui #500/#501) | `git rev-parse --short origin/dev` |
+| `main` | `0de6b78` = `origin/main` (merge do PR #500 pelo SWE, 2026-12-13T01:01:38Z) | `gh pr view 500` |
+| Topologia | `origin/main` **é** ancestral de `origin/dev` (exit 0); `main...dev = 0 3` | `git merge-base --is-ancestor origin/main origin/dev`, `git rev-list --left-right --count` |
+| PRs abertos | **#503** (docs do AGENTS.md, ciclo 137, CI em andamento) para `dev`; este refresh em PR próprio para `dev` | `gh pr list --state open` |
+| CI/CD | **nenhuma falha** nas últimas 10 execuções amostradas (success/in_progress; runs do `main` pós-#500 verdes, incluindo o release real `49048840390`) | `gh run list` |
 | Gate autoritativo | `verify.sh` local (fmt → clippy pedantic → nextest → deny → audit → suíte Python do Nautilus pinada em 32 → `docs_gates.sh` → npm ci → svelte-check → vitest → playwright → secrets) **mais** job CI-heavy (crate Tauri, testes reais vs `rclone rcd` `--ignored`, smoke de janela Tauri real, build/staging dos plugins Dolphin, probe de instalação limpa, probe de latência) — verde local não substitui check remoto | `verify.sh`, `.github/workflows/ci.yml` |
 | Release/deploy | tags `v0.0.1-alpha`, `v0.0.2-alpha`, `v0.0.3-alpha` existem; bump para `0.0.4-alpha` **pendente** (decisão SWE); deploy é consequência do merge em `main` pelo SWE, nunca do agente | `git tag --list`, `release.yml` (asset-gated no-op sem bump) |
 | Tag `v0.1.0` | pertence ao legado Python (`bc9995d`, 2025-09-15), **não** a este produto | `git show -s v0.1.0` |
