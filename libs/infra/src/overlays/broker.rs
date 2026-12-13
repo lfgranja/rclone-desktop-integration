@@ -1183,6 +1183,55 @@ mod tests {
     }
 
     #[test]
+    fn menu_items_never_calls_rc() {
+        // SC-002 (spec 006): menu construction reads only the capability
+        // cache. The client points at a real loopback listener, and any
+        // connection attempted during the synchronous menu build would be
+        // sitting in the accept backlog afterwards -- deterministic,
+        // thread-free counting.
+        use std::io;
+        use std::net::TcpListener;
+
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file = dir.path().join("a.txt");
+        std::fs::write(&file, b"x").expect("seed file");
+
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind RC listener");
+        listener
+            .set_nonblocking(true)
+            .expect("nonblocking listener");
+        let address = listener.local_addr().expect("local address");
+        let config = RcConfig::new(
+            format!("http://{address}"),
+            BindMode::AuthenticatedLoopback,
+            true,
+        );
+        let client = Arc::new(HttpRcClient::new(config, "u", "p", RcContractConfig::Fork));
+        let mount = MountEntry::new("memory:", dir.path().to_string_lossy());
+        let service = RcOverlayActionService::new(client, vec![mount]);
+        service.cache.put_public_link("memory:", true);
+        service.cache.put_copy("memory:", true);
+
+        let items = service
+            .menu_items_sync(std::slice::from_ref(&file))
+            .expect("menu items from primed cache");
+        assert!(
+            items.iter().all(MenuActionItem::enabled),
+            "primed cache enables all"
+        );
+
+        let mut connections = 0_usize;
+        loop {
+            match listener.accept() {
+                Ok(_) => connections += 1,
+                Err(error) if error.kind() == io::ErrorKind::WouldBlock => break,
+                Err(error) => panic!("accept failed: {error}"),
+            }
+        }
+        assert_eq!(connections, 0, "menu construction must make zero RC calls");
+    }
+
+    #[test]
     fn download_copy_menu_gating_covers_multi_root_and_directory() {
         let dir = tempfile::tempdir().expect("tempdir");
         let sub = dir.path().join("sub");

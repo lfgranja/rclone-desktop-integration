@@ -3,7 +3,7 @@
 Cross-platform desktop GUI for rclone (Tauri 2 + Svelte 5 + SvelteKit static SPA). Status/overlay views are read-only; remote create/update/remove/mount and broker actions (refresh, public-link, download-copy; specs 005–006) mutate through the RC API, while overlay install/remove are local file-copy Tauri commands. Contracts: `specs/001-rclone-desktop-integration/spec.md` (product), `specs/002-design-system/spec.md` ("VFS Observatory", `/design-system` route is the living guide), `specs/003-overlay-python-delivery/`, `specs/004-nautilus-emblem-rendering/`, `specs/005-drive-parity-rclone/`, `specs/006-max-parity-experience-rclone/` (parity umbrella, in implementation). Product intent and current verified state/gaps: `OBJETIVO.md` + `ROADMAP.md` (non-normative, below the constitution).
 
 - **Ignore `README.md` and the Python/GTK tree** (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): legacy (Tier D, ADR 0004), out of scope, not in `verify.sh`. Trust code/config over prose. `.pre-commit-config.yaml` hooks target that legacy tree (ruff/typos/poetry pytest/mypy), not the Rust/Svelte gate.
-- `shell_integration/` is **shipped Tier A, split coverage**: the Python extension (`nautilus/`, Nautilus/Nemo/Caja) *is* in `verify.sh` (32 pinned tests, see Commands); the Dolphin C++ plugins (`dolphin/`) are outside local `verify.sh` — the packaged build runs only in CI/release via containerized `scripts/ci/dolphin_build.sh`, and the workflow steps then hash-check (`sha256sum -c`) and stage the `.so` files into the `.deb`. On this host its CMake project was never configured (`shell_integration/dolphin/README.md` `[NV]`): host/manual builds use direct `moc`+`g++`, the container labs use CMake. Never expect local `verify.sh` to prove Dolphin.
+- `shell_integration/` is **shipped Tier A, split coverage**: the Python extension (`nautilus/`, Nautilus/Nemo/Caja) *is* in `verify.sh` (34 pinned tests, see Commands); the Dolphin C++ plugins (`dolphin/`) are outside local `verify.sh` — the packaged build runs only in CI/release via containerized `scripts/ci/dolphin_build.sh`, and the workflow steps then hash-check (`sha256sum -c`) and stage the `.so` files into the `.deb`. On this host its CMake project was never configured (`shell_integration/dolphin/README.md` `[NV]`): host/manual builds use direct `moc`+`g++`, the container labs use CMake. Never expect local `verify.sh` to prove Dolphin.
 - Operational truth stays in rclone config/RC/cache. Domain/infra define a `Preference`-only store (exactly 6 keys: `theme`, `rclone_config_path`, `overlay_enabled`, `last_remote_id`, `contract`, `credential_ref`, via `StateStore`/`FileStateStore`) — but **the Tauri app does not wire it**: frontend theme persists in `localStorage` (`vfs-observatory-theme`) — controlled exception formalized in ADR 0008 (cycle 134). Never duplicate DB/cache/upload/credential values locally; don't assume `Preference` is persisted by the product.
 
 ## Architecture
@@ -61,11 +61,11 @@ Authoritative gate (run from repo root; linear, `set -eu`):
 
 ```bash
 bash verify.sh   # fmt --check → clippy -D warnings → nextest --workspace → deny → audit →
-                 # python nautilus suite (pinned: "Ran 32 tests") → docs_gates.sh →
+                 # python nautilus suite (pinned: "Ran 34 tests") → docs_gates.sh →
                  # npm ci → svelte-check → vitest → playwright → secrets scan
 ```
 
-- `verify.sh` pins the Python count (`grep -q 'Ran 32 tests'` over `shell_integration/nautilus/test_*.py`): adding/removing a test without updating that line breaks (or no-ops) the gate. Docs gates live only in `scripts/ci/docs_gates.sh` (shared with the CI docs-only path; the work-order DAG check there covers only `specs/001-…/tasks.md`) — edit the list there, not in `verify.sh`.
+- `verify.sh` pins the Python count (`grep -q 'Ran 34 tests'` over `shell_integration/nautilus/test_*.py`): adding/removing a test without updating that line breaks (or no-ops) the gate. Docs gates live only in `scripts/ci/docs_gates.sh` (shared with the CI docs-only path; the work-order DAG check there covers only `specs/001-…/tasks.md`) — edit the list there, not in `verify.sh`.
 
 ⚠️ `verify.sh` — like root `cargo` — does **not** cover the Tauri crate. When touching `apps/desktop/src-tauri`, always also run:
 

@@ -669,5 +669,35 @@ class BrokerMenuTests(unittest.TestCase):
         )
 
 
+
+class PayloadHygieneTest(unittest.TestCase):
+    """Hygiene greps for the shipped shell payloads (spec 006, SC-003/SC-006).
+
+    The plugins are same-UID hint renderers over a Unix socket: they must
+    never carry credential or RC-endpoint literals, and no surface may
+    offer pause/resume wording. The expiry word is deliberately not
+    banned here: projection TTL fields (`expiresAtMs`) are legitimate;
+    validity labelling is pinned at the rendered frontend surface.
+    """
+
+    PAYLOADS = (
+        Path(__file__).resolve().parent / "rclone_overlay.py",
+        Path(__file__).resolve().parent.parent / "dolphin" / "rcloneactionplugin.cpp",
+        Path(__file__).resolve().parent.parent / "dolphin" / "rcloneoverlayplugin.cpp",
+    )
+
+    def _payload_text(self) -> str:
+        return "\n".join(path.read_text(encoding="utf-8") for path in self.PAYLOADS)
+
+    def test_payloads_carry_no_credential_or_endpoint_literals(self):
+        lowered = self._payload_text().lower()
+        for forbidden in ("password", "authorization", "bearer ", "5572", "http://", "https://"):
+            self.assertNotIn(forbidden, lowered)
+
+    def test_payloads_carry_no_pause_or_resume_wording(self):
+        lowered = self._payload_text().lower()
+        for forbidden in ("pausar", "pausa", "retomar", "resume", "pause"):
+            self.assertNotIn(forbidden, lowered)
+
 if __name__ == "__main__":
     unittest.main()
