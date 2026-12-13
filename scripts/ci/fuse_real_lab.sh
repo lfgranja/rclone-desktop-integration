@@ -17,7 +17,6 @@ LAB="$(mktemp -d "$PARENT/fuse-real-lab.XXXXXX")"
 SRC="$LAB/src"
 MNT="$LAB/mnt"
 CACHE="$LAB/cache"
-mkdir -p "$SRC" "$MNT" "$CACHE"
 
 cleanup() {
   if mountpoint -q "$MNT" 2>/dev/null; then
@@ -37,6 +36,7 @@ cleanup() {
   esac
 }
 trap cleanup EXIT
+mkdir -p "$SRC" "$MNT" "$CACHE"
 
 echo "rclone: $(rclone version | head -1)"
 echo "fusermount3: $(fusermount3 --version | head -1)"
@@ -79,5 +79,9 @@ if mountpoint -q "$MNT"; then
 fi
 echo "unmount-clean: PASS"
 cleanup
+if mountpoint -q "$MNT" 2>/dev/null; then
+  echo "fuse-real-lab: $MNT is a mountpoint after cleanup; refusing to report PASS" >&2
+  exit 1
+fi
 trap - EXIT
 echo "fuse-real-lab: PASS"
