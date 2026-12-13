@@ -93,12 +93,12 @@ Falta: próximos bumps/publicações por decisão SWE a cada promoção com muda
 
 ## 5. Próximos passos 80/20
 
-1. **Merge deste refresh (ciclo 154)** para `dev` (os PRs #503–#519 já estão mergeados; promoções #500/#509 em `main` e reconciliadas). Nenhuma promoção pendente; a próxima só nasce quando `dev` tiver mudança releasável — com bump + entrada de CHANGELOG no mesmo PR (política do assess `auto-release-main`).
+1. **Merge deste refresh (ciclo 156)** para `dev` (os PRs #503–#521 já estão mergeados; promoções #500/#509 em `main` e reconciliadas). Nenhuma promoção pendente; a próxima só nasce quando `dev` tiver mudança releasável — com bump + entrada de CHANGELOG no mesmo PR (política do assess `auto-release-main`).
 2. **R4 evidence-first (decisão SWE)**: evidência já produzida — axe (147), FUSE real (148), matriz Qt/KF com achado `Qt_6.12` (149), venues Win/mac/Android provadas (150–151); emissão depende de consolidar o restante de runtime (broker `sun_path` `[INF]` macOS, portabilidade Windows `cfg(unix)`, runtime Qt descendente) e de nova decisão do SWE sobre os `validate.md` das specs 002/004/005/006 (+ R4 completo da 001; a 003 já tem R4+R7).
 3. **Migração Tailwind (decisão SWE: ligar de verdade)**: fundação + ponte `@theme` + adoção piloto no `/design-system` entregues (152–153, pixel-idênticos); próximos: utilities nos painéis de operação, shadcn-svelte/`cn()`/lucide e decisão de escopo `@source` (dívida 4 da ADR 0007 sai por implementação). A dívida 5 (pins exatos do Tauri) permanece registrada na ADR.
 4. **Persistência (decidido 2026-12-13)**: ADR 0008 registra a exceção controlada — tema (e a dispensa do setup, ADR 0006) em `localStorage` são o estado persistido real da GUI; `FileStateStore` fica como capacidade de biblioteca até feature precisar persistir além do tema (gatilho na ADR).
 5. **Windows/macOS e Android (implementação deferida; venue R$0 provada)**: runners gratuitos e emulador exercitados (150–151) com achados localizados (broker `sun_path` `[INF]`, portabilidade `cfg(unix)`); assess/implementação por plataforma só com a fatia aprovada — fora dela, permanecem `[NV]`, não estimativa.
-6. **Spec 006 (paridade)**: fechar T012 (labs opt-in de cópia nos dois managers + gate completo + evidência pinada); converge da spec ao fechar.
+6. **Spec 006 (paridade)**: **fechada (12/12)** no ciclo 155 — labs de cópia nos dois managers + gate completo + `converge.md`; resta apenas o R4 formal (item 2).
 
 ## 6. Riscos e dependências
 
