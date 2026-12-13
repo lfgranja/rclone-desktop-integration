@@ -219,6 +219,44 @@ fn about_returns_measures_when_feature_present() {
 }
 
 #[test]
+fn about_feature_does_not_leak_across_remotes() {
+    // SC-004 (spec 006): a successful quota read for one remote must never
+    // lend its About feature to another remote backed by the same client.
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"name":"gdrive:","features":{"About":true}}"#),
+        http_response("200 OK", r#"{"total":1000,"used":400}"#),
+        http_response("200 OK", r#"{"name":"local:","features":{"About":false}}"#),
+    ]);
+    let client = client(endpoint);
+    let first = client
+        .operations_about("gdrive:")
+        .expect("first about should decode")
+        .expect("gdrive: has the About feature");
+    assert_eq!(first.total(), Some(1000));
+    let second = client
+        .operations_about("local:")
+        .expect("second about gate should decode");
+    assert_eq!(second, None, "local: has no About feature");
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        requests.len(),
+        3,
+        "fsinfo+about for gdrive:, fsinfo only for local:"
+    );
+    let joined = String::from_utf8_lossy(&requests.concat()).into_owned();
+    assert_eq!(
+        joined.matches("/operations/about ").count(),
+        1,
+        "about endpoint must be called for gdrive: only: {joined}"
+    );
+    assert_eq!(
+        joined.matches("local:").count(),
+        1,
+        "local: must appear only in its fsinfo probe: {joined}"
+    );
+}
+
+#[test]
 fn public_link_with_expire_forwards_expire_field() {
     let (endpoint, server) = fake_server_multi(vec![http_response(
         "200 OK",
