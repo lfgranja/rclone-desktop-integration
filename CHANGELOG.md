@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.4-alpha] — 2026-12-13
+
+Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 133) e primeira release real do produto (run 49048840390, 2026-12-13): pré-release publicada com `.deb` de payload completo (plugins Dolphin construídos em container, com hash conferido no staging). Inclui a ADR 0008 (exceção controlada do `Preference` não fiado — a GUI persiste só tema/dispensa em `localStorage`), a política de bump do assess `auto-release-main` (bump + entrada de CHANGELOG obrigatórios em toda promoção com mudança releasável; sem release automática por merge), e a fatia de paridade da spec 006: T010 painel de transferências com cota gated por remote e ação Parar (ciclo 142) e T011 testes de paridade (ciclo 143, pin da suíte Python em 34). A promoção #509 (`dev → main`, merge `94fe68a` em 2026-12-13) levou esse conteúdo a `main` sem nova release (asset-gated no-op).
+
 ## [0.0.3-alpha] — 2026-12-10
 
 Tag sobre a correção do ciclo 091 (Nautilus sem glifo de emblema quebrado, PR #389) e mudança no workflow de release: a GitHub Release passa a nascer com o instalador `.deb` anexado (build dos mesmos steps provados no `ci.yml` antes da criação, gate pela presença do asset: release que já tem o `.deb` continua no-op sem build; release sem asset é completada no rerun).
