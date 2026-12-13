@@ -4,8 +4,10 @@
 # Runs a real Nautilus (Ubuntu 24.04) + python3-nautilus in a disposable
 # container on a virtual display, with the real extension and a fake
 # broker (canned protocol replies, request log). Positive stage: with the
-# broker up, right-clicking a file shows the "Atualizar listagem" item
-# (OCR-confirmed) and the broker log shows MENU_ITEMS. Negative stage:
+# broker up, right-clicking a file shows the "Atualizar listagem" and
+# "Baixar cópia para…" items (OCR-confirmed), clicking the copy item
+# (OCR-located) reaches the broker as DOWNLOAD_COPY (spec 006 cycle 155),
+# and the broker log shows MENU_ITEMS. Negative stage:
 # with the broker down, the same gesture shows no such item and no new
 # broker request. Screenshots are copied to SMOKE_OUT for visual records.
 #
@@ -81,7 +83,9 @@ try:
         for line in data.strip().splitlines():
             log.write("REQ " + line + "\n")
             if line.startswith("MENU_ITEMS"):
-                conn.sendall(b"ITEM\tREFRESH\tenabled\nITEM\tPUBLICLINK\tdisabled\n")
+                conn.sendall(b"ITEM\tREFRESH\tenabled\nITEM\tPUBLICLINK\tdisabled\nITEM\tDOWNLOAD_COPY\tenabled\n")
+            elif line.startswith("DOWNLOAD_COPY"):
+                conn.sendall(b"PICKER_REQUIRED\n")
             elif line.startswith("REFRESH"):
                 conn.sendall(b"OK\n")
             elif line.startswith("PUBLICLINK"):
@@ -91,6 +95,29 @@ try:
         conn.close()
 except Exception as exc:  # timeout at lab end is expected
     log.write("broker-end %s\n" % exc)
+PY
+
+cat > /tmp/w/find_baixar.py <<'PY'
+import subprocess, sys
+png, crop = sys.argv[1], sys.argv[2]
+parts = crop.split("+")
+cw, ch = (int(v) for v in parts[0].split("x"))
+x0, y0 = int(parts[1]), int(parts[2])
+subprocess.run(["convert", png, "-crop", crop, "+repage", "-resize", "200%", "/tmp/w/menu-crop.png"], check=False)
+try:
+    out = subprocess.check_output(["tesseract", "/tmp/w/menu-crop.png", "stdout", "tsv"], text=True, stderr=subprocess.DEVNULL)
+except Exception:
+    sys.exit(1)
+try:
+    open("/tmp/out/finder.tsv", "w").write(out)
+except OSError:
+    pass
+for line in out.splitlines()[1:]:
+    f = line.split("\t")
+    if len(f) >= 12 and "baixar" in f[11].lower():
+        left, top, w, h = int(f[6]), int(f[7]), int(f[8]), int(f[9])
+        print(f"{x0 + (left + w / 2) / 2:.0f} {y0 + (top + h / 2) / 2:.0f}")
+        break
 PY
 
 cat > /tmp/w/gui.sh <<'GUI'
@@ -109,7 +136,7 @@ while [ $i -lt 45 ]; do
 done
 [ $ready = 1 ] || exit 4
 sleep 5
-if [ "$CLICK" = "1" ]; then
+if [ "$CLICK" != "0" ]; then
   # Select the first file, then right-click it: background right-clicks
   # never reach MenuProvider.get_file_items.
   xdotool mousemove 287 122 click 1
@@ -118,6 +145,16 @@ if [ "$CLICK" = "1" ]; then
   sleep 3
 fi
 import -display "$DISPLAY" -window root "$SHOT"
+if [ "$CLICK" = "2" ]; then
+  # Click-through: activate "Baixar cópia para…" (OCR-located in the menu
+  # screenshot just taken) and let DOWNLOAD_COPY reach the fake broker.
+  # Preserve the menu screenshot for evidence even if the finder fails.
+  cp "$SHOT" /tmp/out/withbroker-menu.png 2>/dev/null || true
+  set -- $(python3 /tmp/w/find_baixar.py "$SHOT" "260x540+250+80") || exit 5
+  [ -n "${1:-}" ] || exit 5
+  xdotool mousemove "$1" "$2" click 1
+  sleep 2
+fi
 kill $pid 2>/dev/null || true
 GUI
 chmod +x /tmp/w/gui.sh
@@ -150,12 +187,14 @@ run_stage warmup 0
 python3 /tmp/fake_broker.py &
 broker_pid=$!
 sleep 1
-run_stage withbroker 1
+run_stage withbroker 2
 kill $broker_pid 2>/dev/null || true
 wait $broker_pid 2>/dev/null || true
 grep -q "^REQ MENU_ITEMS" /tmp/out/broker.log || { cat /tmp/out/broker.log; fail "broker não recebeu MENU_ITEMS"; }
+grep -q "^REQ DOWNLOAD_COPY" /tmp/out/broker.log || { cat /tmp/out/broker.log; fail "broker não recebeu DOWNLOAD_COPY do click-through"; }
 ocr_has_label /tmp/out/withbroker.png > /tmp/out/withbroker.ocr.txt || true
 grep -qi "Atualizar" /tmp/out/withbroker.ocr.txt || fail "menu sem 'Atualizar listagem' no OCR (ver withbroker.png)"
+grep -qi "Baixar" /tmp/out/withbroker.ocr.txt || fail "menu sem 'Baixar cópia para…' no OCR (ver withbroker.png)"
 
 # Negative: broker down -> same gesture shows no lite actions.
 run_stage nobroker 1
@@ -170,16 +209,17 @@ docker cp "$OUT/inner.sh" "$NAME:/tmp/inner.sh" >/dev/null
 inner_rc=0
 docker exec "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
 # Always harvest evidence artifacts (even on failure) for visual debugging.
-for f in warmup.png withbroker.png nobroker.png withbroker.log nobroker.log broker.log; do
+for f in warmup.png withbroker.png nobroker.png withbroker-menu.png finder.tsv withbroker.log nobroker.log broker.log; do
   docker cp "$NAME:/tmp/out/$f" "$OUT/$f" >/dev/null 2>&1 || true
 done
 [ "$inner_rc" = 0 ] || fail "inner falhou rc=$inner_rc (ver $OUT/lab.log e screenshots em $OUT)"
 
-for f in withbroker.png nobroker.png withbroker.ocr.txt nobroker.ocr.txt broker.log lab.log; do
+for f in withbroker.png nobroker.png withbroker-menu.png finder.tsv withbroker.ocr.txt nobroker.ocr.txt broker.log lab.log; do
   docker cp "$NAME:/tmp/out/$f" "$OUT/$f" >/dev/null 2>&1 || true
 done
 grep -q "INNER_OK" "$OUT/lab.log" || fail "INNER_OK ausente (ver $OUT/lab.log)"
 grep -q "^REQ MENU_ITEMS" "$OUT/broker.log" || fail "broker.log sem MENU_ITEMS"
+grep -q "^REQ DOWNLOAD_COPY" "$OUT/broker.log" || fail "broker.log sem DOWNLOAD_COPY (click-through da cópia não chegou ao broker)"
 if grep -qiE "traceback|exception" "$OUT/withbroker.log" 2>/dev/null; then
   fail "traceback no log do Nautilus (ver withbroker.log)"
 fi
