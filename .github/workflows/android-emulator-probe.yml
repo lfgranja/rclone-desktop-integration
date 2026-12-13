@@ -31,11 +31,16 @@ jobs:
 
       - name: Boot emulator and probe via adb
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # Standard Ubuntu runners have no KVM; the emulator refuses TCG
+          # software emulation unless this is set (run 49120008044 evidence).
+          ANDROID_I_WANT_MY_TCG: 'yes'
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
+          emulator-boot-timeout: 1200
           script: |
             echo "boot_completed=$(adb shell getprop sys.boot_completed)"
             echo "release=$(adb shell getprop ro.build.version.release)"
