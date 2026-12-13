@@ -1,3 +1,11 @@
+## 2026-12-13 — promoção #500 mergeada pelo SWE; release v0.0.4-alpha publicado; ciclos 133–135 absorvidos
+
+- **Promoção + release real `[EV]`**: SWE mergeou o #500 (`dev → main`) em 2026-12-13T01:01:38Z como `0de6b78`; o `release.yml` executou pela primeira vez o build completo no caminho real (run 49048840390, success em ~5min): publicou a pré-release **v0.0.4-alpha** (2026-12-13T01:06:41Z, target `0de6b78`, `.deb` de 3.689.296 B) com payload Dolphin completo (staging hasheado exercitado em release real; asset baixado e inspecionado — listing + hashes conferidos). Reconciliação `main → dev` mergeada (#501, `7cdba84`); `main` ancestral de `dev` verificado ao vivo.
+- **Absorvidos na promoção `[EV]`**: ciclo 133 (bump `0.0.4-alpha` sincronizado em 3 arquivos, PR #497), ciclo 134 (ADR 0008 de exceção do `Preference` não fiado, PR #498) e ciclo 135 (assess `auto-release-main`: `go` estreito — política de bump por promoção com CHANGELOG obrigatório; release-por-merge literal rejeitado, PR #499).
+- **Decisões SWE (entrevista de clarificação, 2026-12-13) `[EV]`**: (1) bump já executado (acima); (2) R4 formal **só com evidência extra** — nenhuma emissão enquanto axe/FUSE-real/compat em máquinas variadas não tiverem evidência; (3) Preference via ADR 0008; (4) Tailwind será ligado em ciclo próprio de migração (dívida 4 sai do papel por implementação, não por emenda); (5) Windows/macOS/Android deferidos com gatilhos de venue no ROADMAP.
+- **Ledger `[EV]`**: sessões dos ciclos 133–135 `done/passed` com manifesto; worktrees e branches mergeadas removidas (local+remoto). Preservadas intactas: `pr181` (local) e `revert-156-feature/015-rc-client` (remota).
+- **Pendente do SWE `[NV]`**: emissão formal de R4 para os escopos 002/004/005/006 e R4 completo da 001 — bloqueada por decisão do item (2) até a evidência existir; este bloco não afirma emissão alguma.
+
 ## 2026-12-12 — promoção #459 mergeada pelo SWE; ciclo 121 absorvido
 
 - **Promoção `[EV]`**: SWE mergeou o #459 (`dev → main`) em 2026-12-12T13:18:26Z como `50becca`; o `release.yml` no push foi no-op rápido (run 48978917234, success em ~18s — sem bump, sem tag nova). Reconciliação `main → dev` mergeada (#460, `be84f28`); `main` ancestral de `dev` verificado ao vivo.
