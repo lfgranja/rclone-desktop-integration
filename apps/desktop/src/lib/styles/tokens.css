@@ -1,7 +1,13 @@
 /* VFS Observatory — design tokens (DTCG-inspired CSS custom properties).
  * Authority: MDMV DESIGN system (brand colors, Noto Sans, double-bezel,
  * spring motion) extended for the rclone desktop satellite.
- * Dark is the default operational scene; light is a first-class theme. */
+ * Dark is the default operational scene; light is a first-class theme.
+ * Tailwind v4 foundation (cycle 152): theme+utilities layers only — the
+ * preflight/reset layer is deliberately NOT imported (zero visual change);
+ * component styles remain --ds-* tokens/components.css below. */
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
 
 :root {
   color-scheme: dark;
