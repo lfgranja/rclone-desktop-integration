@@ -131,6 +131,10 @@ try:
     out = subprocess.check_output(["tesseract", "/tmp/w/menu-crop.png", "stdout", "tsv"], text=True, stderr=subprocess.DEVNULL)
 except Exception:
     sys.exit(1)
+try:
+    open("/tmp/out/finder.tsv", "w").write(out)
+except OSError:
+    pass
 for line in out.splitlines()[1:]:
     f = line.split("\t")
     if len(f) >= 12 and "baixar" in f[11].lower():
@@ -239,7 +243,7 @@ INNER
 docker cp "$OUT/inner.sh" "$NAME:/tmp/inner.sh" >/dev/null
 inner_rc=0
 docker exec "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
-for f in warmup.png withbroker.png withcopy.png nobroker.png withbroker-menu2.png finder.tsv withbroker.log nobroker.log broker.log build.log probe.log; do
+for f in warmup.png withbroker.png withcopy.png nobroker.png withbroker-menu2.png finder.tsv withbroker.log withcopy.log nobroker.log broker.log build.log probe.log; do
   docker cp "$NAME:/tmp/out/$f" "$OUT/$f" >/dev/null 2>&1 || true
   docker cp "$NAME:/tmp/$f" "$OUT/$f" >/dev/null 2>&1 || true
 done
@@ -247,7 +251,7 @@ done
 grep -q "INNER_OK" "$OUT/lab.log" || fail "INNER_OK ausente (ver $OUT/lab.log)"
 grep -q "^REQ MENU_ITEMS" "$OUT/broker.log" || fail "broker.log sem MENU_ITEMS"
 grep -q "^REQ DOWNLOAD_COPY" "$OUT/broker.log" || fail "broker.log sem DOWNLOAD_COPY (click-through da cópia não chegou ao broker)"
-if grep -qiE "traceback|segmentation|core dumped" "$OUT/withbroker.log" 2>/dev/null; then
-  fail "crash/traceback no log do Dolphin (ver withbroker.log)"
+if grep -qiE "traceback|segmentation|core dumped" "$OUT/withbroker.log" "$OUT/withcopy.log" 2>/dev/null; then
+  fail "crash/traceback no log do Dolphin (ver withbroker.log/withcopy.log)"
 fi
 pass "dolphin_menu_validate menu-shown-with-broker absent-without screenshots=$OUT/withbroker.png,$OUT/nobroker.png"
