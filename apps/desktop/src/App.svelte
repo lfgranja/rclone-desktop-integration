@@ -105,9 +105,13 @@
     if (pendingCopy && copyInput) copyInput.focus();
   });
 
+  let pendingPollSeq = 0;
+
   async function pollPendingCopy(): Promise<void> {
+    const seq = ++pendingPollSeq;
     try {
       const next = await pendingCopyRequest();
+      if (seq !== pendingPollSeq) return;
       if (next === null) {
         // Expired or cancelled elsewhere: clear the form with the request.
         pendingCopy = null;
@@ -125,6 +129,7 @@
         pendingCopy = next;
       }
     } catch {
+      if (seq !== pendingPollSeq) return;
       // Transient IPC failure keeps the visible picker (and its error)
       // instead of silently discarding the user's entered destination.
     }

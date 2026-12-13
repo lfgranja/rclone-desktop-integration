@@ -40,9 +40,11 @@ describe('transfers store auto refresh', () => {
     await vi.advanceTimersByTimeAsync(3000);
     expect(listTransfers).toHaveBeenCalledTimes(4);
     stop();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(listTransfers).toHaveBeenCalledTimes(4);
   });
 
-  it('single-flights overlapping refreshes and keeps polling silent', async () => {
+  it('single-flights overlapping refreshes', async () => {
     let resolveList: ((value: TransferSnapshot) => void) | undefined;
     const listTransfers = vi.fn(
       () =>
@@ -96,6 +98,20 @@ describe('transfers store refresh semantics', () => {
     expect(remoteQuota).toHaveBeenCalledTimes(2);
   });
 
+  it('quota-only failure also clears presented state', async () => {
+    const store = createTransfersStore(
+      fakeClient({
+        remoteQuota: async () => {
+          throw new Error('quota down');
+        },
+      }),
+    );
+    await store.setRemoteNames(['gdrive:']);
+    expect(store.error).toBe('quota down');
+    expect(store.snapshot).toEqual(EMPTY);
+    expect(store.quotas).toEqual({});
+  });
+
   it('stop delegates to the client and refreshes the snapshot', async () => {
     let snapshot = ONE_JOB;
     const stopTransfer = vi.fn(async (jobId: string) => {
@@ -124,12 +140,16 @@ describe('mock transfers client', () => {
     await client.stopTransfer('7');
     const snapshot = await client.listTransfers();
     assertSnapshotAfterMockStop(snapshot);
+    await expect(client.stopTransfer('zzz')).rejects.toThrow('unknown transfer job');
     expect(await client.remoteQuota('gdrive:')).toEqual({ total: 10 });
     expect(await client.remoteQuota('missing:')).toBeNull();
+    client.setFailure('mock down');
+    await expect(client.listTransfers()).rejects.toThrow('mock down');
   });
 });
 
 function assertSnapshotAfterMockStop(snapshot: TransferSnapshot): void {
   expect(snapshot.running_jobs).toEqual([]);
   expect(snapshot.finished_jobs).toEqual(['7']);
+  expect(snapshot.transferring).toEqual([]);
 }

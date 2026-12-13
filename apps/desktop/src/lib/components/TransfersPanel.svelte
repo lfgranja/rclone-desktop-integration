@@ -10,6 +10,7 @@
   let { store }: Props = $props();
 
   let stopError = $state<string | null>(null);
+  let stoppingJobId = $state<string | null>(null);
 
   function formatBytes(value: number): string {
     if (value < 1024) return `${value} B`;
@@ -50,11 +51,14 @@
 
   async function stop(jobId: string): Promise<void> {
     stopError = null;
+    stoppingJobId = jobId;
     try {
       await store.stop(jobId);
     } catch (error) {
       stopError =
         error instanceof Error && error.message ? error.message : 'Não foi possível parar a transferência.';
+    } finally {
+      stoppingJobId = null;
     }
   }
 
@@ -91,7 +95,7 @@
             <button
               type="button"
               class="transfers__stop"
-              disabled={store.refreshing}
+              disabled={store.refreshing || stoppingJobId !== null}
               onclick={() => void stop(jobId)}
             >
               Parar
@@ -102,6 +106,15 @@
     {/if}
     {#if stopError}
       <p role="alert">{stopError}</p>
+    {/if}
+
+    {#if store.snapshot.finished_jobs.length > 0}
+      <h3 class="transfers__subtitle">Concluídos</h3>
+      <ul class="transfers__list">
+        {#each store.snapshot.finished_jobs as jobId (jobId)}
+          <li><code>{jobId}</code> concluído</li>
+        {/each}
+      </ul>
     {/if}
 
     <h3 class="transfers__subtitle">Cota por remote</h3>

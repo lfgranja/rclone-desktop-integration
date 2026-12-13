@@ -109,8 +109,15 @@ export class MockTransfersClient implements TransfersClient {
 
   async stopTransfer(jobId: string): Promise<void> {
     await this.#gate();
+    if (!this.#snapshot.running_jobs.includes(jobId)) {
+      throw new Error('unknown transfer job');
+    }
+    // Mock approximation: with a single running job its transfer entries
+    // end with it; multi-job fixtures keep their entries untouched (the
+    // mock has no job-to-entry linkage to do better honestly).
+    const wasSingleRunning = this.#snapshot.running_jobs.length === 1;
     this.#snapshot = {
-      transferring: this.#snapshot.transferring,
+      transferring: wasSingleRunning ? [] : this.#snapshot.transferring,
       running_jobs: this.#snapshot.running_jobs.filter((id) => id !== jobId),
       finished_jobs: this.#snapshot.finished_jobs.includes(jobId)
         ? this.#snapshot.finished_jobs
@@ -133,6 +140,10 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
   let remoteNames: string[] = [];
   let timer: ReturnType<typeof setInterval> | null = null;
   let inFlight: Promise<void> | null = null;
+  // Bumped whenever the remote-name set changes, so a refresh that started
+  // before the change cannot present quotas for the previous set (same
+  // revision discipline as the status store).
+  let revision = 0;
 
   const stopAutoRefresh = (): void => {
     if (timer !== null) {
@@ -161,9 +172,10 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
     snapshot: TransferSnapshot;
     quotas: Record<string, RemoteQuota | null>;
   }> {
+    const namesAtStart = [...remoteNames];
     const nextSnapshot = await client.listTransfers();
     const entries = await Promise.all(
-      remoteNames.map(
+      namesAtStart.map(
         async (fs) => [fs, await client.remoteQuota(fs)] as const,
       ),
     );
@@ -173,13 +185,16 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
   function runRefresh(markBusy: boolean): Promise<void> {
     if (inFlight !== null) return inFlight;
     if (markBusy) refreshing = true;
+    const startedAt = revision;
     const attempt = (async (): Promise<void> => {
       try {
         const next = await loadAll();
+        if (startedAt !== revision) return;
         snapshot = cloneSnapshot(next.snapshot);
         quotas = cloneQuotas(next.quotas);
         error = null;
       } catch (cause) {
+        if (startedAt !== revision) return;
         clearPresentedState(cause);
         throw cause;
       } finally {
@@ -199,6 +214,8 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
     const deduped = [...new Set(names)];
     if (deduped.join('\n') === remoteNames.join('\n')) return;
     remoteNames = deduped;
+    revision += 1;
+    if (inFlight !== null) await inFlight.catch(() => {});
     return runRefresh(true).catch(() => {});
   }
 

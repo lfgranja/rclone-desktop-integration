@@ -6,7 +6,7 @@ Base: `origin/dev@fadbf7b`. Execução local na worktree da branch em
 | Passo | Comando/ação | Saída observada | Resultado | Captura |
 |---|---|---|---|---|
 | 1 | `npm --prefix apps/desktop run check` | `svelte-check found 0 errors and 0 warnings` | PASS | terminal (sem UI) |
-| 2 | `npm --prefix apps/desktop run test:unit` (completa) | **21 files, 131 tests passed** — incl. `transfers_store.spec.ts` (6) e `parity.spec.ts` (7) | PASS | terminal |
+| 2 | `npm --prefix apps/desktop run test:unit` (completa) | **21 files, 132 tests passed** — incl. `transfers_store.spec.ts` (7, após a rodada de correções ACR) e `parity.spec.ts` (7) | PASS | terminal |
 | 3 | `sh scripts/ci/docs_gates.sh` | 4 gates PASS (`spec_dirs=6`), exit 0 | PASS | terminal |
 | 4 | comportamento do store (testes): single-flight, polling silencioso, falha limpa snapshot+quotas, conjunto de nomes igual não recarrega, stop delega e atualiza | PASS por asserção | PASS | terminal |
 | 5 | poll do picker (resíduo ACR 127): troca de pendente sem `null` limpa destino/checkbox/erro; erro transitório preserva o picker | PASS por leitura do diff + suíte completa verde | PASS | terminal |
