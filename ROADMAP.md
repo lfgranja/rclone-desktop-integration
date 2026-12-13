@@ -19,7 +19,7 @@
 | Tag `v0.1.0` | pertence ao legado Python (`bc9995d`, 2025-09-15), **não** a este produto | `git show -s v0.1.0` |
 | T001–T040 (spec 001) | **0 marcados `[x]`** no arquivo (idem spec 002: 0/20) — divergência de bookkeeping: o código existe e está mergeado, mas marcar exige `[EV]` por tarefa ou autorização do operador, nunca inferência | `specs/001-…/tasks.md`, `specs/002-…/tasks.md` |
 | Specs 003/004/005 | tasks todas marcadas e implementadas: 003 = 7/7, 004 = 8/8, 005 = 12/12 | `specs/003-…/tasks.md` etc. |
-| Spec 006 (paridade, em curso) | 12/12 marcadas — spec **fechada** (T012: labs de cópia nos dois managers + gate completo, ciclo 155; `converge.md` registrado) | `specs/006-max-parity-experience-rclone/tasks.md` |
+| Spec 006 (paridade, fechada) | 12/12 marcadas — spec **fechada** (T012: labs de cópia nos dois managers + gate completo, ciclo 155; `converge.md` registrado) | `specs/006-max-parity-experience-rclone/tasks.md` |
 
 O progresso abaixo deriva de `spec.md`/`tasks.md`, do código mergeado e dos runs de CI citados. Percentuais por trilha/superfície são estimativas de leitura (metodologia na §3), não gates.
 
