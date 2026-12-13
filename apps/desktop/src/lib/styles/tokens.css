@@ -11,6 +11,62 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
+/* Theme bridge (cycle 153): Tailwind theme slots resolve to the --ds-* tokens
+ * at use time (inline), so utilities follow the dark/light scenes for free.
+ * Spacing needs no bridge: --ds-space-N already equals the default scale. */
+@theme inline {
+  --color-void: var(--ds-color-void);
+  --color-canvas: var(--ds-color-canvas);
+  --color-panel: var(--ds-color-panel);
+  --color-elevated: var(--ds-color-elevated);
+  --color-inner: var(--ds-color-inner);
+  --color-text: var(--ds-color-text);
+  --color-text-secondary: var(--ds-color-text-secondary);
+  --color-text-muted: var(--ds-color-text-muted);
+  --color-border: var(--ds-color-border);
+  --color-border-strong: var(--ds-color-border-strong);
+  --color-border-hairline: var(--ds-color-border-hairline);
+  --color-brand: var(--ds-color-brand);
+  --color-brand-strong: var(--ds-color-brand-strong);
+  --color-brand-ink: var(--ds-color-brand-ink);
+  --color-accent: var(--ds-color-accent);
+  --color-accent-ink: var(--ds-color-accent-ink);
+  --color-success: var(--ds-color-success);
+  --color-warning: var(--ds-color-warning);
+  --color-danger: var(--ds-color-danger);
+  --color-info: var(--ds-color-info);
+  --color-ai: var(--ds-color-ai);
+  --color-neutral: var(--ds-color-neutral);
+  --color-focus: var(--ds-color-focus);
+  --color-state-local: var(--ds-state-local);
+  --color-state-remote: var(--ds-state-remote);
+  --color-state-partial: var(--ds-state-partial);
+  --color-state-pending: var(--ds-state-pending);
+  --color-state-uploading: var(--ds-state-uploading);
+  --color-state-error: var(--ds-state-error);
+  --color-state-unavailable: var(--ds-state-unavailable);
+  --color-state-disconnected: var(--ds-state-disconnected);
+  --color-state-restarting: var(--ds-state-restarting);
+  --color-state-unmanaged: var(--ds-state-unmanaged);
+  --font-display: var(--ds-font-display);
+  --font-sans: var(--ds-font-body);
+  --font-mono: var(--ds-font-mono);
+  --text-display: var(--ds-text-display);
+  --text-h1: var(--ds-text-h1);
+  --text-h2: var(--ds-text-h2);
+  --text-h3: var(--ds-text-h3);
+  --text-xs: var(--ds-text-micro);
+  --text-sm: var(--ds-text-small);
+  --text-base: var(--ds-text-body);
+  --text-code: var(--ds-text-code);
+  --radius-xs: var(--ds-radius-xs);
+  --radius-sm: var(--ds-radius-sm);
+  --radius-md: var(--ds-radius-md);
+  --radius-lg: var(--ds-radius-lg);
+  --radius-xl: var(--ds-radius-xl);
+  --radius-pill: var(--ds-radius-pill);
+}
+
 :root {
   color-scheme: dark;
 
