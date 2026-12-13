@@ -75,7 +75,7 @@
 - **Confidence**: Alta for the custody mechanics; the repo-specific exposure is [NV] (no keystore, no `gen/android`, no Play enrollment recorded).
 - **Early signal**: release build fails at `:app:signReleaseBundle` with missing `keystore.properties`; Play Console rejects with upload-certificate mismatch; two reruns of the same version produce the same `versionCode` for different content.
 - **Mitigation that exists**: separate upload key vs app signing key with Play App Signing (resettable upload key, Google-custodied app-signing key — Android Developers, above); keep keystore/`keystore.properties` out of source control and inject via CI secrets (Tauri Android signing warnings, above).
-- **Repo locus [NV]**: `apps/desktop/src-tauri/gen/` contains only `schemas/` (no `gen/android`); `.github/workflows/android-emulator-probe.yml:2-4` states the probe "ships no Android code".
+- **Repo locus [NV]**: `apps/desktop/src-tauri/gen/` does not exist in the tracked tree (no `gen/android`); `.github/workflows/android-emulator-probe.yml:2-4` states the probe "ships no Android code".
 
 ### F7 — CI quota/timeout creep: matrix legs multiply minutes; TCG emulator boots burn the longest leg
 

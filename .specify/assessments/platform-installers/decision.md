@@ -24,7 +24,7 @@
 | Item | Disposition | V | P | D | I | Justificativa (1 linha) |
 |---|---|---|---|---|---|---|
 | 1. Manter `.deb` amd64 como asset base | ADOPT | A | A | A | A | Já publicado e provado em release real (runs 49048840390/49164671261) — manter. |
-| 2. `.rpm` buildado na base mais antiga suportada (fedora:44) | ADAPT | A | A | M | A | Target rpm do bundler no mesmo job Linux; base F44 carrega em F44+F45 (simétrico ao achado `Qt_6.12` `[EV]`). |
+| 2. `.rpm` com plugin buildado na base mais antiga suportada (fedora:44) | ADAPT | A | A | M | A | Target rpm do bundler no mesmo job Linux; plugin F44→runtime F45 é forward-compat `[INF]` (lab mediu `ldd` só no host 6.11; validar no specify); o achado `[EV]` é a direção inversa (`Qt_6.12` não carrega em 6.11). |
 | 3. AppImage no mesmo job Linux | DEFER | M | A | B | M | Opcional no mesmo build; tamanho (70+MB) e piso glibc a decidir no specify — não bloqueia o rpm. |
 | 4. `.exe` Windows (NSIS ou MSI) | DEFER | B | M | M | M | Bundler suporta nos dois sabores `[EV]`, mas o workspace não compila no Windows hoje `[EV]` — portabilidade primeiro, escolha NSIS×MSI na fatia. |
 | 5. `.dmg` macOS universal | DEFER | B | M | M | M | Universal exige os 2 targets Rust `[EV]`; broker macOS com falha de causa-raiz `[INF]` e notarização com custo — fatia própria após o fix. |

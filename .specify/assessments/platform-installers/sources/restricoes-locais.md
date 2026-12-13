@@ -123,5 +123,44 @@ config (targets só `deb`, resources `overlay-payload`).
   `.specify/validations/android-emulator-lab/evidence.md:3`;
   `.github/workflows/ci.yml:27,67,91,286` e
   `.github/workflows/release.yml:14` (todos `ubuntu-latest` standard).
-- **Confidence:** Alta para PUBLIC+standard ho
-...[truncated 7715 B]
+- **Confidence:** Alta para PUBLIC+standard hoje; nenhuma corrida
+  observada neste repo usou runner pago (declaração dos labs + leitura
+  dos workflows em 2026-12-13).
+
+### F7 — Estrutura de gates e bundle atuais: gate linear, CI single-OS, bundle só-deb
+
+- **Claim:** O gate local `verify.sh` é linear (fmt → clippy → nextest →
+  deny/audit → suíte Python → docs gates → npm ci/check/unit/e2e →
+  secrets) e **não cobre o crate Tauri** (checks separados documentados);
+  o CI-heavy é `ubuntu-latest`-only (checks do crate Tauri, testes reais
+  vs `rclone rcd` `--ignored`, smoke de janela, build/staging Dolphin em
+  container + deb, probes de instalação limpa/latência) — não existe
+  matriz multi-OS no gate principal. O bundle atual declara
+  `targets: ["deb"]` e resources `overlay-payload/*`, com os `.so` do
+  Dolphin staged em build-time pelo workflow (container fedora:45,
+  hash-conferido) — qualquer formato novo herda esse staging se o
+  workflow o reutilizar.
+- **Seal:** [EV] leitura de `verify.sh`, `.github/workflows/ci.yml`,
+  `apps/desktop/src-tauri/tauri.conf.json` e
+  `.github/workflows/release.yml` em 2026-12-13.
+- **Confidence:** Alta para a estrutura lida; o custo/tempo de uma
+  matriz multi-OS não foi medido neste eixo [NV].
+
+## Evidence against (neste eixo)
+
+- Nenhuma restrição local bloqueia o `.rpm` no job Linux existente: o
+  target é do mesmo bundler e o staging de resources já existe (F7);
+  o que falta é declaração de alvos + dependências RPM + gate por
+  formato (F1), não capacidade nova de build.
+- A ausência de KVM no runner não bloqueia a venue Android (TCG provado,
+  F5) — apenas impõe o custo de tempo de boot (~10min) já registrado.
+
+## Gaps
+
+- Carregamento do plugin Dolphin em GUI real por versão Qt/KF: [NV]
+  (o lab mediu `ldd`/build, não a janela do Dolphin por versão).
+- Causa-raiz da falha do broker no macOS: [INF] `sun_path` não confirmada.
+- Piso formal de glibc/Qt a declarar para o binário principal (a base
+  `ubuntu-latest` do job atual é rolling) — decisão do specify.
+- Nomes exatos de dependências RPM por biblioteca (set Fedora vs Debian)
+  não enumerados neste eixo — trabalho do specify/probe de instalação.

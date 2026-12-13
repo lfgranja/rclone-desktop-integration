@@ -4,10 +4,12 @@
 - **Created**: 2026-12-13
 - **Source**: pasted text (voz operador/fonte, colado nesta sessão)
   - **Ficha da fonte**: S-1 · título: ausente (parágrafo do operador) · autor/publisher: operador (SWE) · data: 2026-12-13 (sessão corrente) · idioma: PT-BR · capturado_em: 2026-12-13 · estado: ativa (texto colado) · ramo A (cabeça/texto colado), natureza `verbatim` · assessment-mãe: nenhum (busca por slug/título sem duplicata em 2026-12-13)
-  - **Operator request**: executar o funil completo de assess (intake → research → define → shape → decide) sobre a fonte abaixo e parar no decide, com URLs de research permitidas conforme a allow list do prompt do ciclo.
+  - **Operator request** (voz `operador`): executar o funil completo de assess (intake → research → define → shape → decide) sobre a fonte abaixo e parar no decide, com URLs de research permitidas conforme a allow list do prompt do ciclo.
 - **Type**: improvement
 
 ## Idea (as captured)
+
+(voz `fonte` — verbatim tipado)
 
 > Fonte: Usabilidade de instalação: Arquivos únicos de build para cada SO que instala adequadamente para cada plataforma, incluindo .rpm que suporta tanto o Qt >= 6.12 do Fedora 45, quanto o Qt 6.11 do Fedora 44 sem precisar ficar instalando um monte de pacotes e rolos por fora.
 >
@@ -20,6 +22,8 @@
 - S-1: sem anexos, links ou mídia acompanhando o texto; idioma-dialeto e escopo de "todas as plataformas" declarados só no corpo; números/versões citados vêm de evidências internas do repo (ciclos 149–151), não conferidos neste estágio.
 
 ## Restated
+
+(voz `captura`)
 
 O operador propõe que o release passe a gerar, por plataforma, instaladores adequados a cada ambiente — em especial um `.rpm` que funcione tanto no Fedora 44 (Qt 6.11) quanto no 45 (Qt 6.12) sem instalação manual de dependências — via matrix no `release.yml`, com `.exe` e `.dmg` condicionados à portabilidade/fixes já mapeados e `.apk` condicionado ao P4 existir.
 
