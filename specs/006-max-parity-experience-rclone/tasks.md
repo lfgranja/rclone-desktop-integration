@@ -10,5 +10,5 @@
 - [x] **T008**: Dolphin — item "Baixar cópia para…" no plugin de ações existente, só de cache, ativação verbo+paths; entrega pela rota de payload por caminho
 - [x] **T009**: Nautilus — mesmo item no `MenuProvider` existente (mesmo payload embutido, mesmo namespace); atualizar o pin de contagem do `verify.sh` se a suíte Python crescer
 - [x] **T010**: EXPECT RED frontend — store de transferências (single-flight, limpeza em falha, polling só visível) + seção de transferências/cota no painel, com mock `?mock=1`
-- [ ] **T011**: testes — broker/infra/painel (contadores RC zero na montagem; about sem feature ⇒ indisponível; parar ≠ pausa; zero rótulo de expiração sem prova) + grep de higiene (zero credencial nos plugins)
+- [x] **T011**: testes — broker/infra/painel (contadores RC zero na montagem; about sem feature ⇒ indisponível; parar ≠ pausa; zero rótulo de expiração sem prova) + grep de higiene (zero credencial nos plugins)
 - [ ] **T012**: labs opt-in de cópia nos dois managers + gate completo (root + crate) + evidência pinada no head e PR com tríade

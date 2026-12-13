@@ -1,0 +1,86 @@
+import { render } from 'svelte/server';
+import { describe, expect, it } from 'vitest';
+
+import TransfersPanel from '../TransfersPanel.svelte';
+import type { RemoteQuota, TransferSnapshot } from '../../api/parity';
+import {
+  MockTransfersClient,
+  createTransfersStore,
+  type TransfersStore,
+} from '../../stores/transfers.svelte';
+
+const EMPTY: TransferSnapshot = { transferring: [], running_jobs: [], finished_jobs: [] };
+
+async function panelWith(
+  snapshot: TransferSnapshot,
+  quotas: Record<string, RemoteQuota | null> = {},
+): Promise<string> {
+  const client = new MockTransfersClient();
+  client.setSnapshot(snapshot);
+  client.setQuotas(quotas);
+  const store: TransfersStore = createTransfersStore(client);
+  await store.setRemoteNames(Object.keys(quotas));
+  return render(TransfersPanel, { props: { store } }).body;
+}
+
+describe('TransfersPanel', () => {
+  it('renders fixture transfers, a Parar action, concluded jobs and quotas', async () => {
+    const body = await panelWith(
+      {
+        transferring: [{ name: 'a.jpg', percentage: 42, bytes_done: 420, size: 1000 }],
+        running_jobs: ['7'],
+        finished_jobs: ['9'],
+      },
+      { 'gdrive:': { total: 1000, used: 400, free: 600, trashed: 10, objects: 3 } },
+    );
+
+    expect(body).toContain('a.jpg');
+    expect(body).toContain('42%');
+    expect(body).toContain('>Parar<');
+    expect(body).toContain('Concluídos');
+    expect(body).toContain('gdrive:');
+    expect(body).toContain('1000 B');
+    expect(body).toContain('3 objetos');
+    // FR-007/FR-009: no pause/resume or expiry-validity wording on this surface.
+    expect(body).not.toMatch(/paus|retomar|resume/i);
+    expect(body).not.toMatch(/expir|válid|vence/i);
+  });
+
+  it('shows explicit unavailability instead of numbers for a quota-less remote', async () => {
+    const body = await panelWith(EMPTY, {
+      'gdrive:': { total: 1000, used: 400 },
+      'local:': null,
+    });
+
+    expect(body).toContain('gdrive:');
+    expect(body).toContain('1000 B');
+    expect(body).toContain('local:');
+    expect(body).toContain('indisponível');
+  });
+
+  it('renders honest empty states with no transfers and no quotas', async () => {
+    const body = await panelWith(EMPTY);
+
+    expect(body).toContain('Nenhuma transferência em curso.');
+    expect(body).toContain('Nenhuma cota carregada.');
+  });
+
+  it('shows the failure instead of stale transfers after a failed refresh', async () => {
+    const client = new MockTransfersClient();
+    client.setSnapshot({
+      transferring: [{ name: 'a.jpg', percentage: 42 }],
+      running_jobs: ['7'],
+      finished_jobs: [],
+    });
+    const store = createTransfersStore(client);
+    await store.refresh();
+    client.setFailure('backend down');
+    await store.refresh().catch(() => {});
+
+    const body = render(TransfersPanel, { props: { store } }).body;
+    expect(body).toContain('backend down');
+    expect(body).not.toContain('a.jpg');
+    expect(body).not.toContain('Parar');
+    expect(body).toContain('Nenhuma cota carregada.');
+  });
+});

@@ -44,6 +44,32 @@ describe('transfers store auto refresh', () => {
     expect(listTransfers).toHaveBeenCalledTimes(4);
   });
 
+  it('background polls never toggle refreshing while manual refresh does', async () => {
+    const resolvers: Array<(value: TransferSnapshot) => void> = [];
+    const listTransfers = vi.fn(
+      () =>
+        new Promise<TransferSnapshot>((resolve) => {
+          resolvers.push(resolve);
+        }),
+    );
+    const store = createTransfersStore(fakeClient({ listTransfers }));
+    const stop = store.startAutoRefresh(1000);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(listTransfers).toHaveBeenCalledTimes(1);
+    expect(store.refreshing).toBe(false); // poll flight must stay silent
+
+    resolvers[0]?.(EMPTY);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(store.snapshot).toEqual(EMPTY);
+
+    const manual = store.refresh();
+    expect(store.refreshing).toBe(true); // manual refresh marks busy synchronously
+    resolvers[1]?.(EMPTY);
+    await manual;
+    expect(store.refreshing).toBe(false);
+    stop();
+  });
+
   it('single-flights overlapping refreshes', async () => {
     let resolveList: ((value: TransferSnapshot) => void) | undefined;
     const listTransfers = vi.fn(

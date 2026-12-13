@@ -669,5 +669,61 @@ class BrokerMenuTests(unittest.TestCase):
         )
 
 
+
+class PayloadHygieneTest(unittest.TestCase):
+    """Hygiene greps for the shipped shell payloads (spec 006, SC-003/SC-006).
+
+    The plugins are same-UID hint renderers over a Unix socket: they must
+    never carry credential or RC-endpoint literals, and no surface may
+    offer pause/resume or validity wording. The bare expiry word is not
+    banned (projection TTL fields such as `expiresAtMs` are legitimate);
+    the PT validity phrasings are banned instead, and the rendered
+    frontend surface is pinned separately.
+    """
+
+    PAYLOADS = (
+        Path(__file__).resolve().parent / "rclone_overlay.py",
+        Path(__file__).resolve().parent.parent / "dolphin" / "rcloneactionplugin.cpp",
+        Path(__file__).resolve().parent.parent / "dolphin" / "rcloneoverlayplugin.cpp",
+    )
+
+    def _payload_text(self) -> str:
+        return "\n".join(path.read_text(encoding="utf-8") for path in self.PAYLOADS)
+
+    def test_payloads_carry_no_credential_or_endpoint_literals(self):
+        lowered = self._payload_text().lower()
+        for forbidden in (
+            "password",
+            "authorization",
+            "bearer",
+            "token",
+            "secret",
+            "5572",
+            "127.0.0.1",
+            "http://",
+            "https://",
+        ):
+            self.assertNotIn(forbidden, lowered)
+
+    def test_payloads_carry_no_pause_or_resume_wording(self):
+        lowered = self._payload_text().lower()
+        for forbidden in (
+            "pausar",
+            "pausa",
+            "pausing",
+            "suspender",
+            "retomar",
+            "resume",
+            "pause",
+            # Validity labelling (FR-009) in the shell surfaces: the natural
+            # PT wording must not slip past just because "expiry" is a
+            # legitimate projection-TTL concept elsewhere in these files.
+            "validade",
+            "válido",
+            "válida",
+            "expira ",
+        ):
+            self.assertNotIn(forbidden, lowered)
+
 if __name__ == "__main__":
     unittest.main()
