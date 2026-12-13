@@ -15,7 +15,7 @@ Não, não está assim — **e não deveria estar**: o `release.yml` roda a cada
 | Criterion | Rating | Justification |
 |-----------|--------|---------------|
 | Problem validity | adequate | A premissa é falsa como descrição (RA-01/RA-05), mas a dor real é observável: política ausente + CHANGELOG inconsistente em 2/4 bumps (RA-04). |
-| Evidence strength | adequate | Pipeline lido de código+runs `[EV]` high e ferramentas em docs primárias de 2 upstreams independentes `[EV]` high; teto respeitado: layout subdir/dual-lock `[NV]` não sustenta `strong`. |
+| Evidence strength | adequate | Pipeline lido de código `[EV]` high + runs via `gh` `[EV-mirror]` e ferramentas em docs primárias de 2 upstreams independentes `[EV]` high; teto respeitado: layout subdir/dual-lock `[NV]` não sustenta `strong`. |
 | Value vs. inaction | adequate | Registrar a política custa um parágrafo e fecha a pergunta recorrente; não registrar perpetua no-op silencioso e changelog faltante (RA-02/RA-04). |
 | Feasibility / appetite | adequate | Option A é small (documento); as alternativas de automação são medium/large com spike `[NV]` (RA-06/RA-07). |
 | Strategic fit | adequate | Preserva R7 (registro antes do merge) e Tier-4 (promoção humana como portão) — os dois textos normativos que mandam neste repo (RA-09). |
