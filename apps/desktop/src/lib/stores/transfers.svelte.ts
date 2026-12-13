@@ -1,0 +1,246 @@
+/**
+ * Transfers-panel contracts and a deterministic in-memory client (spec 006).
+ *
+ * This module performs no IO: the client is injected. The store follows the
+ * status-store discipline — single-flight refreshes, background polls never
+ * toggle `refreshing`, and a failed refresh clears the presented state so
+ * stale transfers/quotas are never shown as current.
+ */
+
+import type { RemoteQuota, TransferSnapshot } from '../api/parity';
+
+export interface TransfersClient {
+  listTransfers(): Promise<TransferSnapshot>;
+  stopTransfer(jobId: string): Promise<void>;
+  remoteQuota(fs: string): Promise<RemoteQuota | null>;
+}
+
+/** Handle installed on `window` when the app runs in mock mode. */
+export interface TransfersPanelMock {
+  setSnapshot(snapshot: TransferSnapshot): void;
+  setQuotas(quotas: Record<string, RemoteQuota | null>): void;
+  setFailure(message: string | null): void;
+  refresh(): Promise<void>;
+  stop(jobId: string): Promise<void>;
+}
+
+export interface TransfersStore {
+  readonly snapshot: TransferSnapshot;
+  readonly quotas: Record<string, RemoteQuota | null>;
+  readonly error: string | null;
+  /** True while a manual `refresh()` that started the request is in flight. */
+  readonly refreshing: boolean;
+  refresh(): Promise<void>;
+  /** Replaces the remotes whose quotas are loaded and refreshes. */
+  setRemoteNames(names: readonly string[]): Promise<void>;
+  /** Stops one job, then refreshes. Errors propagate to the caller. */
+  stop(jobId: string): Promise<void>;
+  /**
+   * Silently polls transfers/quotas every `intervalMs` (default 2000).
+   * Returns an idempotent stop function.
+   */
+  startAutoRefresh(intervalMs?: number): () => void;
+}
+
+declare global {
+  interface Window {
+    __transfersPanel?: TransfersPanelMock;
+  }
+}
+
+const EMPTY_SNAPSHOT: TransferSnapshot = {
+  transferring: [],
+  running_jobs: [],
+  finished_jobs: [],
+};
+
+function cloneSnapshot(snapshot: TransferSnapshot): TransferSnapshot {
+  return {
+    transferring: snapshot.transferring.map((entry) => ({ ...entry })),
+    running_jobs: [...snapshot.running_jobs],
+    finished_jobs: [...snapshot.finished_jobs],
+  };
+}
+
+function cloneQuotas(
+  quotas: Record<string, RemoteQuota | null>,
+): Record<string, RemoteQuota | null> {
+  return Object.fromEntries(
+    Object.entries(quotas).map(([fs, quota]) => [fs, quota ? { ...quota } : null]),
+  );
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** Deterministic in-memory client for mock mode and tests. */
+export class MockTransfersClient implements TransfersClient {
+  #snapshot: TransferSnapshot = cloneSnapshot(EMPTY_SNAPSHOT);
+  #quotas: Record<string, RemoteQuota | null> = {};
+  #failure: string | null = null;
+  #delayMs = 0;
+
+  setSnapshot(snapshot: TransferSnapshot): void {
+    this.#snapshot = cloneSnapshot(snapshot);
+  }
+
+  setQuotas(quotas: Record<string, RemoteQuota | null>): void {
+    this.#quotas = cloneQuotas(quotas);
+  }
+
+  setFailure(message: string | null): void {
+    this.#failure = message;
+  }
+
+  setDelay(ms: number): void {
+    this.#delayMs = ms;
+  }
+
+  async #gate(): Promise<void> {
+    if (this.#delayMs > 0) await sleep(this.#delayMs);
+    if (this.#failure !== null) throw new Error(this.#failure);
+  }
+
+  async listTransfers(): Promise<TransferSnapshot> {
+    await this.#gate();
+    return cloneSnapshot(this.#snapshot);
+  }
+
+  async stopTransfer(jobId: string): Promise<void> {
+    await this.#gate();
+    if (!this.#snapshot.running_jobs.includes(jobId)) {
+      throw new Error('unknown transfer job');
+    }
+    // Mock approximation: with a single running job its transfer entries
+    // end with it; multi-job fixtures keep their entries untouched (the
+    // mock has no job-to-entry linkage to do better honestly).
+    const wasSingleRunning = this.#snapshot.running_jobs.length === 1;
+    this.#snapshot = {
+      transferring: wasSingleRunning ? [] : this.#snapshot.transferring,
+      running_jobs: this.#snapshot.running_jobs.filter((id) => id !== jobId),
+      finished_jobs: this.#snapshot.finished_jobs.includes(jobId)
+        ? this.#snapshot.finished_jobs
+        : [...this.#snapshot.finished_jobs, jobId],
+    };
+  }
+
+  async remoteQuota(fs: string): Promise<RemoteQuota | null> {
+    await this.#gate();
+    const quota = this.#quotas[fs];
+    return quota ? { ...quota } : null;
+  }
+}
+
+export function createTransfersStore(client: TransfersClient): TransfersStore {
+  let snapshot = $state<TransferSnapshot>(cloneSnapshot(EMPTY_SNAPSHOT));
+  let quotas = $state<Record<string, RemoteQuota | null>>({});
+  let error = $state<string | null>(null);
+  let refreshing = $state(false);
+  let remoteNames: string[] = [];
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let inFlight: Promise<void> | null = null;
+  // Bumped whenever the remote-name set changes, so a refresh that started
+  // before the change cannot present quotas for the previous set (same
+  // revision discipline as the status store).
+  let revision = 0;
+
+  const stopAutoRefresh = (): void => {
+    if (timer !== null) {
+      clearInterval(timer);
+      timer = null;
+    }
+  };
+
+  function startAutoRefresh(intervalMs = 2000): () => void {
+    if (timer !== null) return stopAutoRefresh;
+    const tick = (): void => {
+      void runRefresh(false).catch(() => {});
+    };
+    timer = setInterval(tick, intervalMs);
+    tick();
+    return stopAutoRefresh;
+  }
+
+  function clearPresentedState(reason: unknown): void {
+    error = reason instanceof Error ? reason.message : String(reason);
+    snapshot = cloneSnapshot(EMPTY_SNAPSHOT);
+    quotas = {};
+  }
+
+  async function loadAll(): Promise<{
+    snapshot: TransferSnapshot;
+    quotas: Record<string, RemoteQuota | null>;
+  }> {
+    const namesAtStart = [...remoteNames];
+    const nextSnapshot = await client.listTransfers();
+    const entries = await Promise.all(
+      namesAtStart.map(
+        async (fs) => [fs, await client.remoteQuota(fs)] as const,
+      ),
+    );
+    return { snapshot: nextSnapshot, quotas: Object.fromEntries(entries) };
+  }
+
+  function runRefresh(markBusy: boolean): Promise<void> {
+    if (inFlight !== null) return inFlight;
+    if (markBusy) refreshing = true;
+    const startedAt = revision;
+    const attempt = (async (): Promise<void> => {
+      try {
+        const next = await loadAll();
+        if (startedAt !== revision) return;
+        snapshot = cloneSnapshot(next.snapshot);
+        quotas = cloneQuotas(next.quotas);
+        error = null;
+      } catch (cause) {
+        if (startedAt !== revision) return;
+        clearPresentedState(cause);
+        throw cause;
+      } finally {
+        if (markBusy) refreshing = false;
+        inFlight = null;
+      }
+    })();
+    inFlight = attempt;
+    return attempt;
+  }
+
+  function refresh(): Promise<void> {
+    return runRefresh(true);
+  }
+
+  async function setRemoteNames(names: readonly string[]): Promise<void> {
+    const deduped = [...new Set(names)];
+    if (deduped.join('\n') === remoteNames.join('\n')) return;
+    remoteNames = deduped;
+    revision += 1;
+    if (inFlight !== null) await inFlight.catch(() => {});
+    return runRefresh(true).catch(() => {});
+  }
+
+  async function stop(jobId: string): Promise<void> {
+    await client.stopTransfer(jobId);
+    if (inFlight !== null) await inFlight.catch(() => {});
+    await runRefresh(true).catch(() => {});
+  }
+
+  return {
+    get snapshot() {
+      return snapshot;
+    },
+    get quotas() {
+      return quotas;
+    },
+    get error() {
+      return error;
+    },
+    get refreshing() {
+      return refreshing;
+    },
+    refresh,
+    setRemoteNames,
+    stop,
+    startAutoRefresh,
+  };
+}
