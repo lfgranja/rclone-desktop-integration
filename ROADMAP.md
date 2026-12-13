@@ -10,11 +10,11 @@
 |---|---|---|
 | Checkout | principal limpo em `dev` (`07517fd` = `origin/dev`); worktrees: principal + `roadmap-refresh-154` (este ciclo); sem stash | `git status --short`, `git worktree list`, `git stash list` |
 | `dev` | `07517fd` = `origin/dev` (merge do PR #519; inclui #509 reconciliado, #512–#518) | `git rev-parse --short origin/dev` |
-| `main` | `0de6b78` = `origin/main` (merge do PR #500 pelo SWE, 2026-12-13T01:01:38Z) | `gh pr view 500` |
+| `main` | `94fe68a` = `origin/main` (merge do PR #509 pelo SWE, 2026-12-13T11:24:36Z) | `gh pr view 509` |
 | Topologia | `origin/main` **é** ancestral de `origin/dev` (exit 0); `main...dev = 0 35` | `git merge-base --is-ancestor origin/main origin/dev`, `git rev-list --left-right --count` |
 | PRs abertos | **nenhum** no instante da leitura; este refresh em PR próprio para `dev` | `gh pr list --state open` |
 | CI/CD | **nenhuma falha vigente** nas últimas 10 execuções amostradas (success; 2 `cancelled` e 1 `failure` substituídos por runs/pushes seguintes verdes — flake real-RCD do ciclo 151) | `gh run list` |
-| Gate autoritativo | `verify.sh` local (fmt → clippy pedantic → nextest → deny → audit → suíte Python do Nautilus pinada em 32 → `docs_gates.sh` → npm ci → svelte-check → vitest → playwright → secrets) **mais** job CI-heavy (crate Tauri, testes reais vs `rclone rcd` `--ignored`, smoke de janela Tauri real, build/staging dos plugins Dolphin, probe de instalação limpa, probe de latência) — verde local não substitui check remoto | `verify.sh`, `.github/workflows/ci.yml` |
+| Gate autoritativo | `verify.sh` local (fmt → clippy pedantic → nextest → deny → audit → suíte Python do Nautilus pinada em 34 → `docs_gates.sh` → npm ci → svelte-check → vitest → playwright → secrets) **mais** job CI-heavy (crate Tauri, testes reais vs `rclone rcd` `--ignored`, smoke de janela Tauri real, build/staging dos plugins Dolphin, probe de instalação limpa, probe de latência) — verde local não substitui check remoto | `verify.sh`, `.github/workflows/ci.yml` |
 | Release/deploy | tags do produto `v0.0.1-alpha`…`v0.0.4-alpha` existem; bump `0.0.4-alpha` executado (ciclo 133, PR #497) e release real publicada em 2026-12-13 (run 49048840390, asset inspecionado); deploy é consequência do merge em `main` pelo SWE, nunca do agente | `git tag --list`, `release.yml`, `gh release view v0.0.4-alpha` |
 | Tag `v0.1.0` | pertence ao legado Python (`bc9995d`, 2025-09-15), **não** a este produto | `git show -s v0.1.0` |
 | T001–T040 (spec 001) | **0 marcados `[x]`** no arquivo (idem spec 002: 0/20) — divergência de bookkeeping: o código existe e está mergeado, mas marcar exige `[EV]` por tarefa ou autorização do operador, nunca inferência | `specs/001-…/tasks.md`, `specs/002-…/tasks.md` |
@@ -37,7 +37,7 @@ O progresso abaixo deriva de `spec.md`/`tasks.md`, do código mergeado e dos run
 | P3 — Remotes | ~95% | CRUD, lifecycle via `/mount/listmounts`, conectar/desconectar (`mount_remote`/`unmount_remote`), reconexão FR-018 (invalida status sob o mount ao desconectar; refresh imediato ao conectar), validação de nome, erros fixos sem segredo | R4-1 já aprovado com ressalva; mount FUSE real provado neste host (lab ciclo 148); cenários contra remote de nuvem real seguem `[NV]` |
 | Paridade máxima (spec 006) | 11/12 tarefas | broker download-copy (ciclo 126), comandos Tauri + picker no app (ciclo 127), itens de menu nos shells (ciclo 128), painel de transferências/cota (ciclo 142) e testes de paridade (ciclo 143) mergeados | T012 (labs opt-in de cópia + gate completo + evidência) |
 | P4 — Android | 0% | — | `DocumentsProvider`/SAF, projeto Kotlin, ponte de status, testes de dispositivo; venue de emulador headless provada via runner gratuito (ciclo 151); projeto Kotlin/toolchain ainda inexistentes |
-| Validação e release | ~60% | gates locais + CI-heavy com probes (smoke de janela real, instalação limpa em container, latência formal), workflow de regressão tripla (SC-008, semanal/dispatch), `.deb` instalável com payload completo, `validate.md` das seis specs e `release.md` das seis (spec 003 com R4+R7 emitidos); labs R$0 executados: axe (147), FUSE real (148), matriz Qt/KF (149), runners Win/mac (150), emulador Android (151); CHANGELOG `0.0.4-alpha` registrado (146) | R4 formal pendente nas specs 002/004/005/006 (+ completo da 001), evidence-first — restante é runtime/consolidação (fix broker `sun_path` macOS, portabilidade Windows, runtime Qt descendente); R7 só na 003; próximos bumps = decisão SWE por promoção |
+| Validação e release | ~60% | gates locais + CI-heavy com probes (smoke de janela real, instalação limpa em container, latência formal), workflow de regressão tripla (SC-008, semanal/dispatch), `.deb` instalável com payload completo, `validate.md` das seis specs e `release.md` das seis (spec 003 com R4+R7 emitidos); labs R$0 executados: axe (147), FUSE real (148), matriz Qt/KF (149), runners Win/mac (150), emulador Android (151); CHANGELOG `0.0.4-alpha` registrado (146) | R4 formal pendente nas specs 002/004/005/006 (+ completo da 001), evidence-first — restante é runtime/consolidação (fix broker `sun_path` `[INF]` macOS, portabilidade Windows, runtime Qt descendente); R7 só na 003; próximos bumps = decisão SWE por promoção |
 
 ## 3. Progresso por tarefa
 
@@ -74,14 +74,14 @@ Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estado
 
 ### M2 — P2 Overlays (Linux concluído; Windows/macOS não iniciados)
 Concluído no Linux: projeção efêmera com TTL lida em O(1) pelos plugins, payload Python embutido por `include_bytes!` (precedência override-completo-ou-erro-fixo, PNGs sized para o Nautilus), plugins C++ do Dolphin (emblemas + ações) com build em container na CI/release e staging com hash no `.deb`, broker de ações lite no app (refresh + link público gated), detecção de capacidade e instalação/remoção per-user pela GUI.
-Falta: Explorer (Windows) e Finder Sync (macOS) — sem venue neste host; compatibilidade do `.so` do Dolphin em máquinas Qt/KF variadas `[NV]` até lab em alvo.
+Falta: Explorer (Windows) e Finder Sync (macOS) — sem venue neste host; compatibilidade do `.so` do Dolphin em **runtime** Qt/KF variado `[NV]` (matriz de build provada no ciclo 149; runtime em alvo segue pendente).
 
 ### M3 — P3 Remotes (quase concluído, ~95%)
 Concluído: CRUD no `HttpRcClient`, lifecycle via `/mount/listmounts`, criação/remoção/edição pela GUI, conectar e desconectar (`mount_remote`/`unmount_remote`), reconexão FR-018 consolidada (invalidação sob o mount + refresh imediato, com testes unitários e e2e).
-Falta: validação em mount FUSE real neste host segue `[NV]` por permissão; R4-1 já aprovado com ressalva.
+Falta: cenários contra remote de nuvem real seguem `[NV]` (mount FUSE real provado neste host no lab do ciclo 148); R4-1 já aprovado com ressalva.
 
 ### M4 — P4 Android (não iniciado, 0%)
-Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin — e venue (device/emulador + toolchain) a confirmar.
+Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin — e toolchain/projeto Android (venue de emulador headless já provada no ciclo 151; device físico segue `[NV]`).
 
 ### M5 — Hardening e validação (substancial, ~60–70%)
 Concluído: segurança de path/symlink, `0o600`, matriz bind/auth, secrets, supply chain, 10k em lotes, CI-heavy com integração real vs `rcd`, smoke de janela, instalação limpa em container, latência formal, workflow de regressão tripla.
@@ -94,23 +94,23 @@ Falta: próximos bumps/publicações por decisão SWE a cada promoção com muda
 ## 5. Próximos passos 80/20
 
 1. **Merge deste refresh (ciclo 154)** para `dev` (os PRs #503–#519 já estão mergeados; promoções #500/#509 em `main` e reconciliadas). Nenhuma promoção pendente; a próxima só nasce quando `dev` tiver mudança releasável — com bump + entrada de CHANGELOG no mesmo PR (política do assess `auto-release-main`).
-2. **R4 evidence-first (decisão SWE)**: evidência já produzida — axe (147), FUSE real (148), matriz Qt/KF com achado `Qt_6.12` (149), venues Win/mac/Android provadas (150–151); emissão depende de consolidar o restante de runtime (broker `sun_path` macOS, portabilidade Windows `cfg(unix)`, runtime Qt descendente) e de nova decisão do SWE sobre os `validate.md` das specs 002/004/005/006 (+ R4 completo da 001; a 003 já tem R4+R7).
+2. **R4 evidence-first (decisão SWE)**: evidência já produzida — axe (147), FUSE real (148), matriz Qt/KF com achado `Qt_6.12` (149), venues Win/mac/Android provadas (150–151); emissão depende de consolidar o restante de runtime (broker `sun_path` `[INF]` macOS, portabilidade Windows `cfg(unix)`, runtime Qt descendente) e de nova decisão do SWE sobre os `validate.md` das specs 002/004/005/006 (+ R4 completo da 001; a 003 já tem R4+R7).
 3. **Migração Tailwind (decisão SWE: ligar de verdade)**: fundação + ponte `@theme` + adoção piloto no `/design-system` entregues (152–153, pixel-idênticos); próximos: utilities nos painéis de operação, shadcn-svelte/`cn()`/lucide e decisão de escopo `@source` (dívida 4 da ADR 0007 sai por implementação). A dívida 5 (pins exatos do Tauri) permanece registrada na ADR.
 4. **Persistência (decidido 2026-12-13)**: ADR 0008 registra a exceção controlada — tema (e a dispensa do setup, ADR 0006) em `localStorage` são o estado persistido real da GUI; `FileStateStore` fica como capacidade de biblioteca até feature precisar persistir além do tema (gatilho na ADR).
-5. **Windows/macOS e Android (implementação deferida; venue R$0 provada)**: runners gratuitos e emulador exercitados (150–151) com achados localizados (broker `sun_path`, portabilidade `cfg(unix)`); assess/implementação por plataforma só com a fatia aprovada — fora dela, permanecem `[NV]`, não estimativa.
+5. **Windows/macOS e Android (implementação deferida; venue R$0 provada)**: runners gratuitos e emulador exercitados (150–151) com achados localizados (broker `sun_path` `[INF]`, portabilidade `cfg(unix)`); assess/implementação por plataforma só com a fatia aprovada — fora dela, permanecem `[NV]`, não estimativa.
 6. **Spec 006 (paridade)**: fechar T012 (labs opt-in de cópia nos dois managers + gate completo + evidência pinada); converge da spec ao fechar.
 
 ## 6. Riscos e dependências
 
 - Contrato upstream do rclone (issue #8779) segue `[NV]`; o desenho de dois adaptadores (fork/upstream) é a mitigação, não uma garantia.
 - Topologia saudável neste momento (`main` ancestral de `dev`, exit 0); cada merge de promoção pelo SWE exige nova reconciliação `main → dev` antes da promoção seguinte.
-- Sem device/emulador Android e sem `gradle`/`kotlinc` confirmados: P4 não é executável agora.
+- Sem device físico Android nem toolchain/projeto confirmados neste host (emulador headless provado via runner gratuito no ciclo 151): P4 só é executável como ciclo próprio com scaffold.
 - Sem venue Windows/macOS neste host: overlays dessas plataformas não têm como ser provados aqui.
-- Compatibilidade Qt/KF do `.so` do Dolphin embarcado em máquinas variadas segue `[NV]` até lab em alvo (proveniência do payload entregue está resolvida: build hasheado + staging conferido).
+- Compatibilidade Qt/KF do `.so` do Dolphin embarcado em máquinas variadas segue `[NV]` em runtime variado (matriz de build provada no ciclo 149, com achado `Qt_6.12`; proveniência do payload entregue está resolvida: build hasheado + staging conferido).
 - `verify.sh` não cobre o crate Tauri; o CI-heavy cobre. Gate raiz verde não significa app instalável.
 - Divergência de bookkeeping: `tasks.md` das specs 001/002 com 0 `[x]` apesar do código mergeado — não tratar a lista como backlog de código nem marcá-la sem `[EV]` por tarefa.
 - Branches preservadas como não mescladas: `pr181` (local) e `origin/revert-156-feature/015-rc-client` (remota); não apagar sem decisão.
 
 ## 7. Definição de pronto
 
-O projeto estará completo quando: P1–P4 funcionarem nas quatro plataformas e três gerenciadores Linux; SC-001–SC-008 tiverem evidência datada; R4 aprovado; R7 com SemVer/changelog/rollback; instalação limpa e regressão tripla verdes; release/deploy aprovados por humano. Até lá, nenhuma marcação de T### ou declaração de "completo" é válida. No recorte Linux já entregue, o restante é formal: assinaturas de R4 (evidence-first), entrada de CHANGELOG da `0.0.4-alpha` e próximos bumps por promoção, e os `[NV]` de compatibilidade acima.
+O projeto estará completo quando: P1–P4 funcionarem nas quatro plataformas e três gerenciadores Linux; SC-001–SC-008 tiverem evidência datada; R4 aprovado; R7 com SemVer/changelog/rollback; instalação limpa e regressão tripla verdes; release/deploy aprovados por humano. Até lá, nenhuma marcação de T### ou declaração de "completo" é válida. No recorte Linux já entregue, o restante é formal: assinaturas de R4 (evidence-first) e próximos bumps por promoção, e os `[NV]` de compatibilidade acima.
