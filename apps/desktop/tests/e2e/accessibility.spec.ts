@@ -17,6 +17,7 @@ test.describe('accessibility audit (axe)', () => {
     await page.waitForFunction(() =>
       Boolean((window as Window & { __statusPanel?: unknown }).__statusPanel),
     );
+    await page.getByTestId('integration-dolphin-install').waitFor();
     const results = await analyze(page);
     expect(
       results.violations,
