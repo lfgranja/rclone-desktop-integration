@@ -6,6 +6,8 @@
  * preflight/reset layer is deliberately NOT imported (zero visual change);
  * component styles remain --ds-* tokens/components.css below. */
 
+@layer theme, base, components, utilities;
+
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 
