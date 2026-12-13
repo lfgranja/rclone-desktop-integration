@@ -1,0 +1,44 @@
+# Android emulator probe (opt-in lab, cycle 151 — SWE interview decision 3,
+# R$0 venue): boots a headless Android emulator (API 35, google_apis x86_64)
+# on GitHub's free standard Ubuntu runner and answers via adb. This proves
+# the venue exists for a future P4/SAF cycle; it ships no Android code.
+# Deliberately NOT a required gate: triggers only on pushes to the probe
+# branch and manual dispatch. The third-party emulator action is used by
+# major version tag (probe-only; pin by SHA if ever promoted to a gate).
+name: Android emulator probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/151-android-probe
+
+permissions:
+  contents: read
+
+jobs:
+  emulator:
+    name: emulator boot + adb (${{ matrix.api-level }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [35]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Boot emulator and probe via adb
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: |
+            echo "boot_completed=$(adb shell getprop sys.boot_completed)"
+            echo "release=$(adb shell getprop ro.build.version.release)"
+            echo "sdk=$(adb shell getprop ro.build.version.sdk)"
+            echo "abi=$(adb shell getprop ro.product.cpu.abi)"
+            adb devices
