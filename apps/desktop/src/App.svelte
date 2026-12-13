@@ -385,7 +385,7 @@
   <a class="ds-skip-link" href="#status">Pular para os arquivos</a>
 
   <aside class="rail" aria-label="Navegação principal">
-    <a class="brand" href="/" aria-label="VFS Observatory, início">
+    <a class="brand" href="/" aria-label="VFS Observatory rclone · controle local, início">
       <BrandMark />
       <span class="brand__copy">
         <span class="brand__name">VFS Observatory</span>
