@@ -19,7 +19,21 @@
     removeRemote,
     updateRemote,
   } from './lib/api/remotes';
-  import { cancelCopy, confirmCopy, pendingCopyRequest } from './lib/api/parity';
+  import {
+    cancelCopy,
+    confirmCopy,
+    listTransfers,
+    pendingCopyRequest,
+    remoteQuota,
+    stopTransfer as stopTransferRpc,
+  } from './lib/api/parity';
+  import TransfersPanel from './lib/components/TransfersPanel.svelte';
+  import {
+    MockTransfersClient,
+    createTransfersStore,
+    type TransfersClient,
+    type TransfersPanelMock,
+  } from './lib/stores/transfers.svelte';
   import { overlaySupport } from './lib/api/overlay';
   import { installDolphinOverlay, removeDolphinOverlay } from './lib/api/overlay_setup';
   import {
@@ -101,6 +115,13 @@
         copyAllowOverwrite = false;
         copyError = null;
       } else {
+        if (next !== pendingCopy) {
+          // A replacement request without an intervening null must not
+          // inherit the previous file's typed destination or checkbox.
+          copyDestination = '';
+          copyAllowOverwrite = false;
+          copyError = null;
+        }
         pendingCopy = next;
       }
     } catch {
@@ -206,6 +227,23 @@
     : { list: overlayAvailability };
   const overlayAvailabilityStore = createOverlayAvailabilityStore(overlayAvailabilityClient);
 
+  const mockTransfersClient = new MockTransfersClient();
+  const transfersClient: TransfersClient = isMock
+    ? mockTransfersClient
+    : {
+        listTransfers,
+        stopTransfer: stopTransferRpc,
+        remoteQuota,
+      };
+  const transfersStore = createTransfersStore(transfersClient);
+
+  // Quota loading follows the remote list: whenever the remotes store
+  // changes names, the transfers store reloads quotas for exactly those.
+  $effect(() => {
+    const names = remotesStore.remotes.map((remote) => remote.name);
+    void transfersStore.setRemoteNames(names);
+  });
+
   const overlayPythonSetupStore = createOverlaySetupStore(overlayPythonSetupClient, {
     onChanged: () => {
       void overlayAvailabilityStore.refresh();
@@ -277,6 +315,15 @@
         refresh: () => overlayAvailabilityStore.refresh(),
       };
       window.__overlayAvailabilityPanel = overlayAvailabilityPanel;
+
+      const transfersPanel: TransfersPanelMock = {
+        setSnapshot: (snapshot) => mockTransfersClient.setSnapshot(snapshot),
+        setQuotas: (quotas) => mockTransfersClient.setQuotas(quotas),
+        setFailure: (message) => mockTransfersClient.setFailure(message),
+        refresh: () => transfersStore.refresh(),
+        stop: (jobId) => transfersStore.stop(jobId),
+      };
+      window.__transfersPanel = transfersPanel;
     }
 
     void overlayStore.refresh();
@@ -304,6 +351,7 @@
     // contract (FR-018). Polling every 2 s leaves margin for the RC latency;
     // the store single-flights and stays silent.
     const stopRemotesRefresh = remotesStore.startAutoRefresh(2000);
+    const stopTransfersRefresh = transfersStore.startAutoRefresh(2000);
     let pendingCopyTimer: ReturnType<typeof setInterval> | undefined;
     if (!isMock) {
       void pollPendingCopy();
@@ -313,6 +361,7 @@
     }
     return () => {
       if (pendingCopyTimer) clearInterval(pendingCopyTimer);
+      stopTransfersRefresh();
       stopRemotesRefresh();
       stopAutoRefresh();
     };
@@ -401,6 +450,7 @@
 
   <aside class="aside" aria-label="Configuração e contexto">
     <RemoteManager store={remotesStore} />
+    <TransfersPanel store={transfersStore} />
     <OverlayNotice store={overlayStore} />
     <OverlaySetup support={overlayStore} setup={overlaySetupStore} pythonSetup={overlayPythonSetupStore} />
     <OverlayHosts store={overlayAvailabilityStore} />
