@@ -8,6 +8,6 @@ Executor: `.github/workflows/android-emulator-probe.yml` (opt-in; `reactivecircu
 | Fix | — | `ANDROID_I_WANT_MY_TCG=yes` no step + `emulator-boot-timeout: 1200` |
 | [49121224215](https://github.com/lfgranja/rclone-desktop-integration/actions/runs/49121224215) (`e7ecabf`, 14:24:42Z→14:35:42Z) | **PASS** | `boot_completed=1`, `release=15`, `sdk=35`, `abi=x86_64`, `emulator-5554 device` — boot TCG completo em ~10min dentro do timeout |
 
-**Leitura:** a venue Android R$0 existe e boota headless via CI gratuita, com duas ressalvas operacionais registradas: (1) **sem KVM no runner** — TCG por software (~10min de boot; rajadas de CPU dentro do job); (2) o boot-timeout padrão da action (600s) é insuficiente para TCG — o probe usa 1200s. Para ciclos futuros de P4/SAF, a mesma action sustenta `adb install`/testes instrumentados; device físico e variantes OEM seguem `[NV]`.
+**Leitura:** a venue Android R$0 existe e boota headless via CI gratuita, com duas ressalvas operacionais registradas: (1) **sem KVM no runner** — TCG por software (~10min de boot; rajadas de CPU dentro do job); (2) o boot completou em ~570s medidos, perto do timeout padrão da action (600s) — margem curta; o probe usa 1200s por folga. Para ciclos futuros de P4/SAF, a mesma action sustenta `adb install`/testes instrumentados; device físico e variantes OEM seguem `[NV]`.
 
 **Resíduos `[NV]` que esta evidência NÃO cobre:** `DocumentsProvider`/SAF (código P4 inexistente — 0%), build Gradle/Kotlin, comportamento em device físico, imagens `aosp`/ATD alternativas.
