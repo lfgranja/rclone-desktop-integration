@@ -2,21 +2,23 @@
 # Dolphin plugins build-only proof (ADR 0007 debt 6, cycle 114).
 #
 # Builds the real Dolphin plugins (overlay + action) and the T010 probe from
-# this tree in a disposable Fedora 45 container (KF6 dev packages) — the same
+# this tree in a disposable Fedora 44 container (KF6 dev packages, oldest
+# supported base of the F44/F45 pair — spec 007: one artifact must load on
+# Qt 6.11 and 6.12; the F45-built artifact requires Qt_6.12 symbols) — the same
 # CMake recipe the containerized menu lab proves — and copies the artifacts
 # out with SHA256 hashes. This is the provenance step: a CI-buildable,
 # hash-pinned artifact. It does NOT stage anything into a release; embedding
 # or staging the .so files into the deb payload remains a separate decision.
 #
 # Usage: scripts/ci/dolphin_build.sh
-# Env:   FEDORA_IMAGE (default fedora:45), SMOKE_OUT (artifact dir).
+# Env:   FEDORA_IMAGE (default fedora:44), SMOKE_OUT (artifact dir).
 # Exit:  0 pass, 1 failure, 77 not applicable (docker missing).
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 OUT="${SMOKE_OUT:-$(mktemp -d /tmp/rclone-dolphin-build.XXXXXX)}"
 mkdir -p "$OUT"
-IMAGE="${FEDORA_IMAGE:-fedora:45}"
+IMAGE="${FEDORA_IMAGE:-fedora:44}"
 NAME="rclone-dolphin-build-$$"
 HEAD_SHA="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
 

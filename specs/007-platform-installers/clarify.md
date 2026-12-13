@@ -1,0 +1,7 @@
+# Clarify — 007 (respostas do assess, sem nova rodada com o operador)
+
+As três NCs do intake foram destinadas no research (`research.md`, camada por eixo) e decididas nas disposições do assess; nenhuma exigiu nova pergunta ao operador neste disparo (o gatilho `go:` nomeando o assess é a confirmação do escopo).
+
+- **NC-1 — Fatia inicial**: respondida. Primeira fatia = itens 1/2/7/8 da matriz (`.deb` mantido, `.rpm` oldest-base, piso Qt/KF, gate por formato). `.exe`/`.dmg`/`.apk` ficam DEFER condicionados às pré-condições nomeadas (portabilidade Windows, fix do broker macOS + decisão de assinatura, projeto P4).
+- **NC-2 — Piso Qt/KF suportado**: respondida como estratégia — buildar o plugin Dolphin na imagem fedora:44 (base mais antiga do par provado no ciclo 149), de modo que um artefato sirva F44+F45; o piso formal do **binário principal** (base `ubuntu-latest` atual, rolling) fica declarado como resíduo no plan e deve ser fixado por pin de imagem/versão se o specify de follow-up o exigir. Forward-compat de runtime F44→F45 segue `[INF]` até o install probe desta spec.
+- **NC-3 — Instalador Windows / dmg universal**: adiada com as fatias DEFER. Prior art registra NSIS **e** MSI suportados (escolha na fatia Windows, com inviabilidade de assinatura/SmartScreen pesando) e `universal-apple-darwin` exigindo os dois targets Rust (pipeline oficial usa matrix por arch) — a escolha pertence a essas fatias, não bloqueia esta.
