@@ -12,6 +12,9 @@ on:
     branches:
       - feature/150-platform-probe
 
+permissions:
+  contents: read
+
 jobs:
   probe:
     name: workspace probe (${{ matrix.os }})
