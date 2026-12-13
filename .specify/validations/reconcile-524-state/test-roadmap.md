@@ -12,7 +12,7 @@ Pré-condições: `dev@a642d80` (reconciliação já mergeada), `main@84bd91b` a
 |---|---|---|---|
 | 1 | `gh release view v0.0.5-alpha` + asset | pré-release publicada, target `84bd91b`, `.deb` presente | sim |
 | 2 | `sh scripts/ci/docs_gates.sh` na worktree | 4 gates PASS, exit 0 (STATE/prepend não quebra completude SDD) | sim |
-| 3 | Leitura do diff: só o bloco novo no topo do STATE; histórico abaixo intacto | 1 arquivo, prepend puro | sim |
+| 3 | Leitura do diff: só o bloco novo no topo do STATE; histórico abaixo intacto | STATE com prepend puro de 7 linhas + 2 arquivos de validation (3 no total) | sim |
 | 4 | ACR independente (§6, contexto limpo) | veredito registrado no PR | sim |
 | 5 | CI remota no head exato do PR | GREEN antes do merge | sim |
 
