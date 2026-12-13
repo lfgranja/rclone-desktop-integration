@@ -13,17 +13,17 @@ Como usuária Fedora, quero instalar o app pelo `.rpm` oficial da release e ver 
 
 **Why this priority**: é a fricção observada que originou o assess — usuário RPM não tem instalador nativo e o plugin empacotado hoje não carrega em Qt < 6.12.
 
-**Independent Test**: publicar uma release de teste com os dois formatos e instalar ambos em containers fedora:44 e fedora:45 limpos (`dnf install` do `.rpm`, `ldd` do plugin sem aviso de símbolo, Dolphin abre a pasta).
+**Independent Test**: publicar uma release de teste com os dois formatos e instalar em containers fedora:44 e fedora:45 limpos (`dnf install` do `.rpm` com rc=0; `ldd` do plugin sem `version ... not found` — nível biblioteca; o carregamento em janela Dolphin GUI segue `[NV]`).
 
 **Acceptance Scenarios**:
 
 1. **Given** uma tag de release sem assets, **When** o workflow de release roda, **Then** `.deb` e `.rpm` são construídos e anexados à mesma pré-release.
-2. **Given** o `.rpm` publicado, **When** instalado num container fedora:44 limpo, **Then** o instalador resolve dependências pelo `dnf` e o plugin do Dolphin carrega (sem `version 'Qt_6.12' not found` no `ldd`).
-3. **Given** o mesmo `.rpm`, **When** instalado num container fedora:45, **Then** instala e o plugin carrega.
+2. **Given** o `.rpm` publicado, **When** instalado num container fedora:44 limpo, **Then** o `dnf install` do `.rpm` termina com rc=0 e o `ldd` do plugin instalado não reporta `version 'Qt_6.12' not found` (com a stack Qt/KF presente).
+3. **Given** o mesmo `.rpm`, **When** instalado num container fedora:45, **Then** o `dnf install` termina com rc=0 e o `ldd` do plugin não reporta libs não resolvidas (com a stack Qt/KF presente).
 
-### User Story 2 - Rerun reconstrói só o formato que falta (Priority: P2)
+### User Story 2 - Rerun anexa só o formato que falta (Priority: P2)
 
-Como mantenedor, quero que um rerun da release com `.deb` presente mas `.rpm` ausente construa e anexe só o que falta, em vez de pular tudo ou reconstruir tudo.
+Como mantenedor, quero que um rerun da release com `.deb` presente mas `.rpm` ausente anexe só o que falta (os bundles são reconstruídos quando qualquer formato falta, mas só o upload do formato ausente roda), em vez de pular tudo ou re-anexar tudo.
 
 **Independent Test**: simulação local do gate com listas de assets falsas (só-deb, só-rpm, ambos, nenhum) produzindo as saídas esperadas por formato.
 

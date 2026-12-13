@@ -12,6 +12,7 @@ Executor: sessão agente, host Fedora 44 + Docker, 2026-12-13T22:40–23:14Z, so
 | T005 install probe F44 | container limpo `fedora:44`: `dnf install` do `.rpm` gerado | `RPM_INSTALL_RC=0` | PASS |
 | T005 install probe F45 | container limpo `fedora:45`: idem | `RPM_INSTALL_RC=0` | PASS |
 | Forward-compat (ldd) | nas duas imagens, com stack desktop presente (`qt6-qtbase kf6-kio kf6-kcoreaddons`): `ldd` dos dois `.so` instalados | `LDD_NOTFOUND_COUNT = 0` para overlay e action em F44 **e** F45; em runtime F45 isolado (probe A) idem. O `.so` F44 registra no máximo `Qt_6.11` (`objdump -T`), nunca `Qt_6.12` | PASS (nível ldd) |
+| T006 gate no head | `bash verify.sh` + checks do crate Tauri (`check`/`fmt --check`/`clippy -D warnings`/`test`) no head `6503b65` | `verify: PASS` (Playwright 56/56; antes disso, falha transitória de permissão em `.svelte-kit/` root-owned residual do build em container, removido e reexecutado) + crate Tauri 4/4 PASS; `docs_gates.sh` PASS (sdd-completeness/converge 7/7) | PASS |
 | Limpeza | remoção via container dos artefatos gerados (target/node_modules/dist/.so staged) | `git status` só com os 3 arquivos modificados + `specs/007-platform-installers/` untracked | PASS |
 
 ## Limitações e `[NV]` explícitos

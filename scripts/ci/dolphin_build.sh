@@ -7,8 +7,9 @@
 # Qt 6.11 and 6.12; the F45-built artifact requires Qt_6.12 symbols) — the same
 # CMake recipe the containerized menu lab proves — and copies the artifacts
 # out with SHA256 hashes. This is the provenance step: a CI-buildable,
-# hash-pinned artifact. It does NOT stage anything into a release; embedding
-# or staging the .so files into the deb payload remains a separate decision.
+# hash-pinned artifact. The script itself does not stage anything; the
+# ci/release workflows stage the .so files into the bundle payload after
+# rechecking these hashes (deb and rpm since spec 007).
 #
 # Usage: scripts/ci/dolphin_build.sh
 # Env:   FEDORA_IMAGE (default fedora:44), SMOKE_OUT (artifact dir).
