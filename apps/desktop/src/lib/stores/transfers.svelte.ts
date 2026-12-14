@@ -114,14 +114,14 @@ export class MockTransfersClient implements TransfersClient {
     }
     // Mock approximation: with a single running job its transfer entries
     // end with it; multi-job fixtures keep their entries untouched (the
-    // mock has no job-to-entry linkage to do better honestly).
+    // mock has no job-to-entry linkage to do better honestly). A stopped
+    // job is terminated, never reported as finished — mirroring the real
+    // client, which only surfaces finished&&success completions.
     const wasSingleRunning = this.#snapshot.running_jobs.length === 1;
     this.#snapshot = {
       transferring: wasSingleRunning ? [] : this.#snapshot.transferring,
       running_jobs: this.#snapshot.running_jobs.filter((id) => id !== jobId),
-      finished_jobs: this.#snapshot.finished_jobs.includes(jobId)
-        ? this.#snapshot.finished_jobs
-        : [...this.#snapshot.finished_jobs, jobId],
+      finished_jobs: this.#snapshot.finished_jobs,
     };
   }
 

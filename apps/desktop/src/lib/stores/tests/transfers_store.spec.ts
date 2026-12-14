@@ -176,6 +176,7 @@ describe('mock transfers client', () => {
 
 function assertSnapshotAfterMockStop(snapshot: TransferSnapshot): void {
   expect(snapshot.running_jobs).toEqual([]);
-  expect(snapshot.finished_jobs).toEqual(['7']);
+  // Stopped is terminated, not completed: the mock mirrors the real client.
+  expect(snapshot.finished_jobs).toEqual([]);
   expect(snapshot.transferring).toEqual([]);
 }
