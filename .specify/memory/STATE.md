@@ -1,3 +1,10 @@
+## 2026-12-14 — ciclo 178 concluído: docs AGENTS/OBJETIVO/ROADMAP atualizados (PR #563)
+
+- **Merge `[EV]`**: PR #563 mergeado como `d68e106` (2026-12-14T23:55:19Z; `gh pr merge 563 --merge` exit 0). CI heavy verde no head exato `f858cba` (run 49422403346, 9m54s); `docs_gates.sh` 4/4 e `check_secrets.sh` 0 findings no head.
+- **Entregue `[EV]`**: `AGENTS.md`, `OBJETIVO.md` e `ROADMAP.md` atualizados ao estado dos ciclos 164–177 (spec 007 fechada, releases `0.0.5`–`0.0.9`, painel de transferências completo, Tailwind fundação+piloto+`TransfersPanel`), conflito 3-way do ROADMAP resolvido preservando os segmentos dos ciclos 176 e 177.
+- **ACR `[EV]`**: duas rodadas independentes, ambas `correct-with-findings`; tratados 1 HIGH, 6 LOW e 4 advisory; residual: 1 advisory (rótulo de janela do snapshot). Teto de 2 rounds atingido (mudança docs-only de baixo risco).
+- **Estado**: `dev = d68e106`; worktree do ciclo 178 removida e branch apagada local+remoto. Sessão paralela 179 (`readme-rewrite`) ativa em worktree própria, intocada.
+
 ## 2026-12-14 — ciclo 177 concluído: utilities Tailwind no painel de transferências mergeadas em `dev`
 
 - **Merge `[EV]`**: PR #561 mergeado em `dev` como `2646ff1` (heads `e2e05dd`/`4cd6e3a`; CI verde nos dois — runs 49409653737 e 49411462337; tríade completa com evidência em `.specify/validations/tailwind-transfers/`). ACR `correct-with-findings` com o low endereçado (typo na evidência) e a discrepância informacional de claims fechada por este bloco.
