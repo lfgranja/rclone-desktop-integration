@@ -31,12 +31,14 @@ jobs:
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
       # Gate on asset presence, not mere release existence: a release that
-      # exists without its .deb (failed build/upload in an earlier run, or a
-      # release created by the pre-092 workflow) still needs the build, so a
-      # rerun recovers instead of no-opping on an asset-less release. The
+      # exists without its .deb/.rpm (failed build/upload in an earlier run,
+      # or a release created by the pre-092 workflow) still needs the build,
+      # so a rerun recovers instead of no-opping on an asset-less release.
+      # The gate is per format (spec 007): a rerun with the deb present but
+      # the rpm missing still builds and uploads only what is absent. The
       # build runs BEFORE release creation, so a build failure never leaves
       # an empty release behind.
-      - name: Check whether the release already has its deb asset
+      - name: Check whether the release already has its deb and rpm assets
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
@@ -47,16 +49,39 @@ jobs:
           case "$ASSETS" in
             *".deb"*)
               echo "release $TAG already exists with deb asset"
-              echo "needed=false" >> "$GITHUB_OUTPUT"
+              echo "needed_deb=false" >> "$GITHUB_OUTPUT"
               ;;
             *)
-              echo "needed=true" >> "$GITHUB_OUTPUT"
+              echo "needed_deb=true" >> "$GITHUB_OUTPUT"
               ;;
           esac
+          case "$ASSETS" in
+            *".rpm"*)
+              echo "release $TAG already exists with rpm asset"
+              echo "needed_rpm=false" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "needed_rpm=true" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+          case "$ASSETS" in
+            *".deb"*) has_deb=1 ;;
+            *) has_deb=0 ;;
+          esac
+          case "$ASSETS" in
+            *".rpm"*) has_rpm=1 ;;
+            *) has_rpm=0 ;;
+          esac
+          if [ "$has_deb" = 1 ] && [ "$has_rpm" = 1 ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
 
       # Build the Dolphin plugins in a Fedora container (ADR 0007 debt 6
-      # step 2) and stage them under src-tauri resources so the deb ships the
-      # payload; hashes are rechecked against the build's SHA256SUMS.
+      # step 2; fedora:44 oldest-supported base per spec 007) and stage them
+      # under src-tauri resources so the deb/rpm ship the payload; hashes are
+      # rechecked against the build's SHA256SUMS.
       - name: Build Dolphin plugins and stage bundled payload
         if: steps.check.outputs.needed == 'true'
         timeout-minutes: 45
@@ -74,7 +99,7 @@ jobs:
 
       # The steps below mirror the proven deb build in ci.yml (same pins,
       # same apt prerequisites, same build commands) so a freshly created
-      # release carries the installable .deb as an asset from birth.
+      # release carries the installable .deb/.rpm as assets from birth.
       - name: Set up Node.js 22 with npm cache
         if: steps.check.outputs.needed == 'true'
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -120,20 +145,21 @@ jobs:
             libxdo-dev \
             libssl-dev \
             libayatana-appindicator3-dev \
-            librsvg2-dev
+            librsvg2-dev \
+            rpm
 
-      - name: Build deb bundle (bounded, release)
+      - name: Build deb and rpm bundles (bounded, release)
         if: steps.check.outputs.needed == 'true'
         timeout-minutes: 30
         working-directory: apps/desktop
         run: |
           test -d node_modules || npm ci
           npm run build
-          ./node_modules/.bin/tauri build --bundles deb
+          ./node_modules/.bin/tauri build --bundles deb,rpm
 
       # Recovery note: rerun the failed run itself (same SHA) to attach the
-      # deb built from that commit; a newer push with an unchanged version
-      # would upload its own deb onto the older tag's release (--clobber).
+      # bundles built from that commit; a newer push with an unchanged version
+      # would upload its own bundles onto the older tag's release (--clobber).
       - name: Create release if missing
         if: steps.check.outputs.needed == 'true'
         env:
@@ -157,10 +183,19 @@ jobs:
             $PRERELEASE_FLAG
 
       - name: Upload deb asset to the release
-        if: steps.check.outputs.needed == 'true'
+        if: steps.check.outputs.needed_deb == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
           TAG="${{ steps.version.outputs.tag }}"
           gh release upload "$TAG" apps/desktop/src-tauri/target/release/bundle/deb/*.deb --clobber
+
+      - name: Upload rpm asset to the release
+        if: steps.check.outputs.needed_rpm == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          TAG="${{ steps.version.outputs.tag }}"
+          gh release upload "$TAG" apps/desktop/src-tauri/target/release/bundle/rpm/*.rpm --clobber
