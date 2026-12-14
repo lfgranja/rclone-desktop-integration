@@ -80,7 +80,7 @@
       Transferências
     </h2>
   </div>
-  <div class="ds-panel__body transfers__body">
+  <div class="ds-panel__body flex flex-col gap-3">
     {#if store.error}
       <p role="alert">{store.error}</p>
     {:else if store.snapshot.transferring.length === 0 && store.snapshot.running_jobs.length === 0}
@@ -88,13 +88,13 @@
     {/if}
 
     {#if store.snapshot.transferring.length > 0}
-      <ul class="transfers__list">
+      <ul class="flex flex-col gap-2 m-0 p-0 list-none">
         {#each store.snapshot.transferring as entry (entry.name)}
           <li>
             {entry.name}{describeTransfer(entry)}{#if entry.job_id}
               <button
                 type="button"
-                class="transfers__stop"
+                class="min-h-11 px-3 py-2 border border-border rounded-md bg-elevated text-text cursor-pointer disabled:opacity-60 disabled:cursor-default"
                 disabled={store.refreshing || stoppingJobId !== null}
                 aria-label={`Parar transferência ${entry.name}`}
                 onclick={() => void stop(entry.job_id as string)}
@@ -108,13 +108,13 @@
     {/if}
 
     {#if store.snapshot.running_jobs.length > 0}
-      <ul class="transfers__list">
+      <ul class="flex flex-col gap-2 m-0 p-0 list-none">
         {#each store.snapshot.running_jobs as jobId (jobId)}
-          <li class="transfers__job">
+          <li class="flex items-center justify-between gap-2">
             <code>{jobId}</code>
             <button
               type="button"
-              class="transfers__stop"
+              class="min-h-11 px-3 py-2 border border-border rounded-md bg-elevated text-text cursor-pointer disabled:opacity-60 disabled:cursor-default"
               disabled={store.refreshing || stoppingJobId !== null}
               aria-label={`Parar job ${jobId}`}
               onclick={() => void stop(jobId)}
@@ -130,8 +130,8 @@
     {/if}
 
     {#if store.snapshot.finished_jobs.length > 0}
-      <h3 class="transfers__subtitle">Concluídos</h3>
-      <ul class="transfers__list">
+      <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">Concluídos</h3>
+      <ul class="flex flex-col gap-2 m-0 p-0 list-none">
         {#each store.snapshot.finished_jobs as jobId (jobId)}
           <li><code>{jobId}</code> concluído</li>
         {/each}
@@ -139,19 +139,19 @@
     {/if}
 
     {#if store.snapshot.failed_jobs.length > 0}
-      <h3 class="transfers__subtitle">Falharam</h3>
-      <ul class="transfers__list">
+      <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">Falharam</h3>
+      <ul class="flex flex-col gap-2 m-0 p-0 list-none">
         {#each store.snapshot.failed_jobs as jobId (jobId)}
           <li><code>{jobId}</code> falhou</li>
         {/each}
       </ul>
     {/if}
 
-    <h3 class="transfers__subtitle">Cota por remote</h3>
+    <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">Cota por remote</h3>
     {#if quotaEntries.length === 0}
       <p>Nenhuma cota carregada.</p>
     {:else}
-      <ul class="transfers__list">
+      <ul class="flex flex-col gap-2 m-0 p-0 list-none">
         {#each quotaEntries as [fs, quota] (fs)}
           <li><code>{fs}</code> — {describeQuota(quota)}</li>
         {/each}
@@ -160,47 +160,3 @@
   </div>
 </section>
 
-<style>
-  .transfers__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-3);
-  }
-
-  .transfers__subtitle {
-    margin: 0;
-    font-size: var(--ds-text-small);
-    font-weight: 600;
-  }
-
-  .transfers__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .transfers__job {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ds-space-2);
-  }
-
-  .transfers__stop {
-    min-height: var(--ds-touch-target);
-    padding: var(--ds-space-2) var(--ds-space-3);
-    border: 1px solid var(--ds-color-border);
-    border-radius: var(--ds-radius-md);
-    background: var(--ds-color-elevated);
-    color: var(--ds-color-text);
-    cursor: pointer;
-  }
-
-  .transfers__stop:disabled {
-    opacity: 0.6;
-    cursor: default;
-  }
-</style>
