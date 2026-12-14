@@ -6,6 +6,8 @@ export interface TransferView {
   bytes_done?: number;
   size?: number;
   job_id?: string;
+  speed_bps?: number;
+  eta_seconds?: number;
 }
 
 export interface TransferSnapshot {
@@ -102,12 +104,16 @@ export async function listTransfers(): Promise<TransferSnapshot> {
     ) {
       throw new Error('invalid transfers payload');
     }
+    const speedBps = optionalNonNegativeInteger(entry, 'speed_bps', 'invalid transfers payload');
+    const etaSeconds = optionalNonNegativeInteger(entry, 'eta_seconds', 'invalid transfers payload');
     return {
       name: entry.name,
       ...(percentage === undefined ? {} : { percentage }),
       ...(bytesDone === undefined ? {} : { bytes_done: bytesDone }),
       ...(size === undefined ? {} : { size }),
       ...(jobId === undefined ? {} : { job_id: jobId }),
+      ...(speedBps === undefined ? {} : { speed_bps: speedBps }),
+      ...(etaSeconds === undefined ? {} : { eta_seconds: etaSeconds }),
     };
   });
   return { transferring: views, running_jobs: running, finished_jobs: finished };
