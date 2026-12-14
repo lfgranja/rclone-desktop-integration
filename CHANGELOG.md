@@ -2,7 +2,7 @@
 
 ## [0.0.9-alpha] — 2026-12-14
 
-Painel de transferências com gestão completa das cópias: botão **Parar** inline sobre o job vinculado (sem ids fabricados), velocidade reportada e `~eta` nas linhas em curso, e seção **Falharam** para cópias que terminaram com erro (só ids — o texto de erro do daemon nunca é exposto, e uma parada pelo usuário nunca aparece como falha). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 176); a tag `v0.0.9-alpha` é criada pelo workflow de release na promoção a `main`.
+Seção **Falharam** no painel de transferências: cópias assíncronas que terminaram com erro passam a ser listadas por id (retidas na sessão), sem expor o texto de erro do daemon; paradas feitas pelo botão **Parar** nunca aparecem como falha. O botão inline, a velocidade e o `~eta` já haviam sido publicados na `v0.0.8-alpha`. Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 176); a tag `v0.0.9-alpha` é criada pelo workflow de release na promoção a `main`.
 
 ## [0.0.8-alpha] — 2026-12-14
 
