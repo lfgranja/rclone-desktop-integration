@@ -1,3 +1,8 @@
+## 2026-12-14 — ciclo 173 em execução: bump `0.0.8-alpha` + preparação da promoção
+
+- **DoD (registrada antes da execução)**: versão `0.0.8-alpha` sincronizada nos três sítios vivos (`tauri.conf.json` — fonte da tag no `release.yml` —, `Cargo.toml` do crate Tauri e a entrada `rclone-desktop` no `Cargo.lock`) + entrada datada no `CHANGELOG.md`, conforme a política do assess `auto-release-main`. Prova: `verify.sh` + quatro comandos do crate Tauri verdes no head do PR de bump; evidência em `.specify/validations/bump-008/`. Entrega: PR de bump mergeado em `dev` (tríade completa), STATE de encerramento mergeado em `dev`, e PR `dev → main` GREEN escalado ao SWE com o pacote do Anexo D — o agente nunca mescla `main`; o merge do SWE dispara o workflow de release. Consumidor: quem instala `.deb`/`.rpm` — Parar inline (171) e velocidade/ETA (172) só chegam via release.
+- **Estado**: em execução; nenhuma claim `[EV]` até os heads finais.
+
 ## 2026-12-14 — ciclo 172 concluído: velocidade e ETA por transferência mergeados em `dev`
 
 - **Merge `[EV]`**: PR #546 mergeado em `dev` como `d3ff1f8` (head `12b0ec0`; CI verde nos dois heads — runs 49321379947 e 49324938635; tríade completa com evidência em `.specify/validations/transfers-speed-eta/`). ACR `correct-with-findings` com os lows endereçados (`-0.0` normalizado com caso pinado; ponteiro no FR-006 para o registro de converge; humanização de ETA grande fica follow-up opcional nomeado).

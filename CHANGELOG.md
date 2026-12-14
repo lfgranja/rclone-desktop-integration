@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.8-alpha] — 2026-12-14
+
+Painel de transferências completo contra o daemon real: cada linha em curso exibe a velocidade reportada (`1.5 MiB/s`) e o `~eta` quando positivos e válidos na resposta — zero/ausente/malformado não renderiza nada — e ganha botão **Parar** próprio sobre o job vinculado (`TransferView.job_id` derivado do `group: "job/N"`, exposto no DTO e validado no frontend), sem fabricar ids para linhas sem vínculo (ciclos 171–172, PRs #543/#544/#546). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 173); a tag `v0.0.8-alpha` é criada pelo workflow de release na promoção a `main`.
+
 ## [0.0.7-alpha] — 2026-12-14
 
 Painel de transferências contra o rclone real: o snapshot passa a ler só `/core/stats` (o upstream omite `transferring` quando ocioso) e a derivar os jobs paráveis do `group: "job/N"` das transferências em curso, em vez de `/job/list` — que devolve outros nomes e lista cada chamada RC como job, inclusive o próprio poll — e as cópias concluídas passam a aparecer na seção "Concluídos", rastreadas no app via `/job/status` com retenção de sessão (fecha o FR-005 da spec 006; ciclos 167–168, PRs #534 e #536). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 169); a tag `v0.0.7-alpha` é criada pelo workflow de release na promoção a `main`. Sem mudança de formato de DTO; o frontend real fica inalterado (apenas o mock de transferências foi alinhado no ciclo 168).
