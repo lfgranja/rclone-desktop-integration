@@ -14,6 +14,7 @@ export interface TransferSnapshot {
   transferring: TransferView[];
   running_jobs: string[];
   finished_jobs: string[];
+  failed_jobs: string[];
 }
 
 export interface RemoteQuota {
@@ -83,8 +84,14 @@ export async function cancelCopy(): Promise<void> {
 export async function listTransfers(): Promise<TransferSnapshot> {
   const result: unknown = await invoke('list_transfers');
   if (!isRecord(result)) throw new Error('invalid transfers payload');
-  const { transferring, running_jobs: running, finished_jobs: finished } = result;
-  if (!Array.isArray(transferring) || !isStringArray(running) || !isStringArray(finished)) {
+  const { transferring, running_jobs: running, finished_jobs: finished, failed_jobs: failed } =
+    result;
+  if (
+    !Array.isArray(transferring) ||
+    !isStringArray(running) ||
+    !isStringArray(finished) ||
+    !isStringArray(failed)
+  ) {
     throw new Error('invalid transfers payload');
   }
   const views: TransferView[] = transferring.map((entry: unknown) => {
@@ -116,7 +123,12 @@ export async function listTransfers(): Promise<TransferSnapshot> {
       ...(etaSeconds === undefined ? {} : { eta_seconds: etaSeconds }),
     };
   });
-  return { transferring: views, running_jobs: running, finished_jobs: finished };
+  return {
+    transferring: views,
+    running_jobs: running,
+    finished_jobs: finished,
+    failed_jobs: failed,
+  };
 }
 
 /** Stops one transfer job. Stopping is final; this is never a pause. */

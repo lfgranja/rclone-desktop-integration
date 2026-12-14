@@ -52,6 +52,7 @@ const EMPTY_SNAPSHOT: TransferSnapshot = {
   transferring: [],
   running_jobs: [],
   finished_jobs: [],
+  failed_jobs: [],
 };
 
 function cloneSnapshot(snapshot: TransferSnapshot): TransferSnapshot {
@@ -59,6 +60,7 @@ function cloneSnapshot(snapshot: TransferSnapshot): TransferSnapshot {
     transferring: snapshot.transferring.map((entry) => ({ ...entry })),
     running_jobs: [...snapshot.running_jobs],
     finished_jobs: [...snapshot.finished_jobs],
+    failed_jobs: [...snapshot.failed_jobs],
   };
 }
 
@@ -117,8 +119,8 @@ export class MockTransfersClient implements TransfersClient {
     // transferring list ends, covering legacy fixtures without a job link.
     // In multi-job fixtures, unlinked rows stay — the mock cannot attribute
     // them to a job honestly. A stopped job is terminated, never reported
-    // as finished — mirroring the real client, which only surfaces
-    // finished&&success completions.
+    // as finished or failed — mirroring the real client, which only
+    // surfaces success completions and genuine (unstopped) failures.
     const wasSingleRunning = this.#snapshot.running_jobs.length === 1;
     this.#snapshot = {
       transferring: wasSingleRunning
@@ -126,6 +128,7 @@ export class MockTransfersClient implements TransfersClient {
         : this.#snapshot.transferring.filter((entry) => entry.job_id !== jobId),
       running_jobs: this.#snapshot.running_jobs.filter((id) => id !== jobId),
       finished_jobs: this.#snapshot.finished_jobs,
+      failed_jobs: this.#snapshot.failed_jobs,
     };
   }
 
