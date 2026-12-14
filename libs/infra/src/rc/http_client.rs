@@ -31,6 +31,8 @@ const BASE64_ALPHABET: &[u8; 64] =
 /// a long-lived client never accumulates unbounded job history.
 const MAX_TRACKED_JOBS: usize = 50;
 const MAX_FINISHED_JOBS: usize = 50;
+const MAX_FAILED_JOBS: usize = 50;
+const MAX_STOPPED_JOBS: usize = 50;
 /// Per-snapshot cap on `/job/status` probes: serial loopback probes against a
 /// hanging daemon must not stall one snapshot; the rest stay tracked and are
 /// probed by later snapshots, oldest first.
@@ -52,6 +54,13 @@ pub struct HttpRcClient {
     /// Completions already observed (`finished && success`), retained
     /// locally because the daemon expires finished jobs quickly.
     finished_jobs: Mutex<Vec<String>>,
+    /// Failures already observed (`finished && !success` without this
+    /// client's stop), retained like completions so a failed copy does not
+    /// vanish silently. Daemon error text is never stored here.
+    failed_jobs: Mutex<Vec<String>>,
+    /// Jobs this client stopped itself; their termination is the user's
+    /// gesture, never a failure, so they settle unreported.
+    stopped_jobs: Mutex<Vec<String>>,
 }
 
 /// A validated, parsed loopback endpoint.
@@ -82,6 +91,8 @@ impl HttpRcClient {
             expire_proofs: RwLock::new(BTreeMap::new()),
             tracked_jobs: Mutex::new(Vec::new()),
             finished_jobs: Mutex::new(Vec::new()),
+            failed_jobs: Mutex::new(Vec::new()),
+            stopped_jobs: Mutex::new(Vec::new()),
         }
     }
 
@@ -332,11 +343,14 @@ impl HttpRcClient {
     /// canonical ids its own [`Self::operations_copy_file`] issued and probes
     /// `/job/status` for those not visible in `transferring` (bounded per
     /// snapshot). Only `finished && success` is reported as completed;
-    /// errored, stopped or daemon-expired jobs leave tracking unreported
-    /// rather than fabricate a completion, while transient probe failures
-    /// keep the job tracked for the next snapshot. Observed completions are
-    /// retained for this client's lifetime (bounded) because the daemon
-    /// expires finished jobs quickly.
+    /// finished-with-error is reported as failed unless this client stopped
+    /// the job itself (the user's gesture is never a failure). Daemon-unknown
+    /// and malformed verdicts leave tracking unreported rather than
+    /// fabricate an outcome, while transient probe failures keep the job
+    /// tracked for the next snapshot. The daemon's error text is never
+    /// surfaced — only job identifiers. Observed outcomes are retained for
+    /// this client's lifetime (bounded) because the daemon expires finished
+    /// jobs quickly.
     ///
     /// # Errors
     ///
@@ -376,12 +390,11 @@ impl HttpRcClient {
                 }
             }
         }
-        let finished_jobs = self.resolve_finished_copies(&running_jobs);
-        Ok(TransferSnapshot::new(
-            transferring,
-            running_jobs,
-            finished_jobs,
-        ))
+        let (finished_jobs, failed_jobs) = self.resolve_tracked_copies(&running_jobs);
+        Ok(
+            TransferSnapshot::new(transferring, running_jobs, finished_jobs)
+                .with_failed_jobs(failed_jobs),
+        )
     }
 
     /// Stops one job via `/job/stop` (spec 006). Stopping is final; this is
@@ -397,7 +410,27 @@ impl HttpRcClient {
         }
         let body = serde_json::to_vec(&serde_json::json!({ "jobid": job_value(job_id) }))
             .map_err(|_| StatusError::Unavailable)?;
-        self.config_request("/job/stop", &body)?;
+        let Ok((status, _)) = self.config_request_parts("/job/stop", &body) else {
+            return Err(StatusError::Unavailable);
+        };
+        if !(200..300).contains(&status) {
+            return Err(StatusError::Unavailable);
+        }
+        // Remember the stop (canonical form only) so its termination settles
+        // as the user's gesture, never as a failure. Bookkeeping is
+        // fail-soft: a poisoned lock must not fail a stop that succeeded.
+        // Accepted on any 2xx — rclone answers `{}` today, but a non-JSON
+        // success body must not turn a user stop into a reported failure.
+        if let Some(canonical) = canonical_job_id(job_id) {
+            if let Ok(mut stopped) = self.stopped_jobs.lock() {
+                if !stopped.iter().any(|id| id == &canonical) {
+                    stopped.push(canonical);
+                    while stopped.len() > MAX_STOPPED_JOBS {
+                        stopped.remove(0);
+                    }
+                }
+            }
+        }
         Ok(())
     }
 
@@ -414,18 +447,16 @@ impl HttpRcClient {
         };
         let value: Value = serde_json::from_slice(&raw).unwrap_or(Value::Null);
         if status == 200 {
-            return match value.get("finished").and_then(Value::as_bool) {
-                Some(true) => {
-                    if value.get("success").and_then(Value::as_bool) == Some(true) {
-                        ProbeOutcome::Completed
-                    } else {
-                        ProbeOutcome::Terminated
-                    }
-                }
-                Some(false) => ProbeOutcome::StillRunning,
-                // A 200 without a boolean verdict cannot be trusted as
-                // still-running forever; the job leaves tracking unreported.
-                None => ProbeOutcome::Terminated,
+            return match (
+                value.get("finished").and_then(Value::as_bool),
+                value.get("success").and_then(Value::as_bool),
+            ) {
+                (Some(true), Some(true)) => ProbeOutcome::Completed,
+                (Some(true), Some(false)) => ProbeOutcome::Terminated,
+                (Some(false), _) => ProbeOutcome::StillRunning,
+                // A partial verdict proves no outcome; never call it a
+                // failure on a payload the daemon did not complete.
+                _ => ProbeOutcome::Malformed,
             };
         }
         let gone = value
@@ -455,19 +486,29 @@ impl HttpRcClient {
             }
         }
         // Ids are only unique per daemon lifetime: a reissued id must not
-        // still read as completed from before a restart.
+        // still read as completed or failed from before a restart.
         if let Ok(mut finished) = self.finished_jobs.lock() {
             finished.retain(|id| id != job_id);
+        }
+        if let Ok(mut failed) = self.failed_jobs.lock() {
+            failed.retain(|id| id != job_id);
+        }
+        if let Ok(mut stopped) = self.stopped_jobs.lock() {
+            stopped.retain(|id| id != job_id);
         }
     }
 
     /// Settles tracked jobs that are not visible in `transferring`: probes
     /// `/job/status` for up to [`MAX_PROBES_PER_SNAPSHOT`] of them, retains
-    /// observed successes locally, and drops errored, stopped, malformed or
-    /// daemon-unknown jobs unreported. Still-running and transiently-failed
-    /// probes keep their job tracked for a later snapshot. Never fails the
-    /// snapshot — completion bookkeeping must not mask the stats reading.
-    fn resolve_finished_copies(&self, running_jobs: &[String]) -> Vec<String> {
+    /// observed successes and genuine failures locally, and drops jobs this
+    /// client stopped, malformed verdicts and daemon-unknown jobs
+    /// unreported. Still-running and transiently-failed probes keep their
+    /// job tracked for a later snapshot. Never fails the snapshot —
+    /// completion bookkeeping must not mask the stats reading.
+    ///
+    /// Returns `(finished, failed)` session-retained lists; daemon error
+    /// text is classified locally and never stored or surfaced.
+    fn resolve_tracked_copies(&self, running_jobs: &[String]) -> (Vec<String>, Vec<String>) {
         let mut pending: Vec<String> = self.tracked_jobs.lock().map_or_else(
             |_| Vec::new(),
             |tracked| {
@@ -480,31 +521,41 @@ impl HttpRcClient {
         );
         pending.truncate(MAX_PROBES_PER_SNAPSHOT);
         let mut completed: Vec<String> = Vec::new();
-        let mut terminated: Vec<String> = Vec::new();
+        let mut failed_now: Vec<String> = Vec::new();
+        let mut settled: Vec<String> = Vec::new();
         for job_id in &pending {
             match self.job_status_probe(job_id) {
-                ProbeOutcome::Completed => completed.push(job_id.clone()),
-                ProbeOutcome::Terminated | ProbeOutcome::Gone => {
-                    terminated.push(job_id.clone());
+                ProbeOutcome::Completed => {
+                    completed.push(job_id.clone());
+                    settled.push(job_id.clone());
+                }
+                ProbeOutcome::Terminated => {
+                    settled.push(job_id.clone());
+                    // Decide under a fresh lock at classification time: a
+                    // stop landing during the probe window must still win.
+                    let was_stopped = self
+                        .stopped_jobs
+                        .lock()
+                        .is_ok_and(|guard| guard.contains(job_id));
+                    if !was_stopped {
+                        failed_now.push(job_id.clone());
+                    }
+                }
+                ProbeOutcome::Gone | ProbeOutcome::Malformed => {
+                    settled.push(job_id.clone());
                 }
                 ProbeOutcome::StillRunning | ProbeOutcome::Transient => {}
             }
         }
         if let Ok(mut tracked) = self.tracked_jobs.lock() {
-            tracked.retain(|id| !completed.contains(id) && !terminated.contains(id));
+            tracked.retain(|id| !settled.contains(id));
         }
-        let Ok(mut finished) = self.finished_jobs.lock() else {
-            return Vec::new();
-        };
-        for job_id in completed {
-            if !finished.contains(&job_id) {
-                finished.push(job_id);
-            }
+        if let Ok(mut stopped_guard) = self.stopped_jobs.lock() {
+            stopped_guard.retain(|id| !settled.contains(id));
         }
-        while finished.len() > MAX_FINISHED_JOBS {
-            finished.remove(0);
-        }
-        finished.clone()
+        let finished = absorb_settled(&self.finished_jobs, &completed, MAX_FINISHED_JOBS);
+        let failed = absorb_settled(&self.failed_jobs, &failed_now, MAX_FAILED_JOBS);
+        (finished, failed)
     }
 
     /// Returns the quota snapshot for `fs` via `/operations/about` when the
@@ -602,6 +653,8 @@ impl fmt::Debug for HttpRcClient {
             .field("expire_proofs", &"<registry>")
             .field("tracked_jobs", &"<tracked>")
             .field("finished_jobs", &"<finished>")
+            .field("failed_jobs", &"<failed>")
+            .field("stopped_jobs", &"<stopped>")
             .finish()
     }
 }
@@ -873,15 +926,35 @@ fn job_value(job_id: &str) -> Value {
 enum ProbeOutcome {
     /// `finished && success`: report as completed, retain locally.
     Completed,
-    /// Finished with error, stopped, or a malformed verdict: drop unreported.
+    /// Finished with error: report as failed unless this client stopped it.
     Terminated,
     /// Still running at the daemon: keep tracking.
     StillRunning,
     /// The daemon no longer knows the job (expired): drop unreported.
     Gone,
+    /// A 200 without a boolean verdict: drop unreported, never as failure.
+    Malformed,
     /// Probe could not complete (transport or other rejection): keep
     /// tracking and retry on a later snapshot.
     Transient,
+}
+
+/// Absorbs newly settled ids into a session-retained list (deduped, FIFO
+/// capped) and returns its current content; a poisoned lock reports empty
+/// rather than failing the snapshot that carries it.
+fn absorb_settled(list: &Mutex<Vec<String>>, settled: &[String], cap: usize) -> Vec<String> {
+    let Ok(mut guard) = list.lock() else {
+        return Vec::new();
+    };
+    for job_id in settled {
+        if !guard.contains(job_id) {
+            guard.push(job_id.clone());
+        }
+    }
+    while guard.len() > cap {
+        guard.remove(0);
+    }
+    guard.clone()
 }
 
 /// Reads the daemon job id from a transfer's `group` (`"job/42"`), the same

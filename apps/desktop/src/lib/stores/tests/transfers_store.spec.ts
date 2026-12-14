@@ -6,11 +6,12 @@ import {
   type TransfersClient,
 } from '../transfers.svelte';
 
-const EMPTY: TransferSnapshot = { transferring: [], running_jobs: [], finished_jobs: [] };
+const EMPTY: TransferSnapshot = { transferring: [], running_jobs: [], finished_jobs: [], failed_jobs: [] };
 const ONE_JOB: TransferSnapshot = {
   transferring: [{ name: 'a.jpg', percentage: 42, bytes_done: 420, size: 1000 }],
   running_jobs: ['7'],
   finished_jobs: [],
+  failed_jobs: [],
 };
 
 function fakeClient(overrides: Partial<TransfersClient> = {}): TransfersClient {
@@ -145,6 +146,7 @@ describe('transfers store refresh semantics', () => {
         transferring: [],
         running_jobs: [],
         finished_jobs: [jobId],
+        failed_jobs: [],
       };
     });
     const store = createTransfersStore(

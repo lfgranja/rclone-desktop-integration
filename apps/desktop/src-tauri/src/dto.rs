@@ -138,6 +138,7 @@ pub struct TransferSnapshotDto {
     pub transferring: Vec<TransferViewDto>,
     pub running_jobs: Vec<String>,
     pub finished_jobs: Vec<String>,
+    pub failed_jobs: Vec<String>,
 }
 
 impl From<&TransferSnapshot> for TransferSnapshotDto {
@@ -150,6 +151,7 @@ impl From<&TransferSnapshot> for TransferSnapshotDto {
                 .collect(),
             running_jobs: snapshot.running_jobs().to_vec(),
             finished_jobs: snapshot.finished_jobs().to_vec(),
+            failed_jobs: snapshot.failed_jobs().to_vec(),
         }
     }
 }

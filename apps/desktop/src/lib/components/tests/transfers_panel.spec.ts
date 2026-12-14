@@ -9,7 +9,7 @@ import {
   type TransfersStore,
 } from '../../stores/transfers.svelte';
 
-const EMPTY: TransferSnapshot = { transferring: [], running_jobs: [], finished_jobs: [] };
+const EMPTY: TransferSnapshot = { transferring: [], running_jobs: [], finished_jobs: [], failed_jobs: [] };
 
 async function panelWith(
   snapshot: TransferSnapshot,
@@ -30,6 +30,7 @@ describe('TransfersPanel', () => {
         transferring: [{ name: 'a.jpg', percentage: 42, bytes_done: 420, size: 1000 }],
         running_jobs: ['7'],
         finished_jobs: ['9'],
+        failed_jobs: ['13'],
       },
       { 'gdrive:': { total: 1000, used: 400, free: 600, trashed: 10, objects: 3 } },
     );
@@ -38,6 +39,8 @@ describe('TransfersPanel', () => {
     expect(body).toContain('42%');
     expect(body).toContain('>Parar<');
     expect(body).toContain('Concluídos');
+    expect(body).toContain('Falharam');
+    expect(body).toContain('13');
     expect(body).toContain('gdrive:');
     expect(body).toContain('1000 B');
     expect(body).toContain('3 objetos');
@@ -58,6 +61,7 @@ describe('TransfersPanel', () => {
         ],
         running_jobs: ['7'],
         finished_jobs: [],
+        failed_jobs: [],
       },
       { 'gdrive:': { total: 1000, used: 400, free: 600 } },
     );
@@ -107,6 +111,7 @@ describe('TransfersPanel', () => {
       transferring: [{ name: 'a.jpg', percentage: 42 }],
       running_jobs: ['7'],
       finished_jobs: [],
+        failed_jobs: [],
     });
     const store = createTransfersStore(client);
     await store.refresh();
