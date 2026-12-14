@@ -1,6 +1,6 @@
 # rclone-desktop-integration
 
-A local-first desktop app for Linux that shows the live state of your [rclone](https://rclone.org/) VFS mounts — which files are local, remote-only, partial, uploading, or in error — and manages remotes and transfers through rclone's own remote-control (RC) API. Rclone stays the source of truth for configuration, cache, and transfers; this app adds a graphical panel and file-manager integration on top of it.
+A local-first desktop app for Linux (the "VFS Observatory") that shows the live state of your [rclone](https://rclone.org/) VFS mounts — which files are local, remote-only, partial, uploading, or in error — and manages remotes and transfers through rclone's own remote-control (RC) API. Rclone stays the source of truth for configuration, cache, and transfers; this app adds a graphical panel and file-manager integration on top of it.
 
 > **Status:** pre-release (alpha line). Packages are published as GitHub pre-releases; expect changes between releases.
 
@@ -37,7 +37,16 @@ The app talks to rclone over an **authenticated loopback** RC endpoint and refus
 
    Read the [rclone RC security notes](https://rclone.org/rc/) before exposing anything: RC access is comparable to shell access on the host. Keep it on loopback with auth — a bare `--rc` flag, a non-loopback bind, or `--rc-no-auth` is **not** a supported way to run this app.
 
-2. **Point the app at its credential file.** Set `RCLONE_CREDENTIAL_ROOT` to a directory you control (for example `~/.config/rclone-desktop-integration`) containing a file named `rclone-rc` whose entire content is a single UTF-8 line, `username:password`, matching the RC daemon above. Without this variable the app exits with an error. Never commit that file.
+2. **Point the app at its credential file.** Set `RCLONE_CREDENTIAL_ROOT` to a directory you control (for example `~/.config/rclone-desktop-integration`) containing a file named `rclone-rc`. Its content must be exactly `username:password` in UTF-8 — **with no trailing newline**, because the app does not trim the file (an editor-added newline becomes part of the password). Create it without one, for example:
+
+   ```bash
+   export RCLONE_CREDENTIAL_ROOT="$HOME/.config/rclone-desktop-integration"
+   mkdir -p "$RCLONE_CREDENTIAL_ROOT"
+   printf '%s' "$RC_USER:$RC_PASS" > "$RCLONE_CREDENTIAL_ROOT/rclone-rc"
+   chmod 600 "$RCLONE_CREDENTIAL_ROOT/rclone-rc"
+   ```
+
+   The file must be readable by you only: the app refuses credential files that are accessible to group or others. Without `RCLONE_CREDENTIAL_ROOT` the app exits with an error. Never commit that file.
 
 Optional variables:
 

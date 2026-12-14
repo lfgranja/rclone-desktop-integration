@@ -15,3 +15,11 @@
 | 8 | `wc -c -l README.md` | 98 linhas, 7.809 bytes (≪ 500 KiB de truncamento do GitHub) | PASS |
 
 **Não executado**: `verify.sh` completo localmente — mudança docs-only; o gate autoritativo roda no CI do PR (heavy/light paths do ALVO). Fresh-reader walk (assumption do concept) fica como verificação manual do operador/revisor, registrada como `[NV]` residual no validate.
+
+## Adendo — rodada ACR (2026-12-14, head `9dcdbe5` → correção)
+
+Revisor independente (contexto limpo, sem a autoavaliação do autor) achou 2 highs determinísticos + 1 low, todos confirmados nas primárias pelo orquestrador antes da correção:
+
+- **high** `README` omitia o modo do arquivo de credencial: `libs/infra/src/rc/auth.rs` rejeita `mode & 0o077 != 0` (`Permission`); um `0644` típico falhava na 1ª subida. Corrigido: instrução `chmod 600` + "readable by you only".
+- **high** "single UTF-8 line" era inexato: `main.rs` faz `split_once(':')` sem trim e o cliente usa a senha verbatim (`http_client.rs`), logo newline final do editor vira parte da senha e o Basic auth diverge do `rcd`. Corrigido: bytes exatos sem newline final + exemplo `printf '%s'`.
+- **low** FR-001 pedia nomear "VFS Observatory": adicionado à introdução.
