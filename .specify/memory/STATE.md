@@ -1,3 +1,9 @@
+## 2026-12-14 — ciclo 170 concluído: promoção #539 mergeada pelo SWE, `v0.0.7-alpha` publicada e `dev` reconciliado
+
+- **Promoção + release `[EV]`**: SWE mergeou o #539 (`dev → main`) em 2026-12-14T13:21:26Z como `af9b010`; o `release.yml` publicou a pré-release **`v0.0.7-alpha`** às 13:25:11Z (run 49295994653, success) com target `af9b010` e assets `rclone-desktop-integration_0.0.7-alpha_amd64.deb` (3.695.202 B) e `rclone-desktop-integration-0.0.7-alpha-1.x86_64.rpm` (3.701.866 B), verificados via `gh release view`. O satellite CI do push em `main` (`af9b010`) também fechou success.
+- **Reconciliação `[EV]`**: PR #541 (merge `1aca332`; fast-forward de conteúdo zero — `changedFiles: 0`, trees idênticas `d8007e9` dos dois lados; ACR `correct` sem achados). `main` ancestral de `dev` reconferido após o merge (exit 0). Nenhuma promoção pendente; a próxima só nasce com bump, por decisão do SWE a cada leva releasável.
+- **Estado**: ciclo fechado; a publicação deixa de ser `[NV]`. Restam os `[NV]` conhecidos (fork do rclone nos caminhos novos, janela Tauri real) e o R4 formal pendente por decisão evidence-first do SWE.
+
 ## 2026-12-14 — ciclo 169 concluído: bump `0.0.7-alpha` mergeado em `dev`; promoção #539 na fila do SWE
 
 - **Bump `[EV]`**: PR #538 mergeado em `dev` como `94af80e` (head `7334658`; CI heavy verde — run 49282252511 em `e508d07`, run 49284377436 no head final; ACR `correct-with-findings` com os 2 lows endereçados). Versão `0.0.7-alpha` nos três sítios vivos + CHANGELOG datado; nenhuma tag `v0.0.7*` existia antes.
