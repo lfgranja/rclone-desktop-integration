@@ -31,6 +31,10 @@ const BASE64_ALPHABET: &[u8; 64] =
 /// a long-lived client never accumulates unbounded job history.
 const MAX_TRACKED_JOBS: usize = 50;
 const MAX_FINISHED_JOBS: usize = 50;
+/// Per-snapshot cap on `/job/status` probes: serial loopback probes against a
+/// hanging daemon must not stall one snapshot; the rest stay tracked and are
+/// probed by later snapshots, oldest first.
+const MAX_PROBES_PER_SNAPSHOT: usize = 8;
 
 /// HTTP client for the rclone RC endpoint.
 ///
@@ -141,15 +145,31 @@ impl HttpRcClient {
     /// for transport, status or JSON failures. No error detail contains the
     /// endpoint, credential or parameter values.
     fn config_request(&self, path: &str, body: &[u8]) -> Result<Value, StatusError> {
+        let response = self.config_exchange(path, body)?;
+        let body = response_body(&response)?;
+        serde_json::from_slice::<Value>(&body).map_err(|_| StatusError::Unavailable)
+    }
+
+    /// Posts a JSON body like [`Self::config_request`] but returns the raw
+    /// status code and body, letting completion probes tell a daemon
+    /// "job not found" apart from a transient failure. Transport and framing
+    /// failures still surface as [`StatusError`]; body bytes stay local.
+    fn config_request_parts(&self, path: &str, body: &[u8]) -> Result<(u16, Vec<u8>), StatusError> {
+        let response = self.config_exchange(path, body)?;
+        let (status, body) = response_parts(&response)?;
+        Ok((status, body.into_owned()))
+    }
+
+    /// Shared preamble of `config_request*`: endpoint validation before any
+    /// socket, then the raw HTTP exchange.
+    fn config_exchange(&self, path: &str, body: &[u8]) -> Result<Vec<u8>, StatusError> {
         self.validate()?;
         if !self.config.is_loopback() {
             return Err(invalid_config("RC endpoint must be on loopback"));
         }
         let mut endpoint = parse_endpoint(self.config.endpoint())?;
         path.clone_into(&mut endpoint.path);
-        let response = self.exchange(&endpoint, body)?;
-        let body = response_body(&response)?;
-        serde_json::from_slice::<Value>(&body).map_err(|_| StatusError::Unavailable)
+        self.exchange(&endpoint, body)
     }
 
     /// Refreshes the VFS directory listing for `dir` on `fs` via
@@ -310,11 +330,13 @@ impl HttpRcClient {
     ///
     /// Finished history is app-side (FR-005): this client remembers the
     /// canonical ids its own [`Self::operations_copy_file`] issued and probes
-    /// `/job/status` for those not visible in `transferring`. Only
-    /// `finished && success` is reported as completed; errored, stopped or
-    /// daemon-expired jobs leave tracking unreported rather than fabricate a
-    /// completion. Observed completions are retained locally (bounded)
-    /// because the daemon expires finished jobs quickly.
+    /// `/job/status` for those not visible in `transferring` (bounded per
+    /// snapshot). Only `finished && success` is reported as completed;
+    /// errored, stopped or daemon-expired jobs leave tracking unreported
+    /// rather than fabricate a completion, while transient probe failures
+    /// keep the job tracked for the next snapshot. Observed completions are
+    /// retained for this client's lifetime (bounded) because the daemon
+    /// expires finished jobs quickly.
     ///
     /// # Errors
     ///
@@ -371,46 +393,74 @@ impl HttpRcClient {
         Ok(())
     }
 
-    /// Reads one daemon job's verdict via `/job/status` (FR-005 tracking).
-    /// Unknown jobs answer HTTP 500 at the daemon, which surfaces here as
-    /// [`StatusError::Unavailable`] like any other rejected request.
-    fn job_status(&self, job_id: &str) -> Result<JobStatus, StatusError> {
-        let body = serde_json::to_vec(&serde_json::json!({ "jobid": job_value(job_id) }))
-            .map_err(|_| StatusError::Unavailable)?;
-        let value = self.config_request("/job/status", &body)?;
-        Ok(JobStatus {
-            finished: value
-                .get("finished")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
-            success: value
-                .get("success")
-                .and_then(Value::as_bool)
-                .unwrap_or(false),
-        })
+    /// Probes one tracked job via `/job/status` and classifies the verdict
+    /// for completion tracking. The daemon's error text is only matched
+    /// locally ("job not found") and never surfaces anywhere.
+    fn job_status_probe(&self, job_id: &str) -> ProbeOutcome {
+        let Ok(body) = serde_json::to_vec(&serde_json::json!({ "jobid": job_value(job_id) }))
+        else {
+            return ProbeOutcome::Transient;
+        };
+        let Ok((status, raw)) = self.config_request_parts("/job/status", &body) else {
+            return ProbeOutcome::Transient;
+        };
+        let value: Value = serde_json::from_slice(&raw).unwrap_or(Value::Null);
+        if status == 200 {
+            return match value.get("finished").and_then(Value::as_bool) {
+                Some(true) => {
+                    if value.get("success").and_then(Value::as_bool) == Some(true) {
+                        ProbeOutcome::Completed
+                    } else {
+                        ProbeOutcome::Terminated
+                    }
+                }
+                Some(false) => ProbeOutcome::StillRunning,
+                // A 200 without a boolean verdict cannot be trusted as
+                // still-running forever; the job leaves tracking unreported.
+                None => ProbeOutcome::Terminated,
+            };
+        }
+        let gone = value
+            .get("error")
+            .and_then(Value::as_str)
+            .is_some_and(|error| error.contains("job not found"));
+        if gone {
+            ProbeOutcome::Gone
+        } else {
+            ProbeOutcome::Transient
+        }
     }
 
     /// Remembers one app-issued copy job for completion tracking. Tracking
     /// is fail-soft bookkeeping: a poisoned lock skips the insert instead of
     /// failing the copy that already succeeded at the daemon.
     fn track_copy_job(&self, job_id: &str) {
-        let Ok(mut tracked) = self.tracked_jobs.lock() else {
-            return;
-        };
-        if !tracked.iter().any(|id| id == job_id) {
-            tracked.push(job_id.to_owned());
+        {
+            let Ok(mut tracked) = self.tracked_jobs.lock() else {
+                return;
+            };
+            if !tracked.iter().any(|id| id == job_id) {
+                tracked.push(job_id.to_owned());
+            }
+            while tracked.len() > MAX_TRACKED_JOBS {
+                tracked.remove(0);
+            }
         }
-        while tracked.len() > MAX_TRACKED_JOBS {
-            tracked.remove(0);
+        // Ids are only unique per daemon lifetime: a reissued id must not
+        // still read as completed from before a restart.
+        if let Ok(mut finished) = self.finished_jobs.lock() {
+            finished.retain(|id| id != job_id);
         }
     }
 
     /// Settles tracked jobs that are not visible in `transferring`: probes
-    /// `/job/status` for each, retains observed successes locally, and drops
-    /// errored, stopped or daemon-unknown jobs unreported. Never fails the
+    /// `/job/status` for up to [`MAX_PROBES_PER_SNAPSHOT`] of them, retains
+    /// observed successes locally, and drops errored, stopped, malformed or
+    /// daemon-unknown jobs unreported. Still-running and transiently-failed
+    /// probes keep their job tracked for a later snapshot. Never fails the
     /// snapshot — completion bookkeeping must not mask the stats reading.
     fn resolve_finished_copies(&self, running_jobs: &[String]) -> Vec<String> {
-        let pending: Vec<String> = self.tracked_jobs.lock().map_or_else(
+        let mut pending: Vec<String> = self.tracked_jobs.lock().map_or_else(
             |_| Vec::new(),
             |tracked| {
                 tracked
@@ -420,16 +470,16 @@ impl HttpRcClient {
                     .collect()
             },
         );
+        pending.truncate(MAX_PROBES_PER_SNAPSHOT);
         let mut completed: Vec<String> = Vec::new();
         let mut terminated: Vec<String> = Vec::new();
         for job_id in &pending {
-            match self.job_status(job_id) {
-                Ok(status) if status.finished && status.success => {
-                    completed.push(job_id.clone());
+            match self.job_status_probe(job_id) {
+                ProbeOutcome::Completed => completed.push(job_id.clone()),
+                ProbeOutcome::Terminated | ProbeOutcome::Gone => {
+                    terminated.push(job_id.clone());
                 }
-                Ok(status) if status.finished => terminated.push(job_id.clone()),
-                Ok(_) => {}
-                Err(_) => terminated.push(job_id.clone()),
+                ProbeOutcome::StillRunning | ProbeOutcome::Transient => {}
             }
         }
         if let Ok(mut tracked) = self.tracked_jobs.lock() {
@@ -810,11 +860,20 @@ fn job_value(job_id: &str) -> Value {
         .map_or_else(|_| Value::String(job_id.to_owned()), Value::from)
 }
 
-/// The daemon job verdict `/job/status` needs for completion tracking.
+/// How one `/job/status` probe settles a tracked copy.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-struct JobStatus {
-    finished: bool,
-    success: bool,
+enum ProbeOutcome {
+    /// `finished && success`: report as completed, retain locally.
+    Completed,
+    /// Finished with error, stopped, or a malformed verdict: drop unreported.
+    Terminated,
+    /// Still running at the daemon: keep tracking.
+    StillRunning,
+    /// The daemon no longer knows the job (expired): drop unreported.
+    Gone,
+    /// Probe could not complete (transport or other rejection): keep
+    /// tracking and retry on a later snapshot.
+    Transient,
 }
 
 /// Reads the daemon job id from a transfer's `group` (`"job/42"`), the same
@@ -825,16 +884,19 @@ fn job_id_from_group(value: &Value) -> Option<String> {
     canonical_job_id(value.as_str()?.strip_prefix("job/")?)
 }
 
-/// Accepts only canonical positive decimal job ids (`"42"`, `"007"`); empty,
-/// zero and non-numeric values yield `None`.
+/// Accepts only canonical positive decimal job ids, normalized without
+/// leading zeros (`"007"` → `"7"`), so the same daemon job always compares
+/// equal however it was spelled; empty, zero and non-numeric values yield
+/// `None`.
 fn canonical_job_id(raw: &str) -> Option<String> {
-    if raw.is_empty()
-        || !raw.bytes().all(|byte| byte.is_ascii_digit())
-        || raw.bytes().all(|byte| byte == b'0')
-    {
+    if raw.is_empty() || !raw.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
     }
-    Some(raw.to_owned())
+    let normalized = raw.trim_start_matches('0');
+    if normalized.is_empty() {
+        return None;
+    }
+    Some(normalized.to_owned())
 }
 
 /// Reads a percentage from a JSON value, accepting only finite values in
@@ -954,23 +1016,36 @@ fn request_body(paths: &[ManagedPath]) -> Result<Vec<u8>, StatusError> {
 /// [`StatusError::Unavailable`] for malformed or unsuccessful responses,
 /// including a malformed chunk framing.
 fn response_body(response: &[u8]) -> Result<Cow<'_, [u8]>, StatusError> {
-    let separator = response
-        .windows(4)
-        .position(|window| window == &b"\r\n\r\n"[..])
-        .ok_or(StatusError::Unavailable)?;
-    let headers = &response[..separator];
-    let status = status_code(headers)?;
+    let (status, body) = response_parts(response)?;
     if status == 401 || status == 403 {
         return Err(StatusError::Unauthorized);
     }
     if !(200..300).contains(&status) {
         return Err(StatusError::Unavailable);
     }
+    Ok(body)
+}
+
+/// Splits a raw HTTP response into its status code and decoded body without
+/// mapping error statuses: callers that probe (completion tracking) need the
+/// daemon's own verdict bytes to classify the outcome themselves.
+///
+/// # Errors
+///
+/// Returns [`StatusError::Unavailable`] for a malformed header block or a
+/// malformed chunk framing.
+fn response_parts(response: &[u8]) -> Result<(u16, Cow<'_, [u8]>), StatusError> {
+    let separator = response
+        .windows(4)
+        .position(|window| window == &b"\r\n\r\n"[..])
+        .ok_or(StatusError::Unavailable)?;
+    let headers = &response[..separator];
+    let status = status_code(headers)?;
     let body = &response[separator + 4..];
     if is_chunked(headers) {
-        return decode_chunked(body).map(Cow::Owned);
+        return decode_chunked(body).map(|decoded| (status, Cow::Owned(decoded)));
     }
-    Ok(Cow::Borrowed(body))
+    Ok((status, Cow::Borrowed(body)))
 }
 
 /// Returns true when the header block declares chunked transfer encoding.
@@ -1141,7 +1216,11 @@ mod chunked_tests {
     fn job_id_from_group_keeps_only_canonical_positive_ids() {
         let group = |raw: &str| super::job_id_from_group(&serde_json::Value::from(raw));
         assert_eq!(group("job/42"), Some("42".to_owned()));
-        assert_eq!(group("job/007"), Some("007".to_owned()));
+        assert_eq!(
+            group("job/007"),
+            Some("7".to_owned()),
+            "leading zeros normalize to the canonical decimal id"
+        );
         for rejected in [
             "job/", "job/0", "job/00", "job/1/2", "job/abc", "job/-1", "job/ 1", "mygroup", "job",
             "44",

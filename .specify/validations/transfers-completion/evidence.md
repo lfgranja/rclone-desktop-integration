@@ -16,18 +16,26 @@ autenticado `127.0.0.1:5583`, `--bwlimit 1M`, fixtures locais):
 
 ## 2. Desenho `[EV]`
 
-- `operations_copy_file` registra o id **canônico** (sufixo decimal positivo; o
-  `CopyOutcome` devolve o id do daemon como antes) em `tracked_jobs` (teto 50, evicção FIFO).
+- `operations_copy_file` registra o id **canônico** (sufixo decimal positivo,
+  zeros à esquerda normalizados; o `CopyOutcome` devolve o id do daemon como
+  antes) em `tracked_jobs` (teto 50, evicção FIFO). Reemitir um id já
+  concluído (daemon reiniciado) limpa a conclusão retida daquele id.
 - `core_transfer_snapshot` (pós `/core/stats`): para cada rastreado **fora** de
-  `transferring`, sonda `/job/status` uma vez:
-  - `finished && success` ⇒ entra em `finished_jobs` (retenção local, teto 50) e sai do rastreio;
-  - `finished && !success` (erro/parado) ⇒ sai do rastreio **sem** ser reportado;
+  `transferring` (orçamento de 8 sondas por snapshot, do mais antigo; o resto
+  fica para o próximo), sonda `/job/status` uma vez e classifica:
+  - `finished && success` ⇒ entra em `finished_jobs` (retenção **na sessão
+    deste cliente**, teto 50 — não sobrevive a reiniciar o app) e sai do rastreio;
+  - `finished && !success` (erro/parado) ou veredito malformado ⇒ sai do rastreio
+    **sem** ser reportado;
   - ainda rodando sem linhas em `transferring` ⇒ permanece rastreado, sem concluir;
-  - erro de sonda (ex.: daemon expirou o job) ⇒ sai do rastreio sem derrubar o snapshot.
+  - falha transitória da sonda (transporte, HTTP que não é "job not found") ⇒
+    permanece rastreado para a próxima tentativa;
+  - job desconhecido pelo daemon (HTTP 500 "job not found", ex.: expirado) ⇒
+    sai do rastreio sem derrubar o snapshot.
 - Nada rastreado ⇒ nenhuma sonda (snapshot do ciclo 167 intacto: 1 request).
 - Fronteira honesta: só cópias emitidas por **esta instância** do cliente; o daemon expira
   jobs terminados (1 min default), então a conclusão precisa ser sondada dentro da janela —
-  observada uma vez, fica retida no app. Nenhum id é fabricado.
+  observada uma vez, fica retida na sessão. Nenhum id é fabricado.
 
 ## 3. RED → GREEN `[EV]`
 
@@ -44,6 +52,14 @@ Testes novos em `libs/infra/tests/http_parity_actions.rs` (paths de request pina
 | `tracked_copy_unknown_to_daemon_is_dropped_without_failing_snapshot` | HTTP 500 ⇒ snapshot OK, job descartado |
 | `running_tracked_copy_is_not_polled_for_completion` | visível em `transferring` ⇒ nenhuma sonda |
 | `non_canonical_copy_job_id_is_not_tracked` | `jobid:"abc"` ⇒ outcome ecoa, rastreio ignora |
+| `transient_probe_failure_keeps_job_tracked_for_next_snapshot` | HTTP 500 "boom" (não é not-found) ⇒ retém e conclui na retentativa |
+| `malformed_status_verdict_drops_job_unreported` | 200 sem `finished` booleano ⇒ sai do rastreio, sem nova sonda |
+| `probe_budget_settles_oldest_tracked_jobs_first` | 10 rastreados ⇒ 1º snapshot sonda 8 (mais antigos), 2º sonda os 2 restantes |
+| `leading_zero_copy_id_normalizes_and_reissue_clears_completion` | `"007"` ⇒ `"7"` (corpo da sonda pinado); reemissão do id limpa a conclusão retida |
+
+O caso de sucesso também pina o corpo da sonda (`"jobid":2`). O RED acima é do
+conjunto inicial; os casos de orçamento/transitório/malformado/normalização
+entraram com a rodada de correções do ACR (ver §6).
 
 Real-RCD (`--ignored`, roda no CI-heavy): novo `real_rcd_completed_copy_appears_as_finished`
 (cópia de 4 MiB com `--bwlimit 1M` concluída entra em `finished_jobs` em ≤10 s e permanece);
@@ -75,3 +91,15 @@ O adiamento do FR-005 feito no ciclo 167 está resolvido: linha append-only em
   sobre a cópia executada app-side).
 - Erro de cópia assíncrona continua sem superfície própria (o id sai do rastreio; detalhar o
   erro exigiria campo novo no DTO, fora do FR-006 fechado).
+
+## 6. ACR independente (advisory)
+
+Veredito da rodada 1: `correct-with-findings` (sem blocker/major). Tratados no head final:
+
+1. (minor) sondas seriadas sem teto ⇒ orçamento de 8 sondas/snapshot (mais antigos primeiro; resto retido).
+2. (minor) todo erro de sonda descartava o job ⇒ sondas classificadas: "job not found" descarta, transitório retém.
+3. (minor, testes) caminhos sem corpos ⇒ caso de sucesso pina `"jobid":2` no corpo da sonda.
+4. (low) veredito malformado virava "rodando" para sempre ⇒ sem `finished` booleano, sai do rastreio.
+5. (low) `"007"` ≠ `"7"` e reemissão após restart ⇒ normalização decimal + limpeza da conclusão ao rastrear.
+6. (low) mock do frontend marcava parado como concluído ⇒ alinhado (parado sai de running, não entra em finished) com teste atualizado.
+7. (low) "retida no app" exagerava ⇒ retenção é de sessão do cliente, explicitamente.
