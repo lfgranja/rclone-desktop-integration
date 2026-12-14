@@ -159,9 +159,10 @@ fn transfer_snapshot_reads_real_stats_and_derives_running_jobs() {
             Some(2_093_056),
             Some(8_388_608),
             Some("2".to_owned()),
-        )]
+        )
+        .with_speed_and_eta(Some(1_546_640), Some(3))]
         .as_slice(),
-        "each row carries the canonical id of its daemon job"
+        "each row carries its canonical job id and reported rate measures"
     );
     assert_eq!(snapshot.running_jobs(), ["2".to_owned()].as_slice());
     assert!(
@@ -196,6 +197,34 @@ fn transfer_snapshot_rejects_malformed_transferring() {
             .core_transfer_snapshot()
             .expect_err("non-array transferring is malformed"),
         StatusError::Unavailable
+    );
+    assert_eq!(server.join().expect("fake server thread").len(), 1);
+}
+
+#[test]
+fn transfer_snapshot_drops_malformed_speed_and_eta() {
+    let stats = r#"{"transferring":[{"name":"ok.bin","speed":12.9,"eta":7},{"name":"str.bin","speed":"fast","eta":"3"},{"name":"neg.bin","speed":-5,"eta":1.5},{"name":"huge.bin","speed":2e18,"eta":0},{"name":"zero.bin","speed":0,"eta":0},{"name":"negzero.bin","speed":-0.0,"eta":0},{"name":"none.bin"}]}"#;
+    let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", stats)]);
+    let snapshot = client(endpoint)
+        .core_transfer_snapshot()
+        .expect("malformed rate measures degrade to absent, never errors");
+    let rates: Vec<(Option<u64>, Option<u64>)> = snapshot
+        .transferring()
+        .iter()
+        .map(|entry| (entry.speed_bps(), entry.eta_seconds()))
+        .collect();
+    assert_eq!(
+        rates,
+        [
+            (Some(13), Some(7)),
+            (None, None),
+            (None, None),
+            (None, Some(0)),
+            (Some(0), Some(0)),
+            (Some(0), Some(0)),
+            (None, None)
+        ],
+        "speed rounds to whole B/s under the sanity ceiling (-0.0 normalizes to 0); eta stays integer-only"
     );
     assert_eq!(server.join().expect("fake server thread").len(), 1);
 }

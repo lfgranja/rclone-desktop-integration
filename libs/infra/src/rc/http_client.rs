@@ -357,13 +357,19 @@ impl HttpRcClient {
                 continue;
             };
             let job_id = entry.get("group").and_then(job_id_from_group);
-            transferring.push(TransferView::new_with_job_id(
-                name,
-                entry.get("percentage").and_then(json_percentage),
-                entry.get("bytes").and_then(json_u64),
-                entry.get("size").and_then(json_u64),
-                job_id.clone(),
-            ));
+            transferring.push(
+                TransferView::new_with_job_id(
+                    name,
+                    entry.get("percentage").and_then(json_percentage),
+                    entry.get("bytes").and_then(json_u64),
+                    entry.get("size").and_then(json_u64),
+                    job_id.clone(),
+                )
+                .with_speed_and_eta(
+                    entry.get("speed").and_then(json_speed_bps),
+                    entry.get("eta").and_then(json_u64),
+                ),
+            );
             if let Some(job_id) = job_id {
                 if !running_jobs.contains(&job_id) {
                     running_jobs.push(job_id);
@@ -915,6 +921,21 @@ fn json_percentage(value: &Value) -> Option<u8> {
         rest -= 1.0;
     }
     Some(whole)
+}
+
+/// Reads a transfer rate in bytes/second, accepting only finite values in
+/// `0..=1e15` (a sanity ceiling no real endpoint approaches) and rounding to
+/// whole B/s for display — via decimal formatting, never float-to-int casts.
+fn json_speed_bps(value: &Value) -> Option<u64> {
+    const MAX_PLAUSIBLE_BPS: f64 = 1.0e15;
+    let number = value.as_f64()?;
+    if number == 0.0 {
+        return Some(0);
+    }
+    if !number.is_finite() || number < 0.0 || number > MAX_PLAUSIBLE_BPS {
+        return None;
+    }
+    format!("{number:.0}").parse::<u64>().ok()
 }
 
 /// Parses a loopback `http://` endpoint into connection details.

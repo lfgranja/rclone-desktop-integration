@@ -593,6 +593,8 @@ impl RemoteQuota {
 /// within `0..=100`. `job_id` is the opaque daemon identifier of the job
 /// this transfer belongs to (the spec's `TransferJobView` identifier), when
 /// the endpoint linked one; it is what the inline Parar gesture stops.
+/// `speed_bps`/`eta_seconds` are endpoint-reported rate measures when
+/// supplied as valid values; absence is never guessed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransferView {
     name: String,
@@ -600,6 +602,8 @@ pub struct TransferView {
     bytes_done: Option<u64>,
     size: Option<u64>,
     job_id: Option<String>,
+    speed_bps: Option<u64>,
+    eta_seconds: Option<u64>,
 }
 
 impl TransferView {
@@ -631,7 +635,18 @@ impl TransferView {
             bytes_done,
             size,
             job_id,
+            speed_bps: None,
+            eta_seconds: None,
         }
+    }
+
+    /// Attaches endpoint-reported rate measures (whole bytes/second and
+    /// seconds remaining) exactly as supplied; `None` stays `None`.
+    #[must_use]
+    pub fn with_speed_and_eta(mut self, speed_bps: Option<u64>, eta_seconds: Option<u64>) -> Self {
+        self.speed_bps = speed_bps;
+        self.eta_seconds = eta_seconds;
+        self
     }
 
     /// Borrows the transfer name as reported by the endpoint.
@@ -662,6 +677,19 @@ impl TransferView {
     #[must_use]
     pub fn job_id(&self) -> Option<&str> {
         self.job_id.as_deref()
+    }
+
+    /// Endpoint-reported transfer rate in whole bytes/second, when supplied
+    /// as a valid value.
+    #[must_use]
+    pub fn speed_bps(&self) -> Option<u64> {
+        self.speed_bps
+    }
+
+    /// Endpoint-reported seconds remaining, when supplied as a valid value.
+    #[must_use]
+    pub fn eta_seconds(&self) -> Option<u64> {
+        self.eta_seconds
     }
 }
 
