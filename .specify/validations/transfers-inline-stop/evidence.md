@@ -38,14 +38,17 @@ RED de igualdade no adaptador (expectativa antiga `job_id: None` vs. vínculo re
 
 ## 3. Captura de tela: dispensada com justificativa
 
-O botão novo é superfície de UI, mas a venue disponível neste host não produz captura honesta
-dela: a janela Tauri real é `[NV]` (smoke só na CI, sem dirigir este painel) e dirigir o
-painel exigiria daemon real + sessão gráfica interativa, vedada pela ordem de venue do
-roteiro (nada de janela em foreground sem consentimento registrado). O comportamento está
-pinado deterministicamente em três camadas — adaptador (vínculo por linha contra payload
-real), validação TS (aceite/recusa) e renderização SSR do componente (botão presente só com
-vínculo) — mais o fluxo de parada já testado no store desde o ciclo 142. Oportunidade de
-automação futura: estender o smoke Tauri da CI para dirigir o painel com um `rcd` fixture.
+O botão novo é superfície de UI. A venue de captura mock (`?mock=1` + `__transfersPanel`
+via Playwright) existe neste repo e foi o que os ciclos de design usaram — mas a ordem de
+venue do roteiro (Anexo B) veda screenshot de mock como evidência anexada e pede captura do
+app real em desenvolvimento. Para este painel, o app real exigiria daemon ao vivo + janela
+Tauri dirigida, e o smoke de janela da CI não dirige o painel de transferências; abrir
+janela interativa neste host é foreground sem consentimento registrado. Diante disso a
+captura foi dispensada e o comportamento está pinado deterministicamente em três camadas —
+adaptador (vínculo por linha contra payload real), validação TS (aceite/recusa) e
+renderização SSR do componente (botão presente só com vínculo, na linha certa) — mais o
+fluxo de parada já testado no store desde o ciclo 142. Oportunidade de automação futura:
+estender o smoke Tauri da CI para dirigir o painel com um `rcd` fixture e capturar aí.
 
 ## 4. Fronteira
 

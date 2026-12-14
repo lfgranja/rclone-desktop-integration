@@ -112,14 +112,18 @@ export class MockTransfersClient implements TransfersClient {
     if (!this.#snapshot.running_jobs.includes(jobId)) {
       throw new Error('unknown transfer job');
     }
-    // Mock approximation: with a single running job its transfer entries
-    // end with it; multi-job fixtures keep their entries untouched (the
-    // mock has no job-to-entry linkage to do better honestly). A stopped
-    // job is terminated, never reported as finished — mirroring the real
-    // client, which only surfaces finished&&success completions.
+    // Mock approximation: rows linked to the stopped job end with it (the
+    // real daemon stops listing them); with a single running job the whole
+    // transferring list ends, covering legacy fixtures without a job link.
+    // In multi-job fixtures, unlinked rows stay — the mock cannot attribute
+    // them to a job honestly. A stopped job is terminated, never reported
+    // as finished — mirroring the real client, which only surfaces
+    // finished&&success completions.
     const wasSingleRunning = this.#snapshot.running_jobs.length === 1;
     this.#snapshot = {
-      transferring: wasSingleRunning ? [] : this.#snapshot.transferring,
+      transferring: wasSingleRunning
+        ? []
+        : this.#snapshot.transferring.filter((entry) => entry.job_id !== jobId),
       running_jobs: this.#snapshot.running_jobs.filter((id) => id !== jobId),
       finished_jobs: this.#snapshot.finished_jobs,
     };

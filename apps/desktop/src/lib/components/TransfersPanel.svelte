@@ -88,6 +88,7 @@
                 type="button"
                 class="transfers__stop"
                 disabled={store.refreshing || stoppingJobId !== null}
+                aria-label={`Parar transferência ${entry.name}`}
                 onclick={() => void stop(entry.job_id as string)}
               >
                 Parar
@@ -107,6 +108,7 @@
               type="button"
               class="transfers__stop"
               disabled={store.refreshing || stoppingJobId !== null}
+              aria-label={`Parar job ${jobId}`}
               onclick={() => void stop(jobId)}
             >
               Parar
