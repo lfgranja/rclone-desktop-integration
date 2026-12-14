@@ -199,14 +199,18 @@ fn transfer_snapshot_rejects_malformed_transferring() {
 }
 
 #[test]
-fn transfer_snapshot_dedupes_jobs_and_ignores_custom_groups() {
-    let stats = r#"{"transferring":[{"name":"a.bin","group":"job/5"},{"name":"b.bin","group":"job/5"},{"name":"c.bin","group":"mygroup"}]}"#;
+fn transfer_snapshot_dedupes_jobs_in_arrival_order_and_ignores_non_stop_groups() {
+    let stats = r#"{"transferring":[{"name":"a.bin","group":"job/7"},{"name":"b.bin","group":"job/5"},{"name":"c.bin","group":"job/5"},{"name":"d.bin","group":"mygroup"},{"name":"e.bin","group":"job/"},{"name":"f.bin","group":"job/abc"},{"name":"g.bin","group":"job/0"},{"name":"h.bin","group":"job/1/2"},{"name":"i.bin"}]}"#;
     let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", stats)]);
     let snapshot = client(endpoint)
         .core_transfer_snapshot()
-        .expect("custom groups are not job ids");
-    assert_eq!(snapshot.transferring().len(), 3);
-    assert_eq!(snapshot.running_jobs(), ["5".to_owned()].as_slice());
+        .expect("only canonical job/N groups are stoppable ids");
+    assert_eq!(snapshot.transferring().len(), 9);
+    assert_eq!(
+        snapshot.running_jobs(),
+        ["7".to_owned(), "5".to_owned()].as_slice(),
+        "first-seen order is preserved and repeats collapse"
+    );
     assert_eq!(server.join().expect("fake server thread").len(), 1);
 }
 

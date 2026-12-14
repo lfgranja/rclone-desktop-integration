@@ -278,7 +278,7 @@ fn real_rcd_transfer_snapshot_tracks_only_real_transfers() {
         .expect("real rclone returns a job id")
         .to_owned();
 
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(10);
     let mut running = None;
     while Instant::now() < deadline {
         let snapshot = block_on(client.transfer_snapshot()).expect("snapshot during copy");
@@ -304,7 +304,7 @@ fn real_rcd_transfer_snapshot_tracks_only_real_transfers() {
     );
 
     block_on(client.stop_job(&job_id)).expect("stop the copy job");
-    let deadline = Instant::now() + Duration::from_secs(5);
+    let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         let snapshot = block_on(client.transfer_snapshot()).expect("snapshot after stop");
         if !snapshot.running_jobs().iter().any(|id| id == &job_id) {

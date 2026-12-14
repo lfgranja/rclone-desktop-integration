@@ -16,8 +16,9 @@ local de 8 MiB com `--bwlimit 1M`:
   {"speed":1666715.3279199712,"transferring":[{"bytes":2093056,"dstFs":"/tmp/rcd/dst","eta":3,"group":"job/2","name":"big.bin","percentage":24,"size":8388608,"speed":1546640.458455357,"speedAvg":1666711.0237264812,"srcFs":"/tmp/rcd/src"}],"transfers":0}
   ```
 - `/job/list` durante a mesma cópia devolveu `{"finishedIds":[1,3],"jobids":[3,4,1,2],"runningIds":[4,2]}`:
-  o id `4` é **a própria chamada RC que fez o poll**, não uma transferência do usuário; cada
-  chamada RC vira job no daemon e `finishedIds` cresce sem limite.
+  o id `4` é **a própria chamada RC que fez o poll**, não uma transferência do usuário — toda
+  chamada RC vira job no daemon, então `runningIds` sempre contém o poll e `finishedIds` acumula
+  ids de RPC até o daemon expirá-los (`--rc-job-expire-duration`, 1 min por padrão).
 - `/job/stop` no job `2` responde `{}` e a transferência para — logo `group: "job/N"` é o
   identificador parável correto.
 
@@ -52,7 +53,11 @@ ocioso (`libs/infra/tests/real_rcd_integration.rs:255: idle snapshot on real rcd
 | `transfer_snapshot_reads_real_stats_and_derives_running_jobs` | payload upstream capturado, 1 request só, zero `/job/list`, `running_jobs == ["2"]`, sem finished |
 | `transfer_snapshot_tolerates_absent_transferring` | daemon ocioso ⇒ `TransferSnapshot::default()` |
 | `transfer_snapshot_rejects_malformed_transferring` | não-array ⇒ `Unavailable` |
-| `transfer_snapshot_dedupes_jobs_and_ignores_custom_groups` | 2 transferências no mesmo job ⇒ 1 id; `mygroup` ignorado |
+| `transfer_snapshot_dedupes_jobs_in_arrival_order_and_ignores_non_stop_groups` | `job/7` antes de `job/5` ⇒ `["7","5"]`; `job/5` repetido colapsa; `mygroup`, `job/`, `job/abc`, `job/0`, `job/1/2` e entrada sem grupo são ignorados |
+
+No crate (`#[cfg(test)] mod chunked_tests`), `job_id_from_group_keeps_only_canonical_positive_ids`
+pina o parser direto: só sufixo decimal positivo é id parável (`job/007` aceito como canônico,
+`job/0`, `job/00`, `job/-1`, `job/ 1` recusados).
 
 `libs/infra/tests/real_rcd_integration.rs` (ignorado no gate local; roda no CI-heavy com rclone
 de apt):
@@ -92,6 +97,22 @@ test result: ok. 4 passed; 0 failed
   `/core/stats` (endpoint comum aos dois contratos).
 - Follow-up 1: botão Parar **inline por transferência** (hoje por job id listado).
 - Follow-up 2: histórico de conclusão app-side (`job/status` dos ids emitidos pelo app, com
-  retenção limitada) — sem isso, `finished_jobs` permanece vazio de propósito.
+  retenção limitada) — sem isso, `finished_jobs` permanece vazio de propósito e o FR-005 fica
+  adiado (registro append-only em `specs/006-max-parity-experience-rclone/converge.md`).
 - Velocidade/ETA por linha existem no payload mas ficam fora do FR-006 fechado; exigiriam
   delta de spec.
+
+## 6. ACR independente (advisory)
+
+Veredito da rodada 1: `correct-with-findings` (sem blocker/major). Tratados no head final:
+
+1. (minor) "cresce sem limite" era impreciso — o daemon expira jobs (`--rc-job-expire-duration`,
+   1 min default); textos passaram a dizer que o poll sempre aparece em `runningIds` e que
+   `finishedIds` acumula ids de RPC até expirar.
+2. (minor) drift com T004/plan — registrado em `converge.md` (append-only) da spec 006.
+3. (minor) FR-005 adiado explicitamente no mesmo registro (conclusão exige rastreio app-side).
+4. (low) ordem do dedupe e grupos não canônicos agora pinados por teste de integração
+   (`job/7` antes de `job/5`) e teste unitário direto do parser (`job/abc`, `job/0`, `job/`, `job/1/2`).
+5. (low) deadlines do teste real subiram de 5 s para 10 s (job timeout externo de 10 min).
+6. (low) `job_id_from_group` só aceita sufixo decimal positivo; ids que o daemon rejeitaria
+   nunca são exibidos.

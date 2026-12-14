@@ -285,11 +285,14 @@ impl HttpRcClient {
     /// nothing here pauses or resumes.
     ///
     /// `/job/list` is deliberately not consulted. The daemon records a job
-    /// for every RC call — this snapshot's own requests included — so its
-    /// ids describe RPCs rather than user transfers and grow without bound.
-    /// The stoppable job of a transfer is its `group` (`"job/N"`), which is
-    /// what the Parar gesture receives. Finished-job history needs app-side
-    /// tracking and is not promised by this adapter.
+    /// for every RC call — this snapshot's own requests included — so
+    /// `runningIds` always carries the poll itself and `finishedIds` fills
+    /// with RPC ids until the daemon expires them (default 1m); neither
+    /// describes user transfers. The stoppable job of a transfer is its
+    /// `group` (`"job/N"`), which is what the Parar gesture receives.
+    /// Finished-job history needs app-side tracking and is not promised by
+    /// this adapter: `finished_jobs` stays empty by design (FR-005 completion
+    /// is deferred to that tracking, recorded in the spec's converge log).
     ///
     /// # Errors
     ///
@@ -700,11 +703,15 @@ fn json_u64(value: &Value) -> Option<u64> {
 }
 
 /// Reads the daemon job id from a transfer's `group` (`"job/42"`), the same
-/// identifier `/job/stop` accepts. Custom transfer groups are not job ids and
-/// yield `None`; no fabricated id is ever produced.
+/// identifier `/job/stop` accepts. Only canonical positive decimal ids are
+/// kept: custom groups (`mygroup`), empty ids, zero and non-numeric suffixes
+/// yield `None`, so no id the daemon would reject is ever presented.
 fn job_id_from_group(value: &Value) -> Option<String> {
     let job_id = value.as_str()?.strip_prefix("job/")?;
-    if job_id.is_empty() || job_id.contains('/') {
+    if job_id.is_empty() || !job_id.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    if job_id.bytes().all(|byte| byte == b'0') {
         return None;
     }
     Some(job_id.to_owned())
@@ -1008,6 +1015,24 @@ mod chunked_tests {
         );
         assert_eq!(super::json_percentage(&serde_json::Value::from(-1.0)), None);
         assert_eq!(super::json_percentage(&serde_json::Value::Null), None);
+    }
+
+    #[test]
+    fn job_id_from_group_keeps_only_canonical_positive_ids() {
+        let group = |raw: &str| super::job_id_from_group(&serde_json::Value::from(raw));
+        assert_eq!(group("job/42"), Some("42".to_owned()));
+        assert_eq!(group("job/007"), Some("007".to_owned()));
+        for rejected in [
+            "job/", "job/0", "job/00", "job/1/2", "job/abc", "job/-1", "job/ 1", "mygroup", "job",
+            "44",
+        ] {
+            assert_eq!(group(rejected), None, "{rejected} is not a stop id");
+        }
+        assert_eq!(
+            super::job_id_from_group(&serde_json::Value::from(42)),
+            None,
+            "only string groups are parsed"
+        );
     }
 
     #[test]
