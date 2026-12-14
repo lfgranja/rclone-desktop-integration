@@ -13,3 +13,21 @@ Branch: `feature/178-docs-atualizacao`. Execução local na worktree própria,
 
 Passos 5–6 (CI remoto no head exato + ACR independente) são executados sobre o
 PR e registrados no corpo/comentários dele; verde local não substitui check remoto.
+
+## ACR round 1 (independent reviewer, clean context) and fixes
+
+Verdict: **correct-with-findings** (1 HIGH, 3 LOW, 3 advisory). All findings were
+re-verified against primary sources before fixing; fixes applied in the same PR:
+
+| # | Sev | Finding (verified) | Fix |
+|---|---|---|---|
+| 1 | HIGH | `AGENTS.md` said panel adoption pending, contradicting `TransfersPanel` utilities merged in #561 (cycle 177) | now: pilot on `/design-system` + `TransfersPanel` (cycle 177); other panels pending |
+| 2 | LOW | `ROADMAP.md` topology row kept `main...dev = 0 42` from the 2026-12-13 read | `0 10` at the 22:53Z read (`0 12` after #562) |
+| 3 | LOW | Heavy job described as staging deb/rpm: `ci.yml` builds only `--bundles deb`; rpm is built in `release.yml` (`--bundles deb,rpm`) | wording corrected |
+| 4 | LOW | Fedora 44/45 install probes attributed to cycles 149/165 | 149/164 (probes ran in cycle 164, `.specify/validations/platform-installers/evidence.md`) |
+| 5 | ADVISORY | Stale date labels over refreshed content | ROADMAP §1 heading and OBJETIVO §10 labels updated to 2026-12-14 |
+| 6 | ADVISORY | OBJETIVO §9 block stamped a single 22:53Z while including 23:03Z facts | stamped 22:53Z–23:03Z, `origin/dev` 5e51472 with the 22:53Z value noted |
+| 7 | ADVISORY | ROADMAP evidence columns cited old commands (`gh pr view 509`, `gh release view v0.0.4-alpha`) | now #557/#560 and v0.0.9-alpha |
+
+Post-fix local re-run: `docs_gates.sh` 4/4 PASS; `check_secrets.sh` PASS (894 files, 0 findings);
+no conflict markers; no stale claims by grep. Round 2 re-review runs on the new head.
