@@ -22,3 +22,21 @@ Executor: sessão agente, host Fedora 44 + Docker, 2026-12-13T22:40–23:14Z, so
 - **O run real de release em `main`: `[NV]` até a promoção do SWE.** A geração foi provada em container espelho do workflow; o pipeline remoto com o novo gate só roda no merge em `main`.
 - Piso do binário principal segue `ubuntu-latest` rolling — resíduo declarado no plan, não desta fatia.
 - Rollback: reverter workflow/config volta ao mono-`.deb`; o `.rpm` defeituoso (se aparecer) pode ser reconstruído por formato via rerun no mesmo SHA.
+
+## Ciclo 165 — bump `0.0.6-alpha` (head `e6a766e`, 2026-12-14Z)
+
+Executor: sessão agente, worktree `.specify/queue/worktrees/release-006-alpha` sobre `origin/dev` `d0c50a8`, host Fedora 44. Mudança: bump sincronizado `0.0.5-alpha → 0.0.6-alpha` nos três sítios vivos + entrada de CHANGELOG (spec 007, FR-001..FR-003, T001–T006).
+
+| Passo | Comando/ação | Saída observada | Resultado |
+|---|---|---|---|
+| 1 consistência dos três sítios | `grep -n '0\.0\.6-alpha'` em `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`; busca por `0.0.5-alpha` nos mesmos | 1 ocorrência nova por sítio (`tauri.conf.json:4`, `Cargo.toml:5`, `Cargo.lock:2379`); nenhuma `0.0.5-alpha` remanescente | PASS |
+| 2 lock coerente | `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | `Finished` \`dev\` profile em 5m42s, exit 0 | PASS |
+| 3 crate Tauri | `cargo fmt --check`, `cargo clippy --all-targets --locked -D warnings`, `cargo test --locked` | exit 0 nos três; clippy sem warnings; `test` em 3m20s com 97 testes, 0 falhas | PASS |
+| 4 gate autoritativo | `bash verify.sh` na worktree | `verify: PASS`; nextest 244/244 (3 skipped), Python `Ran 34 tests … OK`, Playwright 56/56 (1.6m), secrets 927 arquivos/0 achados | PASS |
+| 5 docs gates | `sh scripts/ci/docs_gates.sh` | sdd-completeness, work-order-dag, task-id-uniqueness e converge-append-only PASS | PASS |
+| 6 remoto | CI heavy + ACR no head do PR | contexts e achados relatados nos comentários do PR, no head exato | `[EV]` no PR |
+| 7 pós-promoção | run do `release.yml` em `main` | `[NV]` até o SWE mesclar a promoção; esperado: tag `v0.0.6-alpha` com assets `.deb` e `.rpm` | `[NV]` |
+
+**Limitações**: o run real de release e o carregamento do plugin em janela Dolphin GUI por versão seguem `[NV]` (prova de instalação/`ldd` na seção do ciclo 164). Nenhuma release/tag/deploy é criada por este bump; a promoção `dev → main` é ato do SWE.
+
+**Rollback**: reverter o bump devolve `0.0.5-alpha` e nada é tagueado; se `v0.0.6-alpha` já existir e um formato falhar, o rerun no mesmo SHA reconstrói e anexa só o ausente (gate por formato).
