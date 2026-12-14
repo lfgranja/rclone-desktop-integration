@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.9-alpha] — 2026-12-14
+
+Painel de transferências com gestão completa das cópias: botão **Parar** inline sobre o job vinculado (sem ids fabricados), velocidade reportada e `~eta` nas linhas em curso, e seção **Falharam** para cópias que terminaram com erro (só ids — o texto de erro do daemon nunca é exposto, e uma parada pelo usuário nunca aparece como falha). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 176); a tag `v0.0.9-alpha` é criada pelo workflow de release na promoção a `main`.
+
 ## [0.0.8-alpha] — 2026-12-14
 
 Painel de transferências completo contra o daemon real: cada linha em curso exibe a velocidade reportada (`1.5 MiB/s`) e o ETA estimado (`~42s`) quando positivos e válidos na resposta — zero/ausente/malformado não renderiza nada — e ganha botão **Parar** próprio sobre o job vinculado (`TransferView.job_id` derivado do `group: "job/N"`, exposto no DTO e validado no frontend), sem fabricar ids para linhas sem vínculo (ciclos 171–172, PRs #543/#544/#546). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 173); a tag `v0.0.8-alpha` é criada pelo workflow de release na promoção a `main`.

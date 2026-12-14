@@ -1,3 +1,8 @@
+## 2026-12-14 — ciclo 176 em execução: bump `0.0.9-alpha` + preparação da promoção
+
+- **DoD (registrada antes da execução)**: versão `0.0.9-alpha` sincronizada nos três sítios vivos (`tauri.conf.json` — fonte da tag no `release.yml` —, `Cargo.toml` do crate Tauri e a entrada `rclone-desktop` no `Cargo.lock`) + entrada datada no `CHANGELOG.md`, conforme a política do assess `auto-release-main`. Prova: `verify.sh` + quatro comandos do crate Tauri verdes no head do PR de bump; evidência em `.specify/validations/bump-009/`. Entrega: PR de bump mergeado em `dev` (tríade completa), STATE de encerramento mergeado em `dev`, e PR `dev → main` GREEN escalado ao SWE com o pacote do Anexo D — o agente nunca mescla `main`; o merge do SWE dispara o workflow de release. Consumidor: quem instala `.deb`/`.rpm` — Parar inline/velocidade/ETA/Falharam (ciclos 171–175) só chegam via release.
+- **Estado**: em execução; nenhuma claim `[EV]` de entrega até os heads finais.
+
 ## 2026-12-14 — ciclo 175 concluído: falha de cópia assíncrona ganhou superfície em `dev`
 
 - **Merge `[EV]`**: PR #553 mergeado em `dev` como `6db52b2` (heads `5a62fa2`/`85bc641`; CI verde nos dois — runs 49364062203 e 49369202289; tríade completa com evidência em `.specify/validations/transfers-failed/`). ACR `correct-with-findings` com os 5 achados endereçados (veredito parcial não-fracassado; parada em 2xx e decidida sob lock fresco; reemissão de id limpa os três registros; fixtures de rejeição isoladas).
