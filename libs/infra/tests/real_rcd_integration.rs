@@ -65,6 +65,10 @@ impl RealRcd {
     }
 
     fn spawn(&mut self) -> Result<(), String> {
+        self.spawn_with(&[])
+    }
+
+    fn spawn_with(&mut self, extra_args: &[&str]) -> Result<(), String> {
         let bin = std::env::var("RCLONE_BIN").unwrap_or_else(|_| "rclone".to_owned());
         let child = Command::new(&bin)
             .args([
@@ -74,6 +78,7 @@ impl RealRcd {
                 "--config",
             ])
             .arg(self.config_path())
+            .args(extra_args)
             .env("RCLONE_RC_USER", USER)
             .env("RCLONE_RC_PASS", PASS)
             .stdin(Stdio::null())
@@ -131,6 +136,10 @@ fn free_port() -> u16 {
 }
 
 fn start_rcd() -> RealRcd {
+    start_rcd_with(&[])
+}
+
+fn start_rcd_with(extra_args: &[&str]) -> RealRcd {
     // The ephemeral port is released before rcd binds it, so another process
     // can win the race. Retry with a fresh port instead of asserting. Each
     // attempt owns its config directory for the whole life of the daemon.
@@ -142,7 +151,7 @@ fn start_rcd() -> RealRcd {
             port: free_port(),
         };
         std::fs::write(rcd.config_path(), "").expect("empty rclone config");
-        match rcd.spawn() {
+        match rcd.spawn_with(extra_args) {
             Ok(()) => return rcd,
             Err(error) => {
                 last_error = error;
@@ -225,4 +234,147 @@ fn real_rcd_disconnect_degrades_then_reconnect_recovers() {
         .expect("rcd restarts on the same config and port");
     let remotes = block_on(client.list_remotes()).expect("rcd answers again after reconnect");
     assert_eq!(remotes, ["probe043"], "config must survive the restart");
+}
+
+#[test]
+#[ignore = "requires the real rclone binary (RCLONE_BIN or PATH); runs in CI"]
+fn real_rcd_transfer_snapshot_tracks_only_real_transfers() {
+    // The bandwidth cap keeps the async copy observable long enough for a
+    // snapshot; an uncapped local copy can finish before the first poll.
+    let rcd = start_rcd_with(&["--bwlimit", "1M"]);
+    let client = rcd.client(PASS);
+    let data = tempdir().expect("tempdir for transfer fixture");
+    let src = data.path().join("src");
+    let dst = data.path().join("dst");
+    std::fs::create_dir_all(&src).expect("create source dir");
+    std::fs::create_dir_all(&dst).expect("create destination dir");
+    std::fs::write(src.join("big.bin"), vec![0_u8; 16 * 1024 * 1024]).expect("write fixture");
+
+    // Ordinary RC calls are daemon jobs too; none may surface as a transfer.
+    block_on(client.list_remotes()).expect("seed an RC job before the snapshot");
+    let idle = block_on(client.transfer_snapshot()).expect("idle snapshot on real rcd");
+    assert!(
+        idle.transferring().is_empty(),
+        "idle daemon must report no transfers: {:?}",
+        idle.transferring()
+    );
+    assert!(
+        idle.running_jobs().is_empty(),
+        "RC calls are not transfers: {:?}",
+        idle.running_jobs()
+    );
+    assert!(
+        idle.finished_jobs().is_empty(),
+        "no finished jobs are promised without app-side tracking: {:?}",
+        idle.finished_jobs()
+    );
+
+    let src_fs = src.to_string_lossy().into_owned();
+    let dst_fs = dst.to_string_lossy().into_owned();
+    let outcome = block_on(client.copy_file(&src_fs, "big.bin", &dst_fs, "big.bin"))
+        .expect("async copy on real rcd");
+    let job_id = outcome
+        .job_id()
+        .expect("real rclone returns a job id")
+        .to_owned();
+
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut running = None;
+    while Instant::now() < deadline {
+        let snapshot = block_on(client.transfer_snapshot()).expect("snapshot during copy");
+        if snapshot.running_jobs().iter().any(|id| id == &job_id) {
+            running = Some(snapshot);
+            break;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    let running = running.expect("the copy job must appear as a running transfer");
+    assert!(
+        running
+            .transferring()
+            .iter()
+            .any(|entry| entry.name() == "big.bin"),
+        "the in-flight file must be listed: {:?}",
+        running.transferring()
+    );
+    assert!(
+        running.finished_jobs().is_empty(),
+        "a running copy is not a finished job: {:?}",
+        running.finished_jobs()
+    );
+
+    block_on(client.stop_job(&job_id)).expect("stop the copy job");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    loop {
+        let snapshot = block_on(client.transfer_snapshot()).expect("snapshot after stop");
+        if !snapshot.running_jobs().iter().any(|id| id == &job_id) {
+            break;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "stopped job must leave the snapshot"
+        );
+        thread::sleep(Duration::from_millis(50));
+    }
+    let settled = block_on(client.transfer_snapshot()).expect("snapshot after stop settles");
+    assert!(
+        !settled.finished_jobs().iter().any(|id| id == &job_id),
+        "a stopped copy is terminated, never a completion: {:?}",
+        settled.finished_jobs()
+    );
+}
+
+#[test]
+#[ignore = "requires the real rclone binary (RCLONE_BIN or PATH); runs in CI"]
+fn real_rcd_completed_copy_appears_as_finished() {
+    // The bandwidth cap keeps the copy observable; without it a small local
+    // copy can finish before the first snapshot and never show as running.
+    let rcd = start_rcd_with(&["--bwlimit", "1M"]);
+    let client = rcd.client(PASS);
+    let data = tempdir().expect("tempdir for completion fixture");
+    let src = data.path().join("src");
+    let dst = data.path().join("dst");
+    std::fs::create_dir_all(&src).expect("create source dir");
+    std::fs::create_dir_all(&dst).expect("create destination dir");
+    std::fs::write(src.join("small.bin"), vec![0_u8; 4 * 1024 * 1024]).expect("write fixture");
+
+    let idle = block_on(client.transfer_snapshot()).expect("idle snapshot on real rcd");
+    assert!(
+        idle.finished_jobs().is_empty(),
+        "nothing issued yet, nothing completed: {:?}",
+        idle.finished_jobs()
+    );
+
+    let src_fs = src.to_string_lossy().into_owned();
+    let dst_fs = dst.to_string_lossy().into_owned();
+    let outcome = block_on(client.copy_file(&src_fs, "small.bin", &dst_fs, "small.bin"))
+        .expect("async copy on real rcd");
+    let job_id = outcome
+        .job_id()
+        .expect("real rclone returns a job id")
+        .to_owned();
+
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut finished = None;
+    while Instant::now() < deadline {
+        let snapshot = block_on(client.transfer_snapshot()).expect("snapshot during copy");
+        if snapshot.finished_jobs().iter().any(|id| id == &job_id) {
+            assert!(
+                !snapshot.running_jobs().iter().any(|id| id == &job_id),
+                "a completed job is no longer running"
+            );
+            finished = Some(snapshot);
+            break;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    let finished = finished.expect("the finished copy must be reported as completed");
+    assert_eq!(finished.finished_jobs(), [job_id.clone()].as_slice());
+
+    let again = block_on(client.transfer_snapshot()).expect("snapshot after completion");
+    assert_eq!(
+        again.finished_jobs(),
+        [job_id].as_slice(),
+        "the completion stays reported after the daemon would expire the job"
+    );
 }
