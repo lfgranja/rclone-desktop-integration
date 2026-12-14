@@ -13,7 +13,7 @@ Parâmetros idênticos antes/depois; screenshots são arquivos locais de trabalh
 | 1 | Screenshot "antes" na base (`797b4d9`) | PNG 295×516, 27.826 bytes | PASS |
 | 2 | Utilities no lugar das 6 regras scoped (`.transfers__body`, `.transfers__subtitle` ×3, `.transfers__list` ×5, `.transfers__job`, `.transfers__stop` ×2 + `:disabled`); bloco `<style>` removido | Classes: `flex flex-col gap-3`; `m-0 text-[length:var(--ds-text-small)] font-semibold`; `flex flex-col gap-2 m-0 p-0 list-none`; `flex items-center justify-between gap-2`; `min-h-11 px-3 py-2 border border-border rounded-md bg-elevated text-text cursor-pointer disabled:opacity-60 disabled:cursor-default` | PASS |
 | 3 | Screenshot "depois" (worktree da fatia) + `compare -metric AE antes depois` | **0 pixels diferentes** (0); ambos 295×516 e 27.826 bytes | PASS |
-| 4 | `svelte-check` / witest painel+store+parity (20) | 0 errors; 20 passed | PASS |
+| 4 | `svelte-check` / vitest painel+store+parity (20) | 0 errors; 20 passed | PASS |
 | 5 | `verify.sh` completo no head | Registrado no corpo do PR no head exato | — |
 
 **Leitura:** a conversão é pixel-idêntica porque os valores são os mesmos por
