@@ -1,3 +1,10 @@
+## 2026-12-14 — ciclo 176 (pós-promoção) concluído: SWE mergeou o #557, `v0.0.9-alpha` publicada e `dev` reconciliado
+
+- **Promoção + release `[EV]`**: SWE mergeou o #557 (`dev → main`) em 2026-12-14T21:13:47Z como `dfb36d7`; o `release.yml` publicou a pré-release **`v0.0.9-alpha`** às 21:18:17Z (run 49394309588, success; satellite CI do push em `main` run 49394312759 também success) com target `dfb36d7` e assets `.deb` (3.696.456 B) + `.rpm` (3.703.131 B), verificados via `gh release view`. A escalada formal preparada não foi postada — o SWE mergeou antes (head `9f3d626` já verde nos runs 49388837615/49388785477).
+- **Correção de escopo `[EV]`**: a ACR da promoção achou as notas da `0.0.9-alpha` mais amplas que o delta real (Parar inline e velocidade/ETA já haviam saído na `v0.0.8-alpha`); o PR #558 (merge `620026b`) corrigiu CHANGELOG e evidência do bump em `dev` — a tag publicada mantém o texto anterior em sua árvore, e a correção vale para o histórico e a próxima release.
+- **Reconciliação `[EV]`**: PR #559 (merge `51ad161`; conteúdo zero além dos docs do #558 já revisados — `changedFiles: 0`, trees conferidas; ACR `correct`). `main` ancestral de `dev` reconferido após o merge (exit 0). Nenhuma promoção pendente.
+- **Estado**: ciclo 176 fechado de ponta a ponta (bump → promoção → release → reconciliação). `[NV]` restantes: fork do rclone, janela Tauri real e R4 formal por decisão evidence-first do SWE.
+
 ## 2026-12-14 — ciclo 176 concluído: bump `0.0.9-alpha` mergeado em `dev`; promoção #557 (após este encerramento) na fila do SWE
 
 - **Bump `[EV]`**: PR #555 mergeado em `dev` como `eb7c50c` (head `1f2c9a9`; CI verde run 49383987894; ACR `correct` sem achados). Versão `0.0.9-alpha` nos três sítios vivos + CHANGELOG datado; nenhuma tag `v0.0.9*` existia antes.
