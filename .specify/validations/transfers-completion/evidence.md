@@ -70,7 +70,7 @@ Saídas:
 
 ```
 cargo test -p rclone-infra --locked --test http_parity_actions
-test result: ok. 20 passed; 0 failed
+test result: ok. 24 passed; 0 failed   # contagem final após os 4 casos da rodada ACR (§6)
 
 cargo test -p rclone-infra --locked --test real_rcd_integration -- --ignored
 test real_rcd_completed_copy_appears_as_finished ... ok
