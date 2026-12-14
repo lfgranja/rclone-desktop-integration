@@ -214,6 +214,221 @@ fn transfer_snapshot_dedupes_jobs_in_arrival_order_and_ignores_non_stop_groups()
     assert_eq!(server.join().expect("fake server thread").len(), 1);
 }
 
+fn request_paths(requests: &[Vec<u8>]) -> Vec<String> {
+    requests
+        .iter()
+        .map(|raw| {
+            let text = String::from_utf8_lossy(raw);
+            text.lines()
+                .next()
+                .unwrap_or_default()
+                .split_whitespace()
+                .nth(1)
+                .unwrap_or_default()
+                .to_owned()
+        })
+        .collect()
+}
+
+#[test]
+fn tracked_copy_completion_appears_finished_and_is_retained_locally() {
+    let idle_stats = r#"{"bytes":0,"checks":0,"errors":0,"eta":null,"speed":0,"transfers":0}"#;
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":2}"#),
+        http_response("200 OK", idle_stats),
+        http_response(
+            "200 OK",
+            r#"{"finished":true,"success":true,"error":"","id":2,"group":"job/2"}"#,
+        ),
+        http_response("200 OK", idle_stats),
+    ]);
+    let http = client(endpoint);
+    let outcome = http
+        .operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("copy should start");
+    assert_eq!(outcome.job_id(), Some("2"));
+
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert_eq!(snapshot.finished_jobs(), ["2".to_owned()].as_slice());
+    assert!(
+        snapshot.running_jobs().is_empty(),
+        "no transferring rows means no running jobs"
+    );
+
+    let again = http
+        .core_transfer_snapshot()
+        .expect("second snapshot reads");
+    assert_eq!(
+        again.finished_jobs(),
+        ["2".to_owned()].as_slice(),
+        "an observed completion stays reported without re-asking the daemon"
+    );
+
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        request_paths(&requests),
+        [
+            "/operations/copyfile",
+            "/core/stats",
+            "/job/status",
+            "/core/stats"
+        ]
+    );
+}
+
+#[test]
+fn tracked_copy_still_running_is_not_finished() {
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":3}"#),
+        http_response("200 OK", r#"{"transfers":0}"#),
+        http_response(
+            "200 OK",
+            r#"{"finished":false,"success":false,"error":"","id":3,"group":"job/3"}"#,
+        ),
+    ]);
+    let http = client(endpoint);
+    http.operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("copy should start");
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert!(
+        snapshot.finished_jobs().is_empty(),
+        "running work is reported through transferring, not as finished"
+    );
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        request_paths(&requests),
+        ["/operations/copyfile", "/core/stats", "/job/status"]
+    );
+}
+
+#[test]
+fn tracked_copy_finished_with_error_leaves_tracking_unreported() {
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":4}"#),
+        http_response("200 OK", r#"{"transfers":0}"#),
+        http_response(
+            "200 OK",
+            r#"{"finished":true,"success":false,"error":"context canceled","id":4,"group":"job/4"}"#,
+        ),
+        http_response("200 OK", r#"{"transfers":0}"#),
+    ]);
+    let http = client(endpoint);
+    http.operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("copy should start");
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert!(
+        snapshot.finished_jobs().is_empty(),
+        "a stopped or failed job is not a completion"
+    );
+    let again = http
+        .core_transfer_snapshot()
+        .expect("second snapshot reads");
+    assert!(
+        again.finished_jobs().is_empty(),
+        "terminated or unknown jobs stay unreported"
+    );
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        request_paths(&requests),
+        [
+            "/operations/copyfile",
+            "/core/stats",
+            "/job/status",
+            "/core/stats"
+        ],
+        "the terminated job must not be polled again"
+    );
+}
+
+#[test]
+fn tracked_copy_unknown_to_daemon_is_dropped_without_failing_snapshot() {
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":9}"#),
+        http_response("200 OK", r#"{"transfers":0}"#),
+        http_response("500 Internal Server Error", r#"{"error":"job not found"}"#),
+        http_response("200 OK", r#"{"transfers":0}"#),
+    ]);
+    let http = client(endpoint);
+    http.operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("copy should start");
+    let snapshot = http
+        .core_transfer_snapshot()
+        .expect("an expired daemon job must not fail the snapshot");
+    assert!(
+        snapshot.finished_jobs().is_empty(),
+        "no completion is reported for this job"
+    );
+    let again = http
+        .core_transfer_snapshot()
+        .expect("second snapshot reads");
+    assert!(
+        again.finished_jobs().is_empty(),
+        "terminated or unknown jobs stay unreported"
+    );
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        request_paths(&requests),
+        [
+            "/operations/copyfile",
+            "/core/stats",
+            "/job/status",
+            "/core/stats"
+        ]
+    );
+}
+
+#[test]
+fn running_tracked_copy_is_not_polled_for_completion() {
+    let stats = r#"{"transferring":[{"name":"big.bin","group":"job/2","percentage":50,"bytes":5,"size":10}],"transfers":1}"#;
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":2}"#),
+        http_response("200 OK", stats),
+    ]);
+    let http = client(endpoint);
+    http.operations_copy_file("src:", "big.bin", "/", "dest/big.bin")
+        .expect("copy should start");
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert_eq!(snapshot.running_jobs(), ["2".to_owned()].as_slice());
+    assert!(
+        snapshot.finished_jobs().is_empty(),
+        "no completion is reported for this job"
+    );
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        request_paths(&requests),
+        ["/operations/copyfile", "/core/stats"],
+        "a job visible in transferring needs no status probe"
+    );
+}
+
+#[test]
+fn non_canonical_copy_job_id_is_not_tracked() {
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":"abc"}"#),
+        http_response("200 OK", r#"{"transfers":0}"#),
+    ]);
+    let http = client(endpoint);
+    let outcome = http
+        .operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("copy should start");
+    assert_eq!(
+        outcome.job_id(),
+        Some("abc"),
+        "the outcome echoes the daemon id"
+    );
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert!(
+        snapshot.finished_jobs().is_empty(),
+        "no completion is reported for this job"
+    );
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        request_paths(&requests),
+        ["/operations/copyfile", "/core/stats"],
+        "only canonical positive ids enter completion tracking"
+    );
+}
+
 #[test]
 fn job_stop_posts_numeric_job_id() {
     let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", "{}")]);

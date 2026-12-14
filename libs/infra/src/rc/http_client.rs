@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
-use std::sync::RwLock;
+use std::sync::{Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use rclone_domain::{
@@ -27,6 +27,10 @@ const DEFAULT_PATH: &str = "/vfs/file-status";
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
 const BASE64_ALPHABET: &[u8; 64] =
     b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+/// Bounds for app-side copy tracking (FR-005): oldest entries evict first, so
+/// a long-lived client never accumulates unbounded job history.
+const MAX_TRACKED_JOBS: usize = 50;
+const MAX_FINISHED_JOBS: usize = 50;
 
 /// HTTP client for the rclone RC endpoint.
 ///
@@ -38,6 +42,12 @@ pub struct HttpRcClient {
     contract: RcContractConfig,
     about_cache: RwLock<BTreeMap<String, (bool, Instant)>>,
     expire_proofs: RwLock<BTreeMap<String, bool>>,
+    /// Canonical ids issued by this client's own copies, awaiting a
+    /// completion verdict from `/job/status` (FR-005, app-side tracking).
+    tracked_jobs: Mutex<Vec<String>>,
+    /// Completions already observed (`finished && success`), retained
+    /// locally because the daemon expires finished jobs quickly.
+    finished_jobs: Mutex<Vec<String>>,
 }
 
 /// A validated, parsed loopback endpoint.
@@ -66,6 +76,8 @@ impl HttpRcClient {
             contract,
             about_cache: RwLock::new(BTreeMap::new()),
             expire_proofs: RwLock::new(BTreeMap::new()),
+            tracked_jobs: Mutex::new(Vec::new()),
+            finished_jobs: Mutex::new(Vec::new()),
         }
     }
 
@@ -251,7 +263,9 @@ impl HttpRcClient {
 
     /// Starts an asynchronous copy of one file via `/operations/copyfile`
     /// (spec 006). The destination filesystem is forwarded verbatim; for a
-    /// local copy the caller supplies `dst_fs = "/"`.
+    /// local copy the caller supplies `dst_fs = "/"`. A canonical job id in
+    /// the response enters this client's completion tracking (FR-005); the
+    /// returned [`CopyOutcome`] is unchanged either way.
     ///
     /// # Errors
     ///
@@ -278,6 +292,9 @@ impl HttpRcClient {
             Value::String(text) if !text.is_empty() => Some(text.clone()),
             _ => None,
         });
+        if let Some(tracked) = job_id.as_deref().and_then(canonical_job_id) {
+            self.track_copy_job(&tracked);
+        }
         Ok(CopyOutcome::new(job_id))
     }
 
@@ -290,9 +307,14 @@ impl HttpRcClient {
     /// with RPC ids until the daemon expires them (default 1m); neither
     /// describes user transfers. The stoppable job of a transfer is its
     /// `group` (`"job/N"`), which is what the Parar gesture receives.
-    /// Finished-job history needs app-side tracking and is not promised by
-    /// this adapter: `finished_jobs` stays empty by design (FR-005 completion
-    /// is deferred to that tracking, recorded in the spec's converge log).
+    ///
+    /// Finished history is app-side (FR-005): this client remembers the
+    /// canonical ids its own [`Self::operations_copy_file`] issued and probes
+    /// `/job/status` for those not visible in `transferring`. Only
+    /// `finished && success` is reported as completed; errored, stopped or
+    /// daemon-expired jobs leave tracking unreported rather than fabricate a
+    /// completion. Observed completions are retained locally (bounded)
+    /// because the daemon expires finished jobs quickly.
     ///
     /// # Errors
     ///
@@ -324,10 +346,11 @@ impl HttpRcClient {
                 }
             }
         }
+        let finished_jobs = self.resolve_finished_copies(&running_jobs);
         Ok(TransferSnapshot::new(
             transferring,
             running_jobs,
-            Vec::new(),
+            finished_jobs,
         ))
     }
 
@@ -342,13 +365,88 @@ impl HttpRcClient {
         if job_id.is_empty() {
             return Err(StatusError::Unavailable);
         }
-        let job_value = job_id
-            .parse::<i64>()
-            .map_or_else(|_| Value::String(job_id.to_owned()), Value::from);
-        let body = serde_json::to_vec(&serde_json::json!({ "jobid": job_value }))
+        let body = serde_json::to_vec(&serde_json::json!({ "jobid": job_value(job_id) }))
             .map_err(|_| StatusError::Unavailable)?;
         self.config_request("/job/stop", &body)?;
         Ok(())
+    }
+
+    /// Reads one daemon job's verdict via `/job/status` (FR-005 tracking).
+    /// Unknown jobs answer HTTP 500 at the daemon, which surfaces here as
+    /// [`StatusError::Unavailable`] like any other rejected request.
+    fn job_status(&self, job_id: &str) -> Result<JobStatus, StatusError> {
+        let body = serde_json::to_vec(&serde_json::json!({ "jobid": job_value(job_id) }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/job/status", &body)?;
+        Ok(JobStatus {
+            finished: value
+                .get("finished")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            success: value
+                .get("success")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+        })
+    }
+
+    /// Remembers one app-issued copy job for completion tracking. Tracking
+    /// is fail-soft bookkeeping: a poisoned lock skips the insert instead of
+    /// failing the copy that already succeeded at the daemon.
+    fn track_copy_job(&self, job_id: &str) {
+        let Ok(mut tracked) = self.tracked_jobs.lock() else {
+            return;
+        };
+        if !tracked.iter().any(|id| id == job_id) {
+            tracked.push(job_id.to_owned());
+        }
+        while tracked.len() > MAX_TRACKED_JOBS {
+            tracked.remove(0);
+        }
+    }
+
+    /// Settles tracked jobs that are not visible in `transferring`: probes
+    /// `/job/status` for each, retains observed successes locally, and drops
+    /// errored, stopped or daemon-unknown jobs unreported. Never fails the
+    /// snapshot — completion bookkeeping must not mask the stats reading.
+    fn resolve_finished_copies(&self, running_jobs: &[String]) -> Vec<String> {
+        let pending: Vec<String> = self.tracked_jobs.lock().map_or_else(
+            |_| Vec::new(),
+            |tracked| {
+                tracked
+                    .iter()
+                    .filter(|id| !running_jobs.contains(id))
+                    .cloned()
+                    .collect()
+            },
+        );
+        let mut completed: Vec<String> = Vec::new();
+        let mut terminated: Vec<String> = Vec::new();
+        for job_id in &pending {
+            match self.job_status(job_id) {
+                Ok(status) if status.finished && status.success => {
+                    completed.push(job_id.clone());
+                }
+                Ok(status) if status.finished => terminated.push(job_id.clone()),
+                Ok(_) => {}
+                Err(_) => terminated.push(job_id.clone()),
+            }
+        }
+        if let Ok(mut tracked) = self.tracked_jobs.lock() {
+            tracked.retain(|id| !completed.contains(id) && !terminated.contains(id));
+        }
+        let Ok(mut finished) = self.finished_jobs.lock() else {
+            return Vec::new();
+        };
+        for job_id in completed {
+            if !finished.contains(&job_id) {
+                finished.push(job_id);
+            }
+        }
+        while finished.len() > MAX_FINISHED_JOBS {
+            finished.remove(0);
+        }
+        finished.clone()
     }
 
     /// Returns the quota snapshot for `fs` via `/operations/about` when the
@@ -444,6 +542,8 @@ impl fmt::Debug for HttpRcClient {
             .field("credential", &"<redacted>")
             .field("about_cache", &"<cached>")
             .field("expire_proofs", &"<registry>")
+            .field("tracked_jobs", &"<tracked>")
+            .field("finished_jobs", &"<finished>")
             .finish()
     }
 }
@@ -702,19 +802,39 @@ fn json_u64(value: &Value) -> Option<u64> {
     }
 }
 
+/// The wire form of a daemon job id: numeric ids stay numeric, anything else
+/// travels as a string so the daemon answers its own fixed error.
+fn job_value(job_id: &str) -> Value {
+    job_id
+        .parse::<i64>()
+        .map_or_else(|_| Value::String(job_id.to_owned()), Value::from)
+}
+
+/// The daemon job verdict `/job/status` needs for completion tracking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct JobStatus {
+    finished: bool,
+    success: bool,
+}
+
 /// Reads the daemon job id from a transfer's `group` (`"job/42"`), the same
 /// identifier `/job/stop` accepts. Only canonical positive decimal ids are
 /// kept: custom groups (`mygroup`), empty ids, zero and non-numeric suffixes
 /// yield `None`, so no id the daemon would reject is ever presented.
 fn job_id_from_group(value: &Value) -> Option<String> {
-    let job_id = value.as_str()?.strip_prefix("job/")?;
-    if job_id.is_empty() || !job_id.bytes().all(|byte| byte.is_ascii_digit()) {
+    canonical_job_id(value.as_str()?.strip_prefix("job/")?)
+}
+
+/// Accepts only canonical positive decimal job ids (`"42"`, `"007"`); empty,
+/// zero and non-numeric values yield `None`.
+fn canonical_job_id(raw: &str) -> Option<String> {
+    if raw.is_empty()
+        || !raw.bytes().all(|byte| byte.is_ascii_digit())
+        || raw.bytes().all(|byte| byte == b'0')
+    {
         return None;
     }
-    if job_id.bytes().all(|byte| byte == b'0') {
-        return None;
-    }
-    Some(job_id.to_owned())
+    Some(raw.to_owned())
 }
 
 /// Reads a percentage from a JSON value, accepting only finite values in
