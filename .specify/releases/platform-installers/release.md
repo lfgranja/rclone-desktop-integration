@@ -2,5 +2,12 @@
 
 - **Slug**: `platform-installers`
 - **Data**: 2026-12-13
-- **Status**: **planned** — sem bump de versão neste ciclo (a versão corrente `0.0.5-alpha` segue publicada); nenhum release/tag/deploy executado. O próximo bump acompanha a promoção `dev → main` que levar esta fatia, com CHANGELOG.
+- **Status (ciclo 164)**: **planned** — sem bump de versão naquele ciclo (a versão então corrente `0.0.5-alpha` seguia publicada); nenhum release/tag/deploy executado. O bump anunciado aqui foi executado no ciclo 165 — ver a seção de execução abaixo.
 - **Rollback**: reverter o workflow/config volta ao comportamento mono-`.deb` anterior; o `.rpm` defeituoso (se aparecer) pode ser reconstruído por formato via rerun no mesmo SHA, sem tocar o `.deb` já publicado.
+
+## Execução do bump — `0.0.6-alpha` (ciclo 165)
+
+- **Status**: bump aplicado na branch `feature/165-release-006-alpha` sobre `d0c50a8`; a promoção `dev → main` é aberta após o merge desta fatia e a URL é registrada no bloco de STATE do ciclo. **Nenhuma release foi executada por este ciclo**: a tag `v0.0.6-alpha` e os assets `.deb`+`.rpm` só passam a existir quando o SWE mesclar a promoção em `main` (o `release.yml` deriva tag e nomes de asset do `tauri.conf.json`). Este arquivo não declara release publicada.
+- **Superfície**: `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml` e a entrada `rclone-desktop` do `Cargo.lock` sincronizados em `0.0.6-alpha`; `CHANGELOG.md` com a entrada `[0.0.6-alpha]` ligando FR-001..FR-003/T001–T006 e o achado `Qt_6.12` do ciclo 149. Roadmap e evidência dos gates em `.specify/validations/platform-installers/{test-roadmap-bump-006.md,evidence.md}`.
+- **Comunicação**: entrada de CHANGELOG + corpo do PR de promoção (assets esperados, riscos e rollback). Sem anúncio externo.
+- **Rollback**: reverter o bump devolve `0.0.5-alpha` e nada é tagueado/anexado por ele; se a release `v0.0.6-alpha` já existir e um formato falhar, rerun no mesmo SHA reconstrói e anexa só o ausente (gate por formato), sem tocar o asset já publicado.
