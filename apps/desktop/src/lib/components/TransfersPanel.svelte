@@ -82,7 +82,18 @@
     {#if store.snapshot.transferring.length > 0}
       <ul class="transfers__list">
         {#each store.snapshot.transferring as entry (entry.name)}
-          <li>{entry.name}{describeTransfer(entry)}</li>
+          <li>
+            {entry.name}{describeTransfer(entry)}{#if entry.job_id}
+              <button
+                type="button"
+                class="transfers__stop"
+                disabled={store.refreshing || stoppingJobId !== null}
+                onclick={() => void stop(entry.job_id as string)}
+              >
+                Parar
+              </button>
+            {/if}
+          </li>
         {/each}
       </ul>
     {/if}

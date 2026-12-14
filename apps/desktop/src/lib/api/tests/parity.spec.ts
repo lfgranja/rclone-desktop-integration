@@ -53,15 +53,29 @@ describe('parity api', () => {
 
   it('listTransfers validates the snapshot shape', async () => {
     invoke.mockResolvedValueOnce({
-      transferring: [{ name: 'a.jpg', percentage: 42, bytes_done: 420, size: 1000 }],
+      transferring: [{ name: 'a.jpg', percentage: 42, bytes_done: 420, size: 1000, job_id: '7' }],
       running_jobs: ['7'],
       finished_jobs: ['3'],
     });
     await expect(listTransfers()).resolves.toEqual({
-      transferring: [{ name: 'a.jpg', percentage: 42, bytes_done: 420, size: 1000 }],
+      transferring: [{ name: 'a.jpg', percentage: 42, bytes_done: 420, size: 1000, job_id: '7' }],
       running_jobs: ['7'],
       finished_jobs: ['3'],
     });
+
+    invoke.mockResolvedValueOnce({
+      transferring: [{ name: 'a.jpg', job_id: true }],
+      running_jobs: [],
+      finished_jobs: [],
+    });
+    await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
+
+    invoke.mockResolvedValueOnce({
+      transferring: [{ name: 'a.jpg', job_id: '' }],
+      running_jobs: [],
+      finished_jobs: [],
+    });
+    await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
     invoke.mockResolvedValueOnce({ transferring: [{ name: 'a.jpg', percentage: 'x' }], running_jobs: [], finished_jobs: [] });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');

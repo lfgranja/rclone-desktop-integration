@@ -590,17 +590,21 @@ impl RemoteQuota {
 ///
 /// This is job-scoped progress from endpoint statistics, not per-path VFS
 /// status: `percentage` is `Some` only when the endpoint supplied a value
-/// within `0..=100`.
+/// within `0..=100`. `job_id` is the opaque daemon identifier of the job
+/// this transfer belongs to (the spec's `TransferJobView` identifier), when
+/// the endpoint linked one; it is what the inline Parar gesture stops.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TransferView {
     name: String,
     percentage: Option<u8>,
     bytes_done: Option<u64>,
     size: Option<u64>,
+    job_id: Option<String>,
 }
 
 impl TransferView {
-    /// Builds one transfer view; out-of-range percentages are dropped.
+    /// Builds one transfer view without a job link; out-of-range percentages
+    /// are dropped.
     #[must_use]
     pub fn new(
         name: impl Into<String>,
@@ -608,11 +612,25 @@ impl TransferView {
         bytes_done: Option<u64>,
         size: Option<u64>,
     ) -> Self {
+        Self::new_with_job_id(name, percentage, bytes_done, size, None)
+    }
+
+    /// Builds one transfer view linked to its daemon job, when the endpoint
+    /// supplied a canonical one; out-of-range percentages are dropped.
+    #[must_use]
+    pub fn new_with_job_id(
+        name: impl Into<String>,
+        percentage: Option<u8>,
+        bytes_done: Option<u64>,
+        size: Option<u64>,
+        job_id: Option<String>,
+    ) -> Self {
         Self {
             name: name.into(),
             percentage: percentage.filter(|value| *value <= 100),
             bytes_done,
             size,
+            job_id,
         }
     }
 
@@ -638,6 +656,12 @@ impl TransferView {
     #[must_use]
     pub fn size(&self) -> Option<u64> {
         self.size
+    }
+
+    /// The opaque daemon job this transfer belongs to, when linked.
+    #[must_use]
+    pub fn job_id(&self) -> Option<&str> {
+        self.job_id.as_deref()
     }
 }
 

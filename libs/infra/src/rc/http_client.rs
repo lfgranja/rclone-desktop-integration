@@ -356,13 +356,15 @@ impl HttpRcClient {
             let Some(name) = entry.get("name").and_then(Value::as_str) else {
                 continue;
             };
-            transferring.push(TransferView::new(
+            let job_id = entry.get("group").and_then(job_id_from_group);
+            transferring.push(TransferView::new_with_job_id(
                 name,
                 entry.get("percentage").and_then(json_percentage),
                 entry.get("bytes").and_then(json_u64),
                 entry.get("size").and_then(json_u64),
+                job_id.clone(),
             ));
-            if let Some(job_id) = entry.get("group").and_then(job_id_from_group) {
+            if let Some(job_id) = job_id {
                 if !running_jobs.contains(&job_id) {
                     running_jobs.push(job_id);
                 }
