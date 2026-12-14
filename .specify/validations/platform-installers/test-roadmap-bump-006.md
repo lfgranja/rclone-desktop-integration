@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | 1 | `grep -n '0\.0\.6-alpha' apps/desktop/src-tauri/{tauri.conf.json,Cargo.toml,Cargo.lock}` e busca por `0.0.5-alpha` nesses três arquivos | 1 ocorrência nova em cada sítio; nenhuma `0.0.5-alpha` remanescente neles | CLI | sim |
 | 2 | `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | exit 0 — `Cargo.lock` coerente com o `Cargo.toml` | CLI | sim |
-| 3 | `cargo fmt --check`, `cargo clippy --all-targets --locked -D warnings`, `cargo test --locked` (crate Tauri) | exit 0 nos quatro comandos | CLI | sim |
+| 3 | `cargo fmt --check`, `cargo clippy --all-targets --locked -D warnings`, `cargo test --locked` (crate Tauri) | exit 0 nos três comandos | CLI | sim |
 | 4 | `bash verify.sh` na worktree | `verify: PASS`, incluindo 56/56 Playwright, pin Python `Ran 34 tests` e secrets | CLI/headless (Playwright headless) | sim |
 | 5 | `sh scripts/ci/docs_gates.sh` | PASS nos quatro gates (sdd-completeness, work-order-dag, task-id-uniqueness, converge-append-only) | CLI | sim |
 | 6 | PR → CI remoto no head exato + ACR independente | contexts verdes no head do PR; achados determinísticos corrigidos | CI remoto | sim |

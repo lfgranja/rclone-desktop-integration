@@ -2,7 +2,7 @@
 
 - **Slug**: `platform-installers`
 - **Data**: 2026-12-13
-- **Status**: **planned** — sem bump de versão neste ciclo (a versão corrente `0.0.5-alpha` segue publicada); nenhum release/tag/deploy executado. O próximo bump acompanha a promoção `dev → main` que levar esta fatia, com CHANGELOG.
+- **Status (ciclo 164)**: **planned** — sem bump de versão naquele ciclo (a versão então corrente `0.0.5-alpha` seguia publicada); nenhum release/tag/deploy executado. O bump anunciado aqui foi executado no ciclo 165 — ver a seção de execução abaixo.
 - **Rollback**: reverter o workflow/config volta ao comportamento mono-`.deb` anterior; o `.rpm` defeituoso (se aparecer) pode ser reconstruído por formato via rerun no mesmo SHA, sem tocar o `.deb` já publicado.
 
 ## Execução do bump — `0.0.6-alpha` (ciclo 165)

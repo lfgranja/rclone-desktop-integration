@@ -2,7 +2,7 @@
 
 ## [0.0.6-alpha] — 2026-12-14
 
-Instalador nativo `.rpm`: a release passa a publicar `.deb` e `.rpm` na mesma tag, com gate por formato (release que já tem um dos dois reconstrói e anexa só o ausente) e o plugin Dolphin recompilado na base Fedora 44 — o artefato carrega em Fedora 44 (Qt 6.11) e 45 (Qt 6.12), fechando o achado `Qt_6.12` da matriz do ciclo 149 (spec 007, FR-001..FR-003, T001–T006). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 165); a tag `v0.0.6-alpha` é criada pelo workflow de release na promoção a `main`. Sem mudança de comportamento na GUI.
+Instalador nativo `.rpm`: a release passa a publicar `.deb` e `.rpm` na mesma tag, com gate por formato (release que já tem um dos dois reconstrói e anexa só o ausente) e o plugin Dolphin recompilado na base Fedora 44 — instalação e resolução de símbolos provadas em Fedora 44 (Qt 6.11) e 45 (Qt 6.12), fechando o achado `Qt_6.12` da matriz do ciclo 149; o carregamento em janela Dolphin real segue `[NV]` (spec 007, FR-001..FR-003, T001–T006). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 165); a tag `v0.0.6-alpha` é criada pelo workflow de release na promoção a `main`. Sem mudança de comportamento na GUI.
 
 ## [0.0.5-alpha] — 2026-12-13
 

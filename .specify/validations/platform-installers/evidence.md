@@ -30,11 +30,11 @@ Executor: sessão agente, worktree `.specify/queue/worktrees/release-006-alpha` 
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
 | 1 consistência dos três sítios | `grep -n '0\.0\.6-alpha'` em `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`; busca por `0.0.5-alpha` nos mesmos | 1 ocorrência nova por sítio (`tauri.conf.json:4`, `Cargo.toml:5`, `Cargo.lock:2379`); nenhuma `0.0.5-alpha` remanescente | PASS |
-| 2 lock coerente | `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | `Finished` \`dev\` profile em 5m42s, exit 0 | PASS |
+| 2 lock coerente | `cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | `Finished` no perfil dev em 5m42s, exit 0 | PASS |
 | 3 crate Tauri | `cargo fmt --check`, `cargo clippy --all-targets --locked -D warnings`, `cargo test --locked` | exit 0 nos três; clippy sem warnings; `test` em 3m20s com 97 testes, 0 falhas | PASS |
 | 4 gate autoritativo | `bash verify.sh` na worktree | `verify: PASS`; nextest 244/244 (3 skipped), Python `Ran 34 tests … OK`, Playwright 56/56 (1.6m), secrets 927 arquivos/0 achados | PASS |
 | 5 docs gates | `sh scripts/ci/docs_gates.sh` | sdd-completeness, work-order-dag, task-id-uniqueness e converge-append-only PASS | PASS |
-| 6 remoto | CI heavy + ACR no head do PR | contexts e achados relatados nos comentários do PR, no head exato | `[EV]` no PR |
+| 6 remoto | CI heavy + ACR no head do PR | observados nos checks/comentários do PR no head exato; este arquivo não antecipa o resultado | `[NV]` até o verde |
 | 7 pós-promoção | run do `release.yml` em `main` | `[NV]` até o SWE mesclar a promoção; esperado: tag `v0.0.6-alpha` com assets `.deb` e `.rpm` | `[NV]` |
 
 **Limitações**: o run real de release e o carregamento do plugin em janela Dolphin GUI por versão seguem `[NV]` (prova de instalação/`ldd` na seção do ciclo 164). Nenhuma release/tag/deploy é criada por este bump; a promoção `dev → main` é ato do SWE.
