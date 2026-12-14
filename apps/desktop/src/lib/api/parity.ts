@@ -98,7 +98,7 @@ export async function listTransfers(): Promise<TransferSnapshot> {
     const jobId = entry.job_id;
     if (
       jobId !== undefined &&
-      (typeof jobId !== 'string' || jobId.length === 0)
+      (typeof jobId !== 'string' || jobId.trim().length === 0)
     ) {
       throw new Error('invalid transfers payload');
     }

@@ -65,6 +65,14 @@ describe('TransfersPanel', () => {
     expect(body).toContain('unlinked.bin');
     // One inline Parar on the linked row plus the jobs-list Parar for job 7.
     expect(body.match(/>Parar</g)).toHaveLength(2);
+    // The inline button belongs to the linked row, not the unlinked one.
+    const linkedAt = body.indexOf('linked.bin');
+    const inlinePararAt = body.indexOf('>Parar<');
+    const unlinkedAt = body.indexOf('unlinked.bin');
+    expect(linkedAt).toBeGreaterThanOrEqual(0);
+    expect(inlinePararAt).toBeGreaterThan(linkedAt);
+    expect(inlinePararAt).toBeLessThan(unlinkedAt);
+    expect(body).toContain('Parar transferência linked.bin');
   });
 
   it('shows explicit unavailability instead of numbers for a quota-less remote', async () => {

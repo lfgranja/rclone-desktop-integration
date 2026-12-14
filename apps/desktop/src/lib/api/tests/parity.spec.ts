@@ -77,6 +77,13 @@ describe('parity api', () => {
     });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
+    invoke.mockResolvedValueOnce({
+      transferring: [{ name: 'a.jpg', job_id: '   ' }],
+      running_jobs: [],
+      finished_jobs: [],
+    });
+    await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
+
     invoke.mockResolvedValueOnce({ transferring: [{ name: 'a.jpg', percentage: 'x' }], running_jobs: [], finished_jobs: [] });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
