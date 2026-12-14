@@ -1,6 +1,6 @@
 ## 2026-12-14 — ciclo 169 concluído: bump `0.0.7-alpha` mergeado em `dev`; promoção #539 na fila do SWE
 
-- **Bump `[EV]`**: PR #538 mergeado em `dev` como `94af80e` (head `7334658`; CI heavy verde no head exato, runs 49282252511 e 49284377436; ACR `correct-with-findings` com os 2 lows endereçados). Versão `0.0.7-alpha` nos três sítios vivos + CHANGELOG datado; nenhuma tag `v0.0.7*` existia antes.
+- **Bump `[EV]`**: PR #538 mergeado em `dev` como `94af80e` (head `7334658`; CI heavy verde — run 49282252511 em `e508d07`, run 49284377436 no head final; ACR `correct-with-findings` com os 2 lows endereçados). Versão `0.0.7-alpha` nos três sítios vivos + CHANGELOG datado; nenhuma tag `v0.0.7*` existia antes.
 - **Promoção `[EV]`**: PR #539 (`dev → main`) aberto sobre `94af80e` com CI verde no head exato (runs 49286538747 na PR e 49286473969 no push em `dev`, ambos success) e ACR `correct-with-findings` (segurança do disparo do `release.yml` confirmada: tag de `tauri.conf.json`, gate por formato `.deb`/`.rpm`, workflow inalterado no diff). `origin/main` (`9b6a46e`) ancestral de `origin/dev`. A escalada formal ao SWE vai como comentário no #539 no head final (este encerramento entra antes dele); **o agente nunca mescla `main`** — o merge do SWE dispara o `release.yml`, que cria a pré-release `v0.0.7-alpha`.
 - **Estado**: ciclo fechado no preparo; publicação `[NV]` até o merge do SWE. Pós-merge esperado: rodada de reconciliação `main → dev` no ciclo seguinte, como de costume.
 
