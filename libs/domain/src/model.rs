@@ -702,10 +702,11 @@ pub struct TransferSnapshot {
     transferring: Vec<TransferView>,
     running_jobs: Vec<String>,
     finished_jobs: Vec<String>,
+    failed_jobs: Vec<String>,
 }
 
 impl TransferSnapshot {
-    /// Builds a snapshot from its parts.
+    /// Builds a snapshot from its parts; failed jobs default to empty.
     #[must_use]
     pub fn new(
         transferring: Vec<TransferView>,
@@ -716,7 +717,16 @@ impl TransferSnapshot {
             transferring,
             running_jobs,
             finished_jobs,
+            failed_jobs: Vec::new(),
         }
+    }
+
+    /// Attaches the session-retained identifiers of copies that terminated
+    /// with error (never the daemon's error text); absence stays absence.
+    #[must_use]
+    pub fn with_failed_jobs(mut self, failed_jobs: Vec<String>) -> Self {
+        self.failed_jobs = failed_jobs;
+        self
     }
 
     /// Borrows the in-flight transfers.
@@ -735,6 +745,13 @@ impl TransferSnapshot {
     #[must_use]
     pub fn finished_jobs(&self) -> &[String] {
         &self.finished_jobs
+    }
+
+    /// Borrows the failed job identifiers (terminated with error, excluding
+    /// jobs this client stopped itself); never carries daemon error text.
+    #[must_use]
+    pub fn failed_jobs(&self) -> &[String] {
+        &self.failed_jobs
     }
 }
 

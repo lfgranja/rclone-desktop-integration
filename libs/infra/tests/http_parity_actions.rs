@@ -358,13 +358,13 @@ fn tracked_copy_still_running_is_not_finished() {
 }
 
 #[test]
-fn tracked_copy_finished_with_error_leaves_tracking_unreported() {
+fn tracked_copy_finished_with_error_is_reported_failed_and_retained() {
     let (endpoint, server) = fake_server_multi(vec![
         http_response("200 OK", r#"{"jobid":4}"#),
         http_response("200 OK", r#"{"transfers":0}"#),
         http_response(
             "200 OK",
-            r#"{"finished":true,"success":false,"error":"context canceled","id":4,"group":"job/4"}"#,
+            r#"{"finished":true,"success":false,"error":"object not found","id":4,"group":"job/4"}"#,
         ),
         http_response("200 OK", r#"{"transfers":0}"#),
     ]);
@@ -374,14 +374,24 @@ fn tracked_copy_finished_with_error_leaves_tracking_unreported() {
     let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
     assert!(
         snapshot.finished_jobs().is_empty(),
-        "a stopped or failed job is not a completion"
+        "a failed job is not a completion"
+    );
+    assert_eq!(
+        snapshot.failed_jobs(),
+        ["4".to_owned()].as_slice(),
+        "the genuine failure is reported as failed, by id only"
+    );
+    assert!(
+        !format!("{:?}", snapshot.failed_jobs()).contains("object not found"),
+        "daemon error text never surfaces in the snapshot"
     );
     let again = http
         .core_transfer_snapshot()
         .expect("second snapshot reads");
-    assert!(
-        again.finished_jobs().is_empty(),
-        "terminated or unknown jobs stay unreported"
+    assert_eq!(
+        again.failed_jobs(),
+        ["4".to_owned()].as_slice(),
+        "an observed failure stays reported without re-asking the daemon"
     );
     let requests = server.join().expect("fake server thread");
     assert_eq!(
@@ -392,7 +402,53 @@ fn tracked_copy_finished_with_error_leaves_tracking_unreported() {
             "/job/status",
             "/core/stats"
         ],
-        "the terminated job must not be polled again"
+        "the settled job must not be polled again"
+    );
+}
+
+#[test]
+fn client_stopped_copy_is_neither_finished_nor_failed() {
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":4}"#),
+        http_response("200 OK", r"{}"),
+        http_response("200 OK", r#"{"transfers":0}"#),
+        http_response(
+            "200 OK",
+            r#"{"finished":true,"success":false,"error":"context canceled","id":4,"group":"job/4"}"#,
+        ),
+        http_response("200 OK", r#"{"transfers":0}"#),
+    ]);
+    let http = client(endpoint);
+    http.operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("copy should start");
+    http.job_stop("4").expect("stop should succeed");
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert!(
+        snapshot.finished_jobs().is_empty(),
+        "the user's stop is not a completion"
+    );
+    assert!(
+        snapshot.failed_jobs().is_empty(),
+        "the user's stop is not a failure either"
+    );
+    let again = http
+        .core_transfer_snapshot()
+        .expect("second snapshot reads");
+    assert!(
+        again.failed_jobs().is_empty() && again.finished_jobs().is_empty(),
+        "the stopped job settles completely unreported"
+    );
+    let requests = server.join().expect("fake server thread");
+    assert_eq!(
+        request_paths(&requests),
+        [
+            "/operations/copyfile",
+            "/job/stop",
+            "/core/stats",
+            "/job/status",
+            "/core/stats"
+        ],
+        "the stopped job must not be polled again after settling"
     );
 }
 
@@ -539,8 +595,8 @@ fn malformed_status_verdict_drops_job_unreported() {
         .expect("copy should start");
     let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
     assert!(
-        snapshot.finished_jobs().is_empty(),
-        "a verdict without a boolean finished proves no completion"
+        snapshot.finished_jobs().is_empty() && snapshot.failed_jobs().is_empty(),
+        "a verdict without a boolean finished proves no outcome at all"
     );
     let again = http
         .core_transfer_snapshot()

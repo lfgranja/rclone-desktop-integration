@@ -337,6 +337,11 @@ fn real_rcd_transfer_snapshot_tracks_only_real_transfers() {
         "a stopped copy is terminated, never a completion: {:?}",
         settled.finished_jobs()
     );
+    assert!(
+        !settled.failed_jobs().iter().any(|id| id == &job_id),
+        "a copy stopped through this client is the user's gesture, never a failure: {:?}",
+        settled.failed_jobs()
+    );
 }
 
 #[test]
@@ -391,5 +396,61 @@ fn real_rcd_completed_copy_appears_as_finished() {
         again.finished_jobs(),
         [job_id].as_slice(),
         "the completion stays reported after the daemon would expire the job"
+    );
+}
+
+#[test]
+#[ignore = "requires the real rclone binary (RCLONE_BIN or PATH); runs in CI"]
+fn real_rcd_failed_copy_appears_as_failed() {
+    let rcd = start_rcd();
+    let client = rcd.client(PASS);
+    let data = tempdir().expect("tempdir for failure fixture");
+    let dst = data.path().join("dst");
+    std::fs::create_dir_all(&dst).expect("create destination dir");
+    let missing_src = data.path().join("nope").to_string_lossy().into_owned();
+    let dst_fs = dst.to_string_lossy().into_owned();
+
+    let idle = block_on(client.transfer_snapshot()).expect("idle snapshot on real rcd");
+    assert!(
+        idle.failed_jobs().is_empty(),
+        "nothing issued yet, nothing failed: {:?}",
+        idle.failed_jobs()
+    );
+
+    // A missing source object fails the async job on the daemon; the client
+    // learns of it only through /job/status, without any error text.
+    let outcome = block_on(client.copy_file(&missing_src, "missing.bin", &dst_fs, "missing.bin"))
+        .expect("async copy of a missing object starts");
+    let job_id = outcome
+        .job_id()
+        .expect("real rclone returns a job id")
+        .to_owned();
+
+    let deadline = Instant::now() + Duration::from_secs(10);
+    let mut failed = None;
+    while Instant::now() < deadline {
+        let snapshot = block_on(client.transfer_snapshot()).expect("snapshot after failure");
+        if snapshot.failed_jobs().iter().any(|id| id == &job_id) {
+            assert!(
+                !snapshot.finished_jobs().iter().any(|id| id == &job_id),
+                "a failed job is not a completion"
+            );
+            failed = Some(snapshot);
+            break;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    let failed = failed.expect("the failed copy must be reported as failed");
+    assert_eq!(failed.failed_jobs(), [job_id.clone()].as_slice());
+    assert!(
+        !format!("{:?}", failed.failed_jobs()).contains("object not found"),
+        "daemon error text never surfaces in the snapshot"
+    );
+
+    let again = block_on(client.transfer_snapshot()).expect("snapshot after failure settles");
+    assert_eq!(
+        again.failed_jobs(),
+        [job_id].as_slice(),
+        "the failure stays reported after the daemon would expire the job"
     );
 }

@@ -138,6 +138,15 @@
       </ul>
     {/if}
 
+    {#if store.snapshot.failed_jobs.length > 0}
+      <h3 class="transfers__subtitle">Falharam</h3>
+      <ul class="transfers__list">
+        {#each store.snapshot.failed_jobs as jobId (jobId)}
+          <li><code>{jobId}</code> falhou</li>
+        {/each}
+      </ul>
+    {/if}
+
     <h3 class="transfers__subtitle">Cota por remote</h3>
     {#if quotaEntries.length === 0}
       <p>Nenhuma cota carregada.</p>
