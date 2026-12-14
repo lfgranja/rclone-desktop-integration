@@ -1,3 +1,8 @@
+## 2026-12-14 — ciclo 177 em execução: utilities Tailwind no painel de transferências
+
+- **DoD (registrada antes da execução)**: as seis regras scoped do `TransfersPanel` (`.transfers__body`, `.transfers__subtitle`, `.transfers__list`, `.transfers__job`, `.transfers__stop` + `:disabled`) viram utilities Tailwind com valores idênticos aos tokens `--ds-*` (escala de espaçamento, `text-[length:var(--ds-text-small)]`, cores/raio via ponte `@theme`, `min-h-11` = `--ds-touch-target`), e o bloco `<style>` é removido. Prova no padrão do piloto do ciclo 153: par antes/depois pixel-idêntico via Playwright headless com estado mock determinístico injetado por `__transfersPanel` (`compare -metric AE` = 0; screenshots não versionados, métrica na evidência), mais `svelte-check`/unitários no `verify.sh` e evidência em `.specify/validations/tailwind-transfers/`. Fronteira: somente este painel — demais painéis de operação, shadcn-svelte/`cn()`, lucide e o escopo `@source` ficam para as fatias seguintes da dívida 4 da ADR 0007.
+- **Estado**: em execução; nenhuma claim `[EV]` até o head final.
+
 ## 2026-12-14 — ciclo 176 (pós-promoção) concluído: SWE mergeou o #557, `v0.0.9-alpha` publicada e `dev` reconciliado
 
 - **Promoção + release `[EV]`**: SWE mergeou o #557 (`dev → main`) em 2026-12-14T21:13:47Z como `dfb36d7`; o `release.yml` publicou a pré-release **`v0.0.9-alpha`** às 21:18:17Z (run 49394309588, success; satellite CI do push em `main` run 49394312759 também success) com target `dfb36d7` e assets `.deb` (3.696.456 B) + `.rpm` (3.703.131 B), verificados via `gh release view`. A escalada formal preparada não foi postada — o SWE mergeou antes (head `9f3d626` já verde nos runs 49388837615/49388785477).
