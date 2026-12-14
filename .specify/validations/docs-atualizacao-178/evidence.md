@@ -31,3 +31,19 @@ re-verified against primary sources before fixing; fixes applied in the same PR:
 
 Post-fix local re-run: `docs_gates.sh` 4/4 PASS; `check_secrets.sh` PASS (894 files, 0 findings);
 no conflict markers; no stale claims by grep. Round 2 re-review runs on the new head.
+
+## ACR round 2 (new head, clean context) and residual notes
+
+Verdict: **correct-with-findings** (0 blocker, 0 high, 3 LOW, 2 ADVISORY) — round cap (2) reached for this
+low-risk docs change. Deterministic LOWs fixed in the final commit without a further re-review round
+(findings are advisory; none was a blocker):
+
+| # | Sev | Finding (verified) | Fix |
+|---|---|---|---|
+| 1 | LOW | `AGENTS.md` said a rerun "builds/uploads only the missing" bundle; `release.yml` rebuilds both (`--bundles deb,rpm`) and only uploads per format | corrected |
+| 2 | LOW | `gh pr view 557,560` is not a valid invocation | split into `gh pr view 557`; `gh pr view 560` |
+| 3 | LOW | CHANGELOG cycle list missed `0.0.5-alpha` (cycle 157) | list now 146/157/165/169/173/176 |
+| 4 | ADVISORY | Overlay-setup dismissal attributed to ADR 0008; its authority is ADR 0006 | ADR 0006 cited (0008 keeps the store-wiring exception) |
+| 5 | ADVISORY | Snapshot rows carry 22:53Z values inside a 22:53–23:03Z window label | documented residual: the range label and the post-#562 note make the attribution explicit |
+
+Residual (not fixed): advisory #5 only. No blocker or high finding remained in either round.
