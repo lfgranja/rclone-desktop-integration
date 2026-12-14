@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.7-alpha] — 2026-12-14
+
+Painel de transferências contra o rclone real: o snapshot passa a ler só `/core/stats` (o upstream omite `transferring` quando ocioso) e a derivar os jobs paráveis do `group: "job/N"` das transferências em curso, em vez de `/job/list` — que devolve outros nomes e lista cada chamada RC como job, inclusive o próprio poll — e as cópias concluídas passam a aparecer na seção "Concluídos", rastreadas no app via `/job/status` com retenção de sessão (fecha o FR-005 da spec 006; ciclos 167–168, PRs #534 e #536). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 169); a tag `v0.0.7-alpha` é criada pelo workflow de release na promoção a `main`. Sem mudança de formato de DTO ou de frontend.
+
 ## [0.0.6-alpha] — 2026-12-14
 
 Instalador nativo `.rpm`: a release passa a publicar `.deb` e `.rpm` na mesma tag, com gate por formato (release que já tem um dos dois reconstrói e anexa só o ausente) e o plugin Dolphin recompilado na base Fedora 44 — instalação e resolução de símbolos provadas em Fedora 44 (Qt 6.11) e 45 (Qt 6.12), fechando o achado `Qt_6.12` da matriz do ciclo 149; o carregamento em janela Dolphin real segue `[NV]` (spec 007, FR-001..FR-003, T001–T006). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 165); a tag `v0.0.6-alpha` é criada pelo workflow de release na promoção a `main`. Sem mudança de comportamento na GUI.

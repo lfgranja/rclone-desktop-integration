@@ -1,3 +1,8 @@
+## 2026-12-14 — ciclo 169 em execução: bump `0.0.7-alpha` + preparação da promoção
+
+- **DoD (registrada antes da execução)**: versão `0.0.7-alpha` sincronizada nos três sítios vivos (`apps/desktop/src-tauri/tauri.conf.json` — fonte da tag no `release.yml` —, `Cargo.toml` do crate Tauri e a entrada `rclone-desktop` no `Cargo.lock`) + entrada datada no `CHANGELOG.md`, conforme a política do assess `auto-release-main` (bump + CHANGELOG obrigatórios por promoção com mudança releasável). Prova: `verify.sh` + quatro comandos do crate Tauri verdes no head do PR de bump; evidência em `.specify/validations/bump-007/`. Entrega: PR de bump mergeado em `dev` (tríade completa) e PR `dev → main` GREEN escalado ao SWE com o pacote do Anexo D — o agente nunca mescla `main`; o merge do SWE dispara o workflow de release. Consumidor: quem instala `.deb`/`.rpm` — as correções dos ciclos 167–168 só chegam via release.
+- **Estado**: em execução; nenhuma claim `[EV]` até os heads finais.
+
 ## 2026-12-14 — ciclo 168 concluído: conclusão de cópias rastreada no app mergeada em `dev` (FR-005 fechado)
 
 - **Merge `[EV]`**: PR #536 mergeado em `dev` como `ca26d07` (head `5c7a436`; CI heavy verde no head exato, runs 49269186015 no head inicial e 49272015000 no final; tríade completa com evidência em `.specify/validations/transfers-completion/` e ACR `correct-with-findings` com os 7 achados endereçados). `origin/main` (`9b6a46e`) segue ancestral de `origin/dev`; nenhuma promoção aberta — as mudanças dos ciclos 167–168 entram na próxima promoção com bump, decisão do SWE.
