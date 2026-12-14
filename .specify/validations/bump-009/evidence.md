@@ -24,7 +24,7 @@ conteúdo releasável acumulado em `dev` desde `v0.0.8-alpha`:
 - ciclo 175 (PR #553): seção **Falharam** com ids de falhas reais, sem expor texto do daemon e sem confundir paradas;
 - ciclo 176 (PR #555): bump `0.0.9-alpha`.
 
-Parar inline (ciclo 171) e velocidade/ETA (ciclo 172) **já estavam na `v0.0.8-alpha`** — não são conteúdo desta promoção (confirmação: `git show origin/main:CHANGELOG.md` no head da promoção).
+Parar inline (ciclo 171) e velocidade/ETA (ciclo 172) **já estavam na `v0.0.8-alpha`** — não são conteúdo desta promoção (confirmação pinada: `git show 19649b2:CHANGELOG.md`, a base da promoção).
 
 `git tag --list 'v0.0.9*'` vazio no início do ciclo; nenhuma ocorrência viva de `0.0.8-alpha`
 resta nos três sítios; o que sobra é histórico em STATE/CHANGELOG/evidências antigas.
@@ -42,7 +42,7 @@ cargo fmt --check / clippy --all-targets -- -D warnings / test --locked -> 3/3 e
 
 1. PR de bump → `dev` (tríade: este roteiro + ACR independente + CI no head exato).
 2. STATE de encerramento → `dev` (antes da escalada, para o head escalado já o incluir).
-3. PR `dev → main` com o diff desde `v0.0.8-alpha` (ciclos 171–176), ACR e babysitter
+3. PR `dev → main` com o diff desde `v0.0.8-alpha` (ciclos 174–176), ACR e babysitter
    até CI GREEN nos dois runs do head final.
 4. Escalonamento ao SWE com o pacote do Anexo D.
 
