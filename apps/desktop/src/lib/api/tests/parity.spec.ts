@@ -77,6 +77,7 @@ describe('parity api', () => {
       transferring: [{ name: 'a.jpg', speed_bps: 12.5 }],
       running_jobs: [],
       finished_jobs: [],
+      failed_jobs: [],
     });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
@@ -84,6 +85,7 @@ describe('parity api', () => {
       transferring: [{ name: 'a.jpg', eta_seconds: -1 }],
       running_jobs: [],
       finished_jobs: [],
+      failed_jobs: [],
     });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
@@ -91,6 +93,7 @@ describe('parity api', () => {
       transferring: [{ name: 'a.jpg', job_id: true }],
       running_jobs: [],
       finished_jobs: [],
+      failed_jobs: [],
     });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
@@ -98,6 +101,7 @@ describe('parity api', () => {
       transferring: [{ name: 'a.jpg', job_id: '' }],
       running_jobs: [],
       finished_jobs: [],
+      failed_jobs: [],
     });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
@@ -105,19 +109,21 @@ describe('parity api', () => {
       transferring: [{ name: 'a.jpg', job_id: '   ' }],
       running_jobs: [],
       finished_jobs: [],
+      failed_jobs: [],
     });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
-    invoke.mockResolvedValueOnce({ transferring: [{ name: 'a.jpg', percentage: 'x' }], running_jobs: [], finished_jobs: [] });
+    invoke.mockResolvedValueOnce({ transferring: [{ name: 'a.jpg', percentage: 'x' }], running_jobs: [], finished_jobs: [], failed_jobs: [] });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
-    invoke.mockResolvedValueOnce({ transferring: [], running_jobs: [7], finished_jobs: [] });
+    invoke.mockResolvedValueOnce({ transferring: [], running_jobs: [7], finished_jobs: [], failed_jobs: [] });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
 
     invoke.mockResolvedValueOnce({
       transferring: [{ name: 'a.jpg', percentage: 101 }],
       running_jobs: [],
       finished_jobs: [],
+      failed_jobs: [],
     });
     await expect(listTransfers()).rejects.toThrow('invalid transfers payload');
   });

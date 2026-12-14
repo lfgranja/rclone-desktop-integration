@@ -410,10 +410,17 @@ impl HttpRcClient {
         }
         let body = serde_json::to_vec(&serde_json::json!({ "jobid": job_value(job_id) }))
             .map_err(|_| StatusError::Unavailable)?;
-        self.config_request("/job/stop", &body)?;
+        let Ok((status, _)) = self.config_request_parts("/job/stop", &body) else {
+            return Err(StatusError::Unavailable);
+        };
+        if !(200..300).contains(&status) {
+            return Err(StatusError::Unavailable);
+        }
         // Remember the stop (canonical form only) so its termination settles
         // as the user's gesture, never as a failure. Bookkeeping is
         // fail-soft: a poisoned lock must not fail a stop that succeeded.
+        // Accepted on any 2xx — rclone answers `{}` today, but a non-JSON
+        // success body must not turn a user stop into a reported failure.
         if let Some(canonical) = canonical_job_id(job_id) {
             if let Ok(mut stopped) = self.stopped_jobs.lock() {
                 if !stopped.iter().any(|id| id == &canonical) {
@@ -440,19 +447,16 @@ impl HttpRcClient {
         };
         let value: Value = serde_json::from_slice(&raw).unwrap_or(Value::Null);
         if status == 200 {
-            return match value.get("finished").and_then(Value::as_bool) {
-                Some(true) => {
-                    if value.get("success").and_then(Value::as_bool) == Some(true) {
-                        ProbeOutcome::Completed
-                    } else {
-                        ProbeOutcome::Terminated
-                    }
-                }
-                Some(false) => ProbeOutcome::StillRunning,
-                // A 200 without a boolean verdict cannot be trusted as
-                // still-running forever, nor reported as failure; the job
-                // leaves tracking unreported.
-                None => ProbeOutcome::Malformed,
+            return match (
+                value.get("finished").and_then(Value::as_bool),
+                value.get("success").and_then(Value::as_bool),
+            ) {
+                (Some(true), Some(true)) => ProbeOutcome::Completed,
+                (Some(true), Some(false)) => ProbeOutcome::Terminated,
+                (Some(false), _) => ProbeOutcome::StillRunning,
+                // A partial verdict proves no outcome; never call it a
+                // failure on a payload the daemon did not complete.
+                _ => ProbeOutcome::Malformed,
             };
         }
         let gone = value
@@ -489,6 +493,9 @@ impl HttpRcClient {
         if let Ok(mut failed) = self.failed_jobs.lock() {
             failed.retain(|id| id != job_id);
         }
+        if let Ok(mut stopped) = self.stopped_jobs.lock() {
+            stopped.retain(|id| id != job_id);
+        }
     }
 
     /// Settles tracked jobs that are not visible in `transferring`: probes
@@ -513,10 +520,6 @@ impl HttpRcClient {
             },
         );
         pending.truncate(MAX_PROBES_PER_SNAPSHOT);
-        let stopped: Vec<String> = self
-            .stopped_jobs
-            .lock()
-            .map_or_else(|_| Vec::new(), |guard| guard.clone());
         let mut completed: Vec<String> = Vec::new();
         let mut failed_now: Vec<String> = Vec::new();
         let mut settled: Vec<String> = Vec::new();
@@ -528,7 +531,13 @@ impl HttpRcClient {
                 }
                 ProbeOutcome::Terminated => {
                     settled.push(job_id.clone());
-                    if !stopped.contains(job_id) {
+                    // Decide under a fresh lock at classification time: a
+                    // stop landing during the probe window must still win.
+                    let was_stopped = self
+                        .stopped_jobs
+                        .lock()
+                        .is_ok_and(|guard| guard.contains(job_id));
+                    if !was_stopped {
                         failed_now.push(job_id.clone());
                     }
                 }

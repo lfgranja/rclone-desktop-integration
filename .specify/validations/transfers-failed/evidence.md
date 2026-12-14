@@ -23,9 +23,12 @@ a cópia que falhava **sumia em silêncio** (só o gesto síncrono devolvia erro
   `StillRunning`/`Transient` (retém). `Terminated` vai para `failed_jobs` **exceto**
   quando o id está no conjunto `stopped` (tetos de 50, FIFO) que `job_stop` registra
   ao parar com sucesso — o gesto do usuário nunca vira "falhou". Retenção de sessão
-  como a de concluídos; reemissão de id limpa ambos os registros (restart do daemon).
+  como a de concluídos; reemissão de id limpa os três registros (concluído/falhado/parado).
 - **Texto de erro do daemon nunca é armazenado nem exposto** — só ids; o painel imprime
   a palavra fixa da casa ("falhou"), conforme o FR-005 (mensagem fixa, sem caminho interno).
+  Veredito parcial (`finished:true` sem `success` booleano) não é falha — cai em `Malformed`.
+  O gesto Parar é reconhecido em qualquer 2xx (mesmo corpo não-JSON), e a decisão sobre
+  parada é tomada sob lock fresco no instante da classificação (não de um snapshot pré-sonda).
 - DTO/TS/painel espelham `finished_jobs`: lista sempre presente no payload, validação
   `isStringArray`, seção **Falharam** sob **Concluídos**, mock/clone cientes do campo
   (parar no mock não marca falha nem conclusão, como no cliente real).
@@ -34,7 +37,7 @@ a cópia que falhava **sumia em silêncio** (só o gesto síncrono devolvia erro
 
 | Suíte | Resultado |
 |---|---|
-| `cargo test -p rclone-infra --locked --test http_parity_actions` | 26 passed — caso refeito: erro genuíno ⇒ `failed_jobs == ["4"]` retido sem nova sonda e sem o texto do daemon no snapshot; caso novo `client_stopped_copy_is_neither_finished_nor_failed` (sequência `copyfile → stop → stats → status → stats` pinada); malformado confere `failed` vazio |
+| `cargo test -p rclone-infra --locked --test http_parity_actions` | 29 passed — casos acima + `partial_finished_verdict_drops_job_unreported`, `non_json_stop_success_still_records_the_stop`, `reissued_id_clears_previous_stop_record` (rodada ACR) |
 | `cargo test -p rclone-infra --locked --test real_rcd_integration -- --ignored` | 6 passed — novo `real_rcd_failed_copy_appears_as_failed` (origem inexistente cai em `failed_jobs` em ≤10 s e permanece); teste do ciclo 167 reforçado: parado **por este cliente** fora de `finished` **e** de `failed` |
 | vitest parity + panel + store | 20 passed — passthrough de `failed_jobs`; `[7]` rejeita o payload; painel renderiza **Falharam** com o id; fixtures tipadas completas |
 | clippy `-D warnings` (infra+domínio) | limpo (incl. correção de raw-string desnecessária no teste novo) |

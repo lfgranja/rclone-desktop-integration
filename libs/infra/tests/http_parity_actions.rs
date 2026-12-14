@@ -407,6 +407,76 @@ fn tracked_copy_finished_with_error_is_reported_failed_and_retained() {
 }
 
 #[test]
+fn partial_finished_verdict_drops_job_unreported() {
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":8}"#),
+        http_response("200 OK", r#"{"transfers":0}"#),
+        http_response("200 OK", r#"{"finished":true,"error":"boom"}"#),
+        http_response("200 OK", r#"{"transfers":0}"#),
+    ]);
+    let http = client(endpoint);
+    http.operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("copy should start");
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert!(
+        snapshot.finished_jobs().is_empty() && snapshot.failed_jobs().is_empty(),
+        "finished without a boolean success proves no outcome, never a failure"
+    );
+    assert_eq!(server.join().expect("fake server thread").len(), 3);
+}
+
+#[test]
+fn non_json_stop_success_still_records_the_stop() {
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":9}"#),
+        http_response("200 OK", "not-json-but-success"),
+        http_response("200 OK", r#"{"transfers":0}"#),
+        http_response(
+            "200 OK",
+            r#"{"finished":true,"success":false,"error":"context canceled"}"#,
+        ),
+    ]);
+    let http = client(endpoint);
+    http.operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("copy should start");
+    http.job_stop("9").expect("2xx stop succeeds");
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert!(
+        snapshot.failed_jobs().is_empty(),
+        "a stop accepted with a non-JSON body is still the user's gesture"
+    );
+    assert_eq!(server.join().expect("fake server thread").len(), 4);
+}
+
+#[test]
+fn reissued_id_clears_previous_stop_record() {
+    let (endpoint, server) = fake_server_multi(vec![
+        http_response("200 OK", r#"{"jobid":10}"#),
+        http_response("200 OK", r"{}"),
+        http_response("200 OK", r#"{"jobid":10}"#),
+        http_response("200 OK", r#"{"transfers":0}"#),
+        http_response(
+            "200 OK",
+            r#"{"finished":true,"success":false,"error":"object not found"}"#,
+        ),
+    ]);
+    let http = client(endpoint);
+    http.operations_copy_file("src:", "a.bin", "/", "dest/a.bin")
+        .expect("first copy starts");
+    http.job_stop("10").expect("first job stopped");
+    // Daemon restart reissues the same canonical id to a new copy that fails.
+    http.operations_copy_file("src:", "b.bin", "/", "dest/b.bin")
+        .expect("second copy starts");
+    let snapshot = http.core_transfer_snapshot().expect("snapshot should read");
+    assert_eq!(
+        snapshot.failed_jobs(),
+        ["10".to_owned()].as_slice(),
+        "a reissued id must not inherit the previous stop record"
+    );
+    assert_eq!(server.join().expect("fake server thread").len(), 5);
+}
+
+#[test]
 fn client_stopped_copy_is_neither_finished_nor_failed() {
     let (endpoint, server) = fake_server_multi(vec![
         http_response("200 OK", r#"{"jobid":4}"#),
