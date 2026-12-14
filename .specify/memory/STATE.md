@@ -1,7 +1,8 @@
-## 2026-12-14 — ciclo 173 em execução: bump `0.0.8-alpha` + preparação da promoção
+## 2026-12-14 — ciclo 173 concluído: bump `0.0.8-alpha` mergeado em `dev`; promoção #549 na fila do SWE
 
-- **DoD (registrada antes da execução)**: versão `0.0.8-alpha` sincronizada nos três sítios vivos (`tauri.conf.json` — fonte da tag no `release.yml` —, `Cargo.toml` do crate Tauri e a entrada `rclone-desktop` no `Cargo.lock`) + entrada datada no `CHANGELOG.md`, conforme a política do assess `auto-release-main`. Prova: `verify.sh` + quatro comandos do crate Tauri verdes no head do PR de bump; evidência em `.specify/validations/bump-008/`. Entrega: PR de bump mergeado em `dev` (tríade completa), STATE de encerramento mergeado em `dev`, e PR `dev → main` GREEN escalado ao SWE com o pacote do Anexo D — o agente nunca mescla `main`; o merge do SWE dispara o workflow de release. Consumidor: quem instala `.deb`/`.rpm` — Parar inline (171) e velocidade/ETA (172) só chegam via release.
-- **Estado**: em execução; nenhuma claim `[EV]` de entrega até os heads finais (gates do bump já registrados como `[EV]` na evidência).
+- **Bump `[EV]`**: PR #548 mergeado em `dev` como `2f54608` (head `77d4bcb`; CI verde — run 49333366517 em `d905e50`, run 49335954428 no head final; ACR `correct-with-findings` com os lows endereçados). Versão `0.0.8-alpha` nos três sítios vivos + CHANGELOG datado; nenhuma tag `v0.0.8*` existia antes.
+- **Promoção `[EV]`**: PR #549 (`dev → main`) aberto sobre `2f54608`; este encerramento entra em `dev` antes da escalada formal, para o head escalado já o incluir. `origin/main` (`af9b010`) ancestral de `origin/dev`. **O agente nunca mescla `main`** — o merge do SWE dispara o `release.yml` (tag de `tauri.conf.json`, gate por formato `.deb`/`.rpm`, workflow inalterado desde a `v0.0.7-alpha`).
+- **Estado**: ciclo fechado no preparo; publicação `[NV]` até o merge do SWE. Pós-merge esperado: reconciliação `main → dev` no ciclo seguinte, como de costume.
 
 ## 2026-12-14 — ciclo 172 concluído: velocidade e ETA por transferência mergeados em `dev`
 
