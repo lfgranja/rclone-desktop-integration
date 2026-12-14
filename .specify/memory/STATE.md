@@ -1,7 +1,7 @@
-## 2026-12-14 — ciclo 176 concluído: bump `0.0.9-alpha` mergeado em `dev`; promoção #556 na fila do SWE
+## 2026-12-14 — ciclo 176 concluído: bump `0.0.9-alpha` mergeado em `dev`; promoção #557 (após este encerramento) na fila do SWE
 
 - **Bump `[EV]`**: PR #555 mergeado em `dev` como `eb7c50c` (head `1f2c9a9`; CI verde run 49383987894; ACR `correct` sem achados). Versão `0.0.9-alpha` nos três sítios vivos + CHANGELOG datado; nenhuma tag `v0.0.9*` existia antes.
-- **Promoção `[EV]`**: PR #556 (`dev → main`) aberto sobre `eb7c50c`; este encerramento entra em `dev` antes da escalada formal, para o head escalado já o incluir. `origin/main` (`19649b2`) ancestral de `origin/dev`. **O agente nunca mescla `main`** — o merge do SWE dispara o `release.yml` (tag de `tauri.conf.json`, gate por formato `.deb`/`.rpm`, workflow inalterado desde a `v0.0.8-alpha`).
+- **Promoção (a abrir)**: PR #557 (`dev → main`) será aberto sobre o head que inclui este encerramento; a escalada formal segue após o merge dele. `origin/main` (`19649b2`) ancestral de `origin/dev`. **O agente nunca mescla `main`** — o merge do SWE dispara o `release.yml` (tag de `tauri.conf.json`, gate por formato `.deb`/`.rpm`, workflow inalterado desde a `v0.0.8-alpha`).
 - **Estado**: ciclo fechado no preparo; publicação `[NV]` até o merge do SWE. Pós-merge esperado: reconciliação `main → dev` no ciclo seguinte, como de costume.
 
 ## 2026-12-14 — ciclo 175 concluído: falha de cópia assíncrona ganhou superfície em `dev`
