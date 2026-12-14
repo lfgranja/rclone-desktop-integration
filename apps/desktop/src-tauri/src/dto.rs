@@ -110,6 +110,12 @@ pub struct TransferViewDto {
     pub bytes_done: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub job_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub speed_bps: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub eta_seconds: Option<u64>,
 }
 
 impl From<&TransferView> for TransferViewDto {
@@ -119,6 +125,9 @@ impl From<&TransferView> for TransferViewDto {
             percentage: view.percentage(),
             bytes_done: view.bytes_done(),
             size: view.size(),
+            job_id: view.job_id().map(str::to_owned),
+            speed_bps: view.speed_bps(),
+            eta_seconds: view.eta_seconds(),
         }
     }
 }

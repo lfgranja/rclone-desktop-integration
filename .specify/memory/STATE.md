@@ -1,3 +1,27 @@
+## 2026-12-14 — ciclo 173 concluído: bump `0.0.8-alpha` mergeado em `dev`; promoção #549 na fila do SWE
+
+- **Bump `[EV]`**: PR #548 mergeado em `dev` como `2f54608` (head `77d4bcb`; CI verde — run 49333366517 em `d905e50`, run 49335954428 no head final; ACR `correct-with-findings` com os lows endereçados). Versão `0.0.8-alpha` nos três sítios vivos + CHANGELOG datado; nenhuma tag `v0.0.8*` existia antes.
+- **Promoção `[EV]`**: PR #549 (`dev → main`) aberto sobre `2f54608`; este encerramento entra em `dev` antes da escalada formal, para o head escalado já o incluir. `origin/main` (`af9b010`) ancestral de `origin/dev`. **O agente nunca mescla `main`** — o merge do SWE dispara o `release.yml` (tag de `tauri.conf.json`, gate por formato `.deb`/`.rpm`, workflow inalterado desde a `v0.0.7-alpha`).
+- **Estado**: ciclo fechado no preparo; publicação `[NV]` até o merge do SWE. Pós-merge esperado: reconciliação `main → dev` no ciclo seguinte, como de costume.
+
+## 2026-12-14 — ciclo 172 concluído: velocidade e ETA por transferência mergeados em `dev`
+
+- **Merge `[EV]`**: PR #546 mergeado em `dev` como `d3ff1f8` (head `12b0ec0`; CI verde nos dois heads — runs 49321379947 e 49324938635; tríade completa com evidência em `.specify/validations/transfers-speed-eta/`). ACR `correct-with-findings` com os lows endereçados (`-0.0` normalizado com caso pinado; ponteiro no FR-006 para o registro de converge; humanização de ETA grande fica follow-up opcional nomeado).
+- **Entregue `[EV]`**: linhas em curso exibem a velocidade do daemon (`1.5 MiB/s`) e o `~eta` em segundos quando positivos e válidos na resposta; zero/ausente/malformado não renderiza nada. Interpretação do FR-006 (enumerados como piso; "somente o que a resposta fornecer" governa) registrada append-only no `converge.md` da 006, com ponteiro no texto normativo. RED→GREEN: infra 25 (payload capturado pinado + malformados), real-RCD 5 com linha sob `--bwlimit` trazendo speed > 0 e eta, vitest 20, `verify.sh` PASS e crate Tauri verdes nos heads de implementação.
+- **Estado**: ciclo fechado. `[NV]` permanece o fork neste caminho. Follow-ups: erro de cópia assíncrona sem superfície própria (evidência do ciclo 168 §5); humanização de ETA longo; utilities Tailwind nos painéis (dívida 4 da ADR 0007).
+
+## 2026-12-14 — ciclo 171 concluído: Parar inline por transferência mergeado em `dev`
+
+- **Merge `[EV]`**: PR #543 mergeado pelo SWE em 2026-12-14T14:32:22Z como `8122915` (head `874cc83`, CI verde run 49307520719) e PR follow-up #544 mergeado pela sessão do agente como `6583504` (head `8f0107d`, run 49311682110) — o SWE mergeou antes do push do commit de correções da ACR, que aterrissou pelo follow-up sem perda (nota de sequência no #543; `mergedBy` é o mesmo login nos dois, a atribuição aqui é de sessão). ACR rodada 1 `correct-with-findings` no #543 (5 achados) e rodada 2 `correct` no #544, com suítes reexecutadas pelo revisor.
+- **Entregue `[EV]`**: `TransferView` carrega o `job_id` canônico derivado do `group: "job/N"` (mesma derivação de `running_jobs`, nenhuma divergência possível), o DTO o expõe omitido-quando-ausente, o `parity.ts` rejeita tudo que não for string não-vazia/ausente (incl. só-espaços), e a linha vinculada ganha **Parar** próprio com `aria-label` próprio, reusando o gesto existente. Sem vínculo, sem botão e sem id fabricado; lista de jobs em execução preservada. Evidência em `.specify/validations/transfers-inline-stop/` (captura dispensada pela ordem de venue, com a venue mock reconhecida). `verify.sh` PASS e crate Tauri verdes nos heads de implementação.
+- **Estado**: ciclo fechado. `[NV]` permanece o fork neste caminho e a janela real (comportamento pinado por testes nas três camadas). Follow-ups restantes: erro de cópia assíncrona sem superfície própria (fronteira registrada na evidência do ciclo 168, §5; exigiria campo no DTO); velocidade/ETA por linha (delta de spec sobre o FR-006 fechado); utilities Tailwind nos painéis de operação (dívida 4 da ADR 0007, item 3 do ROADMAP §5).
+
+## 2026-12-14 — ciclo 170 concluído: promoção #539 mergeada pelo SWE, `v0.0.7-alpha` publicada e `dev` reconciliado
+
+- **Promoção + release `[EV]`**: SWE mergeou o #539 (`dev → main`) em 2026-12-14T13:21:26Z como `af9b010`; o `release.yml` publicou a pré-release **`v0.0.7-alpha`** às 13:25:11Z (run 49295994653, success) com target `af9b010` e assets `rclone-desktop-integration_0.0.7-alpha_amd64.deb` (3.695.202 B) e `rclone-desktop-integration-0.0.7-alpha-1.x86_64.rpm` (3.701.866 B), verificados via `gh release view`. O satellite CI do push em `main` (`af9b010`) também fechou success.
+- **Reconciliação `[EV]`**: PR #541 (merge `1aca332`; fast-forward de conteúdo zero — `changedFiles: 0`, trees idênticas `d8007e9` dos dois lados; ACR `correct` sem achados). `main` ancestral de `dev` reconferido após o merge (exit 0). Nenhuma promoção pendente; a próxima só nasce com bump, por decisão do SWE a cada leva releasável.
+- **Estado**: ciclo fechado; a publicação deixa de ser `[NV]`. Restam os `[NV]` conhecidos (fork do rclone nos caminhos novos, janela Tauri real) e o R4 formal pendente por decisão evidence-first do SWE.
+
 ## 2026-12-14 — ciclo 169 concluído: bump `0.0.7-alpha` mergeado em `dev`; promoção #539 na fila do SWE
 
 - **Bump `[EV]`**: PR #538 mergeado em `dev` como `94af80e` (head `7334658`; CI heavy verde — run 49282252511 em `e508d07`, run 49284377436 no head final; ACR `correct-with-findings` com os 2 lows endereçados). Versão `0.0.7-alpha` nos três sítios vivos + CHANGELOG datado; nenhuma tag `v0.0.7*` existia antes.

@@ -282,7 +282,15 @@ fn real_rcd_transfer_snapshot_tracks_only_real_transfers() {
     let mut running = None;
     while Instant::now() < deadline {
         let snapshot = block_on(client.transfer_snapshot()).expect("snapshot during copy");
-        if snapshot.running_jobs().iter().any(|id| id == &job_id) {
+        // Wait until the sampled row carries the job link and the daemon's
+        // rate measures; the first transferring sample can precede them.
+        let linked = snapshot.transferring().iter().any(|entry| {
+            entry.name() == "big.bin"
+                && entry.job_id() == Some(job_id.as_str())
+                && entry.speed_bps().is_some_and(|speed| speed > 0)
+                && entry.eta_seconds().is_some()
+        });
+        if snapshot.running_jobs().iter().any(|id| id == &job_id) && linked {
             running = Some(snapshot);
             break;
         }
@@ -293,8 +301,15 @@ fn real_rcd_transfer_snapshot_tracks_only_real_transfers() {
         running
             .transferring()
             .iter()
-            .any(|entry| entry.name() == "big.bin"),
-        "the in-flight file must be listed: {:?}",
+            .any(|entry| entry.name() == "big.bin" && entry.job_id() == Some(job_id.as_str())),
+        "the in-flight file must be listed under its daemon job: {:?}",
+        running.transferring()
+    );
+    assert!(
+        running.transferring().iter().any(|entry| {
+            entry.speed_bps().is_some_and(|speed| speed > 0) && entry.eta_seconds().is_some()
+        }),
+        "a throttled in-flight transfer reports positive speed and an eta: {:?}",
         running.transferring()
     );
     assert!(

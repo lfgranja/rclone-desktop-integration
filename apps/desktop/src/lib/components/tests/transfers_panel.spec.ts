@@ -44,6 +44,42 @@ describe('TransfersPanel', () => {
     // FR-007/FR-009: no pause/resume or expiry-validity wording on this surface.
     expect(body).not.toMatch(/paus|retomar|resume/i);
     expect(body).not.toMatch(/expir|válid|vence/i);
+    // The fixture row carries no job link, so only the jobs list has Parar.
+    expect(body.match(/>Parar</g)).toHaveLength(1);
+  });
+
+  it('renders an inline Parar on rows linked to a daemon job', async () => {
+    const body = await panelWith(
+      {
+        transferring: [
+          { name: 'linked.bin', percentage: 10, job_id: '7', speed_bps: 1546640, eta_seconds: 3 },
+          { name: 'unlinked.bin', percentage: 20 },
+          { name: 'zero.bin', percentage: 30, speed_bps: 0, eta_seconds: 0 },
+        ],
+        running_jobs: ['7'],
+        finished_jobs: [],
+      },
+      { 'gdrive:': { total: 1000, used: 400, free: 600 } },
+    );
+
+    expect(body).toContain('linked.bin');
+    expect(body).toContain('unlinked.bin');
+    expect(body).toContain('1.5 MiB/s');
+    expect(body).toContain('~3s');
+    // Zero measures render nothing rather than a fabricated rate.
+    expect(body).toContain('zero.bin');
+    expect(body).not.toContain('~0s');
+    expect(body).not.toContain('0 B/s');
+    // One inline Parar on the linked row plus the jobs-list Parar for job 7.
+    expect(body.match(/>Parar</g)).toHaveLength(2);
+    // The inline button belongs to the linked row, not the unlinked one.
+    const linkedAt = body.indexOf('linked.bin');
+    const inlinePararAt = body.indexOf('>Parar<');
+    const unlinkedAt = body.indexOf('unlinked.bin');
+    expect(linkedAt).toBeGreaterThanOrEqual(0);
+    expect(inlinePararAt).toBeGreaterThan(linkedAt);
+    expect(inlinePararAt).toBeLessThan(unlinkedAt);
+    expect(body).toContain('Parar transferência linked.bin');
   });
 
   it('shows explicit unavailability instead of numbers for a quota-less remote', async () => {

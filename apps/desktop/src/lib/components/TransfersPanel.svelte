@@ -33,6 +33,14 @@
     } else if (entry.size !== undefined) {
       parts.push(formatBytes(entry.size));
     }
+    // Endpoint-reported rate measures: shown only when positive — a zero or
+    // absent value renders nothing rather than a fabricated number.
+    if (entry.speed_bps !== undefined && entry.speed_bps > 0) {
+      parts.push(`${formatBytes(entry.speed_bps)}/s`);
+    }
+    if (entry.eta_seconds !== undefined && entry.eta_seconds > 0) {
+      parts.push(`~${entry.eta_seconds}s`);
+    }
     return parts.length > 0 ? ` — ${parts.join(' · ')}` : '';
   }
 
@@ -82,7 +90,19 @@
     {#if store.snapshot.transferring.length > 0}
       <ul class="transfers__list">
         {#each store.snapshot.transferring as entry (entry.name)}
-          <li>{entry.name}{describeTransfer(entry)}</li>
+          <li>
+            {entry.name}{describeTransfer(entry)}{#if entry.job_id}
+              <button
+                type="button"
+                class="transfers__stop"
+                disabled={store.refreshing || stoppingJobId !== null}
+                aria-label={`Parar transferência ${entry.name}`}
+                onclick={() => void stop(entry.job_id as string)}
+              >
+                Parar
+              </button>
+            {/if}
+          </li>
         {/each}
       </ul>
     {/if}
@@ -96,6 +116,7 @@
               type="button"
               class="transfers__stop"
               disabled={store.refreshing || stoppingJobId !== null}
+              aria-label={`Parar job ${jobId}`}
               onclick={() => void stop(jobId)}
             >
               Parar

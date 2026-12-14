@@ -153,13 +153,16 @@ fn transfer_snapshot_reads_real_stats_and_derives_running_jobs() {
         .expect("real stats payload should decode");
     assert_eq!(
         snapshot.transferring(),
-        [TransferView::new(
+        [TransferView::new_with_job_id(
             "big.bin",
             Some(24),
             Some(2_093_056),
-            Some(8_388_608)
-        )]
-        .as_slice()
+            Some(8_388_608),
+            Some("2".to_owned()),
+        )
+        .with_speed_and_eta(Some(1_546_640), Some(3))]
+        .as_slice(),
+        "each row carries its canonical job id and reported rate measures"
     );
     assert_eq!(snapshot.running_jobs(), ["2".to_owned()].as_slice());
     assert!(
@@ -199,16 +202,64 @@ fn transfer_snapshot_rejects_malformed_transferring() {
 }
 
 #[test]
+fn transfer_snapshot_drops_malformed_speed_and_eta() {
+    let stats = r#"{"transferring":[{"name":"ok.bin","speed":12.9,"eta":7},{"name":"str.bin","speed":"fast","eta":"3"},{"name":"neg.bin","speed":-5,"eta":1.5},{"name":"huge.bin","speed":2e18,"eta":0},{"name":"zero.bin","speed":0,"eta":0},{"name":"negzero.bin","speed":-0.0,"eta":0},{"name":"none.bin"}]}"#;
+    let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", stats)]);
+    let snapshot = client(endpoint)
+        .core_transfer_snapshot()
+        .expect("malformed rate measures degrade to absent, never errors");
+    let rates: Vec<(Option<u64>, Option<u64>)> = snapshot
+        .transferring()
+        .iter()
+        .map(|entry| (entry.speed_bps(), entry.eta_seconds()))
+        .collect();
+    assert_eq!(
+        rates,
+        [
+            (Some(13), Some(7)),
+            (None, None),
+            (None, None),
+            (None, Some(0)),
+            (Some(0), Some(0)),
+            (Some(0), Some(0)),
+            (None, None)
+        ],
+        "speed rounds to whole B/s under the sanity ceiling (-0.0 normalizes to 0); eta stays integer-only"
+    );
+    assert_eq!(server.join().expect("fake server thread").len(), 1);
+}
+
+#[test]
 fn transfer_snapshot_dedupes_jobs_in_arrival_order_and_ignores_non_stop_groups() {
-    let stats = r#"{"transferring":[{"name":"a.bin","group":"job/7"},{"name":"b.bin","group":"job/5"},{"name":"c.bin","group":"job/5"},{"name":"d.bin","group":"mygroup"},{"name":"e.bin","group":"job/"},{"name":"f.bin","group":"job/abc"},{"name":"g.bin","group":"job/0"},{"name":"h.bin","group":"job/1/2"},{"name":"i.bin"}]}"#;
+    let stats = r#"{"transferring":[{"name":"a.bin","group":"job/7"},{"name":"b.bin","group":"job/5"},{"name":"c.bin","group":"job/5"},{"name":"d.bin","group":"mygroup"},{"name":"e.bin","group":"job/"},{"name":"f.bin","group":"job/abc"},{"name":"g.bin","group":"job/0"},{"name":"h.bin","group":"job/1/2"},{"name":"i.bin"},{"name":"j.bin","group":"job/009"}]}"#;
     let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", stats)]);
     let snapshot = client(endpoint)
         .core_transfer_snapshot()
         .expect("only canonical job/N groups are stoppable ids");
-    assert_eq!(snapshot.transferring().len(), 9);
+    assert_eq!(snapshot.transferring().len(), 10);
+    assert_eq!(
+        snapshot
+            .transferring()
+            .iter()
+            .map(|entry| entry.job_id().map(ToOwned::to_owned))
+            .collect::<Vec<_>>(),
+        [
+            Some("7".to_owned()),
+            Some("5".to_owned()),
+            Some("5".to_owned()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None,
+            Some("9".to_owned())
+        ],
+        "only canonical job/N groups link a row to a stoppable job; 009 normalizes to 9"
+    );
     assert_eq!(
         snapshot.running_jobs(),
-        ["7".to_owned(), "5".to_owned()].as_slice(),
+        ["7".to_owned(), "5".to_owned(), "9".to_owned()].as_slice(),
         "first-seen order is preserved and repeats collapse"
     );
     assert_eq!(server.join().expect("fake server thread").len(), 1);
