@@ -281,52 +281,50 @@ impl HttpRcClient {
         Ok(CopyOutcome::new(job_id))
     }
 
-    /// Snapshots jobs and in-flight transfers via `/core/stats` and
-    /// `/job/list` (spec 006). Read-only: nothing here pauses or resumes.
+    /// Snapshots in-flight transfers via `/core/stats` (spec 006). Read-only:
+    /// nothing here pauses or resumes.
+    ///
+    /// `/job/list` is deliberately not consulted. The daemon records a job
+    /// for every RC call — this snapshot's own requests included — so its
+    /// ids describe RPCs rather than user transfers and grow without bound.
+    /// The stoppable job of a transfer is its `group` (`"job/N"`), which is
+    /// what the Parar gesture receives. Finished-job history needs app-side
+    /// tracking and is not promised by this adapter.
     ///
     /// # Errors
     ///
-    /// Returns [`StatusError`] when either request is rejected or the
-    /// responses are not valid JSON.
+    /// Returns [`StatusError`] when the request is rejected, the response is
+    /// not valid JSON, or `transferring` is present but not an array.
     pub fn core_transfer_snapshot(&self) -> Result<TransferSnapshot, StatusError> {
         let stats = self.config_request("/core/stats", b"{}")?;
-        // Absent or malformed fields are an explicit unavailable: an empty
-        // snapshot is only ever a daemon that truly reported no transfers.
-        let transferring_entries = stats
-            .get("transferring")
-            .and_then(Value::as_array)
-            .ok_or(StatusError::Unavailable)?;
-        let transferring = transferring_entries
-            .iter()
-            .filter_map(|entry| {
-                let name = entry.get("name")?.as_str()?;
-                Some(TransferView::new(
-                    name,
-                    entry.get("percentage").and_then(json_percentage),
-                    entry.get("bytes").and_then(json_u64),
-                    entry.get("size").and_then(json_u64),
-                ))
-            })
-            .collect::<Vec<_>>();
-        let jobs = self.config_request("/job/list", b"{}")?;
-        let ids = |key: &str| -> Result<Vec<String>, StatusError> {
-            let entries = jobs
-                .get(key)
-                .and_then(Value::as_array)
-                .ok_or(StatusError::Unavailable)?;
-            Ok(entries
-                .iter()
-                .filter_map(|entry| match entry {
-                    Value::Number(number) => number.as_u64().map(|id| id.to_string()),
-                    Value::String(text) if !text.is_empty() => Some(text.clone()),
-                    _ => None,
-                })
-                .collect::<Vec<_>>())
+        // Upstream omits `transferring` when nothing is in flight, so only a
+        // present-but-malformed value is an error (an idle daemon is empty).
+        let transferring_entries: &[Value] = match stats.get("transferring") {
+            Some(value) => value.as_array().ok_or(StatusError::Unavailable)?,
+            None => &[],
         };
+        let mut transferring = Vec::with_capacity(transferring_entries.len());
+        let mut running_jobs: Vec<String> = Vec::new();
+        for entry in transferring_entries {
+            let Some(name) = entry.get("name").and_then(Value::as_str) else {
+                continue;
+            };
+            transferring.push(TransferView::new(
+                name,
+                entry.get("percentage").and_then(json_percentage),
+                entry.get("bytes").and_then(json_u64),
+                entry.get("size").and_then(json_u64),
+            ));
+            if let Some(job_id) = entry.get("group").and_then(job_id_from_group) {
+                if !running_jobs.contains(&job_id) {
+                    running_jobs.push(job_id);
+                }
+            }
+        }
         Ok(TransferSnapshot::new(
             transferring,
-            ids("running")?,
-            ids("finished")?,
+            running_jobs,
+            Vec::new(),
         ))
     }
 
@@ -647,7 +645,7 @@ impl RcClient for HttpRcClient {
         self.operations_copy_file(src_fs, src_remote, dst_fs, dst_remote)
     }
 
-    /// Snapshots jobs and transfers via `/core/stats` + `/job/list` (spec 006).
+    /// Snapshots in-flight transfers via `/core/stats` (spec 006).
     ///
     /// # Errors
     ///
@@ -699,6 +697,17 @@ fn json_u64(value: &Value) -> Option<u64> {
         }),
         _ => None,
     }
+}
+
+/// Reads the daemon job id from a transfer's `group` (`"job/42"`), the same
+/// identifier `/job/stop` accepts. Custom transfer groups are not job ids and
+/// yield `None`; no fabricated id is ever produced.
+fn job_id_from_group(value: &Value) -> Option<String> {
+    let job_id = value.as_str()?.strip_prefix("job/")?;
+    if job_id.is_empty() || job_id.contains('/') {
+        return None;
+    }
+    Some(job_id.to_owned())
 }
 
 /// Reads a percentage from a JSON value, accepting only finite values in

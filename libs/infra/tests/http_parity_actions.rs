@@ -1,8 +1,8 @@
 //! Behavioural tests for the spec-006 RC primitives in the HTTP adapter:
-//! `/operations/copyfile`, `/core/stats` + `/job/list`, `/job/stop`,
-//! `/operations/about` (gated by the `About` fsinfo feature) and the dormant
-//! expire-aware public-link variant. Fake servers are loopback
-//! `TcpListener`s, mirroring `http_overlay_actions.rs`.
+//! `/operations/copyfile`, `/core/stats`, `/job/stop`, `/operations/about`
+//! (gated by the `About` fsinfo feature) and the dormant expire-aware
+//! public-link variant. Fake servers are loopback `TcpListener`s, mirroring
+//! `http_overlay_actions.rs`.
 
 use std::future::Future;
 use std::io::{self, Read, Write};
@@ -11,7 +11,9 @@ use std::task::{Context, Poll, Waker};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use rclone_domain::{BindMode, RcClient, RcConfig, RemoteQuota, TransferSnapshot, TransferView};
+use rclone_domain::{
+    BindMode, RcClient, RcConfig, RemoteQuota, StatusError, TransferSnapshot, TransferView,
+};
 use rclone_infra::{HttpRcClient, InMemoryRcClient, RcContractConfig};
 
 /// Drives an immediately-ready future without a runtime dependency.
@@ -140,31 +142,72 @@ fn copy_file_posts_async_and_returns_job_id() {
 }
 
 #[test]
-fn transfer_snapshot_merges_stats_and_jobs() {
-    let stats = r#"{"transferring":[{"name":"a.jpg","percentage":42.5,"bytes":420,"size":1000}]}"#;
-    let jobs = r#"{"running":[7],"finished":[3,"x"]}"#;
-    let (endpoint, server) = fake_server_multi(vec![
-        http_response("200 OK", stats),
-        http_response("200 OK", jobs),
-    ]);
+fn transfer_snapshot_reads_real_stats_and_derives_running_jobs() {
+    // Captured verbatim from rclone v1.75.2 against a loopback rcd during an
+    // async copy (8 MiB fixture, `--bwlimit 1M`); upstream omits
+    // `transferring` entirely when the daemon is idle.
+    let stats = r#"{"speed":1666715.3279199712,"transferring":[{"bytes":2093056,"dstFs":"/tmp/rcd/dst","eta":3,"group":"job/2","name":"big.bin","percentage":24,"size":8388608,"speed":1546640.458455357,"speedAvg":1666711.0237264812,"srcFs":"/tmp/rcd/src"}],"transfers":0}"#;
+    let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", stats)]);
     let snapshot = client(endpoint)
         .core_transfer_snapshot()
-        .expect("snapshot should decode");
+        .expect("real stats payload should decode");
     assert_eq!(
         snapshot.transferring(),
-        [TransferView::new("a.jpg", Some(42), Some(420), Some(1000))].as_slice()
+        [TransferView::new(
+            "big.bin",
+            Some(24),
+            Some(2_093_056),
+            Some(8_388_608)
+        )]
+        .as_slice()
     );
-    assert_eq!(snapshot.running_jobs(), ["7".to_owned()].as_slice());
-    assert_eq!(
-        snapshot.finished_jobs(),
-        ["3".to_owned(), "x".to_owned()].as_slice()
+    assert_eq!(snapshot.running_jobs(), ["2".to_owned()].as_slice());
+    assert!(
+        snapshot.finished_jobs().is_empty(),
+        "finished history requires app-side tracking"
     );
     let requests = server.join().expect("fake server thread");
-    assert_eq!(requests.len(), 2);
-    let first = String::from_utf8(requests[0].clone()).expect("UTF-8 request");
-    let second = String::from_utf8(requests[1].clone()).expect("UTF-8 request");
-    assert!(first.starts_with("POST /core/stats "), "{first}");
-    assert!(second.starts_with("POST /job/list "), "{second}");
+    assert_eq!(requests.len(), 1, "no /job/list request may be issued");
+    let request = String::from_utf8(requests[0].clone()).expect("UTF-8 request");
+    assert!(request.starts_with("POST /core/stats "), "{request}");
+}
+
+#[test]
+fn transfer_snapshot_tolerates_absent_transferring() {
+    let stats = r#"{"bytes":0,"checks":0,"errors":0,"eta":null,"speed":0,"transfers":0}"#;
+    let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", stats)]);
+    let snapshot = client(endpoint)
+        .core_transfer_snapshot()
+        .expect("an idle daemon omits transferring");
+    assert_eq!(snapshot, TransferSnapshot::default());
+    assert_eq!(server.join().expect("fake server thread").len(), 1);
+}
+
+#[test]
+fn transfer_snapshot_rejects_malformed_transferring() {
+    let (endpoint, server) = fake_server_multi(vec![http_response(
+        "200 OK",
+        r#"{"transferring":{"name":"a.jpg"}}"#,
+    )]);
+    assert_eq!(
+        client(endpoint)
+            .core_transfer_snapshot()
+            .expect_err("non-array transferring is malformed"),
+        StatusError::Unavailable
+    );
+    assert_eq!(server.join().expect("fake server thread").len(), 1);
+}
+
+#[test]
+fn transfer_snapshot_dedupes_jobs_and_ignores_custom_groups() {
+    let stats = r#"{"transferring":[{"name":"a.bin","group":"job/5"},{"name":"b.bin","group":"job/5"},{"name":"c.bin","group":"mygroup"}]}"#;
+    let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", stats)]);
+    let snapshot = client(endpoint)
+        .core_transfer_snapshot()
+        .expect("custom groups are not job ids");
+    assert_eq!(snapshot.transferring().len(), 3);
+    assert_eq!(snapshot.running_jobs(), ["5".to_owned()].as_slice());
+    assert_eq!(server.join().expect("fake server thread").len(), 1);
 }
 
 #[test]

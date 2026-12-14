@@ -23,6 +23,8 @@
 
 O progresso abaixo deriva de `spec.md`/`tasks.md`, do código mergeado e dos runs de CI citados. Percentuais por trilha/superfície são estimativas de leitura (metodologia na §3), não gates.
 
+**Atualização 2026-12-14 (ciclo 167):** `dev = 1109c34` (pós-#533), `main = 9b6a46e` (promoção #530 mergeada pelo SWE), release corrente `v0.0.6-alpha` (`.deb` + `.rpm`, run 49193798663) — as linhas de `dev`/`main`/release da tabela acima são a leitura de 13/12 e ficam preservadas como histórico. Correção de runtime: o painel de transferências deixou de ler `/job/list` (cada chamada RC vira job no daemon, inclusive o próprio poll, e `finishedIds` cresce sem limite) e passou a derivar `running_jobs` do `group: "job/N"` de `/core/stats`, tratando `transferring` ausente como daemon ocioso; evidência real em `.specify/validations/transfers-real-rclone/evidence.md`.
+
 ## 2. Progresso por trilha
 
 | Trilha | % | O que está pronto | Gap principal |
