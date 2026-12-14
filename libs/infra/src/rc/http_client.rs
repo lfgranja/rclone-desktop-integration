@@ -929,6 +929,9 @@ fn json_percentage(value: &Value) -> Option<u8> {
 fn json_speed_bps(value: &Value) -> Option<u64> {
     const MAX_PLAUSIBLE_BPS: f64 = 1.0e15;
     let number = value.as_f64()?;
+    if number == 0.0 {
+        return Some(0);
+    }
     if !number.is_finite() || number < 0.0 || number > MAX_PLAUSIBLE_BPS {
         return None;
     }

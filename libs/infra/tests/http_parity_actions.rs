@@ -203,7 +203,7 @@ fn transfer_snapshot_rejects_malformed_transferring() {
 
 #[test]
 fn transfer_snapshot_drops_malformed_speed_and_eta() {
-    let stats = r#"{"transferring":[{"name":"ok.bin","speed":12.9,"eta":7},{"name":"str.bin","speed":"fast","eta":"3"},{"name":"neg.bin","speed":-5,"eta":1.5},{"name":"huge.bin","speed":2e18,"eta":0},{"name":"zero.bin","speed":0,"eta":0},{"name":"none.bin"}]}"#;
+    let stats = r#"{"transferring":[{"name":"ok.bin","speed":12.9,"eta":7},{"name":"str.bin","speed":"fast","eta":"3"},{"name":"neg.bin","speed":-5,"eta":1.5},{"name":"huge.bin","speed":2e18,"eta":0},{"name":"zero.bin","speed":0,"eta":0},{"name":"negzero.bin","speed":-0.0,"eta":0},{"name":"none.bin"}]}"#;
     let (endpoint, server) = fake_server_multi(vec![http_response("200 OK", stats)]);
     let snapshot = client(endpoint)
         .core_transfer_snapshot()
@@ -221,9 +221,10 @@ fn transfer_snapshot_drops_malformed_speed_and_eta() {
             (None, None),
             (None, Some(0)),
             (Some(0), Some(0)),
+            (Some(0), Some(0)),
             (None, None)
         ],
-        "speed rounds to whole B/s under the sanity ceiling; eta stays integer-only"
+        "speed rounds to whole B/s under the sanity ceiling (-0.0 normalizes to 0); eta stays integer-only"
     );
     assert_eq!(server.join().expect("fake server thread").len(), 1);
 }
