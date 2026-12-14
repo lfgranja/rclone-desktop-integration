@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.6-alpha] — 2026-12-14
+
+Instalador nativo `.rpm`: a release passa a publicar `.deb` e `.rpm` na mesma tag, com gate por formato (release que já tem um dos dois reconstrói e anexa só o ausente) e o plugin Dolphin recompilado na base Fedora 44 — o artefato carrega em Fedora 44 (Qt 6.11) e 45 (Qt 6.12), fechando o achado `Qt_6.12` da matriz do ciclo 149 (spec 007, FR-001..FR-003, T001–T006). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 165); a tag `v0.0.6-alpha` é criada pelo workflow de release na promoção a `main`. Sem mudança de comportamento na GUI.
+
 ## [0.0.5-alpha] — 2026-12-13
 
 Conteúdo pós-`0.0.4-alpha` acumulado em `dev` e promovido nesta leva: auditoria de acessibilidade axe zerada nas superfícies auditadas, com correção dos 5 rótulos WCAG 2.5.3 (ciclo 147); lab de FUSE real neste host (leitura, escrita com write-back e desmontagem limpa; ciclo 148); matriz de build Qt/KF em Fedora 44/45 com o achado de que o artefato fedora:45 exige Qt ≥6.12 em runtime (ciclo 149); probes opt-in de runners Windows/macOS gratuitos, com portabilidade localizada (broker `sun_path` `[INF]` no macOS — 79/80 na suíte `--lib` executada, causa-raiz a confirmar; APIs Unix não gated no Windows; ciclo 150); probe do emulador Android headless via TCG (ciclo 151); fundação Tailwind v4 (plugin Vite sem preflight), ponte `@theme` dos tokens `--ds-*` e adoção piloto pixel-idêntica no `/design-system` (ciclos 152–153); e o fechamento da spec 006 na T012 — labs de cópia click-through nos dois managers + gate completo + `converge.md` registrado (ciclo 155). A publicar na próxima promoção a `main` (a tag `v0.0.5-alpha` é criada pelo workflow de release nesse merge).
