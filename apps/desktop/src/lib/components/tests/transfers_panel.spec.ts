@@ -44,6 +44,27 @@ describe('TransfersPanel', () => {
     // FR-007/FR-009: no pause/resume or expiry-validity wording on this surface.
     expect(body).not.toMatch(/paus|retomar|resume/i);
     expect(body).not.toMatch(/expir|válid|vence/i);
+    // The fixture row carries no job link, so only the jobs list has Parar.
+    expect(body.match(/>Parar</g)).toHaveLength(1);
+  });
+
+  it('renders an inline Parar on rows linked to a daemon job', async () => {
+    const body = await panelWith(
+      {
+        transferring: [
+          { name: 'linked.bin', percentage: 10, job_id: '7' },
+          { name: 'unlinked.bin', percentage: 20 },
+        ],
+        running_jobs: ['7'],
+        finished_jobs: [],
+      },
+      { 'gdrive:': { total: 1000, used: 400, free: 600 } },
+    );
+
+    expect(body).toContain('linked.bin');
+    expect(body).toContain('unlinked.bin');
+    // One inline Parar on the linked row plus the jobs-list Parar for job 7.
+    expect(body.match(/>Parar</g)).toHaveLength(2);
   });
 
   it('shows explicit unavailability instead of numbers for a quota-less remote', async () => {

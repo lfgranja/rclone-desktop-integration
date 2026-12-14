@@ -153,13 +153,15 @@ fn transfer_snapshot_reads_real_stats_and_derives_running_jobs() {
         .expect("real stats payload should decode");
     assert_eq!(
         snapshot.transferring(),
-        [TransferView::new(
+        [TransferView::new_with_job_id(
             "big.bin",
             Some(24),
             Some(2_093_056),
-            Some(8_388_608)
+            Some(8_388_608),
+            Some("2".to_owned()),
         )]
-        .as_slice()
+        .as_slice(),
+        "each row carries the canonical id of its daemon job"
     );
     assert_eq!(snapshot.running_jobs(), ["2".to_owned()].as_slice());
     assert!(
@@ -206,6 +208,25 @@ fn transfer_snapshot_dedupes_jobs_in_arrival_order_and_ignores_non_stop_groups()
         .core_transfer_snapshot()
         .expect("only canonical job/N groups are stoppable ids");
     assert_eq!(snapshot.transferring().len(), 9);
+    assert_eq!(
+        snapshot
+            .transferring()
+            .iter()
+            .map(|entry| entry.job_id().map(ToOwned::to_owned))
+            .collect::<Vec<_>>(),
+        [
+            Some("7".to_owned()),
+            Some("5".to_owned()),
+            Some("5".to_owned()),
+            None,
+            None,
+            None,
+            None,
+            None,
+            None
+        ],
+        "only canonical job/N groups link a row to a stoppable job"
+    );
     assert_eq!(
         snapshot.running_jobs(),
         ["7".to_owned(), "5".to_owned()].as_slice(),

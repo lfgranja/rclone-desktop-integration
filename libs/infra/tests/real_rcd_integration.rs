@@ -293,8 +293,8 @@ fn real_rcd_transfer_snapshot_tracks_only_real_transfers() {
         running
             .transferring()
             .iter()
-            .any(|entry| entry.name() == "big.bin"),
-        "the in-flight file must be listed: {:?}",
+            .any(|entry| entry.name() == "big.bin" && entry.job_id() == Some(job_id.as_str())),
+        "the in-flight file must be listed under its daemon job: {:?}",
         running.transferring()
     );
     assert!(
