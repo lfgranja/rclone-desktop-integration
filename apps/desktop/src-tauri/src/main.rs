@@ -7,8 +7,8 @@ use std::sync::Arc;
 
 use rclone_domain::{AuthProvider, BindMode, CredentialRef, PathClassifier, RcClient, RcConfig};
 use rclone_infra::{
-    broker_socket_path, BrokerServer, FileAuthProvider, HttpRcClient, OverlayProjectionPublisher,
-    RcContractConfig, RcOverlayActionService,
+    broker_socket_path, diagnose_credential, BrokerServer, CredentialCheck, FileAuthProvider,
+    HttpRcClient, OverlayProjectionPublisher, RcContractConfig, RcOverlayActionService,
 };
 
 mod commands;
@@ -26,7 +26,7 @@ use commands::remotes::{
     create_remote, list_remotes, mount_remote, remote_lifecycle, remote_lifecycles, remove_remote,
     unmount_remote, update_remote,
 };
-use commands::setup::setup_diagnostics;
+use commands::setup::{endpoint_ready, setup_diagnostics};
 use commands::status::{discover_paths, query_status};
 use state::{
     block_on_poll, refresh_republisher, AppState, ErasedRcClient, ErasedStatusSource,
@@ -44,6 +44,14 @@ use state::{
 /// resolution the pre-spec-009 startup performed.
 fn resolve_credential_material() -> Option<(String, String)> {
     let credential_root = std::env::var("RCLONE_CREDENTIAL_ROOT").ok()?;
+    // Single source of truth for readiness (ACR PR #596 BLOCKER-1): the
+    // ready path may only proceed when the same classification the
+    // diagnostics panel reports is `Ok` — a loose split alone would let
+    // empty-side or newline-terminated material enter the ready backend
+    // while the frontend shows pre-flight.
+    if diagnose_credential(Some(Path::new(&credential_root))) != CredentialCheck::Ok {
+        return None;
+    }
     let provider = FileAuthProvider::new(PathBuf::from(credential_root));
     let reference = CredentialRef::new("rclone-rc");
     let material = provider.resolve(&reference).ok()?;
@@ -55,8 +63,12 @@ fn resolve_credential_material() -> Option<(String, String)> {
 fn main() -> Result<(), Box<dyn Error>> {
     let endpoint =
         std::env::var("RCLONE_RC_ENDPOINT").unwrap_or_else(|_| "http://127.0.0.1:5572".to_owned());
-    let config = RcConfig::new(endpoint, BindMode::AuthenticatedLoopback, true);
-    let endpoint_valid = config.validate().is_ok();
+    let config = RcConfig::new(endpoint.clone(), BindMode::AuthenticatedLoopback, true);
+    // Strict gate (spec 009 FR-001/BLOCKER-1): domain `validate` alone
+    // accepts port 0 and authenticated non-loopback endpoints that the
+    // shipped adapter rejects before any socket; `endpoint_ready` is
+    // the same predicate the diagnostics panel reports.
+    let endpoint_valid = endpoint_ready(&endpoint);
 
     let mount_root =
         std::env::var("RCLONE_DESKTOP_MOUNT_ROOT").unwrap_or_else(|_| "/mnt/rclone".to_owned());

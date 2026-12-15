@@ -91,6 +91,15 @@
 
   let diagnostics = $derived(setup.diagnostics);
   let blocks = $derived(diagnostics ? commandBlocks(diagnostics) : []);
+  // Env/endpoint fixes live in the launching terminal's process
+  // environment: rechecking from here cannot observe another terminal's
+  // export, so those cases must say "reopen from that terminal" instead
+  // of promising a recheck fix (ACR PR #596 ADVISORY-4).
+  let envFixNeedsReopen = $derived(
+    diagnostics !== null &&
+      (statusOf(diagnostics, 'credential_env') === 'missing' ||
+        statusOf(diagnostics, 'endpoint') === 'invalid'),
+  );
 </script>
 
 <section class="ds-panel" data-testid="first-run-setup" aria-labelledby="first-run-setup-title">
@@ -141,6 +150,14 @@
           </li>
         {/each}
       </ul>
+
+      {#if envFixNeedsReopen}
+        <p class="m-0 text-text-muted" data-testid="first-run-setup-env-hint">
+          Correções de variável de ambiente valem para o terminal que lança o app: exporte lá,
+          feche e reabra o app a partir desse terminal. "Verificar de novo" enxerga correções de
+          arquivo, binário e daemon — não a env de outro terminal.
+        </p>
+      {/if}
 
       {#each blocks as block (block.title)}
         <div data-testid="first-run-setup-block">

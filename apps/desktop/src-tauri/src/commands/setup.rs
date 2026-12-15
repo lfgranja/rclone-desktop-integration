@@ -78,56 +78,84 @@ pub fn setup_diagnostics_impl() -> SetupDiagnosticsDto {
             },
             SetupCheckDto {
                 id: "daemon_port",
-                status: daemon_status(probe_target),
+                status: daemon_status(&probe_target),
             },
         ],
     }
 }
 
-/// Validates the endpoint exactly like startup does, then resolves a
-/// loopback probe target. A non-loopback host yields no target: the
-/// shipped adapter refuses non-loopback endpoints before any socket, and
-/// the diagnostic mirrors that instead of probing the network.
-fn endpoint_probe(endpoint: &str) -> (&'static str, Option<SocketAddr>) {
+/// Whether the endpoint satisfies the strict startup contract the
+/// diagnostics panel reports: domain-valid, `http://`, loopback host and
+/// a non-zero port. This is the single source of truth for the ready
+/// gate — `main` must not widen it (ACR PR #596 BLOCKER-1: the domain
+/// `validate` alone accepts port 0 and authenticated non-loopback
+/// endpoints that the shipped adapter and the panel both reject).
+#[must_use]
+pub fn endpoint_ready(endpoint: &str) -> bool {
+    endpoint_probe(endpoint).0 == "ok"
+}
+
+/// Validates the endpoint, then resolves every loopback probe target.
+/// A non-loopback host yields no target: the shipped adapter refuses
+/// non-loopback endpoints before any socket, and the diagnostic mirrors
+/// that instead of probing the network.
+fn endpoint_probe(endpoint: &str) -> (&'static str, Vec<SocketAddr>) {
     let config = RcConfig::new(endpoint.to_owned(), BindMode::AuthenticatedLoopback, true);
     if config.validate().is_err() {
-        return ("invalid", None);
+        return ("invalid", Vec::new());
     }
-    match loopback_socket(endpoint) {
-        Some(addr) => ("ok", Some(addr)),
-        None => ("invalid", None),
+    let targets = loopback_sockets(endpoint);
+    if targets.is_empty() {
+        ("invalid", targets)
+    } else {
+        ("ok", targets)
     }
 }
 
-fn loopback_socket(endpoint: &str) -> Option<SocketAddr> {
-    let authority = endpoint.strip_prefix("http://")?;
-    let authority = authority.split('/').next()?;
-    let (host, port) = if let Some(rest) = authority.strip_prefix('[') {
-        let (host, rest) = rest.split_once(']')?;
-        (
-            host.to_owned(),
-            rest.strip_prefix(':')?.parse::<u16>().ok()?,
-        )
+fn loopback_sockets(endpoint: &str) -> Vec<SocketAddr> {
+    let Some(authority) = endpoint.strip_prefix("http://") else {
+        return Vec::new();
+    };
+    let Some(authority) = authority.split('/').next() else {
+        return Vec::new();
+    };
+    let parsed = if let Some(rest) = authority.strip_prefix('[') {
+        rest.split_once(']').and_then(|(host, rest)| {
+            rest.strip_prefix(':')
+                .and_then(|port| port.parse::<u16>().ok())
+                .map(|port| (host.to_owned(), port))
+        })
     } else {
-        let (host, port) = authority.rsplit_once(':')?;
-        (host.to_owned(), port.parse::<u16>().ok()?)
+        authority
+            .rsplit_once(':')
+            .and_then(|(host, port)| port.parse::<u16>().ok().map(|port| (host.to_owned(), port)))
+    };
+    let Some((host, port)) = parsed else {
+        return Vec::new();
     };
     if port == 0 || !matches!(host.as_str(), "127.0.0.1" | "localhost" | "::1") {
-        return None;
+        return Vec::new();
     }
-    format!("{host}:{port}")
-        .to_socket_addrs()
-        .ok()?
-        .find(|addr| addr.ip().is_loopback())
+    // `localhost` may resolve to ::1 first while the daemon listens on
+    // 127.0.0.1 (and vice versa): probe every loopback answer, not just
+    // the first (ACR PR #596 ADVISORY-1).
+    match format!("{host}:{port}").to_socket_addrs() {
+        Ok(addrs) => addrs.filter(|addr| addr.ip().is_loopback()).collect(),
+        Err(_) => Vec::new(),
+    }
 }
 
-fn daemon_status(target: Option<SocketAddr>) -> &'static str {
-    let Some(addr) = target else {
+fn daemon_status(targets: &[SocketAddr]) -> &'static str {
+    if targets.is_empty() {
         return "unknown";
-    };
-    match TcpStream::connect_timeout(&addr, PROBE_TIMEOUT) {
-        Ok(_) => "accepting",
-        Err(_) => "refused",
+    }
+    if targets
+        .iter()
+        .any(|addr| TcpStream::connect_timeout(addr, PROBE_TIMEOUT).is_ok())
+    {
+        "accepting"
+    } else {
+        "refused"
     }
 }
 
@@ -202,11 +230,11 @@ mod tests {
     fn endpoint_probe_accepts_loopback_and_rejects_the_rest() {
         let (status, target) = endpoint_probe("http://127.0.0.1:5572");
         assert_eq!(status, "ok");
-        assert!(target.is_some_and(|addr| addr.ip().is_loopback()));
+        assert!(!target.is_empty() && target.iter().all(|addr| addr.ip().is_loopback()));
 
         let (status, target) = endpoint_probe("http://localhost:5572");
         assert_eq!(status, "ok");
-        assert!(target.is_some_and(|addr| addr.ip().is_loopback()));
+        assert!(!target.is_empty() && target.iter().all(|addr| addr.ip().is_loopback()));
 
         for endpoint in [
             "http://8.8.8.8:5572",
@@ -217,7 +245,7 @@ mod tests {
         ] {
             let (status, target) = endpoint_probe(endpoint);
             assert_eq!(status, "invalid", "endpoint: {endpoint}");
-            assert!(target.is_none(), "endpoint: {endpoint}");
+            assert!(target.is_empty(), "endpoint: {endpoint}");
         }
     }
 
@@ -237,55 +265,52 @@ mod tests {
     }
 
     #[test]
-    fn diagnostics_payload_never_carries_paths_or_secrets() {
-        // Structural guard: the DTO shape is codes-only by construction.
-        // This test pins the check ids/order the frontend validator expects.
-        const STATUSES: &[&str] = &[
-            "ok",
-            "missing",
-            "env_missing",
-            "file_missing",
-            "unsafe_path",
-            "permission_too_open",
-            "not_utf8",
-            "bad_format",
-            "trailing_newline",
-            "invalid",
-            "accepting",
-            "refused",
-            "unknown",
+    fn diagnostics_impl_obeys_the_wire_contract() {
+        // ACR PR #596 ADVISORY-5: exercise the real impl instead of
+        // asserting a hand-built literal against itself. Invariants are
+        // environment-independent: exact ids in order, closed status
+        // vocabulary per id, ready consistency with the two gating
+        // checks, and codes-only payload (no path/secret-shaped field).
+        const ALLOWED: &[(&str, &[&str])] = &[
+            ("rclone_binary", &["ok", "missing"]),
+            ("credential_env", &["ok", "missing"]),
+            (
+                "credential_file",
+                &[
+                    "ok",
+                    "env_missing",
+                    "file_missing",
+                    "unsafe_path",
+                    "permission_too_open",
+                    "not_utf8",
+                    "bad_format",
+                    "trailing_newline",
+                ],
+            ),
+            ("endpoint", &["ok", "invalid"]),
+            ("daemon_port", &["accepting", "refused", "unknown"]),
         ];
-        let dto = SetupDiagnosticsDto {
-            ready: false,
-            family: "fedora",
-            checks: vec![
-                SetupCheckDto {
-                    id: "rclone_binary",
-                    status: "ok",
-                },
-                SetupCheckDto {
-                    id: "credential_env",
-                    status: "missing",
-                },
-                SetupCheckDto {
-                    id: "credential_file",
-                    status: "env_missing",
-                },
-                SetupCheckDto {
-                    id: "endpoint",
-                    status: "ok",
-                },
-                SetupCheckDto {
-                    id: "daemon_port",
-                    status: "refused",
-                },
-            ],
-        };
-        assert!(
+        let dto = setup_diagnostics_impl();
+        assert_eq!(dto.checks.len(), ALLOWED.len());
+        for (check, (id, statuses)) in dto.checks.iter().zip(ALLOWED.iter()) {
+            assert_eq!(check.id, *id);
+            assert!(
+                statuses.contains(&check.status),
+                "status {} for {id} outside closed vocabulary",
+                check.status
+            );
+        }
+        let by_id = |id: &str| {
             dto.checks
                 .iter()
-                .all(|check| STATUSES.contains(&check.status)),
-            "every status must come from the closed vocabulary: {dto:?}"
+                .find(|check| check.id == id)
+                .map(|check| check.status)
+        };
+        assert_eq!(
+            dto.ready,
+            by_id("endpoint") == Some("ok") && by_id("credential_file") == Some("ok"),
+            "ready must mirror endpoint+credential validity: {dto:?}"
         );
+        assert!(matches!(dto.family, "fedora" | "debian" | "unknown"));
     }
 }

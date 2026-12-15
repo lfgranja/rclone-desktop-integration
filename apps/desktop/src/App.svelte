@@ -258,6 +258,7 @@
   const setupClient: SetupClient = isMock ? mockSetupClient : { diagnostics: fetchSetupDiagnostics };
   const setupStore = createSetupStore(setupClient);
   let setupMode = $state(false);
+  let setupResolved = $state(false);
 
   // Quota loading follows the remote list: whenever the remotes store
   // changes names, the transfers store reloads quotas for exactly those.
@@ -355,19 +356,21 @@
       window.__setupPanel = setupPanel;
     }
 
-    void overlayStore.refresh();
-    void overlayAvailabilityStore.refresh();
-    void overlayPythonSetupStore.refreshInstalled();
-
-    // Spec 009 gate: the main loops (discovery, 2 s polls, broker picker)
-    // only start when the first diagnostics load says ready. A failed or
-    // not-ready load latches the setup surface for this window instead.
+    // Spec 009 gate: nothing (overlay reads, discovery, 2 s polls,
+    // broker picker) fires before the first diagnostics load resolves.
+    // A failed or not-ready load latches the setup surface; the ready
+    // branch below then starts every main loop exactly as before
+    // (ACR PR #596 ADVISORY-3: no main frame/IPC before the gate).
     let mainCleanup: (() => void) | undefined;
     void setupStore.refresh().then(() => {
+      setupResolved = true;
       if (!setupStore.diagnostics?.ready) {
         setupMode = true;
         return;
       }
+      void overlayStore.refresh();
+      void overlayAvailabilityStore.refresh();
+      void overlayPythonSetupStore.refreshInstalled();
 
       // Without an explicit `paths` parameter (and outside mock mode), discover
       // the mount's visible entries (top level plus one level deep) once so a
@@ -419,7 +422,13 @@
   />
 </svelte:head>
 
-{#if setupMode}
+{#if !setupResolved}
+  <div class="frame frame--setup">
+    <main class="workspace workspace--setup" id="status">
+      <p class="text-text-muted" data-testid="setup-loading">Verificando…</p>
+    </main>
+  </div>
+{:else if setupMode}
   <div class="frame frame--setup">
     <main class="workspace workspace--setup" id="status">
       <FirstRunSetup setup={setupStore} />

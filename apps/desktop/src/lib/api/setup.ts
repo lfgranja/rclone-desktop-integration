@@ -65,18 +65,33 @@ export function validateSetupDiagnostics(value: unknown): SetupDiagnostics {
       throw new Error('invalid setup diagnostics payload');
     }
     const { id, status } = item as Record<string, unknown>;
+    // `Object.hasOwn` (not `in`): ids like "__proto__" or "constructor"
+    // must reject as invalid payload, never resolve via the prototype
+    // chain and crash on a missing Set (ACR PR #596 ADVISORY-2).
+    const allowed =
+      typeof id === 'string' && Object.hasOwn(STATUSES_BY_ID, id)
+        ? STATUSES_BY_ID[id]
+        : undefined;
     if (
       typeof id !== 'string' ||
       typeof status !== 'string' ||
       seen.has(id) ||
-      !(id in STATUSES_BY_ID) ||
-      !STATUSES_BY_ID[id].has(status)
+      allowed === undefined ||
+      !allowed.has(status)
     ) {
       throw new Error('invalid setup diagnostics payload');
     }
     seen.add(id);
     return { id, status };
   });
+  // Cross-check: `ready` must mirror the two gating checks exactly, so
+  // a payload cannot claim ready while the credential/endpoint failed
+  // (or vice-versa) — the panel and the backend gate must agree.
+  const byId = new Map(validated.map((check) => [check.id, check.status]));
+  const expectedReady = byId.get('endpoint') === 'ok' && byId.get('credential_file') === 'ok';
+  if (ready !== expectedReady) {
+    throw new Error('invalid setup diagnostics payload');
+  }
   return { ready, family: family as SetupDiagnostics['family'], checks: validated };
 }
 

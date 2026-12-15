@@ -48,6 +48,22 @@ describe('setup diagnostics api', () => {
     }
   });
 
+  it('rejects prototype-chain ids and ready mismatches as invalid payloads', () => {
+    const good = mockSetupDiagnostics(true);
+    const protoId = {
+      ...good,
+      checks: good.checks.map((check, index) =>
+        index === 0 ? { id: '__proto__', status: 'ok' } : check,
+      ),
+    };
+    expect(() => validateSetupDiagnostics(protoId)).toThrow('invalid setup diagnostics payload');
+
+    const readyMismatch = { ...mockSetupDiagnostics(false), ready: true };
+    expect(() => validateSetupDiagnostics(readyMismatch)).toThrow(
+      'invalid setup diagnostics payload',
+    );
+  });
+
   it('accepts the ready payload shape produced by the bridge contract', () => {
     expect(validateSetupDiagnostics(mockSetupDiagnostics(true)).ready).toBe(true);
     expect(validateSetupDiagnostics(mockSetupDiagnostics(false)).ready).toBe(false);
