@@ -382,3 +382,9 @@
     transform: rotate(360deg);
   }
 }
+
+@keyframes remotes-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
