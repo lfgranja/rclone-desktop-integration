@@ -27,7 +27,7 @@ The packages include the file-manager plugins described below. Other distributio
 
 ## Before first launch (required setup)
 
-The app talks to rclone over an **authenticated loopback** RC endpoint and refuses to start without its credential. Two things are mandatory:
+The app talks to rclone over an **authenticated loopback** RC endpoint and will not open its main panel without its credential. If the credential or endpoint is missing/invalid, the app opens a read-only first-run diagnostics panel instead of exiting: it lists what is missing (rclone binary, credential env/file, endpoint, daemon port) with the exact external commands to fix each item, and re-checks on demand. The panel never installs anything, starts the daemon, or writes the credential for you. Two things are mandatory:
 
 1. **Run rclone's RC daemon on loopback, with authentication.** The app's default endpoint is `http://127.0.0.1:5572`. For example:
 
@@ -46,7 +46,7 @@ The app talks to rclone over an **authenticated loopback** RC endpoint and refus
    chmod 600 "$RCLONE_CREDENTIAL_ROOT/rclone-rc"
    ```
 
-   The file must be readable by you only: the app refuses credential files that are accessible to group or others. Without `RCLONE_CREDENTIAL_ROOT` the app exits with an error. Never commit that file.
+   The file must be readable by you only: the app refuses credential files that are accessible to group or others. Without `RCLONE_CREDENTIAL_ROOT` the app opens only the diagnostics panel described above — fix the steps in a terminal, click "Verificar de novo", then close and reopen the app. Never commit that file.
 
 Optional variables:
 
