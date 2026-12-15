@@ -41,3 +41,23 @@ package, 2 advisory). The reviewer inspected the locked lucide-svelte 1.0.1 tarb
 Post-fix re-runs at the final content: focused `Icon.spec` 27/27 PASS; `svelte-check`
 0 errors; full `verify.sh` PASS (Playwright 56/56, secrets 942 scanned/0 findings).
 Round 2 runs on the new head.
+
+## ACR round 2 (new head, clean context) and final pins
+
+Verdict: **correct-with-findings — advisory only** (no blocker/high/low deterministic).
+Independently reproduced: `:global(.ds-icon)` scope (only Icon.svelte renders that class;
+`ds-icon-button` is a distinct token), aria attributes byte-identical to `origin/dev`,
+name completeness (literals + ternaries + `states.ts` meta ⊆ mapped set), spec 27/27 and
+`svelte-check` 0/0 at `c2329c1`, both AE metrics reproduced exactly on the capture PNGs,
+and secrets hygiene re-run (942 scanned, 0 findings). Round cap (2) reached.
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| 1 | ADVISORY | Spec did not assert the `ds-icon` class on the lucide branch (no regression pin for the `:global` fix) | `ds-icon` assertion added to every mapped-name case |
+| 2 | ADVISORY | Labelled-semantics case covered only the lucide branch, not custom `unmanaged` | labelled `unmanaged` case added (role/label, glyph preserved) |
+
+Post-fix at the final content: `Icon.spec` **28/28 PASS**; full `verify.sh` PASS
+(Playwright 56/56, secrets 942 scanned/0 findings). Residuals declared: the lucide-svelte
+deprecation disposition (stack prescribes the name; migration rides a future stack-doc
+change) and the `[NV]` items already named in the roadmap (text-hash extraction method
+and PNGs live outside git; client hydration beyond SSR).

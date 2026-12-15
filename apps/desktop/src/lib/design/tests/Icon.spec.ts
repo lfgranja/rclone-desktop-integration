@@ -36,6 +36,7 @@ describe('Icon (lucide-backed)', () => {
     expect(body).toContain('<svg');
     expect(body).toContain('viewBox="0 0 24 24"');
     expect(body).toContain(lucideClass);
+    expect(body).toContain('ds-icon');
     expect(body).toContain('aria-hidden="true"');
   });
 
@@ -61,5 +62,13 @@ describe('Icon (lucide-backed)', () => {
   it('keeps the custom unmanaged glyph (no faithful lucide equivalent)', () => {
     const body = iconBody({ name: 'unmanaged' });
     expect(body).toContain('M4 4h16v16H4zM4 9h16M9 4v16');
+  });
+
+  it('exposes the same label semantics on the custom unmanaged branch', () => {
+    const body = iconBody({ name: 'unmanaged', label: 'Não gerenciado' });
+    expect(body).toContain('M4 4h16v16H4zM4 9h16M9 4v16');
+    expect(body).toContain('role="img"');
+    expect(body).toContain('aria-label="Não gerenciado"');
+    expect(body).not.toContain('aria-hidden="true"');
   });
 });
