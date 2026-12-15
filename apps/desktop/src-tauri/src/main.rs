@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use rclone_domain::{AuthProvider, BindMode, CredentialRef, PathClassifier, RcClient, RcConfig};
 use rclone_infra::{
-    broker_socket_path, diagnose_credential, BrokerServer, CredentialCheck, FileAuthProvider,
+    broker_socket_path, classify_credential_bytes, BrokerServer, CredentialCheck, FileAuthProvider,
     HttpRcClient, OverlayProjectionPublisher, RcContractConfig, RcOverlayActionService,
 };
 
@@ -43,18 +43,21 @@ use state::{
 /// startup question "can the ready path proceed?", with the exact same
 /// resolution the pre-spec-009 startup performed.
 fn resolve_credential_material() -> Option<(String, String)> {
-    let credential_root = std::env::var("RCLONE_CREDENTIAL_ROOT").ok()?;
-    // Single source of truth for readiness (ACR PR #596 BLOCKER-1): the
-    // ready path may only proceed when the same classification the
-    // diagnostics panel reports is `Ok` — a loose split alone would let
-    // empty-side or newline-terminated material enter the ready backend
-    // while the frontend shows pre-flight.
-    if diagnose_credential(Some(Path::new(&credential_root))) != CredentialCheck::Ok {
-        return None;
-    }
+    // Single source of truth for readiness (ACR PR #596 BLOCKER-1 +
+    // round-2 residual): normalize the root exactly like the diagnostics
+    // command does (empty env counts as missing — never as the cwd),
+    // read the material once, and classify those very bytes with the
+    // same predicate the panel reports. No second read, no seam where
+    // the backend could be ready while the panel says pre-flight.
+    let credential_root = std::env::var("RCLONE_CREDENTIAL_ROOT")
+        .ok()
+        .filter(|value| !value.is_empty())?;
     let provider = FileAuthProvider::new(PathBuf::from(credential_root));
     let reference = CredentialRef::new("rclone-rc");
     let material = provider.resolve(&reference).ok()?;
+    if classify_credential_bytes(&material) != CredentialCheck::Ok {
+        return None;
+    }
     let text = std::str::from_utf8(&material).ok()?;
     let (username, password) = text.split_once(':')?;
     Some((username.to_owned(), password.to_owned()))

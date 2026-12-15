@@ -84,10 +84,16 @@ pub fn diagnose_credential(root: Option<&Path>) -> CredentialCheck {
             return CredentialCheck::FileMissing;
         }
     };
-    classify_material(&material)
+    classify_credential_bytes(&material)
 }
 
-fn classify_material(material: &[u8]) -> CredentialCheck {
+/// Classifies already-resolved credential bytes by the shipped format
+/// contract (UTF-8 `usuario:senha`, both sides non-empty, no trailing
+/// newline). Exported so the startup gate can classify the exact bytes
+/// it is about to use — one read, one verdict, no TOCTOU seam between
+/// diagnosis and use (ACR PR #596 rounds 1-2).
+#[must_use]
+pub fn classify_credential_bytes(material: &[u8]) -> CredentialCheck {
     let Ok(text) = std::str::from_utf8(material) else {
         return CredentialCheck::NotUtf8;
     };
