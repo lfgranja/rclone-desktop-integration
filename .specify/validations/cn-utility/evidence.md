@@ -9,8 +9,8 @@
 | 3 | `npm run check` + `test:unit` completo | svelte-check 0/0; suíte completa verde na rodada do verify | PASS | — |
 | 4 | Decisão `@source`: `grep -rn "@source" src/` = nenhum; `npm run build` + grep no CSS gerado | build exit 0; `.text-center` (ocorrência única em `src/`: string de teste em `utils.spec.ts`) presente no CSS emitido, além de `.min-w-0` — a detecção automática do Tailwind v4 gera utilities de qualquer arquivo sob `src/**` (inclusive specs) sem nenhum `@source` no projeto | PASS | log da sessão |
 | 5 | `bash verify.sh` | **VERIFY_EXIT=0**: fmt/clippy/nextest/deny/audit (lockfile novo limpo)/Python 34/docs_gates/npm ci/svelte-check/vitest/playwright 58/secrets 1073 PASS | PASS | log da sessão |
-| 6 | ACR independente | ver PR (revisor de contexto limpo) | ver PR | comentários no PR |
-| 7 | PR + tríade | pendente neste registro; fechamento no PR de estado do ciclo | pendente | — |
+| 6 | ACR independente (2 rounds, mesmo revisor de contexto limpo) | r1 PASS com 2 advisory documentais (probe `@source`; mapa do décimo painel) → corrigidos; r2 **PASS 0/0** com build fresco e grep do CSS gerado | PASS | comentários de review no PR #604 |
+| 7 | PR + tríade | PR #604 mergeado como `4717dff` (recheck no head exato `eb30732`); CI heavy verde run 49649210560 | PASS | PR #604 |
 
 ## Notas
 
