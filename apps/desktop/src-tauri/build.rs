@@ -26,6 +26,7 @@ fn main() {
             "list_transfers",
             "stop_transfer",
             "remote_quota",
+            "setup_diagnostics",
         ])),
     )
     .expect("valid Tauri build manifest");
