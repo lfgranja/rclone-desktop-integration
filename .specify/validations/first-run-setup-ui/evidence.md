@@ -12,7 +12,7 @@
 | 5 | Smoke sem credencial: `env -u RCLONE_CREDENTIAL_ROOT -u RCLONE_RC_ENDPOINT timeout 20 xvfb-run -a target/debug/rclone-desktop` | `exit=124` (processo vivo ao fim dos 20 s), stderr vazio — antes da mudança o processo saía na hora com erro de startup | PASS (processo; render WebKitGTK real `[NV]`, registro do repo) | log `/tmp/opencode/smoke-noenv.log` |
 | 6 | Smoke com fixture válida (`0600`, sem newline) sob xvfb | `exit=124` (processo vivo), stderr vazio — caminho pronto intacto | PASS (processo) | log `/tmp/opencode/smoke-valid.log` |
 | 7 | Greps SC-005 nos arquivos novos | zero `Command::new`/`pkexec`/leitura de `rclone.conf` (`sudo` só como texto de comando exibido); handler pré-flight = `generate_handler![setup_diagnostics]` único (`main.rs:83`); registro triplo presente | PASS | saída na sessão do ciclo 188 |
-| 8 | ACR independente | pendente no PR (T007) — revisor de contexto limpo via subagente, sem autoavaliação do autor | PENDENTE | — |
+| 8 | ACR independente (3 rounds, mesmo revisor de contexto limpo; teto de risco alto) | r1 blocked (1 BLOCKER gate startup×diagnóstico + 5 advisory) → corrigido; r2 blocked (resíduo env vazia `""` + TOCTOU leitura dupla) → leitura única classificada; r3 **correct, 0 blockers**. Delta pós-r3 (init `typeof window` + capturas/docs) declarado no PR #596 | PASS | comentários de review no PR #596 |
 
 ## Capturas (Anexo B — par antes/depois, mesmos parâmetros)
 
