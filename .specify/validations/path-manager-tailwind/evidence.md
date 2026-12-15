@@ -1,0 +1,30 @@
+# Evidence — path-manager-tailwind (ciclo 185)
+
+Base: `origin/dev` = `364f07e`. Branch: `feature/185-path-manager-tailwind`.
+Execução local na worktree própria, 2026-12-15 (UTC da sessão).
+Roteiro: `test-roadmap.md` ao lado. Venue de captura: browser headless
+(Playwright Chromium), viewport 1280×900, servidores vite dev próprios
+em portas estritas 4174 (head do ciclo) e 4175 (base), rota `?mock=1`,
+elemento `[data-testid="paths-panel"]` (295×364 populado, 295×278 vazio,
+295×312 erro). PNGs fora do git (`/tmp/opencode/paths185-*.png`).
+
+| Passo | Comando/ação | Saída observada | Resultado |
+|---|---|---|---|
+| 1 | Capturas **antes** (base `364f07e`, porta 4175): populado (3 paths via URL, um longo p/ ellipsis) escuro/claro, vazio, erro (submit com vírgula) | populado: 168 chars sha256-16 `148ce9ee1c8471a0`; vazio: 150 chars `60590cd3a8a912b3`; erro: 185 chars `c05f6e29dc5c7827` | PASS |
+| 2 | Conversão das 11 regras scoped → utilities + remoção do `<style>`; cascata: `size-[1.65rem]!` no botão remover (`.ds-icon-button` global não-layered vence utilities layered em width/height) | `grep paths__` = 0 no componente; `svelte-check` 0 erros | PASS |
+| 3 | Capturas **depois** (mesmos parâmetros, porta 4174) + `compare -metric AE antes depois null:` por fixture | **AE = 0 (0) nas 4 comparações**; MD5 idênticos por par (populado-escuro `392b1f30…`, populado-claro `b000cb7f…`, vazio-escuro `22bd9795…`, erro-escuro `0e07681c…`); textos idênticos; leitura visual do erro e do populado confere input, chips, botões de remoção (1.65rem) e hint | PASS |
+| 4 | Diagnóstico de cascata (sonda de estilos computados nos dois servidores) | sem o fix, input caía para sans 16px e `code` para 13px: o reset de elemento `input` e a regra `code` globais (não-layered, `components.css`) vencem utilities layered — o scoped antigo vencia por especificidade do hash. Fix: `font-mono!` + `text-[length:var(--ds-text-small)]!` no input e `text-[length:…]!` no path; computados pós-fix **idênticos** nos dois lados (mono 14px) | PASS |
+| 5 | `bash verify.sh` na worktree (gate completo local) | **verify: PASS** | PASS |
+
+Nota de metodologia de captura: a primeira rodada de pares exibiu AE ≠ 0
+restrito a texto mono (populado) — causa-raíz foi corrida de carregamento
+da fonte web entre os dois servidores (glyphs com/sem a fonte carregada),
+não divergência de código: com espera de layout estável (boundingBox
+repetido) **e** `document.fonts.ready`, os pares ficaram byte-a-byte
+idênticos. A decisão do `!` (passo 4) veio de sonda de estilos computados
+e é ortogonal a esse ruído. `.ds-input` não tem regra em nenhum CSS
+(vestigial) — sem conflito no input além do reset de elemento citado.
+
+Passo 6 do roadmap (CI remoto no head exato do PR + ACR independente)
+é executado sobre o PR e registrado nele; verde local não substitui
+check remoto.
