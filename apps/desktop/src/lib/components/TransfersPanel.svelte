@@ -1,5 +1,6 @@
 <script lang="ts">
   import Icon from '../design/Icon.svelte';
+  import { formatEta } from './transfersFormat';
   import type { RemoteQuota, TransferView } from '../api/parity';
   import type { TransfersStore } from '../stores/transfers.svelte';
 
@@ -38,8 +39,9 @@
     if (entry.speed_bps !== undefined && entry.speed_bps > 0) {
       parts.push(`${formatBytes(entry.speed_bps)}/s`);
     }
-    if (entry.eta_seconds !== undefined && entry.eta_seconds > 0) {
-      parts.push(`~${entry.eta_seconds}s`);
+    const eta = formatEta(entry.eta_seconds);
+    if (eta !== null) {
+      parts.push(eta);
     }
     return parts.length > 0 ? ` — ${parts.join(' · ')}` : '';
   }
