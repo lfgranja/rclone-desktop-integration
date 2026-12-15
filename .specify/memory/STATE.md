@@ -1,3 +1,10 @@
+## 2026-12-15 — ciclo 184 concluído: utilities Tailwind no StatusTile (PR #580)
+
+- **Merge `[EV]`**: PR #580 mergeado como `f01a02b` (2026-12-15T10:58:13Z; recheck+CLEAN no head exato `50a3ac1`). CI heavy verde no head (run 49522114620, 11m10s); `verify.sh` local PASS no conteúdo final (Playwright 56/56, secrets 948/0).
+- **Entregue `[EV]`**: as 13 regras scoped do `StatusTile` viraram utilities com valores idênticos dos tokens `--ds-*` (grade arbitrária, `color-mix` de hover/glifo com canal `--tone` intacto, transição exata com tokens de duração/easing, media ≤620px inclusiva, radii lógicos do glifo) e o `<style>` foi removido — `data-testid`s, `data-tone`, estilo inline `--progress` e globais `ds-*` intactos. Prova pixel-a-pixel com snapshot semeado: **AE = 0 em escuro, claro, hover e viewport de 500px**, mais captura em exatamente 620px com layout estreito ativo (caixa 588×1041); entrada Error+`stale` não renderiza tile no mock (5/6), badge `__stale` coberto só pela equivalência estática — declarado.
+- **ACR `[EV]`**: duas rodadas independentes, ambas `correct-with-findings` sem blocker/high — r1: fronteira de 620px exata (`[@media(max-width:620px)]`) e `:hover` sem gate de `@media (hover:hover)`; r2: declaração exata de `border-bottom: 0` no último tile e alinhamento documental. Teto de 2 rounds atingido; residuais declarados (fallback `color-mix`, escala numérica de espaçamento, janela Tauri real `[NV]`).
+- **Estado**: `dev = f01a02b`; worktree e branch do ciclo 184 removidas/apagadas. Follow-ups: utilities Tailwind nos demais painéis (`StatusBar`/`RemoteManager`/`PathManager`/`OverlayHosts`/`OverlayNotice`), shadcn/`cn()`, migração `@lucide/svelte` com a stack, R4 formal evidence-first.
+
 ## 2026-12-15 — ciclo 183 concluído: utilities Tailwind no StateSpectrum (PR #578)
 
 - **Merge `[EV]`**: PR #578 mergeado como `07f1de2` (2026-12-15T05:06:13Z; recheck+CLEAN no head exato `eaed19c`). CI heavy verde no head (run 49466941538, 9m26s); `verify.sh` local PASS no conteúdo de código (Playwright 56/56, secrets 0 findings); commit final só de docs de validação, com `docs_gates.sh` 4/4 + secrets revalidados localmente.
