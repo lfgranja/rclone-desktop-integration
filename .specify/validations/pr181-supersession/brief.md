@@ -20,7 +20,7 @@
 | 2 | `RemoteManager.svelte`: nome em span próprio + badge com enum cru (`data-state`, default `Invalid`) | Entradas `{name, lifecycle}` com `lifecycleMeta` (rótulos PT `conectado`/`desconectado`/`inválido`, tons, títulos) + ações conectar/editar/remover (`RemoteManager.svelte:12-23,230-238` no head atual) | **Superseded superior** |
 | 3 | Store: tipo `RemoteLifecycle`, método `remoteLifecycle(name, paths)` no cliente, `lifecycles: Record` no store, `setLifecycles` no mock | Mesmo union em `lib/api/remotes.ts:3`; `RemoteLifecycleEntry {name, lifecycle}` (`remotes.ts:5-8`); comando bulk `remote_lifecycles` registrado (`src-tauri/src/main.rs:26,167`); mock `setRemotes(entries)` | **Superseded** |
 | 4 | Testes: render de lifecycle + default `Invalid` para desconhecido | `remote_manager.spec.ts` atual cobre badges/tons/ações (suíte verde no ciclo 190) + e2e `tests/e2e/remote_lifecycle.spec.ts` existente | **Superseded** |
-| 5 | `validations/remote-lifecycle-panel/{test-roadmap,evidence}.md` (5 passos, e2e `[NV]` por carga, CI pendente) | Registros das specs 005/006 em `.specify/validations/drive-parity-rclone/` e `max-parity-experience-rclone/` com prova remota | **Superseded como registro** (arquivos do `pr181` só existem naquele commit) |
+| 5 | `validations/remote-lifecycle-panel/{test-roadmap,evidence}.md` (4 passos no roteiro, e2e `[NV]` por carga, CI pendente) | Registros das specs 005/006 em `.specify/validations/drive-parity-rclone/` e `max-parity-experience-rclone/` com prova remota | **Superseded como registro** (arquivos do `pr181` só existem naquele commit) |
 
 ## Nuances honestas
 
@@ -38,4 +38,4 @@
 
 - `git diff da2154d pr181` (6 arquivos, +89/−8) — leitura integral no ciclo 193.
 - Âncoras no `dev`: `apps/desktop/src/lib/api/remotes.ts:3,5-8`; `apps/desktop/src/lib/components/RemoteManager.svelte:12-23,230-238`; `apps/desktop/src-tauri/src/main.rs:26,167`; `apps/desktop/src/lib/stores/remotes.svelte.ts` (`setRemotes` de entradas).
-- `git ls-remote origin "*pr181*"` vazio (2026-12-15); `git log origin/dev..pr181` = só `4070352`.
+- `git ls-remote origin refs/heads/pr181` vazio (2026-12-15; o glob `*pr181*` casa a branch deste PR, `feature/193-pr181-supersession`); `git log origin/dev..pr181` = só `4070352`.
