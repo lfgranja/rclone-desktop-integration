@@ -27,27 +27,27 @@
   }
 </script>
 
-<section class="ds-panel paths" data-testid="paths-panel" aria-labelledby="paths-title">
+<section class="ds-panel min-w-0 max-w-full overflow-hidden" data-testid="paths-panel" aria-labelledby="paths-title">
   <div class="ds-panel__header">
     <h2 class="ds-panel__title" id="paths-title">
       <Icon name="file" size={16} />
       Paths
       {#if paths.length > 0}
-        <span class="paths__count ds-mono">{paths.length}</span>
+        <span class="ml-[0.2rem] text-text-muted text-[length:var(--ds-text-micro)] font-bold ds-mono">{paths.length}</span>
       {/if}
     </h2>
   </div>
 
-  <div class="ds-panel__body paths__body">
+  <div class="ds-panel__body flex min-w-0 flex-col gap-3">
     <form
-      class="paths__form"
+      class="flex flex-wrap gap-2"
       onsubmit={(event) => {
         event.preventDefault();
         add();
       }}
     >
       <input
-        class="ds-input paths__input"
+        class="ds-input min-w-0 h-8 flex-[1_1_12rem] px-2 py-0 border border-border rounded-sm! bg-panel font-mono! text-[length:var(--ds-text-small)]!"
         type="text"
         bind:value
         placeholder="/caminho/no/mount"
@@ -65,18 +65,18 @@
     </form>
 
     {#if error !== null}
-      <p class="paths__error" role="alert">{error}</p>
+      <p class="m-0 text-danger text-[length:var(--ds-text-small)]" role="alert">{error}</p>
     {/if}
 
     {#if paths.length === 0}
-      <p class="paths__empty">Nenhum path monitorado. Adicione uma entrada visível no mount.</p>
+      <p class="m-0 text-text-muted text-[length:var(--ds-text-small)] [line-height:1.45]">Nenhum path monitorado. Adicione uma entrada visível no mount.</p>
     {:else}
-      <ul class="paths__list" data-testid="paths-list">
+      <ul class="flex max-h-[13rem] flex-col gap-1 m-0 p-0 overflow-y-auto list-none" data-testid="paths-list">
         {#each paths as path (path)}
-          <li class="paths__item" data-testid="path-chip">
-            <code class="paths__path" title={path}>{path}</code>
+          <li class="flex min-w-0 items-center justify-between gap-2 [padding:0.35rem_0.45rem_0.35rem_0.6rem] border border-border rounded-sm [background:color-mix(in_srgb,var(--ds-color-panel)_55%,transparent)]" data-testid="path-chip">
+            <code class="min-w-0 overflow-hidden text-text text-[length:var(--ds-text-small)]! truncate" title={path}>{path}</code>
             <button
-              class="ds-icon-button paths__remove"
+              class="ds-icon-button flex-none size-[1.65rem]! border-transparent!"
               type="button"
               aria-label={`Remover ${path}`}
               title="Remover"
@@ -89,99 +89,7 @@
       </ul>
     {/if}
 
-    <p class="paths__hint">O painel consulta apenas os paths listados; nada é gravado no rclone.</p>
+    <p class="m-0 text-text-muted text-[length:var(--ds-text-small)] [line-height:1.45]">O painel consulta apenas os paths listados; nada é gravado no rclone.</p>
   </div>
 </section>
 
-<style>
-  .paths {
-    min-width: 0;
-    max-width: 100%;
-    overflow: hidden;
-  }
-
-  .paths__count {
-    margin-left: 0.2rem;
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-micro);
-    font-weight: 700;
-  }
-
-  .paths__body {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: var(--ds-space-3);
-  }
-
-  .paths__form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--ds-space-2);
-  }
-
-  .paths__input {
-    min-width: 0;
-    height: 2rem;
-    flex: 1 1 12rem;
-    padding: 0 var(--ds-space-2);
-    border: 1px solid var(--ds-color-border);
-    border-radius: var(--ds-radius-sm);
-    background: var(--ds-color-panel);
-    font-family: var(--ds-font-mono);
-    font-size: var(--ds-text-small);
-  }
-
-  .paths__error {
-    margin: 0;
-    color: var(--ds-color-danger);
-    font-size: var(--ds-text-small);
-  }
-
-  .paths__empty,
-  .paths__hint {
-    margin: 0;
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-small);
-    line-height: 1.45;
-  }
-
-  .paths__list {
-    display: flex;
-    max-height: 13rem;
-    flex-direction: column;
-    gap: var(--ds-space-1);
-    margin: 0;
-    padding: 0;
-    overflow-y: auto;
-    list-style: none;
-  }
-
-  .paths__item {
-    display: flex;
-    min-width: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ds-space-2);
-    padding: 0.35rem 0.45rem 0.35rem 0.6rem;
-    border: 1px solid var(--ds-color-border);
-    border-radius: var(--ds-radius-sm);
-    background: color-mix(in srgb, var(--ds-color-panel) 55%, transparent);
-  }
-
-  .paths__path {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--ds-color-text);
-    font-size: var(--ds-text-small);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .paths__remove {
-    flex: none;
-    width: 1.65rem;
-    height: 1.65rem;
-    border-color: transparent;
-  }
-</style>
