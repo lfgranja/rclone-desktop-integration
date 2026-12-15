@@ -25,5 +25,8 @@
     "typescript": "^5",
     "vite": "^6",
     "vitest": "^3"
+  },
+  "dependencies": {
+    "lucide-svelte": "^1.0.1"
   }
 }
