@@ -258,7 +258,11 @@
   const setupClient: SetupClient = isMock ? mockSetupClient : { diagnostics: fetchSetupDiagnostics };
   const setupStore = createSetupStore(setupClient);
   let setupMode = $state(false);
-  let setupResolved = $state(false);
+  // The gate exists only in a browser runtime: SSR renders (and the
+  // SSR unit tests built on them) keep the pre-009 first paint, while
+  // the client starts unresolved and shows the loading surface until
+  // the first diagnostics load settles (ACR PR #596 ADVISORY-3).
+  let setupResolved = $state(typeof window === 'undefined');
 
   // Quota loading follows the remote list: whenever the remotes store
   // changes names, the transfers store reloads quotas for exactly those.
