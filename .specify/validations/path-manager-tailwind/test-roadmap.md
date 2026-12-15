@@ -3,16 +3,17 @@
 Escopo: converter as regras scoped do `PathManager.svelte` (`.paths`,
 `__count`, `__body`, `__form`, `__input`, `__error`, `__empty`/`__hint`,
 `__list`, `__item`, `__path`, `__remove`) para utilities Tailwind v4 com
-valores idênticos dos tokens `--ds-*` via ponte `@theme` (`rounded-sm`,
+valores idênticos dos tokens `--ds-*` via ponte `@theme` (`rounded-sm!`,
 `bg-panel`, `font-mono`, `text-text-*`, `border-border`) e arbitrários
 literais (`[overflow-wrap]` n/a; padding do item, `color-mix` do item),
 removendo o `<style>`. Intactos: classes globais `ds-panel`/`ds-button`/
-`ds-badge`/`ds-icon-button`/`ds-input`/`ds-mono`, todos os `data-testid`s
+`ds-icon-button`/`ds-input`/`ds-mono`, todos os `data-testid`s
 e a lógica do componente. Cascata conhecida: `.ds-icon-button` (global,
 não-layered) define `width/height` de 44px — o scoped `__remove` vencia
 por especificidade do hash; em utilities (layered) o tamanho do botão de
 remover precisa de `!` cirúrgico (`size-[1.65rem]!`) para preservar os
-1.65rem. `.ds-input` não tem regra em nenhum CSS (vestigial) — sem conflito.
+1.65rem. `.ds-input` não tem regra em nenhum CSS (vestigial) — sem conflito. Forms finais (pós-ACR): `font-mono!`, `text-[length:…]!` (input + code),
+`rounded-sm!`, `min-w-0` (code), `size-[1.65rem]!`, `border-transparent!`, `py-0` (input).
 
 | Passo | Ação | Resultado esperado | Automatizável? |
 |---|---|---|---|

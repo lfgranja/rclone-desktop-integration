@@ -5,8 +5,8 @@ Execução local na worktree própria, 2026-12-15 (UTC da sessão).
 Roteiro: `test-roadmap.md` ao lado. Venue de captura: browser headless
 (Playwright Chromium), viewport 1280×900, servidores vite dev próprios
 em portas estritas 4174 (head do ciclo) e 4175 (base), rota `?mock=1`,
-elemento `[data-testid="paths-panel"]` (295×364 populado, 295×278 vazio,
-295×312 erro). PNGs fora do git (`/tmp/opencode/paths185-*.png`).
+elemento `[data-testid="paths-panel"]` (PNGs: populado 295×365, vazio 295×279,
+erro 295×312; boundingBox 295×364/278/312). PNGs fora do git (`/tmp/opencode/paths185-*.png`).
 
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
@@ -49,3 +49,24 @@ and no Rust changed since; at the final content the local proof is `svelte-check
 full vitest 186/186, e2e 56/56 on the warmed server, and computed-style probes — with the
 remote heavy gate on the exact PR head as the cargo/playwright proof (triad). Round 2
 re-review runs on the new head.
+
+## ACR round 2 (new head, clean context) and final fix
+
+Verdict: **correct-with-findings** (0 blocker/high; 1 LOW computed, 3 advisory) —
+round cap (2) reached. The reviewer compiled the final class strings with Tailwind
+4.3.5, reproduced all four AE=0/MD5 pairs and the cascade probes (focus-visible radius
+10px both sides, remove button 999px/26.39px/transparent both sides), and confirmed
+scope, testids, and the `--tone` channel.
+
+| # | Sev | Finding (verified) | Fix |
+|---|---|---|---|
+| 1 | LOW (computed) | Input `padding-block` reverted to the Chromium UA 1px: `px-2` sets only inline padding, while the old shorthand zeroed block padding too (pixel-neutral at fixed 32px height; caught by computed-style audit, not captures) | `py-0` added to the input classes |
+| 2 | ADVISORY (docs) | Roadmap scope still cited superseded forms (`max-[620px]`-era list, a `ds-badge` that never existed here, missing `!` set) | roadmap aligned to the implemented forms |
+| 3 | ADVISORY | Evidence boxes were boundingBox values; PNGs measure 295×365/295×279/295×312 | both measures now named in the header |
+| 4 | ADVISORY | Step-5 gate cell labelled PASS with the environmental caveat in prose | disposition already precise in the cell text; remote heavy gate on the exact head remains the cargo/playwright proof |
+
+Post-fix at the final content: captures re-run (AE = 0 on all four fixtures,
+MD5-identical pairs — the `py-0` change is pixel-neutral by construction and now
+computed-exact), `svelte-check` clean. Residuals declared: `color-mix` solid fallbacks
+in engines without support, numeric spacing-scale equivalence (documented convention),
+and the real Tauri window venue (`[NV]` class, unchanged).

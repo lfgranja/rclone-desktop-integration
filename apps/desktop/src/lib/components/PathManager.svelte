@@ -47,7 +47,7 @@
       }}
     >
       <input
-        class="ds-input min-w-0 h-8 flex-[1_1_12rem] px-2 border border-border rounded-sm! bg-panel font-mono! text-[length:var(--ds-text-small)]!"
+        class="ds-input min-w-0 h-8 flex-[1_1_12rem] px-2 py-0 border border-border rounded-sm! bg-panel font-mono! text-[length:var(--ds-text-small)]!"
         type="text"
         bind:value
         placeholder="/caminho/no/mount"
