@@ -1,3 +1,10 @@
+## 2026-12-15 — ciclo 183 concluído: utilities Tailwind no StateSpectrum (PR #578)
+
+- **Merge `[EV]`**: PR #578 mergeado como `07f1de2` (2026-12-15T05:06:13Z; recheck+CLEAN no head exato `eaed19c`). CI heavy verde no head (run 49466941538, 9m26s); `verify.sh` local PASS no conteúdo de código (Playwright 56/56, secrets 0 findings); commit final só de docs de validação, com `docs_gates.sh` 4/4 + secrets revalidados localmente.
+- **Entregue `[EV]`**: as 9 regras scoped do `StateSpectrum` viraram utilities com valores idênticos dos tokens `--ds-*` (ponte `@theme` + arbitrários literais: `color-mix`, `repeating-linear-gradient`, `[background:var(--tone,…)]` com canal `data-tone` intacto, radii lógicos do primeiro segmento) e o `<style>` foi removido — `data-testid`, `style="flex: …"` inline e classes globais `ds-state-dot`/`ds-mono` intactos. Prova pixel-a-pixel com snapshot semeado (10 estados) **e** fixture vazia, em tema escuro e claro: **AE = 0 nas 4 comparações**, MD5 idênticos por par, textos idênticos.
+- **ACR `[EV]`**: duas rodadas independentes, ambas `correct-with-findings` sem blocker/high — r1: equivalência recomputada no CSS gerado e MD5s reproduzidos (fixes só de docs: forma do `:first-child` no roadmap, dimensões PNG); r2: advisory-only (redação do espaçamento vs ponte; redundância inofensiva dos radii do primeiro filho, declarada). Teto de 2 rounds atingido.
+- **Estado**: `dev = 07f1de2`; worktree e branch do ciclo 183 removidas/apagadas. Follow-ups: utilities Tailwind nos demais painéis (`StatusBar`/`RemoteManager`/`StatusTile`/`PathManager`/`OverlayHosts`/`OverlayNotice`), shadcn/`cn()`, migração `@lucide/svelte` com a stack, R4 formal evidence-first.
+
 ## 2026-12-15 — ciclo 182 concluído: utilities Tailwind no OverlaySetup (PR #576)
 
 - **Merge `[EV]`**: PR #576 mergeado como `e2e43d7` (2026-12-15T04:11:42Z; recheck+CLEAN no head exato `cb8afb6`). CI heavy verde no head (run 49459499841, 10m43s); `verify.sh` local PASS no conteúdo final (Playwright 56/56, secrets 944/0 — 1ª execução falhou só no timeout de 60s do `webServer` no cold-start, portas livres verificadas; reexecução completa verde).
