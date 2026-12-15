@@ -1,3 +1,10 @@
+## 2026-12-15 — ciclo 180 concluído: ETA humanizado no painel de transferências (PR #572)
+
+- **Merge `[EV]`**: PR #572 mergeado como `b18aadba` (2026-12-15T01:12:46Z; recheck+CLEAN no head exato `2497e52`). CI heavy verde no head (run 49434405223, 11m13s); `verify.sh` local PASS no conteúdo final (vitest focado 25/25, Playwright 56/56, secrets 0 findings).
+- **Entregue `[EV]`**: helper puro `formatEta` — `<60s` inalterado (`~42s`), cascata `~MmSS`/`~HhMM`/`~DdHHh` com duas unidades, guard estrito de inteiro (zero/ausente/não-finito/não-inteiro omitidos, nunca número fabricado); sem mudança de DTO/store/RC. Captura semeada headless antes/depois: `~3725s` → `~1h02` (AE 175.62, divergência só no texto do ETA longo). Converge da spec 006 append-only; linha do `README.md` no `AGENTS.md` corrigida (produto desde o ciclo 179).
+- **ACR `[EV]`**: duas rodadas independentes, ambas `correct-with-findings` (r1: guard fracionário <1 + captura fortalecida; r2: guard de inteiro estrito + docs) — teto de 2 rounds atingido, sem blocker/high residual.
+- **Estado**: `dev = b18aadba`; worktree e branch do ciclo 180 removidas/apagadas. Follow-ups: utilities Tailwind nos demais painéis + shadcn/`cn()`/lucide (ADR 0007 dívida 4), R4 formal evidence-first.
+
 ## 2026-12-14 — ciclo 178 concluído: docs AGENTS/OBJETIVO/ROADMAP atualizados (PR #563)
 
 - **Merge `[EV]`**: PR #563 mergeado como `d68e106` (2026-12-14T23:55:19Z; `gh pr merge 563 --merge` exit 0). CI heavy verde no head exato `f858cba` (run 49422403346, 9m54s); `docs_gates.sh` 4/4 e `check_secrets.sh` 0 findings no head.
