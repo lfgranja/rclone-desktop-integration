@@ -47,7 +47,7 @@
       }}
     >
       <input
-        class="ds-input min-w-0 h-8 flex-[1_1_12rem] px-2 border border-border rounded-sm bg-panel font-mono! text-[length:var(--ds-text-small)]!"
+        class="ds-input min-w-0 h-8 flex-[1_1_12rem] px-2 border border-border rounded-sm! bg-panel font-mono! text-[length:var(--ds-text-small)]!"
         type="text"
         bind:value
         placeholder="/caminho/no/mount"
@@ -74,9 +74,9 @@
       <ul class="flex max-h-[13rem] flex-col gap-1 m-0 p-0 overflow-y-auto list-none" data-testid="paths-list">
         {#each paths as path (path)}
           <li class="flex min-w-0 items-center justify-between gap-2 [padding:0.35rem_0.45rem_0.35rem_0.6rem] border border-border rounded-sm [background:color-mix(in_srgb,var(--ds-color-panel)_55%,transparent)]" data-testid="path-chip">
-            <code class="overflow-hidden text-text text-[length:var(--ds-text-small)]! truncate" title={path}>{path}</code>
+            <code class="min-w-0 overflow-hidden text-text text-[length:var(--ds-text-small)]! truncate" title={path}>{path}</code>
             <button
-              class="ds-icon-button flex-none size-[1.65rem]! border-transparent"
+              class="ds-icon-button flex-none size-[1.65rem]! border-transparent!"
               type="button"
               aria-label={`Remover ${path}`}
               title="Remover"
