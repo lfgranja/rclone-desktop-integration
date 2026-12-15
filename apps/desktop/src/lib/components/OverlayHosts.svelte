@@ -24,9 +24,9 @@
       Gerenciadores detectados
     </h2>
   </div>
-  <div class="ds-panel__body overlay-hosts__body">
+  <div class="ds-panel__body flex flex-col gap-2 text-text-muted text-[length:var(--ds-text-small)]">
     {#if store.hosts === null && store.error !== null}
-      <p class="overlay-hosts__error" role="alert" data-testid="overlay-hosts-error">
+      <p class="text-danger" role="alert" data-testid="overlay-hosts-error">
         Não foi possível detectar os gerenciadores: {store.error}
       </p>
       <button
@@ -46,20 +46,20 @@
       {#if present.length === 0}
         <p data-testid="overlay-hosts-empty">Nenhum gerenciador de arquivos compatível detectado.</p>
       {:else}
-        <ul class="overlay-hosts__list">
+        <ul class="flex flex-col gap-2 m-0 p-0 list-none">
           {#each present as host (host.host)}
             <li
-              class="overlay-hosts__item"
+              class="flex flex-wrap items-center gap-2 min-h-11"
               data-testid="overlay-host"
               data-host={host.host}
               data-availability={host.availability}
             >
-              <span class="overlay-hosts__name">{host.name}</span>
+              <span class="flex-1 text-text">{host.name}</span>
               <span class="ds-badge" data-tone={host.availability === 'available' ? 'success' : 'neutral'}>
                 {LABELS[host.availability] ?? host.availability}
               </span>
               {#if host.reason}
-                <span class="overlay-hosts__reason">{host.reason}</span>
+                <span class="basis-full text-text-muted">{host.reason}</span>
               {/if}
             </li>
           {/each}
@@ -75,43 +75,3 @@
   </div>
 </section>
 
-<style>
-  .overlay-hosts__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-small);
-  }
-
-  .overlay-hosts__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .overlay-hosts__item {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--ds-space-2);
-    min-height: var(--ds-touch-target);
-  }
-
-  .overlay-hosts__name {
-    flex: 1;
-    color: var(--ds-color-text);
-  }
-
-  .overlay-hosts__reason {
-    flex-basis: 100%;
-    color: var(--ds-color-text-muted);
-  }
-
-  .overlay-hosts__error {
-    color: var(--ds-color-danger);
-  }
-</style>
