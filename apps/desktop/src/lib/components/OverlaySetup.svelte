@@ -79,9 +79,9 @@
       Integrações
     </h2>
   </div>
-  <div class="ds-panel__body overlay-setup__body">
+  <div class="ds-panel__body flex flex-col gap-2 text-text-muted text-[length:var(--ds-text-small)]">
     {#if support.support === null && support.error !== null}
-      <p class="overlay-setup__error" role="alert" data-testid="overlay-setup-support-error">
+      <p class="text-danger" role="alert" data-testid="overlay-setup-support-error">
         Não foi possível verificar as integrações: {support.error}
       </p>
       <button
@@ -101,9 +101,9 @@
           instalado.
         </p>
       {/if}
-      <ul class="overlay-setup__list">
-        <li class="overlay-setup__item" data-testid="integration-dolphin">
-          <span class="overlay-setup__name">Dolphin (KDE)</span>
+      <ul class="flex flex-col gap-2 m-0 p-0 list-none">
+        <li class="flex items-center gap-2 min-h-11 flex-wrap" data-testid="integration-dolphin">
+          <span class="flex-1 min-w-0 [overflow-wrap:anywhere] text-text">Dolphin (KDE)</span>
           {#if support.support.badge}
             <span
               class="ds-badge"
@@ -140,19 +140,19 @@
           {/if}
         </li>
       </ul>
-      <p class="overlay-setup__hint">
+      <p class="m-0 text-text-muted text-[length:var(--ds-text-small)] [overflow-wrap:anywhere]">
         “Instalada” significa que o plugin está no disco; o gerenciador só o carrega quando o
         diretório de plugins está no caminho do Qt.
       </p>
 
-      <div class="overlay-setup__group" data-testid="integration-python-group">
-        <p class="overlay-setup__name">Nautilus / Nemo / Caja (extensão Python)</p>
-        <p class="overlay-setup__hint" data-testid="integration-python-note">
+      <div class="flex flex-col gap-2 pt-2 border-t border-border" data-testid="integration-python-group">
+        <p class="flex-1 min-w-0 [overflow-wrap:anywhere] text-text">Nautilus / Nemo / Caja (extensão Python)</p>
+        <p class="m-0 text-text-muted text-[length:var(--ds-text-small)] [overflow-wrap:anywhere]" data-testid="integration-python-note">
           Instala o mesmo script nos diretórios por usuário. Emblema visível confirmado
           visualmente no Nautilus, no Nemo e no Caja (sandbox Ubuntu 24.04/Xvfb); temas além
           do padrão [NV]. O Caja exige o pacote do host `python3-caja`.
         </p>
-        <div class="overlay-setup__item">
+        <div class="flex items-center gap-2 min-h-11 flex-wrap">
           {#if pythonSetup.installed === true}
             <span
               class="ds-badge"
@@ -192,11 +192,11 @@
             </button>
           {/if}
         </div>
-        <p class="overlay-setup__message" role="status" data-testid="overlay-python-setup-live" aria-live="polite">
+        <p class="min-h-[1em] text-success" role="status" data-testid="overlay-python-setup-live" aria-live="polite">
           {pythonSetup.message ?? ''}
         </p>
         {#if pythonSetup.error !== null}
-          <p class="overlay-setup__error" role="alert" data-testid="overlay-python-setup-error">{pythonSetup.error}</p>
+          <p class="text-danger" role="alert" data-testid="overlay-python-setup-error">{pythonSetup.error}</p>
         {/if}
       </div>
       {#if !support.support.available}
@@ -212,7 +212,7 @@
       {/if}
     {/if}
     <p
-      class="overlay-setup__message"
+      class="min-h-[1em] text-success"
       role="status"
       data-testid="overlay-setup-live"
       aria-live="polite"
@@ -220,66 +220,9 @@
       {setup.message ?? ''}
     </p>
     {#if setup.error !== null}
-      <p class="overlay-setup__error" role="alert" data-testid="overlay-setup-error">{setup.error}</p>
+      <p class="text-danger" role="alert" data-testid="overlay-setup-error">{setup.error}</p>
     {/if}
   </div>
 </section>
 {/if}
 
-<style>
-  .overlay-setup__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-small);
-  }
-
-  .overlay-setup__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .overlay-setup__item {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    min-height: var(--ds-touch-target);
-    flex-wrap: wrap;
-  }
-
-  .overlay-setup__name {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    color: var(--ds-color-text);
-  }
-
-  .overlay-setup__group {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-    padding-top: var(--ds-space-2);
-    border-top: 1px solid var(--ds-color-border);
-  }
-
-  .overlay-setup__hint {
-    margin: 0;
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-small);
-    overflow-wrap: anywhere;
-  }
-
-  .overlay-setup__error {
-    color: var(--ds-color-danger);
-  }
-
-  .overlay-setup__message {
-    min-height: 1em;
-    color: var(--ds-color-success);
-  }
-</style>
