@@ -9,6 +9,7 @@
   import OverlaySetup from './lib/components/OverlaySetup.svelte';
   import OverlayHosts from './lib/components/OverlayHosts.svelte';
   import PathManager from './lib/components/PathManager.svelte';
+  import FirstRunSetup from './lib/components/FirstRunSetup.svelte';
   import { createTauriStatusClient, discoverPaths } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
   import {
@@ -72,6 +73,12 @@
     type OverlayAvailabilityClient,
     type OverlayAvailabilityPanelMock,
   } from './lib/stores/overlay_availability.svelte';
+  import { fetchSetupDiagnostics, type SetupClient } from './lib/api/setup';
+  import {
+    MockSetupClient,
+    createSetupStore,
+    type SetupPanelMock,
+  } from './lib/stores/setup.svelte';
 
   interface Props {
     initialPaths?: string[];
@@ -242,6 +249,16 @@
       };
   const transfersStore = createTransfersStore(transfersClient);
 
+  // Spec 009: first-run diagnostics gate. `?mock=1&setup=1` seeds the
+  // deterministic not-ready payload; production reads the bridge. The
+  // mode latches on the first load: a later recheck that turns ready
+  // shows the success orientation inside the setup surface instead of
+  // swapping surfaces mid-session (no RC client exists in this window).
+  const mockSetupClient = new MockSetupClient(params.get('setup') !== '1');
+  const setupClient: SetupClient = isMock ? mockSetupClient : { diagnostics: fetchSetupDiagnostics };
+  const setupStore = createSetupStore(setupClient);
+  let setupMode = $state(false);
+
   // Quota loading follows the remote list: whenever the remotes store
   // changes names, the transfers store reloads quotas for exactly those.
   $effect(() => {
@@ -329,46 +346,67 @@
         stop: (jobId) => transfersStore.stop(jobId),
       };
       window.__transfersPanel = transfersPanel;
+
+      const setupPanel: SetupPanelMock = {
+        setDiagnostics: (diagnostics) => mockSetupClient.setDiagnostics(diagnostics),
+        setFailure: (message) => mockSetupClient.setFailure(message),
+        refresh: () => setupStore.refresh(),
+      };
+      window.__setupPanel = setupPanel;
     }
 
     void overlayStore.refresh();
     void overlayAvailabilityStore.refresh();
     void overlayPythonSetupStore.refreshInstalled();
 
-    // Without an explicit `paths` parameter (and outside mock mode), discover
-    // the mount's visible entries (top level plus one level deep) once so a
-    // fresh launch monitors real files instead of an empty panel. Explicit
-    // paths always win, mock
-    // mode never calls IPC, and a discovery failure leaves the manual path
-    // editor as the working fallback.
-    if (!isMock && untrack(() => initialPaths).length === 0) {
-      void discoverPaths()
-        .then((found) => {
-          // An explicit path typed while discovery was in flight always wins:
-          // only apply the result when the store is still empty.
-          if (found.length > 0 && statusStore.paths.length === 0) changePaths(found);
-        })
-        .catch(() => {});
-    }
+    // Spec 009 gate: the main loops (discovery, 2 s polls, broker picker)
+    // only start when the first diagnostics load says ready. A failed or
+    // not-ready load latches the setup surface for this window instead.
+    let mainCleanup: (() => void) | undefined;
+    void setupStore.refresh().then(() => {
+      if (!setupStore.diagnostics?.ready) {
+        setupMode = true;
+        return;
+      }
 
-    const stopAutoRefresh = statusStore.startAutoRefresh(2000);
-    // Removal is explicit, but a mount change must surface within the 5 s
-    // contract (FR-018). Polling every 2 s leaves margin for the RC latency;
-    // the store single-flights and stays silent.
-    const stopRemotesRefresh = remotesStore.startAutoRefresh(2000);
-    const stopTransfersRefresh = transfersStore.startAutoRefresh(2000);
-    let pendingCopyTimer: ReturnType<typeof setInterval> | undefined;
-    if (!isMock) {
-      void pollPendingCopy();
-      pendingCopyTimer = setInterval(() => {
+      // Without an explicit `paths` parameter (and outside mock mode), discover
+      // the mount's visible entries (top level plus one level deep) once so a
+      // fresh launch monitors real files instead of an empty panel. Explicit
+      // paths always win, mock
+      // mode never calls IPC, and a discovery failure leaves the manual path
+      // editor as the working fallback.
+      if (!isMock && untrack(() => initialPaths).length === 0) {
+        void discoverPaths()
+          .then((found) => {
+            // An explicit path typed while discovery was in flight always wins:
+            // only apply the result when the store is still empty.
+            if (found.length > 0 && statusStore.paths.length === 0) changePaths(found);
+          })
+          .catch(() => {});
+      }
+
+      const stopAutoRefresh = statusStore.startAutoRefresh(2000);
+      // Removal is explicit, but a mount change must surface within the 5 s
+      // contract (FR-018). Polling every 2 s leaves margin for the RC latency;
+      // the store single-flights and stays silent.
+      const stopRemotesRefresh = remotesStore.startAutoRefresh(2000);
+      const stopTransfersRefresh = transfersStore.startAutoRefresh(2000);
+      let pendingCopyTimer: ReturnType<typeof setInterval> | undefined;
+      if (!isMock) {
         void pollPendingCopy();
-      }, 2000);
-    }
+        pendingCopyTimer = setInterval(() => {
+          void pollPendingCopy();
+        }, 2000);
+      }
+      mainCleanup = () => {
+        if (pendingCopyTimer) clearInterval(pendingCopyTimer);
+        stopTransfersRefresh();
+        stopRemotesRefresh();
+        stopAutoRefresh();
+      };
+    });
     return () => {
-      if (pendingCopyTimer) clearInterval(pendingCopyTimer);
-      stopTransfersRefresh();
-      stopRemotesRefresh();
-      stopAutoRefresh();
+      mainCleanup?.();
     };
   });
 </script>
@@ -381,6 +419,13 @@
   />
 </svelte:head>
 
+{#if setupMode}
+  <div class="frame">
+    <main class="workspace" id="status">
+      <FirstRunSetup setup={setupStore} />
+    </main>
+  </div>
+{:else}
 <div class="frame">
   <a class="ds-skip-link" href="#status">Pular para os arquivos</a>
 
@@ -530,6 +575,7 @@
     </div>
   {/if}
 </div>
+{/if}
 
 <style>
   .frame {
