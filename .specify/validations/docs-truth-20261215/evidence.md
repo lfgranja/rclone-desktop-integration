@@ -1,7 +1,7 @@
 # Evidence — docs-truth-20261215 (ciclo 187)
 
 **Base:** `origin/dev` @ `97f9889` (merge do PR #583). **Head do PR:** ver corpo do PR (CI ao vivo).
-**Data/hora:** 1ª execução 2026-12-15T14:01–14:02Z (pré-commit); reexecução pós-ACR às 2026-12-15T14:06:35Z, ambas nesta worktree.
+**Data/hora:** 1ª execução 2026-12-15T14:01–14:02Z (pré-commit); reexecução pós-ACR rodada 1 às 2026-12-15T14:06:35Z; reexecução pós-ACR rodada 2 às 2026-12-15T14:08:55Z, todas nesta worktree.
 
 | Passo | Comando/ação | Saída observada | Resultado |
 |---|---|---|---|
@@ -15,7 +15,7 @@
 | 3f | Estado git/CI/release ao vivo | `fetch` rc=0; `gh pr list --state open` = `[]`; últimos 15 runs CI `success` (head `97f9889`, run 49553467437, heavy 13:40:30Z→13:54:18Z); `gh release view v0.0.9-alpha` com `.deb`+`.rpm` | PASS |
 | 4 | `git diff --stat origin/dev` (pré-commit) | Só `AGENTS.md`, `OBJETIVO.md`, `ROADMAP.md` (+ esta pasta); zero código/config | PASS |
 | 5 | CI remota do PR (path docs-only) | a colar no corpo do PR com o head SHA exato | pendente no commit |
-| 6 | ACR independente | Rodada 1: **correct-with-findings** (1 medium + 3 low, sem blocker) — achados conferidos contra as fontes e corrigidos no commit pós-ACR; rodada 2 de recheck solicitada, veredito final no comentário do PR (par: autor=sessão principal `opencode-go/muse-ember-1.1-free` → revisor=subagente `general` de contexto limpo, sem a autoavaliação do autor) | PASS rodada 1 (findings corrigidos); rodada 2 pendente no commit |
+| 6 | ACR independente | Rodada 1: **correct-with-findings** (1 medium + 3 low, sem blocker) — achados conferidos contra as fontes e corrigidos no commit pós-ACR; rodada 2: **correct-with-findings** (achados 1/2/4 resolvidos; resíduo low do achado 3 — cláusula “nenhum PR aberto” em presente + cláusulas sem data — corrigido no commit seguinte com reexecução local dos gates às 14:08:55Z, sem rodada 3 por teto de 2 rounds; par: autor=sessão principal `opencode-go/muse-ember-1.1-free` → revisor=subagente `general` de contexto limpo, sem a autoavaliação do autor; veredito completo no comentário do PR) | PASS rodadas 1–2 (resíduo low corrigido e reexecutado localmente) |
 
 ## `[NV]` explícito
 
