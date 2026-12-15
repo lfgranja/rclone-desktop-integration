@@ -3,13 +3,10 @@
 // anything else (absent, zero, non-finite) renders nothing rather than a
 // fabricated number — the same rule the speed/zero measures follow.
 export function formatEta(etaSeconds: number | undefined): string | null {
-  if (etaSeconds === undefined || !Number.isFinite(etaSeconds) || etaSeconds <= 0) {
+  if (etaSeconds === undefined || !Number.isFinite(etaSeconds) || !Number.isInteger(etaSeconds) || etaSeconds <= 0) {
     return null;
   }
-  const total = Math.floor(etaSeconds);
-  if (total <= 0) {
-    return null;
-  }
+  const total = etaSeconds;
   if (total < 60) {
     return `~${total}s`;
   }

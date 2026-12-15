@@ -15,7 +15,7 @@ screenshot do elemento do painel de transferências (295×209).
 | 4 | Captura depois (mesmos parâmetros) + `compare -metric AE antes depois null:` | **AE = 0**, MD5 idêntico (`0f1374ff…`): fixture mock sem ETAs ≥60s → zero mudança visual; formato novo provado nos passos 2–3 | PASS |
 | 5 | `bash verify.sh` na worktree (gate completo local) | **verify: PASS** — fmt/clippy/nextest/deny/audit, suíte Python pinada, docs_gates, npm ci, svelte-check, vitest, Playwright **56 passed**, secrets PASS (938 scanned, 0 findings) | PASS |
 
-Passos 6–7 do roadmap (CI remoto no head exato do PR + ACR independente)
+Passo 7 do roadmap (CI remoto no head exato do PR + ACR independente)
 são executados sobre o PR e registrados nele; verde local não substitui
 check remoto. Subproduto no mesmo PR: linha do `README.md` no `AGENTS.md`
 (o ciclo 179 reescreveu o README como produto; a instrução antiga mandava
@@ -45,3 +45,18 @@ element screenshot 295×241.56:
   the long-ETA text changed; the sub-minute ETA and the rest of the panel are identical.
 
 Post-fix local re-run: focused vitest **24/24 PASS** (2 files). Round 2 runs on the new head.
+
+## ACR round 2 (new head, clean context) and final fix
+
+Verdict: **correct-with-findings** (0 blocker-deterministic, 0 high; 2 LOW, 1 advisory) —
+round cap (2) reached for this low-risk presentation change. Deterministic LOWs fixed in
+the final commit without a further re-review round (declared; gate + CI re-verify):
+
+| # | Sev | Finding (verified) | Fix |
+|---|---|---|---|
+| 1 | LOW | Fractional ≥1 silently floored (`61.9` → `~1m01`); unreachable in production (DTO validator throws on non-integers) but loose for the helper's standalone contract | `!Number.isInteger → null` guard; spec gains the `61.9` null case |
+| 2 | LOW (docs) | Roadmap step-2 null table stale; evidence step numbering off by one | both texts corrected |
+| 3 | ADVISORY | Converge entry did not mention the fractional guard; full-gate evidence predated the round-1 fix | wording updated (`não-inteiro`); full `verify.sh` re-run PASS on the final content (focused vitest 25/25, Playwright 56/56, secrets 940 scanned/0 findings) |
+
+Residual after the final commit: none open beyond the declared `[NV]` (remote CI on the
+exact final head, observed on the PR before merge).
