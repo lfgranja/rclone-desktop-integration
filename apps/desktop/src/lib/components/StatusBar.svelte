@@ -88,7 +88,7 @@
       <div class="flex items-center gap-3">
         <span class="grid size-9 flex-none place-items-center rounded-[var(--ds-radius-md)] text-brand [border:1px_solid_color-mix(in_srgb,var(--ds-color-brand)_28%,transparent)] [background:color-mix(in_srgb,var(--ds-color-brand)_10%,transparent)]" aria-hidden="true"><Icon name="pulse" size={18} /></span>
         <div>
-          <h2 bind:this={heading} tabindex="-1" data-testid="status-heading" class="text-[length:var(--ds-text-h3)] font-bold tracking-[var(--ds-tracking-heading)] focus:rounded-[var(--ds-radius-sm)] focus-visible:rounded-[var(--ds-radius-sm)] focus:outline-2 focus-visible:outline-2 focus:outline-solid focus-visible:outline-solid focus:outline-offset-4 focus-visible:outline-offset-4 focus:[outline-color:var(--ds-color-brand)] focus-visible:[outline-color:var(--ds-color-brand)]">Atividade do VFS</h2>
+          <h2 bind:this={heading} tabindex="-1" data-testid="status-heading" class="text-[length:var(--ds-text-h3)] font-bold tracking-[var(--ds-tracking-heading)] focus:rounded-[var(--ds-radius-sm)] focus-visible:rounded-[var(--ds-radius-sm)]! focus:outline-2 focus-visible:outline-2! focus:outline-solid focus-visible:outline-solid! focus:outline-offset-4 focus-visible:outline-offset-4! focus:[outline-color:var(--ds-color-brand)] focus-visible:[outline-color:var(--ds-color-brand)]!">Atividade do VFS</h2>
           <p class="text-text-muted text-[length:var(--ds-text-small)]">
             {#if store.error !== null}
               Consulta ao RC indisponível
@@ -102,7 +102,7 @@
       <div class="flex items-center gap-3 [@media(max-width:640px)]:w-full [@media(max-width:640px)]:justify-between">
         {#if store.refreshing}
           <span class="inline-flex items-center gap-2 text-text-secondary text-[length:var(--ds-text-small)]" role="status" data-testid="status-busy">
-            <span class="size-[0.7rem] rounded-full border-2 [border-color:color-mix(in_srgb,var(--ds-color-text)_18%,transparent)] [border-top-color:var(--ds-color-brand)] animate-[status-spin_0.8s_linear_infinite]" aria-hidden="true"></span>
+            <span class="size-[0.7rem] rounded-pill border-2 [border-color:color-mix(in_srgb,var(--ds-color-text)_18%,transparent)] [border-top-color:var(--ds-color-brand)] animate-[status-spin_0.8s_linear_infinite]" aria-hidden="true"></span>
             Atualizando…
           </span>
         {/if}
@@ -217,10 +217,3 @@
   </div>
 </section>
 
-<style>
-  @keyframes status-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-</style>

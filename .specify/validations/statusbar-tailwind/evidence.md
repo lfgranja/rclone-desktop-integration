@@ -14,6 +14,6 @@
 
 ## Notas
 
-- Spinner (`status-spin` 0.8s linear): utilities via `animate-[status-spin_0.8s_linear_infinite]` + `@keyframes` mantido em `<style>` mínimo (única regra restante; sem classes escopadas). Estado busy não entra nas fixtures assentadas — paridade de timing declarada, não provada por captura.
+- Spinner (`status-spin` 0.8s linear): `@keyframes` movido para `components.css` global (o Svelte escopa nomes de keyframes em `<style>` de componente, o que mataria a referência — BLOCKER da ACR rodada 1); `animate-[status-spin_0.8s_linear_infinite]` resolve o nome global (verificado no CSS do build). `<style>` do componente removido por inteiro. Estado busy não entra nas fixtures assentadas — paridade de timing provada por resolução da animação, não por captura.
 - Resets: `base.css` global já zera margem/padding de `ul`/`p` (paridade sem resets novos), como nas regras originais.
 - Janela Tauri/WebKitGTK real segue `[NV]` (registro do repo); a prova é no browser headless sobre o app em desenvolvimento, mesmo método dos ciclos 182–186.
