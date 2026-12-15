@@ -20,3 +20,28 @@ são executados sobre o PR e registrados nele; verde local não substitui
 check remoto. Subproduto no mesmo PR: linha do `README.md` no `AGENTS.md`
 (o ciclo 179 reescreveu o README como produto; a instrução antiga mandava
 ignorá-lo como legado).
+
+## ACR round 1 (independent reviewer, clean context) and fixes
+
+Verdict: **correct-with-findings** (0 blocker, 0 high; 1 LOW, 2 advisory). The reviewer
+executed the helper independently: all 12 band cases correct, nulls correct, and the DTO
+guarantee re-checked (`parity.ts` `optionalNonNegativeInteger` throws on non-finite/
+negative/non-integer, so production floats never reach the helper).
+
+| # | Sev | Finding (verified) | Fix |
+|---|---|---|---|
+| 1 | LOW | Fractional `0 < eta < 1` floors to `~0s`, contradicting the no-fabricated-number rule (reachable only bypassing the DTO validator) | guard `total <= 0 → null` after flooring; spec gains `0.5` and `-Infinity` null cases (now 24 tests green) |
+| 2 | ADVISORY | Step-4 AE=0 capture was over the empty mock panel (vacuous for the new format) | strengthened below with a seeded snapshot pair |
+
+### Strengthened capture (supersedes step 4's empty-fixture note)
+
+Seeded via the deterministic mock bridge (`window.__transfersPanel.setSnapshot(...)` +
+`refresh()`), same fixture on both sides, headless Chromium, viewport 1280×900,
+element screenshot 295×241.56:
+
+- **Before** (base `858b9ed`, port 4175): `big.iso — 42% · 1.5 MiB de 1.0 GiB · 1.5 MiB/s · ~3725s` · `pequeno.txt — 10% · ~42s`
+- **After** (this branch, port 4174): `big.iso — 42% · 1.5 MiB de 1.0 GiB · 1.5 MiB/s · ~1h02` · `pequeno.txt — 10% · ~42s`
+- `compare -metric AE antes depois null:` → `175.62 (0.00246)` — pixels differ only where
+  the long-ETA text changed; the sub-minute ETA and the rest of the panel are identical.
+
+Post-fix local re-run: focused vitest **24/24 PASS** (2 files). Round 2 runs on the new head.

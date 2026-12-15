@@ -20,7 +20,7 @@ describe('formatEta', () => {
     expect(formatEta(seconds)).toBe(expected);
   });
 
-  it.each([0, -5, undefined, Number.NaN, Number.POSITIVE_INFINITY])(
+  it.each([0, 0.5, -5, undefined, Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY])(
     'omits invalid eta %s instead of fabricating a number',
     (seconds) => {
       expect(formatEta(seconds)).toBeNull();

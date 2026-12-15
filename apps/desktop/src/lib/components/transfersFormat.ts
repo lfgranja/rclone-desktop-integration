@@ -7,6 +7,9 @@ export function formatEta(etaSeconds: number | undefined): string | null {
     return null;
   }
   const total = Math.floor(etaSeconds);
+  if (total <= 0) {
+    return null;
+  }
   if (total < 60) {
     return `~${total}s`;
   }

@@ -13,7 +13,7 @@ Helper puro novo `formatEta` em `lib/components/transfersFormat.ts`:
 | 1 | Captura **antes**: vite dev da worktree (porta estrita 4174, processo próprio), Playwright headless Chromium, rota `?mock=1`, screenshot do elemento do painel de transferências (viewport 1280×900) | PNG base salvo fora do git (`/tmp/opencode/`) | Sim |
 | 2 | Spec unitária nova `transfersFormat.spec.ts` (RED antes do helper) | tabela: 1→`~1s`, 42→`~42s`, 59→`~59s`, 60→`~1m00`, 65→`~1m05`, 600→`~10m00`, 3599→`~59m59`, 3600→`~1h00`, 3725→`~1h02`, 86399→`~23h59`, 86400→`~1d00h`, 90061→`~1d01h`; 0/-5/undefined/NaN→`null` | Sim |
 | 3 | Implementar `formatEta` + fiação em `describeTransfer` (só entra `parts` se não-nulo); caso `eta_seconds: 3725` no spec do painel | unit verde; painel contém `~1h02` e mantém `~3s` no caso existente | Sim |
-| 4 | Captura **depois** (mesmos parâmetros do passo 1) + `compare -metric AE antes depois` | AE=0 na fixture mock (ETAs do mock <60s ou ausentes — inalterados); formato novo provado pelos passos 2–3 | Sim |
+| 4 | Captura **depois** (mesmos parâmetros do passo 1) + `compare -metric AE antes depois null:` | AE=0 na fixture mock vazia; par semeado via `__transfersPanel.setSnapshot+refresh` prova o texto novo (`~3725s`→`~1h02`) com pixels divergindo só no ETA longo | Sim |
 | 5 | `npm --prefix apps/desktop run check` + unit focado nos dois specs | svelte-check limpo; vitest verde | Sim |
 | 6 | `bash verify.sh` na worktree (gate completo local) | PASS (fmt/clippy/nextest/deny/audit/python/docs/npm/check/vitest/playwright/secrets) | Sim |
 | 7 | CI remoto no head exato do PR + ACR independente (contexto limpo) | checks verdes observados ao vivo; ACR sem blocker determinístico | Sim/Não (revisor) |
