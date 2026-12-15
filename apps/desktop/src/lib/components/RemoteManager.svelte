@@ -87,7 +87,7 @@
 </script>
 
 <section
-  class="ds-panel remotes"
+  class="ds-panel min-w-0"
   data-testid="remotes-panel"
   data-removing={store.removing ?? ''}
   aria-labelledby="remotes-title"
@@ -97,7 +97,7 @@
       <Icon name="remote" size={16} />
       Remotes
       {#if store.remotes.length > 0}
-        <span class="remotes__count ds-mono">{store.remotes.length}</span>
+        <span class="ds-mono ml-[0.2rem] text-text-muted text-[length:var(--ds-text-micro)] font-bold">{store.remotes.length}</span>
       {/if}
     </h2>
     <button
@@ -112,9 +112,9 @@
     </button>
   </div>
 
-  <div class="ds-panel__body remotes__body">
+  <div class="ds-panel__body flex flex-col gap-3">
     <form
-      class="remotes__form"
+      class="grid grid-cols-2 gap-2 p-3 border border-border rounded-[var(--ds-radius-md)] [background:color-mix(in_srgb,var(--ds-color-text)_2%,transparent)]"
       data-testid="remote-create-form"
       aria-label="Adicionar remote"
       onsubmit={(event) => {
@@ -122,10 +122,10 @@
         void submit();
       }}
     >
-      <div class="remotes__field">
-        <label class="remotes__label" for="remote-name">Nome</label>
+      <div class="flex min-w-0 flex-col gap-1">
+        <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-name">Nome</label>
         <input
-          class="remotes__control"
+          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! focus-visible:rounded-[var(--ds-radius-sm)]!"
           id="remote-name"
           data-testid="remote-name"
           type="text"
@@ -136,10 +136,10 @@
         />
       </div>
 
-      <div class="remotes__field">
-        <label class="remotes__label" for="remote-provider">Provider</label>
+      <div class="flex min-w-0 flex-col gap-1">
+        <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-provider">Provider</label>
         <input
-          class="remotes__control"
+          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! focus-visible:rounded-[var(--ds-radius-sm)]!"
           id="remote-provider"
           data-testid="remote-provider"
           type="text"
@@ -151,10 +151,10 @@
         />
       </div>
 
-      <div class="remotes__field remotes__field--wide">
-        <label class="remotes__label" for="remote-params">Parâmetros</label>
+      <div class="flex min-w-0 flex-col gap-1 col-span-full">
+        <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-params">Parâmetros</label>
         <textarea
-          class="remotes__control remotes__params"
+          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! focus-visible:rounded-[var(--ds-radius-sm)]! min-h-[4.5rem] resize-y"
           id="remote-params"
           data-testid="remote-params"
           bind:value={parametersText}
@@ -169,13 +169,13 @@
       </div>
 
       {#if parametersError !== null}
-        <p class="remotes__error" data-testid="remote-params-error" role="alert">
+        <p class="p-3 border rounded-[var(--ds-radius-md)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_35%,transparent)] [background:color-mix(in_srgb,var(--ds-color-danger)_10%,transparent)] [color:color-mix(in_srgb,var(--ds-color-danger)_70%,var(--ds-color-text))] [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]" data-testid="remote-params-error" role="alert">
           {parametersError}
         </p>
       {/if}
 
       <button
-        class="ds-button ds-button--primary remotes__submit"
+        class="ds-button ds-button--primary col-span-full justify-self-start"
         type="submit"
         data-testid="remote-create-submit"
         disabled={store.creating}
@@ -185,50 +185,50 @@
     </form>
 
     {#if store.createError !== null}
-      <p class="remotes__error" data-testid="remotes-create-error" role="alert">
+      <p class="p-3 border rounded-[var(--ds-radius-md)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_35%,transparent)] [background:color-mix(in_srgb,var(--ds-color-danger)_10%,transparent)] [color:color-mix(in_srgb,var(--ds-color-danger)_70%,var(--ds-color-text))] [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]" data-testid="remotes-create-error" role="alert">
         {store.createError}
       </p>
     {/if}
 
     {#if store.refreshing}
-      <p class="remotes__note" data-testid="remotes-busy" role="status">
-        <span class="remotes__spinner" aria-hidden="true"></span>
+      <p class="inline-flex items-center gap-2 text-text-secondary text-[length:var(--ds-text-small)]" data-testid="remotes-busy" role="status">
+        <span class="size-[0.65rem] rounded-pill border-2 [border-color:color-mix(in_srgb,var(--ds-color-text)_18%,transparent)] [border-top-color:var(--ds-color-brand)] animate-[remotes-spin_0.8s_linear_infinite]" aria-hidden="true"></span>
         Carregando remotes…
       </p>
     {/if}
 
     {#if store.error !== null}
-      <p class="remotes__error" data-testid="remotes-error" role="alert">
+      <p class="p-3 border rounded-[var(--ds-radius-md)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_35%,transparent)] [background:color-mix(in_srgb,var(--ds-color-danger)_10%,transparent)] [color:color-mix(in_srgb,var(--ds-color-danger)_70%,var(--ds-color-text))] [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]" data-testid="remotes-error" role="alert">
         {store.error}
       </p>
     {/if}
 
     {#if store.removalError !== null}
-      <p class="remotes__error" data-testid="remotes-remove-error" role="alert">
+      <p class="p-3 border rounded-[var(--ds-radius-md)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_35%,transparent)] [background:color-mix(in_srgb,var(--ds-color-danger)_10%,transparent)] [color:color-mix(in_srgb,var(--ds-color-danger)_70%,var(--ds-color-text))] [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]" data-testid="remotes-remove-error" role="alert">
         {store.removalError}
       </p>
     {/if}
 
     {#if store.updateError !== null}
-      <p class="remotes__error" data-testid="remotes-update-error" role="alert">
+      <p class="p-3 border rounded-[var(--ds-radius-md)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_35%,transparent)] [background:color-mix(in_srgb,var(--ds-color-danger)_10%,transparent)] [color:color-mix(in_srgb,var(--ds-color-danger)_70%,var(--ds-color-text))] [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]" data-testid="remotes-update-error" role="alert">
         {store.updateError}
       </p>
     {/if}
 
     {#if store.mountError !== null}
-      <p class="remotes__error" data-testid="remotes-mount-error" role="alert">
+      <p class="p-3 border rounded-[var(--ds-radius-md)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_35%,transparent)] [background:color-mix(in_srgb,var(--ds-color-danger)_10%,transparent)] [color:color-mix(in_srgb,var(--ds-color-danger)_70%,var(--ds-color-text))] [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]" data-testid="remotes-mount-error" role="alert">
         {store.mountError}
       </p>
     {/if}
 
     {#if store.remotes.length > 0}
-      <ul class="remotes__list" data-testid="remotes-list">
+      <ul class="flex flex-col gap-2" data-testid="remotes-list">
         {#each store.remotes as remote (remote.name)}
-          <li class="remotes__item" data-testid="remote-item">
-            <span class="remotes__glyph" aria-hidden="true"><Icon name="cloud" size={16} /></span>
-            <span class="remotes__name ds-mono">{remote.name}</span>
+          <li class="flex min-h-[2.75rem] flex-wrap items-center gap-2 px-3 py-2 border border-border rounded-[var(--ds-radius-md)] [background:color-mix(in_srgb,var(--ds-color-text)_2.5%,transparent)]" data-testid="remote-item">
+            <span class="grid size-7 flex-none place-items-center rounded-[var(--ds-radius-sm)] [background:color-mix(in_srgb,var(--ds-color-info)_12%,transparent)] text-info" aria-hidden="true"><Icon name="cloud" size={16} /></span>
+            <span class="ds-mono min-w-[6ch] flex-[1_1_4ch] text-text text-[length:var(--ds-text-code)] truncate" data-testid="remote-name-text">{remote.name}</span>
             <span
-              class="ds-badge"
+              class="ds-badge flex-none"
               data-testid="remote-lifecycle"
               data-lifecycle={remote.lifecycle}
               data-tone={lifecycleMeta[remote.lifecycle].tone}
@@ -236,7 +236,7 @@
             >
               {lifecycleMeta[remote.lifecycle].label}
             </span>
-            <div class="remotes__actions">
+            <div class="flex flex-none items-center gap-1 ml-auto">
               <button
                 class="ds-button ds-button--ghost"
                 type="button"
@@ -286,7 +286,7 @@
             </div>
             {#if editing === remote.name}
               <form
-                class="remotes__edit"
+                class="flex flex-[1_0_100%] flex-col gap-2"
                 data-testid="remote-edit-form"
                 aria-label="Editar parâmetros de {remote.name}"
                 onsubmit={(event) => {
@@ -294,10 +294,10 @@
                   void submitEdit();
                 }}
               >
-                <div class="remotes__field remotes__field--wide">
-                  <label class="remotes__label" for="remote-edit-params">Parâmetros</label>
+                <div class="flex min-w-0 flex-col gap-1">
+                  <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-edit-params">Parâmetros</label>
                   <textarea
-                    class="remotes__control remotes__params"
+                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! focus-visible:rounded-[var(--ds-radius-sm)]! min-h-[4.5rem] resize-y"
                     id="remote-edit-params"
                     data-testid="remote-edit-params"
                     bind:value={editText}
@@ -311,11 +311,11 @@
                   ></textarea>
                 </div>
                 {#if editError !== null}
-                  <p class="remotes__error" data-testid="remote-edit-params-error" role="alert">
+                  <p class="p-3 border rounded-[var(--ds-radius-md)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_35%,transparent)] [background:color-mix(in_srgb,var(--ds-color-danger)_10%,transparent)] [color:color-mix(in_srgb,var(--ds-color-danger)_70%,var(--ds-color-text))] [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]" data-testid="remote-edit-params-error" role="alert">
                     {editError}
                   </p>
                 {/if}
-                <div class="remotes__edit-actions">
+                <div class="flex gap-2">
                   <button
                     class="ds-button ds-button--primary"
                     type="submit"
@@ -340,199 +340,12 @@
         {/each}
       </ul>
     {:else if store.error === null}
-      <div class="remotes__empty">
-        <span class="remotes__empty-mark" aria-hidden="true"><Icon name="remote" size={20} /></span>
-        <p data-testid="remotes-empty">Nenhum remote configurado</p>
+      <div class="flex flex-col items-start gap-2 text-text-muted text-[length:var(--ds-text-small)]">
+        <span class="grid size-9 place-items-center border border-border rounded-[var(--ds-radius-md)] [background:color-mix(in_srgb,var(--ds-color-text)_4%,transparent)]" aria-hidden="true"><Icon name="remote" size={20} /></span>
+        <p class="text-text-secondary font-semibold" data-testid="remotes-empty">Nenhum remote configurado</p>
         <span>Adicione um remote no rclone para vê-lo aqui.</span>
       </div>
     {/if}
   </div>
 </section>
 
-<style>
-  .remotes {
-    min-width: 0;
-  }
-
-  .remotes__count {
-    margin-left: 0.2rem;
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-micro);
-    font-weight: 700;
-  }
-
-  .remotes__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-3);
-  }
-
-  .remotes__form {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--ds-space-2);
-    padding: var(--ds-space-3);
-    border: 1px solid var(--ds-color-border);
-    border-radius: var(--ds-radius-md);
-    background: color-mix(in srgb, var(--ds-color-text) 2%, transparent);
-  }
-
-  .remotes__field {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: var(--ds-space-1);
-  }
-
-  .remotes__field--wide {
-    grid-column: 1 / -1;
-  }
-
-  .remotes__label {
-    color: var(--ds-color-text-secondary);
-    font-size: var(--ds-text-micro);
-    font-weight: 600;
-    letter-spacing: 0.02em;
-  }
-
-  .remotes__control {
-    min-width: 0;
-    padding: var(--ds-space-1) var(--ds-space-2);
-    border: 1px solid var(--ds-color-border);
-    border-radius: var(--ds-radius-sm);
-    background: var(--ds-color-panel);
-    font-family: var(--ds-font-mono);
-    font-size: var(--ds-text-code);
-  }
-
-  .remotes__params {
-    min-height: 4.5rem;
-    resize: vertical;
-  }
-
-  .remotes__submit {
-    grid-column: 1 / -1;
-    justify-self: start;
-  }
-
-  .remotes__note {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    color: var(--ds-color-text-secondary);
-    font-size: var(--ds-text-small);
-  }
-
-  .remotes__spinner {
-    width: 0.65rem;
-    height: 0.65rem;
-    border: 2px solid color-mix(in srgb, var(--ds-color-text) 18%, transparent);
-    border-top-color: var(--ds-color-brand);
-    border-radius: var(--ds-radius-pill);
-    animation: remotes-spin 0.8s linear infinite;
-  }
-
-  .remotes__error {
-    padding: var(--ds-space-3);
-    border: 1px solid color-mix(in srgb, var(--ds-color-danger) 35%, transparent);
-    border-radius: var(--ds-radius-md);
-    background: color-mix(in srgb, var(--ds-color-danger) 10%, transparent);
-    color: color-mix(in srgb, var(--ds-color-danger) 70%, var(--ds-color-text));
-    font-family: var(--ds-font-mono);
-    font-size: var(--ds-text-code);
-  }
-
-  .remotes__empty {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--ds-space-2);
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-small);
-  }
-
-  .remotes__empty p {
-    color: var(--ds-color-text-secondary);
-    font-weight: 600;
-  }
-
-  .remotes__empty-mark {
-    display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
-    place-items: center;
-    border: 1px solid var(--ds-color-border);
-    border-radius: var(--ds-radius-md);
-    background: color-mix(in srgb, var(--ds-color-text) 4%, transparent);
-  }
-
-  .remotes__list {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-  }
-
-  .remotes__item {
-    display: flex;
-    min-height: 2.75rem;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--ds-space-2);
-    padding: var(--ds-space-2) var(--ds-space-3);
-    border: 1px solid var(--ds-color-border);
-    border-radius: var(--ds-radius-md);
-    background: color-mix(in srgb, var(--ds-color-text) 2.5%, transparent);
-  }
-
-  .remotes__edit {
-    display: flex;
-    flex: 1 0 100%;
-    flex-direction: column;
-    gap: var(--ds-space-2);
-  }
-
-  .remotes__edit-actions {
-    display: flex;
-    gap: var(--ds-space-2);
-  }
-
-  .remotes__actions {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--ds-space-1);
-    margin-left: auto;
-  }
-
-  .remotes__item > .ds-badge {
-    flex: none;
-  }
-
-
-  .remotes__glyph {
-    display: grid;
-    width: 1.75rem;
-    height: 1.75rem;
-    flex: none;
-    place-items: center;
-    border-radius: var(--ds-radius-sm);
-    background: color-mix(in srgb, var(--ds-color-info) 12%, transparent);
-    color: var(--ds-color-info);
-  }
-
-  .remotes__name {
-    overflow: hidden;
-    min-width: 6ch;
-    flex: 1 1 4ch;
-    color: var(--ds-color-text);
-    font-size: var(--ds-text-code);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  @keyframes remotes-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-</style>
