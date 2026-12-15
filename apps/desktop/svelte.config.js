@@ -4,8 +4,8 @@ import adapter from '@sveltejs/adapter-static';
 // the static adapter must emit a fallback `index.html` there — adapter-auto
 // emits no HTML shell in a bare build, which left release binaries showing
 // "asset not found: index.html" (found by the cycle-047 clean-install probe).
-// Tailwind CSS v4 is normative but deferred: no Tailwind plugin or stylesheet
-// is configured in this scaffold cycle (T004+). Keep this config minimal.
+// Tailwind CSS v4 is wired via the Vite plugin (cycles 152-153): theme +
+// utilities layers only, no preflight. Keep this config minimal.
 /** @type {import('@sveltejs/kit').Config} */
 const config = {
   kit: {
