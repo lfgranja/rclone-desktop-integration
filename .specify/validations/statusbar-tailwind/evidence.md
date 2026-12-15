@@ -1,0 +1,19 @@
+# Evidence: utilities Tailwind no StatusBar (ciclo 189)
+
+**Head**: `feature/189-statusbar-tailwind` @ f118ea3 (código) · **Roteiro**: `test-roadmap.md` · **Data**: 2026-12-15
+
+| Passo | Comando/ação | Saída observada | Resultado | Captura |
+|---|---|---|---|---|
+| 1 | Capturas antes (baseline origin/dev 16de689): Playwright headless, `?mock=1`, fixtures via `window.__statusPanel.setStatuses(...)`+`refresh()`, elemento `[data-testid=status-panel]`, viewport 1280×900, `document.fonts.ready` + 600 ms de settle | 4 PNGs gerados (populado dark/light, vazio dark, erro dark via `setFailure('bridge offline')`) | PASS | `screenshots/antes-*.png` |
+| 2 | Conversão: 26 regras escopadas → utilities com valores idênticos dos tokens; `<style>` reduzido a `@keyframes status-spin`; markup/testids/`ds-*` intactos | diff restrito a `StatusBar.svelte` | PASS | — |
+| 3 | Capturas depois (mesmos parâmetros) + diff PIL (`ImageChops.difference`, AE = pixels divergentes) | **AE = 0 nos 4 pares; MD5 idênticos**: populado-dark `49439c55b233ece229bc22112987f10e`, populado-light `d9e3884ddab518b401c1e98803a517a4`, vazio-dark `36c79e6a1669e21191300a6920bd8289`, erro-dark `129be26e579e2049819c390528972d57` (tamanhos 632×738 / 632×738 / 632×562 / 632×431) | PASS | `screenshots/depois-*.png` |
+| 4 | `npm run check` + `test:unit` completo | svelte-check 0 erros/0 avisos; unitários 194/194 na rodada final (status_panel + design inclusos) | PASS | — |
+| 5 | `bash verify.sh` | **VERIFY_EXIT=0**: fmt/clippy/nextest/deny/audit/Python 34/docs_gates/npm ci/svelte-check/vitest/playwright 58/secrets 987 PASS | PASS | log da sessão do ciclo 189 |
+| 6 | ACR independente | ver PR (revisor de contexto limpo recomputa o AE dos PNGs versionados) | ver PR | comentários no PR |
+| 7 | PR + tríade | pendente neste registro; fechamento no PR de estado do ciclo | pendente | — |
+
+## Notas
+
+- Spinner (`status-spin` 0.8s linear): utilities via `animate-[status-spin_0.8s_linear_infinite]` + `@keyframes` mantido em `<style>` mínimo (única regra restante; sem classes escopadas). Estado busy não entra nas fixtures assentadas — paridade de timing declarada, não provada por captura.
+- Resets: `base.css` global já zera margem/padding de `ul`/`p` (paridade sem resets novos), como nas regras originais.
+- Janela Tauri/WebKitGTK real segue `[NV]` (registro do repo); a prova é no browser headless sobre o app em desenvolvimento, mesmo método dos ciclos 182–186.
