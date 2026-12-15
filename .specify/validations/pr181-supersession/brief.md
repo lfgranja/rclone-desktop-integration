@@ -4,7 +4,7 @@
 
 ## Veredito
 
-**`pr181` está integralmente superseded pelo `dev` atual.** Nenhum hunk do commit único `4070352` ("exibir lifecycle por remote no painel read-only") precisa de cherry-pick: a funcionalidade foi entregue, em forma superior, pelas specs 005/006 (entradas bulk com lifecycle, mutações connect/disconnect/edit/remove, badges localizados por tom). **Recomendação ao SWE/operador: deletar a branch local `pr181`** (não existe branch remota `pr181` — `git ls-remote origin "*pr181*"` vazio em 2026-12-15). O commit permanece recuperável por reflog/objetos git após a deleção, dentro da janela normal de GC.
+**`pr181` está integralmente superseded pelo `dev` atual.** Nenhum hunk do commit único `4070352` ("exibir lifecycle por remote no painel read-only") precisa de cherry-pick: a funcionalidade foi entregue, em forma superior, pelas specs 005/006 (entradas bulk com lifecycle, mutações connect/disconnect/edit/remove, badges localizados por tom). **Recomendação ao SWE/operador: deletar a branch local `pr181`** (não existe branch remota `pr181` — `git ls-remote origin refs/heads/pr181` vazio em 2026-12-15). O commit permanece recuperável por reflog/objetos git após a deleção, dentro da janela normal de GC.
 
 ## Método
 
