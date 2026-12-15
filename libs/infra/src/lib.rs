@@ -24,6 +24,7 @@ pub use overlays::{
 };
 pub use rc::contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use rc::FileAuthProvider;
+pub use rc::{diagnose_credential, CredentialCheck};
 pub use rc::HttpRcClient;
 pub use rc::InMemoryRcClient;
 pub use rclone_domain::{RemoteConfig, StateStore};
