@@ -10,13 +10,26 @@ function iconBody(props: { name: string; size?: number; label?: string; stroke?:
 describe('Icon (lucide-backed)', () => {
   it.each([
     ['check', 'lucide-check'],
+    ['upload', 'lucide-upload'],
+    ['clock', 'lucide-clock'],
+    ['layers', 'lucide-layers'],
     ['cloud', 'lucide-cloud'],
     ['cloud-off', 'lucide-cloud-off'],
     ['alert', 'lucide-triangle-alert'],
-    ['upload', 'lucide-upload'],
-    ['refresh', 'lucide-refresh-cw'],
+    ['info', 'lucide-info'],
+    ['restart', 'lucide-rotate-ccw'],
+    ['remote', 'lucide-server'],
+    ['file', 'lucide-file'],
     ['sun', 'lucide-sun'],
     ['moon', 'lucide-moon'],
+    ['refresh', 'lucide-refresh-cw'],
+    ['arrow-right', 'lucide-arrow-right'],
+    ['filter', 'lucide-funnel'],
+    ['pulse', 'lucide-activity'],
+    ['link', 'lucide-link'],
+    ['external', 'lucide-external-link'],
+    ['spark', 'lucide-sparkles'],
+    ['grid', 'lucide-layout-grid'],
     ['close', 'lucide-x'],
   ])('renders %s from lucide-svelte', (name, lucideClass) => {
     const body = iconBody({ name });
@@ -39,6 +52,10 @@ describe('Icon (lucide-backed)', () => {
 
   it('honours the size prop', () => {
     expect(iconBody({ name: 'check', size: 20 })).toContain('width="20"');
+  });
+
+  it('forwards the stroke prop as stroke-width', () => {
+    expect(iconBody({ name: 'check', stroke: 2.5 })).toContain('stroke-width="2.5"');
   });
 
   it('keeps the custom unmanaged glyph (no faithful lucide equivalent)', () => {

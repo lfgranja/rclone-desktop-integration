@@ -94,7 +94,9 @@
 {/if}
 
 <style>
-  .ds-icon {
+  /* :global because the scoped hash only lands on the literal unmanaged
+     <svg>; lucide components receive the class unhashed (ACR round 1). */
+  :global(.ds-icon) {
     flex: none;
     overflow: visible;
   }

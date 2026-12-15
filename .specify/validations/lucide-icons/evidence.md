@@ -22,3 +22,22 @@ Passo 7 do roadmap (CI remoto no head exato do PR + ACR independente)
 check remoto. Docs vivos atualizados no mesmo PR: bullet de styling do
 `AGENTS.md` (lucide ligado; shadcn/`cn()` seguem ausentes) e gap da
 trilha design-system no `ROADMAP.md`.
+
+## ACR round 1 (independent reviewer, clean context) and fixes
+
+Verdict: **correct-with-findings** (0 blocker-deterministic; 1 LOW deterministic, 1 LOW
+package, 2 advisory). The reviewer inspected the locked lucide-svelte 1.0.1 tarball
+(integrity matches the lockfile), re-ran the AE metric on the capture PNGs (reproduced
+`346.939 (0.000119456)` exactly), and verified aria semantics, name completeness
+(23 old PATHS = 22 lucide + custom `unmanaged`), and mapping semantics against sources.
+
+| # | Sev | Finding (verified) | Fix / disposition |
+|---|---|---|---|
+| 1 | LOW | Scoped `.ds-icon` CSS hash lands only on the literal unmanaged `<svg>`; lucide branch loses `flex:none; overflow:visible` (latent shrink/clip in tight flex rows) | `:global(.ds-icon)` with explanatory comment; spot-check capture after the fix: text hash identical, AE ≈ 0 vs the previous after-capture (`0.532026 (1.83184e-07)`) |
+| 2 | LOW | `lucide-svelte` is deprecated upstream in favor of `@lucide/svelte`; the stack doc (`STACK_TECNOLOGICA_MDMV.md`) prescribes `lucide-svelte` by name, so the author followed the stack | kept `lucide-svelte` (stack prescribes it by name); migration belongs with a stack-doc change — registered as follow-up here, not swapped unilaterally against the normative stack |
+| 3 | ADVISORY | Spec asserted only 9/22 lucide names and never `strokeWidth` forwarding | table extended to all 22 names (lucide 1.x renders `filter` as `lucide-funnel`) + stroke-width case; 27/27 PASS |
+| 4 | ADVISORY | ADR 0007 debt-4 row stale for the lucide leg | row updated: Tailwind + lucide wired; shadcn/`cn()` remain open |
+
+Post-fix re-runs at the final content: focused `Icon.spec` 27/27 PASS; `svelte-check`
+0 errors; full `verify.sh` PASS (Playwright 56/56, secrets 942 scanned/0 findings).
+Round 2 runs on the new head.
