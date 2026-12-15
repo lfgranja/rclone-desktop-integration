@@ -12,8 +12,8 @@ pub mod http_client;
 pub mod preflight;
 
 pub use auth::FileAuthProvider;
-pub use preflight::{diagnose_credential, CredentialCheck};
 pub use client::InMemoryRcClient;
 pub use contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use http_client::HttpRcClient;
+pub use preflight::{diagnose_credential, CredentialCheck};
 pub use rclone_domain::RemoteConfig;

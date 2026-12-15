@@ -128,8 +128,7 @@ mod tests {
             use std::os::unix::fs::PermissionsExt;
             let file = self.path.join("rclone-rc");
             fs::write(&file, bytes).expect("write credential fixture");
-            fs::set_permissions(&file, fs::Permissions::from_mode(mode))
-                .expect("set fixture mode");
+            fs::set_permissions(&file, fs::Permissions::from_mode(mode)).expect("set fixture mode");
         }
     }
 
