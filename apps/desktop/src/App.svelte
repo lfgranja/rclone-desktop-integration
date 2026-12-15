@@ -420,8 +420,8 @@
 </svelte:head>
 
 {#if setupMode}
-  <div class="frame">
-    <main class="workspace" id="status">
+  <div class="frame frame--setup">
+    <main class="workspace workspace--setup" id="status">
       <FirstRunSetup setup={setupStore} />
     </main>
   </div>
@@ -584,6 +584,17 @@
     min-height: 100dvh;
     max-width: var(--ds-content-max);
     margin: 0 auto;
+  }
+
+  /* Spec 009 pre-flight: a single centered column for the diagnostics
+     panel — the three-column frame would squeeze it into the rail track. */
+  .frame--setup {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .workspace--setup {
+    width: min(100%, 46rem);
   }
 
   .rail {

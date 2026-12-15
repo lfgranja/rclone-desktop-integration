@@ -1,0 +1,21 @@
+# Evidence: first-run-setup-ui (spec 009)
+
+**Head**: branch `feature/188-first-run-setup-ui` · **Roteiro**: `test-roadmap.md` (passos 1–8)
+**Data**: 2026-12-15
+
+| Passo | Comando/ação | Saída observada | Resultado | Captura |
+|---|---|---|---|---|
+| 1 | `cargo test -p rclone-infra --locked --lib preflight` | 8 testes do classificador verdes (env ausente, arquivo ausente, 0600 ok, 0644 permissão, trailing newline, formato ×3, não-UTF8, códigos estáveis) | PASS | — |
+| 2 | Crate Tauri: `check` + `fmt --check` + `clippy --all-targets -D warnings` + `test --locked` | `TAURI_EXIT=0`; testes `setup` 4/4 (família, endpoint loopback/porta 0, binário executável, vocabulário fechado) | PASS | log `/tmp/opencode/gates-188.log` |
+| 3 | `bash verify.sh` (raiz da worktree) | Rodada 1: FAIL no stage 1 (`fmt --check`, 4 diffs nos arquivos novos de infra) — corrigido com `cargo fmt --all` (commit 49d8017). Rodada 2: FAIL em `docs_gates` (`sdd-completeness`: faltava `release` da 009) — artefatos desta leva fecham o gap. Rodada final no head com os artefatos: ver linha abaixo | ver atualização pós-commit | log `/tmp/opencode/verify-188.log` |
+| 4 | E2E focal `tests/e2e/first_run_setup.spec.ts` (headless Chromium, `?mock=1&setup=1`) | 2/2 verdes: fluxo faltantes→comandos→recheck→pronto; axe 0 violações (após corrigir h1/heading-order e `<pre>` com wrap em vez de scroll) | PASS | `/tmp/opencode/first-run-setup-fixed.png` (1280×900, painel centrado; a captura anterior expôs e motivou a correção `frame--setup`) |
+| 5 | Smoke sem credencial: `env -u RCLONE_CREDENTIAL_ROOT -u RCLONE_RC_ENDPOINT timeout 20 xvfb-run -a target/debug/rclone-desktop` | `exit=124` (processo vivo ao fim dos 20 s), stderr vazio — antes da mudança o processo saía na hora com erro de startup | PASS (processo; render WebKitGTK real `[NV]`, registro do repo) | log `/tmp/opencode/smoke-noenv.log` |
+| 6 | Smoke com fixture válida (`0600`, sem newline) sob xvfb | `exit=124` (processo vivo), stderr vazio — caminho pronto intacto | PASS (processo) | log `/tmp/opencode/smoke-valid.log` |
+| 7 | Greps SC-005 nos arquivos novos | zero `Command::new`/`pkexec`/leitura de `rclone.conf` (`sudo` só como texto de comando exibido); handler pré-flight = `generate_handler![setup_diagnostics]` único (`main.rs:83`); registro triplo presente | PASS | saída na sessão do ciclo 188 |
+| 8 | ACR independente | pendente no PR (T007) — revisor de contexto limpo via subagente, sem autoavaliação do autor | PENDENTE | — |
+
+## Notas
+
+- `svelte-check`: 0 erros / 0 avisos. Unitários novos: api setup 3/3, componente FirstRunSetup 4/4.
+- A captura de tela do passo 4 é do app em dev (Vite) com cliente mock determinístico — nunca de mock de imagem/template; modo e viewport declarados na legenda acima.
+- Verde local não substitui o check remoto do PR: a tríade do merge (T008) exige CI verde observado ao vivo no head exato.
