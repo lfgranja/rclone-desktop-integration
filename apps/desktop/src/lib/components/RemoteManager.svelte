@@ -226,7 +226,7 @@
         {#each store.remotes as remote (remote.name)}
           <li class="flex min-h-[2.75rem] flex-wrap items-center gap-2 px-3 py-2 border border-border rounded-[var(--ds-radius-md)] [background:color-mix(in_srgb,var(--ds-color-text)_2.5%,transparent)]" data-testid="remote-item">
             <span class="grid size-7 flex-none place-items-center rounded-[var(--ds-radius-sm)] [background:color-mix(in_srgb,var(--ds-color-info)_12%,transparent)] text-info" aria-hidden="true"><Icon name="cloud" size={16} /></span>
-            <span class="ds-mono overflow-hidden min-w-[6ch] flex-[1_1_4ch] text-text text-[length:var(--ds-text-code)] truncate">{remote.name}</span>
+            <span class="ds-mono overflow-hidden min-w-[6ch] flex-[1_1_4ch] text-text text-[length:var(--ds-text-code)] truncate" data-testid="remote-name-text">{remote.name}</span>
             <span
               class="ds-badge flex-none"
               data-testid="remote-lifecycle"
