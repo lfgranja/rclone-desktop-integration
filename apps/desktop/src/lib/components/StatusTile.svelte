@@ -39,7 +39,7 @@
   });
 </script>
 
-<article class="grid [grid-template-columns:2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 px-2 border-b border-border last:border-b-0 hover:[background:color-mix(in_srgb,var(--ds-color-text)_3.5%,transparent)] [transition:background-color_var(--ds-duration-quick)_var(--ds-ease-quick)] max-[620px]:[grid-template-columns:2.5rem_minmax(0,1fr)]" data-tone={meta.tone} data-testid="status-tile">
+<article class="grid [grid-template-columns:2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 px-2 border-b border-border last:border-b-0 [&:hover]:[background:color-mix(in_srgb,var(--ds-color-text)_3.5%,transparent)] [transition:background-color_var(--ds-duration-quick)_var(--ds-ease-quick)] [@media(max-width:620px)]:[grid-template-columns:2.5rem_minmax(0,1fr)]" data-tone={meta.tone} data-testid="status-tile">
   <span class="grid size-10 place-items-center rounded-md [border:1px_solid_color-mix(in_srgb,var(--tone,var(--ds-color-neutral))_30%,transparent)] [background:color-mix(in_srgb,var(--tone,var(--ds-color-neutral))_12%,transparent)] [color:var(--tone,var(--ds-color-neutral))]" aria-hidden="true">
     <Icon name={meta.icon} size={20} />
   </span>
@@ -49,7 +49,7 @@
     <span class="overflow-hidden text-text-muted text-[length:var(--ds-text-small)] truncate">{meta.description}</span>
   </div>
 
-  <div class="flex items-center justify-end gap-2 max-[620px]:[grid-column:2] max-[620px]:justify-start">
+  <div class="flex items-center justify-end gap-2 [@media(max-width:620px)]:[grid-column:2] [@media(max-width:620px)]:justify-start">
     <span class="ds-badge" data-tone={meta.tone} data-testid="status-state">{status.state}</span>
     {#if percentage !== null}
       <span class="text-text text-[length:var(--ds-text-small)] font-semibold ds-mono" data-testid="status-percentage">{percentage}%</span>
@@ -67,7 +67,7 @@
     {/if}
   </div>
 
-  <div class="min-w-0 col-start-2 col-end-[-1] max-[620px]:[grid-column:2]">
+  <div class="min-w-0 col-start-2 col-end-[-1] [@media(max-width:620px)]:[grid-column:2]">
     {#if percentage !== null}
       <div
         class="ds-progress"
