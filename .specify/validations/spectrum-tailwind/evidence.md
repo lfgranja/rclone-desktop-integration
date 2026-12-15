@@ -39,3 +39,22 @@ The reviewer recomputed every utility against the generated production CSS (Tail
 
 No code change in this round: the generated CSS, captures and suites already matched.
 Round 2 re-review runs on the new head.
+
+## ACR round 2 (new head, clean context) and final fix
+
+Verdict: **correct-with-findings — advisory only** (0 blocker/high/low deterministic).
+Independently reproduced: rule-by-rule computed equivalence (spacing scale, bridges,
+arbitrary forms, `--tone` channel intact via untouched `components.css` `[data-tone]`
+rules), AE = 0 and all four MD5 pairs on the capture artifacts, PNG dimensions
+576×90/576×43 as now recorded, and no leftover `spectrum__` classes. Round cap (2)
+reached for this low-risk presentation change.
+
+| # | Sev | Finding | Fix |
+|---|---|---|---|
+| 1 | ADVISORY (docs) | Roadmap grouped `gap-y-2 gap-x-4` under the `@theme` bridge, but spacing utilities derive from Tailwind's default `--spacing` scale (numerically equal to `--ds-space-*`) | roadmap wording corrected |
+| 2 | ADVISORY | First-child logical radii redundant given `rounded-pill` on all corners | kept: harmless and mirrors the old rule 1:1 (declared residual) |
+
+The final commit changes validation docs only (no product code) on top of the
+`verify.sh`-PASS content; local re-validation of the applicable gates
+(`docs_gates.sh` + secrets) is recorded on the PR. Residual `[NV]`: full
+`verify.sh` and remote CI are re-observed on the exact final head via the PR gate.

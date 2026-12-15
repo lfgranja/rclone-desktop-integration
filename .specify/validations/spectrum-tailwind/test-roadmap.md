@@ -5,7 +5,8 @@ Escopo: converter as regras scoped do `StateSpectrum.svelte` (`.spectrum`,
 `.spectrum__legend`, `.spectrum__legend-item`, `.spectrum__count`,
 `.spectrum__none`) para utilities Tailwind v4 com valores idênticos dos
 tokens `--ds-*` via ponte `@theme` (`rounded-pill`, `font-mono`,
-`text-text-*`, `gap-y-2 gap-x-4`), arbitrários onde a forma é literal
+`text-text-*`); espaçamentos (`gap-y-2 gap-x-4`) seguem a escala default
+`--spacing`, numericamente igual a `--ds-space-*` (convenção em `tokens.css`), arbitrários onde a forma é literal
 (`color-mix`, `repeating-linear-gradient`, `[background:var(--tone,...)]`,
 `[&:first-child]:[border-*-start-radius:…]`), removendo o `<style>`. O `style="flex: …"` inline
 dos segmentos, o `data-tone`, o `data-testid="state-spectrum"` e as classes
