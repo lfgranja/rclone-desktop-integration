@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.10-alpha] — 2026-12-15
+
+Diagnóstico de primeira execução (spec 009, ciclo 188, PR #596): sem credencial ou endpoint válidos, o app não sai mais antes de abrir a janela — abre em modo pré-flight com um painel somente leitura que classifica cada pré-condição (binário rclone, env e arquivo de credencial `0600` sem newline, endpoint, porta do daemon) e mostra o comando externo exato de correção por item e família de distro, com reverificação ao vivo; nesse modo não existe cliente RC, broker nem comando mutante (handler mínimo com um único comando read-only), e o caminho pronto permanece inalterado. Painel de transferências ganha ETA humanizado nas durações longas (ex.: `~1h02`, ciclo 180, PR #572). Manutenção do design system: utilities Tailwind nos nove painéis operacionais pixel-idênticas (prova AE=0; ciclos 177/182–186/189–191), `lucide-svelte` ligado atrás da API de `Icon.svelte` com troca de glifos restrita ao desenho dos ícones (ciclo 181), `cn()` de `$lib/utils` ligado (ciclo 192, sem call site ainda) e README de produto reescrito (spec 008, ciclo 179). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 195); a tag `v0.0.10-alpha` é criada pelo workflow de release na promoção a `main`.
+
 ## [0.0.9-alpha] — 2026-12-14
 
 Seção **Falharam** no painel de transferências: cópias assíncronas que terminaram com erro passam a ser listadas por id (retidas na sessão), sem expor o texto de erro do daemon; paradas feitas pelo botão **Parar** nunca aparecem como falha. O botão inline, a velocidade e o `~eta` já haviam sido publicados na `v0.0.8-alpha`. Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`; ciclo 176); a tag `v0.0.9-alpha` é criada pelo workflow de release na promoção a `main`.
