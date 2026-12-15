@@ -78,18 +78,18 @@
 </script>
 
 <section
-  class="status-panel ds-shell"
+  class="ds-shell min-w-0"
   data-testid="status-panel"
   aria-label="Painel de estado"
   bind:this={panel}
 >
-  <div class="ds-core status-panel__core">
-    <header class="status-panel__header">
-      <div class="status-panel__heading">
-        <span class="status-panel__mark" aria-hidden="true"><Icon name="pulse" size={18} /></span>
+  <div class="ds-core flex flex-col">
+    <header class="flex items-center justify-between gap-4 px-5 py-4 border-b border-border [@media(max-width:640px)]:flex-col [@media(max-width:640px)]:items-start">
+      <div class="flex items-center gap-3">
+        <span class="grid size-9 flex-none place-items-center rounded-[var(--ds-radius-md)] text-brand [border:1px_solid_color-mix(in_srgb,var(--ds-color-brand)_28%,transparent)] [background:color-mix(in_srgb,var(--ds-color-brand)_10%,transparent)]" aria-hidden="true"><Icon name="pulse" size={18} /></span>
         <div>
-          <h2 bind:this={heading} tabindex="-1" data-testid="status-heading">Atividade do VFS</h2>
-          <p>
+          <h2 bind:this={heading} tabindex="-1" data-testid="status-heading" class="text-[length:var(--ds-text-h3)] font-bold tracking-[var(--ds-tracking-heading)] focus:rounded-[var(--ds-radius-sm)] focus-visible:rounded-[var(--ds-radius-sm)]! focus:outline-2 focus-visible:outline-2! focus:outline-solid focus-visible:outline-solid! focus:outline-offset-4 focus-visible:outline-offset-4! focus:[outline-color:var(--ds-color-brand)] focus-visible:[outline-color:var(--ds-color-brand)]!">Atividade do VFS</h2>
+          <p class="text-text-muted text-[length:var(--ds-text-small)]">
             {#if store.error !== null}
               Consulta ao RC indisponível
             {:else}
@@ -99,10 +99,10 @@
         </div>
       </div>
 
-      <div class="status-panel__actions">
+      <div class="flex items-center gap-3 [@media(max-width:640px)]:w-full [@media(max-width:640px)]:justify-between">
         {#if store.refreshing}
-          <span class="status-panel__busy" role="status" data-testid="status-busy">
-            <span class="status-panel__spinner" aria-hidden="true"></span>
+          <span class="inline-flex items-center gap-2 text-text-secondary text-[length:var(--ds-text-small)]" role="status" data-testid="status-busy">
+            <span class="size-[0.7rem] rounded-pill border-2 [border-color:color-mix(in_srgb,var(--ds-color-text)_18%,transparent)] [border-top-color:var(--ds-color-brand)] animate-[status-spin_0.8s_linear_infinite]" aria-hidden="true"></span>
             Atualizando…
           </span>
         {/if}
@@ -121,10 +121,10 @@
       </div>
     </header>
 
-    <div class="status-panel__body">
+    <div class="flex flex-col gap-4 px-5 pt-4 pb-5 [@media(max-width:640px)]:p-4">
       {#if store.error !== null}
         <div
-          class="ds-empty status-panel__empty status-panel__error"
+          class="ds-empty border border-solid rounded-[var(--ds-radius-lg)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_45%,var(--ds-color-border))] [background:color-mix(in_srgb,var(--ds-color-danger)_6%,transparent)]"
           role="alert"
           data-testid="status-error"
         >
@@ -137,7 +137,7 @@
       {:else}
         <StateSpectrum statuses={current} />
 
-        <div class="status-panel__toolbar">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-1 [@media(max-width:640px)]:flex-col [@media(max-width:640px)]:items-start">
           <div class="ds-toolbar" role="group" aria-label="Filtrar arquivos por estado">
             <button
               class="ds-chip"
@@ -146,7 +146,7 @@
               data-testid="filter-all"
               onclick={() => (filter = 'all')}
             >
-              Todos <span class="status-panel__count">{current.length}</span>
+              Todos <span class="text-text-muted [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-micro)] font-bold">{current.length}</span>
             </button>
             <button
               class="ds-chip"
@@ -155,7 +155,7 @@
               data-testid="filter-active"
               onclick={() => (filter = 'active')}
             >
-              Em voo <span class="status-panel__count">{activeCount}</span>
+              Em voo <span class="text-text-muted [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-micro)] font-bold">{activeCount}</span>
             </button>
             <button
               class="ds-chip"
@@ -164,7 +164,7 @@
               data-testid="filter-errors"
               onclick={() => (filter = 'errors')}
             >
-              Erros <span class="status-panel__count">{errorCount}</span>
+              Erros <span class="text-text-muted [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-micro)] font-bold">{errorCount}</span>
             </button>
             <button
               class="ds-chip"
@@ -173,11 +173,11 @@
               data-testid="filter-stale"
               onclick={() => (filter = 'stale')}
             >
-              Obsoletos <span class="status-panel__count">{staleCount}</span>
+              Obsoletos <span class="text-text-muted [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-micro)] font-bold">{staleCount}</span>
             </button>
           </div>
 
-          <div class="status-panel__diagnostic">
+          <div class="ml-auto [@media(max-width:640px)]:ml-0">
             <button
               class="ds-button ds-button--ghost"
               type="button"
@@ -190,7 +190,7 @@
         </div>
 
         {#if current.length === 0 && filter !== 'stale'}
-          <div class="ds-empty status-panel__empty">
+          <div class="ds-empty border border-dashed border-border-strong rounded-[var(--ds-radius-lg)] [background:color-mix(in_srgb,var(--ds-color-text)_2.5%,transparent)]">
             <span class="ds-empty__mark" aria-hidden="true"><Icon name="cloud-off" size={24} /></span>
             <span class="ds-badge" data-tone="neutral" data-testid="status-empty">Unavailable</span>
             <h3 class="ds-empty__title">Nenhum arquivo monitorado</h3>
@@ -200,13 +200,13 @@
             </p>
           </div>
         {:else if filtered.length === 0}
-          <div class="ds-empty status-panel__empty" data-testid="status-filter-empty">
+          <div class="ds-empty border border-dashed border-border-strong rounded-[var(--ds-radius-lg)] [background:color-mix(in_srgb,var(--ds-color-text)_2.5%,transparent)]" data-testid="status-filter-empty">
             <span class="ds-empty__mark" aria-hidden="true"><Icon name="filter" size={24} /></span>
             <h3 class="ds-empty__title">Nada neste filtro</h3>
             <p class="ds-empty__body">Troque o filtro para ver os demais arquivos deste ciclo.</p>
           </div>
         {:else}
-          <ul class="status-panel__list" data-testid="status-list">
+          <ul class="border-t border-border" data-testid="status-list">
             {#each filtered as status (status.path)}
               <li><StatusTile {status} /></li>
             {/each}
@@ -217,155 +217,3 @@
   </div>
 </section>
 
-<style>
-  .status-panel {
-    min-width: 0;
-  }
-
-  .status-panel__core {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .status-panel__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ds-space-4);
-    padding: var(--ds-space-4) var(--ds-space-5);
-    border-bottom: 1px solid var(--ds-color-border);
-  }
-
-  .status-panel__heading {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-3);
-  }
-
-  .status-panel__heading h2 {
-    font-size: var(--ds-text-h3);
-    font-weight: 700;
-    letter-spacing: var(--ds-tracking-heading);
-  }
-
-  .status-panel__heading h2:focus,
-  .status-panel__heading h2:focus-visible {
-    outline: 2px solid var(--ds-color-brand);
-    outline-offset: 4px;
-    border-radius: var(--ds-radius-sm);
-  }
-
-  .status-panel__heading p {
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-small);
-  }
-
-  .status-panel__mark {
-    display: grid;
-    width: 2.25rem;
-    height: 2.25rem;
-    flex: none;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--ds-color-brand) 28%, transparent);
-    border-radius: var(--ds-radius-md);
-    background: color-mix(in srgb, var(--ds-color-brand) 10%, transparent);
-    color: var(--ds-color-brand);
-  }
-
-  .status-panel__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--ds-space-3);
-  }
-
-  .status-panel__busy {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ds-space-2);
-    color: var(--ds-color-text-secondary);
-    font-size: var(--ds-text-small);
-  }
-
-  .status-panel__spinner {
-    width: 0.7rem;
-    height: 0.7rem;
-    border: 2px solid color-mix(in srgb, var(--ds-color-text) 18%, transparent);
-    border-top-color: var(--ds-color-brand);
-    border-radius: var(--ds-radius-pill);
-    animation: status-spin 0.8s linear infinite;
-  }
-
-  .status-panel__body {
-    display: flex;
-    flex-direction: column;
-    gap: var(--ds-space-4);
-    padding: var(--ds-space-4) var(--ds-space-5) var(--ds-space-5);
-  }
-
-  .status-panel__toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ds-space-3);
-    padding-bottom: var(--ds-space-1);
-  }
-
-  .status-panel__count {
-    color: var(--ds-color-text-muted);
-    font-family: var(--ds-font-mono);
-    font-size: var(--ds-text-micro);
-    font-weight: 700;
-  }
-
-  .status-panel__diagnostic {
-    margin-left: auto;
-  }
-
-  .status-panel__list {
-    border-top: 1px solid var(--ds-color-border);
-  }
-
-  .status-panel__empty {
-    border: 1px dashed var(--ds-color-border-strong);
-    border-radius: var(--ds-radius-lg);
-    background: color-mix(in srgb, var(--ds-color-text) 2.5%, transparent);
-  }
-
-  .status-panel__error {
-    border-style: solid;
-    border-color: color-mix(in srgb, var(--ds-color-danger) 45%, var(--ds-color-border));
-    background: color-mix(in srgb, var(--ds-color-danger) 6%, transparent);
-  }
-
-  @keyframes status-spin {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-
-  @media (max-width: 640px) {
-    .status-panel__header {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-
-    .status-panel__actions {
-      width: 100%;
-      justify-content: space-between;
-    }
-
-    .status-panel__body {
-      padding: var(--ds-space-4);
-    }
-
-    .status-panel__toolbar {
-      align-items: flex-start;
-      flex-direction: column;
-    }
-
-    .status-panel__diagnostic {
-      margin-left: 0;
-    }
-  }
-</style>
