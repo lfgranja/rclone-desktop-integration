@@ -1,3 +1,10 @@
+## 2026-12-15 — ciclo 182 concluído: utilities Tailwind no OverlaySetup (PR #576)
+
+- **Merge `[EV]`**: PR #576 mergeado como `e2e43d7` (2026-12-15T04:11:42Z; recheck+CLEAN no head exato `cb8afb6`). CI heavy verde no head (run 49459499841, 10m43s); `verify.sh` local PASS no conteúdo final (Playwright 56/56, secrets 944/0 — 1ª execução falhou só no timeout de 60s do `webServer` no cold-start, portas livres verificadas; reexecução completa verde).
+- **Entregue `[EV]`**: as 8 regras scoped do `OverlaySetup` viraram utilities com valores idênticos dos tokens `--ds-*` (ponte `@theme`; resets explícitos sem preflight; `min-h-11` = `--ds-touch-target`) e o `<style>` foi removido — `data-testid` e classes globais `ds-*` intactos. Prova pixel-a-pixel nos **dois temas**: AE = 0 e MD5 idênticos por par (escuro/claro), texto idêntico (sha256-16 `ab3f95a47386e044`) — tema claro fecha o resíduo de captura do ciclo 177 para este painel. Subproduto: comentário do `svelte.config.js` corrigido (Tailwind ligado desde o ciclo 152); `feature.json` local não-rastreado atualizado para a spec 008 no checkout principal (fora do diff).
+- **ACR `[EV]`**: rodada única **correct** (sem findings) — equivalência regra a regra recomputada, AE/MD5 reproduzidos pelo revisor; limites declarados: estados de erro não exercitados nas capturas mock e janela Tauri real `[NV]` (classe conhecida).
+- **Estado**: `dev = e2e43d7`; worktree e branch do ciclo 182 removidas/apagadas. Follow-ups: utilities Tailwind nos demais painéis (`StatusBar`/`RemoteManager`/`StatusTile`/`PathManager`/`StateSpectrum`/`OverlayHosts`), shadcn/`cn()`, migração `@lucide/svelte` com a stack, R4 formal evidence-first.
+
 ## 2026-12-15 — ciclo 181 concluído: lucide-svelte ligado na base Icon.svelte (PR #574)
 
 - **Merge `[EV]`**: PR #574 mergeado como `835fede` (2026-12-15T03:30:13Z; recheck+CLEAN no head exato `1128066`). CI heavy verde no head (run 49454083563, 9m43s); `verify.sh` local PASS no conteúdo final (`Icon.spec` 28/28, Playwright 56/56 — axe/contraste/design-system inclusos —, secrets 942/0).
