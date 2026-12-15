@@ -125,7 +125,7 @@
       <div class="flex min-w-0 flex-col gap-1">
         <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-name">Nome</label>
         <input
-          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]!"
+          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! focus-visible:rounded-[var(--ds-radius-sm)]!"
           id="remote-name"
           data-testid="remote-name"
           type="text"
@@ -139,7 +139,7 @@
       <div class="flex min-w-0 flex-col gap-1">
         <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-provider">Provider</label>
         <input
-          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]!"
+          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! focus-visible:rounded-[var(--ds-radius-sm)]!"
           id="remote-provider"
           data-testid="remote-provider"
           type="text"
@@ -154,7 +154,7 @@
       <div class="flex min-w-0 flex-col gap-1 col-span-full">
         <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-params">Parâmetros</label>
         <textarea
-          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! min-h-[4.5rem] resize-y"
+          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! focus-visible:rounded-[var(--ds-radius-sm)]! min-h-[4.5rem] resize-y"
           id="remote-params"
           data-testid="remote-params"
           bind:value={parametersText}
@@ -226,7 +226,7 @@
         {#each store.remotes as remote (remote.name)}
           <li class="flex min-h-[2.75rem] flex-wrap items-center gap-2 px-3 py-2 border border-border rounded-[var(--ds-radius-md)] [background:color-mix(in_srgb,var(--ds-color-text)_2.5%,transparent)]" data-testid="remote-item">
             <span class="grid size-7 flex-none place-items-center rounded-[var(--ds-radius-sm)] [background:color-mix(in_srgb,var(--ds-color-info)_12%,transparent)] text-info" aria-hidden="true"><Icon name="cloud" size={16} /></span>
-            <span class="ds-mono overflow-hidden min-w-[6ch] flex-[1_1_4ch] text-text text-[length:var(--ds-text-code)] truncate" data-testid="remote-name-text">{remote.name}</span>
+            <span class="ds-mono min-w-[6ch] flex-[1_1_4ch] text-text text-[length:var(--ds-text-code)] truncate" data-testid="remote-name-text">{remote.name}</span>
             <span
               class="ds-badge flex-none"
               data-testid="remote-lifecycle"
@@ -294,10 +294,10 @@
                   void submitEdit();
                 }}
               >
-                <div class="flex min-w-0 flex-col gap-1 col-span-full">
+                <div class="flex min-w-0 flex-col gap-1">
                   <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-edit-params">Parâmetros</label>
                   <textarea
-                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! min-h-[4.5rem] resize-y"
+                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)]! text-[length:var(--ds-text-code)]! focus-visible:rounded-[var(--ds-radius-sm)]! min-h-[4.5rem] resize-y"
                     id="remote-edit-params"
                     data-testid="remote-edit-params"
                     bind:value={editText}

@@ -15,5 +15,5 @@
 ## Notas
 
 - Spinner (`remotes-spin` 0.8s linear): `@keyframes` global em `components.css` ao lado de `status-spin`; componente sem `<style>`. Estado busy não entra nas fixtures assentadas — paridade da animação por resolução do nome no CSS gerado (verificado no ciclo 189 para o mesmo padrão).
-- Resets: `base.css` global já zera margem/padding de `ul`/`p`; controles recebem `!` só em font-size/family (onde o `font: inherit` unlayered competia) — demais utilities sem `!`, como nos painéis migrados.
+- Resets: `base.css` global já zera margem/padding de `ul`/`p`; controles recebem `!` em font-size/family e no `border-radius` de `focus-visible` (onde regras unlayered do `base.css` — `font: inherit` e `:focus-visible` radius-xs — competiam com utilities layered; advisories da ACR rodada 1) — demais utilities sem `!`, como nos painéis migrados.
 - Janela Tauri/WebKitGTK real segue `[NV]` (registro do repo); a prova é no browser headless sobre o app em desenvolvimento, mesmo método dos ciclos 182–186/189.
