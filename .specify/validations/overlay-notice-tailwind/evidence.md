@@ -9,8 +9,8 @@
 | 3 | Capturas depois (mesmos parâmetros) + diff PIL (`ImageChops.difference`, AE = pixels divergentes) | **AE = 0 nos 2 pares; MD5 idênticos**: dark `220937c9e3130a558a2ac0e04ca47b7a`, light `db69a3d815b610f7e5439e959b240101` | PASS | `screenshots/depois-*.png` |
 | 4 | `npm run check` + `test:unit` completo | svelte-check 0/0; unitários verdes incl. `overlay_notice.spec.ts` (indisponível/desponível/erro) | PASS | — |
 | 5 | `bash verify.sh` | **VERIFY_EXIT=0**: fmt/clippy/nextest/deny/audit/Python 34/docs_gates/npm ci/svelte-check/vitest/playwright 58/secrets 991 PASS | PASS | log da sessão |
-| 6 | ACR independente | ver PR (revisor de contexto limpo; recomputa AE dos PNGs versionados) | ver PR | comentários no PR |
-| 7 | PR + tríade | pendente neste registro; fechamento no PR de estado do ciclo | pendente | — |
+| 6 | ACR independente (rodada única, revisor de contexto limpo) | **PASS, 0 blockers** — AE/MD5 recomputados dos PNGs versionados (dark/light AE=0 byte-idênticos); 1 advisory informativo (`gap-2` por valor de `--spacing`), sem ação | PASS | comentário de review no PR #602 |
+| 7 | PR + tríade | PR #602 mergeado como `aef0214` (recheck no head exato `8283171`); CI heavy verde run 49639211715 | PASS | PR #602 |
 
 ## Notas
 
