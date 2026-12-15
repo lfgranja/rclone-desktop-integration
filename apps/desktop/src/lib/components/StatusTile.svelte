@@ -39,7 +39,7 @@
   });
 </script>
 
-<article class="grid [grid-template-columns:2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 px-2 border-b border-border last:border-b-0 [&:hover]:[background:color-mix(in_srgb,var(--ds-color-text)_3.5%,transparent)] [transition:background-color_var(--ds-duration-quick)_var(--ds-ease-quick)] [@media(max-width:620px)]:[grid-template-columns:2.5rem_minmax(0,1fr)]" data-tone={meta.tone} data-testid="status-tile">
+<article class="grid [grid-template-columns:2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 px-2 border-b border-border [&:last-child]:[border-bottom:0] [&:hover]:[background:color-mix(in_srgb,var(--ds-color-text)_3.5%,transparent)] [transition:background-color_var(--ds-duration-quick)_var(--ds-ease-quick)] [@media(max-width:620px)]:[grid-template-columns:2.5rem_minmax(0,1fr)]" data-tone={meta.tone} data-testid="status-tile">
   <span class="grid size-10 place-items-center rounded-md [border:1px_solid_color-mix(in_srgb,var(--tone,var(--ds-color-neutral))_30%,transparent)] [background:color-mix(in_srgb,var(--tone,var(--ds-color-neutral))_12%,transparent)] [color:var(--tone,var(--ds-color-neutral))]" aria-hidden="true">
     <Icon name={meta.icon} size={20} />
   </span>
