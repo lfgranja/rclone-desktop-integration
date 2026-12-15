@@ -7,7 +7,8 @@ Roteiro: `test-roadmap.md` ao lado. Venue de captura: browser headless
 em portas estritas 4174 (head do ciclo) e 4175 (base), rota `?mock=1`,
 snapshot semeado via `__statusPanel.setStatuses+refresh` (10 estados,
 contagens 12/3/1/2/4/1/2/1/1/5) e fixture vazia, elemento
-`[data-testid="state-spectrum"]` (574×89 semeado, 574×42 vazio).
+`[data-testid="state-spectrum"]` (PNGs 576×90 semeado, 576×43 vazio;
+boundingBox 574×89/574×42).
 PNGs fora do git (`/tmp/opencode/spectrum183-{antes,depois}-*.png`).
 
 | Passo | Comando/ação | Saída observada | Resultado |
@@ -21,3 +22,20 @@ PNGs fora do git (`/tmp/opencode/spectrum183-{antes,depois}-*.png`).
 Passo 6 do roadmap (CI remoto no head exato do PR + ACR independente)
 é executado sobre o PR e registrado nele; verde local não substitui
 check remoto.
+
+## ACR round 1 (independent reviewer, clean context) and fixes
+
+Verdict: **correct-with-findings** (0 blocker/high/low in code; 1 LOW docs, 3 advisory).
+The reviewer recomputed every utility against the generated production CSS (Tailwind
+4.3.5), reproduced all four MD5 pairs/AE=0 on the capture artifacts, and re-ran
+`svelte-check` + focused vitest (8/8) + production build at the head.
+
+| # | Sev | Finding (verified) | Fix |
+|---|---|---|---|
+| 1 | LOW (docs) | Roadmap described `first:rounded-s-pill`; the code uses two `[&:first-child]:[border-*-start-radius:…]` arbitrary properties (effect-equivalent, verified in generated CSS) | roadmap wording corrected to the implemented form |
+| 2 | ADVISORY | Spacing utilities (`gap-3`, `h-2.5`, `gap-y-2/x-4`) match `--ds-space-*` numerically via the default `--spacing` scale, not token-linked | documented by-design convention (`tokens.css` spacing bridge note, since cycle 153); no change |
+| 3 | ADVISORY | First-child logical radii redundant given `rounded-pill` on all corners | harmless; mirrors the old rule structure 1:1 |
+| 4 | ADVISORY | Evidence box dims (boundingBox 574×89/574×42) vs PNG measures (576×90/576×43) | corrected above with both measures named |
+
+No code change in this round: the generated CSS, captures and suites already matched.
+Round 2 re-review runs on the new head.

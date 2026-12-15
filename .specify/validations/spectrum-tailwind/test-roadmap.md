@@ -7,7 +7,7 @@ Escopo: converter as regras scoped do `StateSpectrum.svelte` (`.spectrum`,
 tokens `--ds-*` via ponte `@theme` (`rounded-pill`, `font-mono`,
 `text-text-*`, `gap-y-2 gap-x-4`), arbitrários onde a forma é literal
 (`color-mix`, `repeating-linear-gradient`, `[background:var(--tone,...)]`,
-`first:rounded-s-pill`), removendo o `<style>`. O `style="flex: …"` inline
+`[&:first-child]:[border-*-start-radius:…]`), removendo o `<style>`. O `style="flex: …"` inline
 dos segmentos, o `data-tone`, o `data-testid="state-spectrum"` e as classes
 globais `ds-state-dot`/`ds-mono` ficam intactos. Sem mudança de store/DTO.
 
