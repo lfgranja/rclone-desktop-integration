@@ -25,7 +25,7 @@ O escopo **Linux desktop** executável autonomamente está **concluído no níve
 ## Evidência desta declaração
 
 - Abertura §3 reexecutada em 2026-12-15T22:19Z: `dev = origin/dev`, `main` ancestral, 0 PRs abertos (drenagem vazia), nenhuma posse ativa recente no ledger, só o untracked preservado.
-- ROADMAP §§2–5 e OBJETIVO §§9–10 relidos no head: todo gap nomeado cai nas linhas 1–7 acima (R4, plataformas deferidas, `[NV]` de runtime, gatilhos).
+- ROADMAP §§2–5 e OBJETIVO §§9–10 relidos no head: todo gap nomeado cai nas linhas 1–11 acima (R4, plataformas deferidas, `[NV]` de runtime, gatilhos).
 - Issues abertas: 103 (tasks `T###` de bookkeeping das specs 001/002 — código entregue por specs próprias, ver ROADMAP §6 — e backlog antigo do owner; nenhuma fatia executável nova com consumidor nomeado além dos itens acima).
 - Últimos seis ciclos com incremento mergeado em `dev` (188 feature, 189–191 painéis, 192 `cn()`, 193 auditoria `pr181`) — o ciclo 194 é o fechamento/escalonamento, não um ciclo-nota solto.
 
