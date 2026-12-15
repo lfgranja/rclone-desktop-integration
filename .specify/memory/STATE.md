@@ -1,3 +1,10 @@
+## 2026-12-15 — ciclo 181 concluído: lucide-svelte ligado na base Icon.svelte (PR #574)
+
+- **Merge `[EV]`**: PR #574 mergeado como `835fede` (2026-12-15T03:30:13Z; recheck+CLEAN no head exato `1128066`). CI heavy verde no head (run 49454083563, 9m43s); `verify.sh` local PASS no conteúdo final (`Icon.spec` 28/28, Playwright 56/56 — axe/contraste/design-system inclusos —, secrets 942/0).
+- **Entregue `[EV]`**: `lucide-svelte` `^1.0.1` ligado (perna lucide da dívida 4 da ADR 0007) — 22 nomes do `Icon.svelte` mapeados para glifos lucide atrás da mesma API (call sites intactos), `unmanaged` mantém path custom (sem equivalente fiel), fallback `info` e semântica aria preservadas, regra `.ds-icon` global para alcançar o branch lucide. Captura `/design-system` antes/depois: texto idêntico (sha256-16 `09f8bef93e2429b2`), 19 ícones nos dois lados, AE `346.939 (0.000119456)` restrito ao desenho dos glifos. ADR 0007 dívida 4 atualizada (Tailwind+lucide ligados; shadcn/`cn()` abertos).
+- **ACR `[EV]`**: duas rodadas independentes, ambas `correct-with-findings` — r1: CSS scoped morto no branch lucide corrigido via `:global`, spec completa 22 nomes; r2: advisory-only, pins finais (`ds-icon`, labelled no `unmanaged`). Teto de 2 rounds atingido, sem blocker/high residual. Disposição declarada: `lucide-svelte` está deprecated upstream, mas a stack normativa o prescreve pelo nome — migração para `@lucide/svelte` deve acompanhar mudança no documento de stack, não troca unilateral.
+- **Estado**: `dev = 835fede`; worktree e branch do ciclo 181 removidas/apagadas. Follow-ups: utilities Tailwind nos demais painéis, shadcn/`cn()`, migração `@lucide/svelte` com a stack, R4 formal evidence-first.
+
 ## 2026-12-15 — ciclo 180 concluído: ETA humanizado no painel de transferências (PR #572)
 
 - **Merge `[EV]`**: PR #572 mergeado como `b18aadba` (2026-12-15T01:12:46Z; recheck+CLEAN no head exato `2497e52`). CI heavy verde no head (run 49434405223, 11m13s); `verify.sh` local PASS no conteúdo final (vitest focado 25/25, Playwright 56/56, secrets 0 findings).
