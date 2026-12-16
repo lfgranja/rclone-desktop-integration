@@ -1,8 +1,11 @@
 # Test roadmap — reconciliação `main → dev` (ciclo 208)
 
-**Escopo**: mudança topológica pura. O conteúdo de `origin/main` já é idêntico ao de `origin/dev`
-(`git diff origin/dev...origin/main` vazio); falta apenas o merge commit de promoção na história de
-`dev`, pré-requisito do check de promoção do `AGENTS.md` (`main` ancestral de `dev`).
+**Escopo**: mudança topológica pura. `origin/main` não adiciona conteúdo além do merge-base
+(`git diff origin/dev...origin/main` vazio; merge-base `168a679`) — isso **não** significa que as
+árvores de `dev` e `main` sejam idênticas: `git diff origin/dev origin/main` é não vazio (23 arquivos;
+`dev` tem docs/media mais novos). O merge de `main` em `dev` é content-neutral, provado por
+`git diff 00341d4 <merge>` vazio. Falta apenas o merge commit de promoção na história de `dev`,
+pré-requisito do check de promoção do `AGENTS.md` (`main` ancestral de `dev`).
 **Pré-condições**: `origin/dev = 00341d4`, `origin/main = 26a99f1`, checkout limpo exceto
 `-.en.vtt` preservado.
 **Superfícies**: git/CLI + CI remoto. Sem UI.
@@ -17,6 +20,9 @@ ao SHA anterior antes do merge).
 | S4 | `sh scripts/ci/docs_gates.sh` | exit 0 | CLI | sim |
 | S5 | CI remoto no head exato do PR (`gh pr checks`) | contexto obrigatório verde | CI | sim |
 | S6 | Pós-merge: `git merge-base --is-ancestor origin/main origin/dev` | exit 0 | CLI | sim |
+| S7 | `git merge-base --is-ancestor origin/dev HEAD` | exit 0 (sem reescrita de história) | CLI | sim |
+| S8 | `git show --no-patch --format='%p' <merge>` | dois parents: `00341d4 26a99f1` | CLI | sim |
+| S9 | `git diff --stat 00341d4 <merge>` | saída vazia (merge content-neutral) | CLI | sim |
 
 **Evidência**: `.specify/validations/reconcile-main-dev-208/evidence.md` com head SHA, comandos e
 saídas. **ACR**: revisor independente com contexto limpo, sem a autoavaliação do autor.
