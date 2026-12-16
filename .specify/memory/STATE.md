@@ -1,3 +1,9 @@
+## 2026-12-16 — ciclo 199: preparação da promoção 0.0.11-alpha
+
+- **Topologia `[EV]`**: `origin/main` não era ancestral de `origin/dev` após o merge humano de #609 → reconciliação `main→dev` (PR #627, merge `8c4f304`, diff de conteúdo vazio, ACR correct, CI verde) restaurou a ancestralidade antes do bump (procedimento do repo).
+- **Bump `[EV]`**: `0.0.11-alpha` sincronizado nos três sítios vivos + entrada de `CHANGELOG.md` (spec 010 tranches 1+2, PRs #621/#623) via PR #628 (ACR correct-with-advisories; CI heavy verde run 49721333829). Sequência após `v0.0.10-alpha`; `v0.1.0` é legado Python de 2025 e não foi reusada.
+- **Estado**: bump mergeado em `dev`; PR de promoção `dev→main` aberto/escalado ao SWE com ACR + babysitter até verde — o merge em `main` pelo SWE dispara o `release.yml` (tag + assets). Agente não mescla `main` (§2/Tier 4). Follow-ups inalterados: R4 formal das specs, deleção do `pr181`, plataformas deferidas, login OAuth real `[NV]`.
+
 ## 2026-12-16 — ciclo 198: reconciliação do backlog legado #114–#135
 
 - **Diagnóstico `[EV]`**: as 22 issues abertas da spec 001 conferidas uma a uma contra `origin/dev` (`89cb493`, existência de caminho + equivalentes). **14 fechadas** com evidência por issue (painéis, degradation, overlay_decision, adapters Linux shipped, remote_service/lifecycle, proptest de preferências em `infra/tests`, regressão tripla, README/verify) e **8 mantidas** com comentário datado estreitando o escopo real (contratos Win/mac #116, proptest de decisão #117, adapters Win/mac #119/#120, Android SAF #129–#132). Brief completo em `.specify/validations/legacy-issues-reconciliation/brief.md`.

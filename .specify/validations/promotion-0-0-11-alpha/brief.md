@@ -18,3 +18,9 @@ Spec 010 completa: tranche 1 (núcleo zero-terminal, PR #621) + tranche 2 (wizar
 ## Rollback
 
 Reverter o merge do bump em `dev` restaura `0.0.10-alpha` (nenhum asset publicado muda até o merge do SWE em `main`); a reconciliação é reversível pelo revert do merge commit.
+
+## Execução
+
+- Reconciliação `main→dev`: PR #627, merge `8c4f304`, ACR correct, CI heavy verde no head `91379f3` (run 49718246713).
+- Bump `0.0.11-alpha`: PR #628, merge em `dev`, ACR correct-with-advisories (residual `[NV]` no CHANGELOG aplicado), CI heavy verde no head exato `a3bd492` (run 49721333829).
+- Promoção `dev→main`: PR aberto sobre este `dev` (pós-registro), ACR + CI no head exato, escalado ao SWE — merge em `main` (que dispara `release.yml` → tag `v0.0.11-alpha` + assets `.deb`/`.rpm`) é ato humano.
