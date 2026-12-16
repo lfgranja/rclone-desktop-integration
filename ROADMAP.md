@@ -82,7 +82,7 @@ Falta: Explorer (Windows) e Finder Sync (macOS) — sem venue neste host; carga 
 
 ### M3 — P3 Remotes (quase concluído, ~95%)
 Concluído: CRUD no `HttpRcClient`, lifecycle via `/mount/listmounts`, criação/remoção/edição pela GUI, conectar e desconectar (`mount_remote`/`unmount_remote`), reconexão FR-018 consolidada (invalidação sob o mount + refresh imediato, com testes unitários e e2e).
-Falta: cenários contra remote de nuvem real seguem `[NV]` (mount FUSE real provado neste host no lab do ciclo 148); R4-1 já aprovado com ressalva.
+Falta: a consulta de status do produto contra remote de nuvem real segue `[NV]` (remote OneDrive acessível e montável read-only em 2026-12-16; `/vfs/file-status` é do fork e o stock 1.75.2/1.76.1 não expõe método VFS de status; mount FUSE real provado neste host no lab do ciclo 148); R4-1 já aprovado com ressalva.
 
 ### M4 — P4 Android (não iniciado, 0%)
 Falta: `apps/android/provider`, `DocumentsProvider` mínimo sobre `StatusSource`, mapeamento de estado, aviso sem provedor, testes Kotlin — e toolchain/projeto Android (venue de emulador headless já provada no ciclo 151; device físico segue `[NV]`).

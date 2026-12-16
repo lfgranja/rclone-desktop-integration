@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Cenário de nuvem real · 005/006</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 48px 56px 32px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .logo-pill { background: #F8FAFC; border-radius: 12px; padding: 6px 14px; }
+  .logo-pill img { display: block; width: 200px; height: 57px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  h1 { font-size: 44px; margin: 36px 0 8px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 19px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 20px; margin-top: 40px; }
+  .card {
+    flex: 1; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 24px 26px; min-height: 330px;
+  }
+  .card h2 { font-size: 21px; margin: 0 0 6px; }
+  .num {
+    display: inline-flex; width: 34px; height: 34px; border-radius: 999px;
+    background: var(--brand); color: #fff; font-weight: 700;
+    align-items: center; justify-content: center; margin-right: 10px;
+  }
+  .tag { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-left: 8px; vertical-align: middle; }
+  .ev { background: rgba(16,185,129,.15); color: var(--ok); }
+  .blocked { background: rgba(247,127,0,.15); color: var(--orange); }
+  code, .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .path {
+    display: block; margin: 14px 0 12px; padding: 10px 12px; background: var(--inner);
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--accent); font-size: 15px;
+  }
+  ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15.5px; line-height: 1.6; }
+  li b { color: var(--text); font-weight: 600; }
+  .arrow { align-self: center; color: var(--accent); font-size: 30px; }
+  .rule {
+    margin-top: 34px; background: var(--inner); border-left: 4px solid var(--orange);
+    border-radius: 10px; padding: 18px 22px; color: var(--muted); font-size: 16.5px;
+  }
+  .rule b { color: var(--text); }
+  footer {
+    display: flex; justify-content: space-between; color: var(--muted); font-size: 13px;
+    margin-top: 30px; border-top: 1px solid var(--line); padding-top: 16px;
+  }
+  footer span:last-child { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <span class="logo-pill"><img src="../mdmv-logo.svg" alt="MDMV"></span>
+  <span class="sig">MDMV · local-first</span>
+</header>
+<h1>Cenário de nuvem real</h1>
+<p class="sub"><b>OneDrive acessível em read-only</b> · contrato de status bloqueado · 005/006 · 2026-12-16</p>
+<div class="flow">
+  <section class="card">
+    <h2><span class="num">1</span>Remote real<span class="tag ev">[EV]</span></h2>
+    <span class="path mono">onedrive:</span>
+    <ul>
+      <li>listagem e cota OK</li>
+      <li><b>1,005 TiB</b> total · <b>102,9 GiB</b> usados</li>
+      <li><b>mount read-only</b> lista o root</li>
+      <li>nenhuma escrita executada</li>
+    </ul>
+  </section>
+  <div class="arrow">→</div>
+  <section class="card">
+    <h2><span class="num">2</span>rclone stock e pinado</h2>
+    <span class="path mono">rclone rc rc/list</span>
+    <ul>
+      <li>8 métodos VFS no <b>1.75.2</b> e no <b>1.76.1</b></li>
+      <li><b>sem</b> <code>vfs/file-status</code> nem <code>vfs/dir-status</code></li>
+      <li>1.76.1 é o pin do produto</li>
+      <li>SHA-256 do zip <b>conferido</b></li>
+    </ul>
+  </section>
+  <div class="arrow">→</div>
+  <section class="card">
+    <h2><span class="num">3</span>Consulta do app<span class="tag blocked">BLOCKED</span></h2>
+    <span class="path mono">/vfs/file-status</span>
+    <ul>
+      <li><b>404</b> “couldn't find method”</li>
+      <li>endpoint é do <b>fork</b> do rclone</li>
+      <li>binário do fork <b>ausente</b> neste host</li>
+      <li>próxima ação: o SWE fornecer o fork</li>
+    </ul>
+  </section>
+</div>
+<div class="rule">
+  <b>Read-only de ponta a ponta:</b> nem o remote nem o mount foram alterados · o item de nuvem fica
+  <b>parcialmente provado</b> até o binário do fork existir neste host.
+</div>
+<footer>
+  <span>MDMV · local-first · VFS Observatory</span>
+  <span>.specify/validations/cloud-remote-probe · head 1230f27</span>
+</footer>
+</body>
+</html>
