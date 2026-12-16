@@ -27,9 +27,10 @@ pub use rc::FileAuthProvider;
 pub use rc::HttpRcClient;
 pub use rc::InMemoryRcClient;
 pub use rc::{
-    classify_credential_bytes, diagnose_credential, effective_credential_root, find_binary,
-    per_user_binary_path, write_credential_no_clobber, CredentialCheck, CredentialWriteError,
-    PinnedProvisioner, SystemdUserDaemon, PINNED_VERSION, UNIT_NAME as DAEMON_UNIT_NAME,
+    binary_in_dirs, classify_credential_bytes, diagnose_credential, effective_credential_root,
+    find_binary, per_user_binary_path, provisioned_binary, write_credential_no_clobber,
+    CredentialCheck, CredentialWriteError, PinnedProvisioner, SystemdUserDaemon, PINNED_VERSION,
+    UNIT_NAME as DAEMON_UNIT_NAME,
 };
 pub use rclone_domain::{RemoteConfig, StateStore};
 pub use storage::{FileStateStore, PathValidator, SecureFileCreator, StoreError};

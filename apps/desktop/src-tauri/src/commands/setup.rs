@@ -1,20 +1,27 @@
-//! Read-only first-run diagnostics (spec 009).
+//! First-run diagnostics and setup actions (specs 009/010).
 //!
-//! Every probe here is side-effect free: the rclone binary is detected by
-//! PATH existence (never executed), the daemon port by a short TCP connect
-//! to the already-validated loopback endpoint, and the credential
-//! precondition by [`diagnose_credential`], which classifies without
-//! exposing bytes. This module registers the single command reachable in
-//! pre-flight mode, so it must never grow a privileged sibling.
+//! Probes are side-effect free (binary by existence, daemon port by a
+//! short TCP connect, credential by classification without exposing
+//! bytes). The setup actions added in spec 010 — generate credential,
+//! provision the pinned binary, start/stop the supervised daemon — are the
+//! only mutating commands reachable in pre-flight mode; status, remotes,
+//! overlay and transfer commands stay absent there by construction.
+//! Every secret stays in Rust-side files: no action payload carries a
+//! path, a value, or any credential byte.
 
 use std::net::{SocketAddr, TcpStream, ToSocketAddrs};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use rclone_domain::{BindMode, RcConfig};
-use rclone_infra::{diagnose_credential, CredentialCheck};
+use rclone_domain::{
+    BinaryProvisioner, BindMode, DaemonError, DaemonSupervisor, ProvisionError, RcConfig,
+};
+use rclone_infra::{
+    diagnose_credential, effective_credential_root, find_binary, write_credential_no_clobber,
+    CredentialCheck, CredentialWriteError, PinnedProvisioner, SystemdUserDaemon,
+};
 
-use crate::dto::{SetupCheckDto, SetupDiagnosticsDto};
+use crate::dto::{SetupActionDto, SetupCheckDto, SetupDiagnosticsDto};
 
 const DEFAULT_ENDPOINT: &str = "http://127.0.0.1:5572";
 const PROBE_TIMEOUT: Duration = Duration::from_millis(500);
@@ -34,17 +41,17 @@ pub fn setup_diagnostics() -> SetupDiagnosticsDto {
 /// Testable body of [`setup_diagnostics`] without the Tauri runtime.
 #[must_use]
 pub fn setup_diagnostics_impl() -> SetupDiagnosticsDto {
-    let endpoint =
-        std::env::var("RCLONE_RC_ENDPOINT").unwrap_or_else(|_| DEFAULT_ENDPOINT.to_owned());
+    let endpoint = current_endpoint();
     let (endpoint_status, probe_target) = endpoint_probe(&endpoint);
 
-    let credential_root = std::env::var("RCLONE_CREDENTIAL_ROOT")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from);
+    // Effective root (spec 010): env when set, else the per-user
+    // default — the same resolution the startup gate uses, so the
+    // panel and the ready path can never disagree about which file
+    // counts. `credential_env` now means "a root resolved".
+    let credential_root = effective_credential_root();
     let credential = diagnose_credential(credential_root.as_deref());
 
-    let binary_status = if rclone_binary_present() {
+    let binary_status = if find_binary().is_some() {
         "ok"
     } else {
         "missing"
@@ -81,6 +88,177 @@ pub fn setup_diagnostics_impl() -> SetupDiagnosticsDto {
                 status: daemon_status(&probe_target),
             },
         ],
+    }
+}
+
+fn action(ok: bool, code: &'static str) -> SetupActionDto {
+    SetupActionDto { ok, code }
+}
+
+fn credential_write_code(error: &CredentialWriteError) -> &'static str {
+    match error {
+        CredentialWriteError::AlreadyExists => "already_exists",
+        CredentialWriteError::IoFailed => "io_failed",
+    }
+}
+
+fn provision_code(error: &ProvisionError) -> &'static str {
+    match error {
+        ProvisionError::DownloadFailed => "download_failed",
+        ProvisionError::ChecksumMismatch => "checksum_mismatch",
+        ProvisionError::ExtractFailed => "extract_failed",
+        ProvisionError::UnsupportedArch => "unsupported_arch",
+        ProvisionError::IoFailed => "io_failed",
+    }
+}
+
+fn daemon_code(error: &DaemonError) -> &'static str {
+    match error {
+        DaemonError::SystemdUnavailable => "systemd_unavailable",
+        DaemonError::UnitWriteFailed => "unit_write_failed",
+        DaemonError::CredentialUnavailable => "credential_unavailable",
+        DaemonError::StartFailed => "start_failed",
+        DaemonError::StopFailed => "stop_failed",
+    }
+}
+
+fn current_endpoint() -> String {
+    std::env::var("RCLONE_RC_ENDPOINT").unwrap_or_else(|_| DEFAULT_ENDPOINT.to_owned())
+}
+
+/// Generates the RC credential under the effective root (spec 010
+/// FR-002). The secret is created in Rust and written straight to a
+/// `0600` file; it never appears in the payload, the UI, or an error.
+/// An existing file is never overwritten.
+#[tauri::command]
+#[must_use]
+pub fn setup_generate_credential() -> SetupActionDto {
+    generate_credential_impl(effective_credential_root().as_deref())
+}
+
+fn generate_credential_impl(root: Option<&std::path::Path>) -> SetupActionDto {
+    let Some(root) = root else {
+        return action(false, "no_root");
+    };
+    match write_credential_no_clobber(root) {
+        Ok(_) => action(true, "generated"),
+        Err(error) => action(false, credential_write_code(&error)),
+    }
+}
+
+/// Provisions the pinned rclone binary per user when none is usable
+/// (spec 010 FR-003). An already usable binary is returned as-is and
+/// never replaced; the download is checksum-verified before install.
+#[tauri::command]
+pub async fn setup_provision_binary() -> SetupActionDto {
+    provision_binary_impl().await
+}
+
+async fn provision_binary_impl() -> SetupActionDto {
+    provision_binary_with(&PinnedProvisioner::new()).await
+}
+
+async fn provision_binary_with<P: BinaryProvisioner + ?Sized>(provisioner: &P) -> SetupActionDto {
+    let already_present = provisioner.installed_binary().is_some();
+    match provisioner.ensure_binary().await {
+        Ok(_) => {
+            let code = if already_present {
+                "already_present"
+            } else {
+                "provisioned"
+            };
+            action(true, code)
+        }
+        Err(error) => action(false, provision_code(&error)),
+    }
+}
+
+/// Starts the supervised authenticated daemon (spec 010 FR-004), or
+/// adopts the daemon already listening on the endpoint. Adoption is
+/// by accepting port only: a manual daemon is never disputed or
+/// killed, and a divergent credential on it surfaces later as an
+/// honest authentication failure in the ready path instead of a
+/// silent retry on another port.
+#[tauri::command]
+pub async fn setup_start_daemon() -> SetupActionDto {
+    start_daemon_impl().await
+}
+
+async fn start_daemon_impl() -> SetupActionDto {
+    let endpoint = current_endpoint();
+    let (endpoint_status, targets) = endpoint_probe(&endpoint);
+    let binary = find_binary();
+    let root = effective_credential_root();
+    let credential = diagnose_credential(root.as_deref());
+    if let Some(short_circuit) = daemon_start_precondition(
+        binary.is_some(),
+        credential,
+        endpoint_status,
+        daemon_status(&targets),
+    ) {
+        return short_circuit;
+    }
+    // The precondition passed, so binary and root both resolve; the
+    // fallback only keeps the type checker honest about the two probes.
+    let (Some(binary), Some(root)) = (binary, root) else {
+        return action(false, "io_failed");
+    };
+    let supervisor = SystemdUserDaemon::new(binary, root, endpoint);
+    start_supervised_with(&supervisor).await
+}
+
+fn daemon_start_precondition(
+    binary_present: bool,
+    credential: CredentialCheck,
+    endpoint_status: &str,
+    port_status: &str,
+) -> Option<SetupActionDto> {
+    if !binary_present {
+        return Some(action(false, "binary_missing"));
+    }
+    if credential != CredentialCheck::Ok {
+        return Some(action(false, "credential_unavailable"));
+    }
+    if endpoint_status != "ok" {
+        return Some(action(false, "endpoint_invalid"));
+    }
+    if port_status == "accepting" {
+        return Some(action(true, "adopted"));
+    }
+    None
+}
+
+async fn start_supervised_with<S: DaemonSupervisor + ?Sized>(supervisor: &S) -> SetupActionDto {
+    match supervisor.start().await {
+        Ok(()) => action(true, "started"),
+        Err(error) => action(false, daemon_code(&error)),
+    }
+}
+
+/// Stops the supervised daemon by unit name (spec 010 FR-004). Only
+/// the unit this app generates is addressed; a manual daemon is never
+/// stopped through this command.
+#[tauri::command]
+pub async fn setup_stop_daemon() -> SetupActionDto {
+    stop_daemon_impl().await
+}
+
+async fn stop_daemon_impl() -> SetupActionDto {
+    // Stopping addresses the generated unit by name only; the binary
+    // and credential root stored in the supervisor go unused on this
+    // path, so inert placeholders stand in when they do not resolve.
+    let supervisor = SystemdUserDaemon::new(
+        find_binary().unwrap_or_else(|| PathBuf::from("rclone")),
+        effective_credential_root().unwrap_or_default(),
+        current_endpoint(),
+    );
+    stop_supervised_with(&supervisor).await
+}
+
+async fn stop_supervised_with<S: DaemonSupervisor + ?Sized>(supervisor: &S) -> SetupActionDto {
+    match supervisor.stop().await {
+        Ok(()) => action(true, "stopped"),
+        Err(error) => action(false, daemon_code(&error)),
     }
 }
 
@@ -159,34 +337,6 @@ fn daemon_status(targets: &[SocketAddr]) -> &'static str {
     }
 }
 
-fn rclone_binary_present() -> bool {
-    let Some(path) = std::env::var_os("PATH") else {
-        return false;
-    };
-    binary_in_dirs(&std::env::split_paths(&path).collect::<Vec<_>>())
-}
-
-fn binary_in_dirs(dirs: &[PathBuf]) -> bool {
-    dirs.iter().any(|dir| {
-        let candidate = dir.join("rclone");
-        let Ok(metadata) = std::fs::metadata(&candidate) else {
-            return false;
-        };
-        if !metadata.is_file() {
-            return false;
-        }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            metadata.permissions().mode() & 0o111 != 0
-        }
-        #[cfg(not(unix))]
-        {
-            true
-        }
-    })
-}
-
 fn detect_family() -> &'static str {
     match std::fs::read_to_string("/etc/os-release") {
         Ok(content) => family_from_os_release(&content),
@@ -251,6 +401,7 @@ mod tests {
 
     #[test]
     fn binary_detection_requires_an_executable_file() {
+        use rclone_infra::binary_in_dirs;
         use std::os::unix::fs::PermissionsExt;
         let dir = std::env::temp_dir().join(format!("rclone-setup-test-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -262,6 +413,230 @@ mod tests {
             .expect("chmod fixture");
         assert!(binary_in_dirs(std::slice::from_ref(&dir)));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn action_error_codes_are_closed() {
+        assert_eq!(
+            credential_write_code(&CredentialWriteError::AlreadyExists),
+            "already_exists"
+        );
+        assert_eq!(
+            credential_write_code(&CredentialWriteError::IoFailed),
+            "io_failed"
+        );
+        assert_eq!(
+            provision_code(&ProvisionError::DownloadFailed),
+            "download_failed"
+        );
+        assert_eq!(
+            provision_code(&ProvisionError::ChecksumMismatch),
+            "checksum_mismatch"
+        );
+        assert_eq!(
+            provision_code(&ProvisionError::ExtractFailed),
+            "extract_failed"
+        );
+        assert_eq!(
+            provision_code(&ProvisionError::UnsupportedArch),
+            "unsupported_arch"
+        );
+        assert_eq!(provision_code(&ProvisionError::IoFailed), "io_failed");
+        assert_eq!(
+            daemon_code(&DaemonError::SystemdUnavailable),
+            "systemd_unavailable"
+        );
+        assert_eq!(
+            daemon_code(&DaemonError::UnitWriteFailed),
+            "unit_write_failed"
+        );
+        assert_eq!(
+            daemon_code(&DaemonError::CredentialUnavailable),
+            "credential_unavailable"
+        );
+        assert_eq!(daemon_code(&DaemonError::StartFailed), "start_failed");
+        assert_eq!(daemon_code(&DaemonError::StopFailed), "stop_failed");
+    }
+
+    #[test]
+    fn generate_credential_impl_is_no_clobber_and_root_checked() {
+        assert_eq!(
+            generate_credential_impl(None),
+            SetupActionDto {
+                ok: false,
+                code: "no_root"
+            }
+        );
+        let dir = std::env::temp_dir().join(format!("rclone-setup-gen-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let root = dir.join("cred");
+        assert_eq!(
+            generate_credential_impl(Some(&root)),
+            SetupActionDto {
+                ok: true,
+                code: "generated"
+            }
+        );
+        let file = root.join("rclone-rc");
+        let bytes = std::fs::read(&file).expect("generated credential");
+        assert_eq!(
+            generate_credential_impl(Some(&root)),
+            SetupActionDto {
+                ok: false,
+                code: "already_exists"
+            }
+        );
+        assert_eq!(
+            std::fs::read(&file).expect("credential after refused regeneration"),
+            bytes,
+            "refused regeneration must leave the existing file untouched"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    struct FakeProvisioner {
+        installed: Option<PathBuf>,
+        ensure: Result<PathBuf, ProvisionError>,
+    }
+
+    impl rclone_domain::BinaryProvisioner for FakeProvisioner {
+        fn installed_binary(&self) -> Option<PathBuf> {
+            self.installed.clone()
+        }
+
+        fn ensure_binary(
+            &self,
+        ) -> impl std::future::Future<Output = Result<PathBuf, ProvisionError>> + Send {
+            let ensure = self.ensure.clone();
+            async move { ensure }
+        }
+    }
+
+    #[test]
+    fn provision_binary_with_reports_closed_codes_without_network() {
+        use crate::state::block_on_poll;
+
+        let fresh = FakeProvisioner {
+            installed: None,
+            ensure: Ok(PathBuf::from("rclone")),
+        };
+        assert_eq!(
+            block_on_poll(provision_binary_with(&fresh)),
+            SetupActionDto {
+                ok: true,
+                code: "provisioned"
+            }
+        );
+        let existing = FakeProvisioner {
+            installed: Some(PathBuf::from("rclone")),
+            ensure: Ok(PathBuf::from("rclone")),
+        };
+        assert_eq!(
+            block_on_poll(provision_binary_with(&existing)),
+            SetupActionDto {
+                ok: true,
+                code: "already_present"
+            }
+        );
+        let failing = FakeProvisioner {
+            installed: None,
+            ensure: Err(ProvisionError::ChecksumMismatch),
+        };
+        assert_eq!(
+            block_on_poll(provision_binary_with(&failing)),
+            SetupActionDto {
+                ok: false,
+                code: "checksum_mismatch"
+            }
+        );
+    }
+
+    #[test]
+    fn daemon_start_precondition_short_circuits_before_any_spawn() {
+        assert_eq!(
+            daemon_start_precondition(false, CredentialCheck::Ok, "ok", "refused"),
+            Some(action(false, "binary_missing"))
+        );
+        assert_eq!(
+            daemon_start_precondition(true, CredentialCheck::FileMissing, "ok", "refused"),
+            Some(action(false, "credential_unavailable"))
+        );
+        assert_eq!(
+            daemon_start_precondition(true, CredentialCheck::Ok, "invalid", "unknown"),
+            Some(action(false, "endpoint_invalid"))
+        );
+        assert_eq!(
+            daemon_start_precondition(true, CredentialCheck::Ok, "ok", "accepting"),
+            Some(action(true, "adopted"))
+        );
+        assert_eq!(
+            daemon_start_precondition(true, CredentialCheck::Ok, "ok", "refused"),
+            None
+        );
+    }
+
+    #[derive(Clone)]
+    struct FakeDaemon {
+        start: Result<(), DaemonError>,
+        stop: Result<(), DaemonError>,
+    }
+
+    impl rclone_domain::DaemonSupervisor for FakeDaemon {
+        fn start(&self) -> impl std::future::Future<Output = Result<(), DaemonError>> + Send {
+            let start = self.start.clone();
+            async move { start }
+        }
+
+        fn stop(&self) -> impl std::future::Future<Output = Result<(), DaemonError>> + Send {
+            let stop = self.stop.clone();
+            async move { stop }
+        }
+
+        fn is_running(&self) -> impl std::future::Future<Output = bool> + Send {
+            std::future::ready(false)
+        }
+    }
+
+    #[test]
+    fn supervised_start_stop_report_closed_codes() {
+        use crate::state::block_on_poll;
+
+        let ok = FakeDaemon {
+            start: Ok(()),
+            stop: Ok(()),
+        };
+        assert_eq!(
+            block_on_poll(start_supervised_with(&ok)),
+            SetupActionDto {
+                ok: true,
+                code: "started"
+            }
+        );
+        assert_eq!(
+            block_on_poll(stop_supervised_with(&ok)),
+            SetupActionDto {
+                ok: true,
+                code: "stopped"
+            }
+        );
+        let failing = FakeDaemon {
+            start: Err(DaemonError::SystemdUnavailable),
+            stop: Err(DaemonError::StopFailed),
+        };
+        assert_eq!(
+            block_on_poll(start_supervised_with(&failing)),
+            SetupActionDto {
+                ok: false,
+                code: "systemd_unavailable"
+            }
+        );
+        assert_eq!(
+            block_on_poll(stop_supervised_with(&failing)),
+            SetupActionDto {
+                ok: false,
+                code: "stop_failed"
+            }
+        );
     }
 
     #[test]

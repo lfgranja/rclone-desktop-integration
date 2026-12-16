@@ -7,8 +7,9 @@ use std::sync::Arc;
 
 use rclone_domain::{AuthProvider, BindMode, CredentialRef, PathClassifier, RcClient, RcConfig};
 use rclone_infra::{
-    broker_socket_path, classify_credential_bytes, BrokerServer, CredentialCheck, FileAuthProvider,
-    HttpRcClient, OverlayProjectionPublisher, RcContractConfig, RcOverlayActionService,
+    broker_socket_path, classify_credential_bytes, effective_credential_root, provisioned_binary,
+    BrokerServer, CredentialCheck, FileAuthProvider, HttpRcClient, OverlayProjectionPublisher,
+    RcContractConfig, RcOverlayActionService,
 };
 
 mod commands;
@@ -26,22 +27,28 @@ use commands::remotes::{
     create_remote, list_remotes, mount_remote, remote_lifecycle, remote_lifecycles, remove_remote,
     unmount_remote, update_remote,
 };
-use commands::setup::{endpoint_ready, setup_diagnostics};
+use commands::setup::{
+    endpoint_ready, setup_diagnostics, setup_generate_credential, setup_provision_binary,
+    setup_start_daemon, setup_stop_daemon,
+};
 use commands::status::{discover_paths, query_status};
 use state::{
     block_on_poll, refresh_republisher, AppState, ErasedRcClient, ErasedStatusSource,
     UnavailableStatusSource,
 };
 
-/// Resolves the shipped credential contract (`RCLONE_CREDENTIAL_ROOT` +
-/// `rclone-rc` as UTF-8 `username:password`, no trimming).
+/// Resolves the shipped credential contract (`rclone-rc` as UTF-8
+/// `username:password`, no trimming) under the effective credential
+/// root (spec 010 Q1: `RCLONE_CREDENTIAL_ROOT` when set and non-empty,
+/// otherwise the per-user default; with the env present the resolution
+/// is byte-for-byte the pre-010 shipped one).
 ///
-/// Returns `None` on every failure mode — missing env, unreadable or
-/// escaping file, group/world-readable file, non-UTF-8 material, or a
-/// missing separator. The detailed classification for the pre-flight
-/// panel lives in `diagnose_credential`; this helper only answers the
-/// startup question "can the ready path proceed?", with the exact same
-/// resolution the pre-spec-009 startup performed.
+/// Returns `None` on every failure mode — no resolvable root,
+/// unreadable or escaping file, group/world-readable file, non-UTF-8
+/// material, or a missing separator. The detailed classification for
+/// the pre-flight panel lives in `diagnose_credential`; this helper
+/// only answers the startup question "can the ready path proceed?",
+/// with the exact same resolution the panel reports.
 fn resolve_credential_material() -> Option<(String, String)> {
     // Single source of truth for readiness (ACR PR #596 BLOCKER-1 +
     // round-2 residual): normalize the root exactly like the diagnostics
@@ -49,10 +56,8 @@ fn resolve_credential_material() -> Option<(String, String)> {
     // read the material once, and classify those very bytes with the
     // same predicate the panel reports. No second read, no seam where
     // the backend could be ready while the panel says pre-flight.
-    let credential_root = std::env::var("RCLONE_CREDENTIAL_ROOT")
-        .ok()
-        .filter(|value| !value.is_empty())?;
-    let provider = FileAuthProvider::new(PathBuf::from(credential_root));
+    let credential_root = effective_credential_root()?;
+    let provider = FileAuthProvider::new(credential_root);
     let reference = CredentialRef::new("rclone-rc");
     let material = provider.resolve(&reference).ok()?;
     if classify_credential_bytes(&material) != CredentialCheck::Ok {
@@ -61,6 +66,48 @@ fn resolve_credential_material() -> Option<(String, String)> {
     let text = std::str::from_utf8(&material).ok()?;
     let (username, password) = text.split_once(':')?;
     Some((username.to_owned(), password.to_owned()))
+}
+
+/// Effective RC contract (spec 010 FR-006): an explicit non-empty
+/// `RCLONE_RC_CONTRACT` always wins (an invalid value keeps the
+/// shipped Fork fallback); without it, a per-user provisioned pinned
+/// binary selects Upstream, and everything else keeps Fork.
+fn effective_contract() -> RcContractConfig {
+    contract_from_explicit(
+        std::env::var("RCLONE_RC_CONTRACT").ok().as_deref(),
+        provisioned_binary().is_some(),
+    )
+}
+
+fn contract_from_explicit(explicit: Option<&str>, provisioned: bool) -> RcContractConfig {
+    use std::str::FromStr as _;
+    match explicit.map(str::trim).filter(|value| !value.is_empty()) {
+        Some(raw) => RcContractConfig::from_str(raw).unwrap_or_default(),
+        None if provisioned => RcContractConfig::Upstream,
+        None => RcContractConfig::Fork,
+    }
+}
+
+/// Pre-flight window (specs 009/010): diagnostics plus the setup
+/// actions only — no RC client, no broker, no status/remotes/overlay/
+/// transfers commands in the handler.
+fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
+    let state = AppState::new(
+        Arc::new(UnavailableStatusSource),
+        vec![(PathBuf::from(mount_root), "rclone".to_owned())],
+    )
+    .with_mount_root(PathBuf::from(mount_root));
+    tauri::Builder::default()
+        .manage(state)
+        .invoke_handler(tauri::generate_handler![
+            setup_diagnostics,
+            setup_generate_credential,
+            setup_provision_binary,
+            setup_start_daemon,
+            setup_stop_daemon
+        ])
+        .run(tauri::generate_context!())
+        .map_err(Into::into)
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
@@ -76,11 +123,12 @@ fn main() -> Result<(), Box<dyn Error>> {
     let mount_root =
         std::env::var("RCLONE_DESKTOP_MOUNT_ROOT").unwrap_or_else(|_| "/mnt/rclone".to_owned());
 
-    // Spec 009: an invalid endpoint or credential precondition no longer
-    // kills the process before any window exists. The desktop opens in
-    // pre-flight mode instead — diagnostics only, no RC client, no
-    // broker, and an invoke handler containing exactly one read-only
-    // command. The ready path below is byte-for-byte the pre-009 flow.
+    // Spec 009/010: an invalid endpoint or credential precondition no
+    // longer kills the process before any window exists. The desktop
+    // opens in pre-flight mode instead — diagnostics plus the spec-010
+    // setup actions only, no RC client, no broker, and no status,
+    // remotes, overlay or transfer commands. The ready path below is
+    // byte-for-byte the pre-009 flow (with the env present).
     let material = if endpoint_valid {
         resolve_credential_material()
     } else {
@@ -88,23 +136,14 @@ fn main() -> Result<(), Box<dyn Error>> {
     };
 
     let Some((username, password)) = material else {
-        let state = AppState::new(
-            Arc::new(UnavailableStatusSource),
-            vec![(PathBuf::from(&mount_root), "rclone".to_owned())],
-        )
-        .with_mount_root(PathBuf::from(mount_root));
-        return tauri::Builder::default()
-            .manage(state)
-            .invoke_handler(tauri::generate_handler![setup_diagnostics])
-            .run(tauri::generate_context!())
-            .map_err(Into::into);
+        return run_preflight(&mount_root);
     };
 
     let client = Arc::new(HttpRcClient::new(
         config,
         &username,
         &password,
-        RcContractConfig::from_env(),
+        effective_contract(),
     ));
 
     let status_source: Arc<dyn ErasedStatusSource> = client.clone();
@@ -183,8 +222,48 @@ fn main() -> Result<(), Box<dyn Error>> {
             list_transfers,
             stop_transfer,
             remote_quota,
-            setup_diagnostics
+            setup_diagnostics,
+            setup_generate_credential,
+            setup_provision_binary,
+            setup_start_daemon,
+            setup_stop_daemon
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{contract_from_explicit, RcContractConfig};
+
+    #[test]
+    fn contract_selection_prefers_explicit_env_then_provisioned() {
+        assert_eq!(
+            contract_from_explicit(Some("fork"), true),
+            RcContractConfig::Fork
+        );
+        assert_eq!(
+            contract_from_explicit(Some("upstream"), false),
+            RcContractConfig::Upstream
+        );
+        assert_eq!(
+            contract_from_explicit(Some(" UPSTREAM "), false),
+            RcContractConfig::Upstream
+        );
+        assert_eq!(
+            contract_from_explicit(Some("bogus"), true),
+            RcContractConfig::Fork,
+            "an invalid explicit value keeps the shipped Fork fallback"
+        );
+        assert_eq!(
+            contract_from_explicit(Some(""), true),
+            RcContractConfig::Upstream,
+            "an empty value counts as absent"
+        );
+        assert_eq!(
+            contract_from_explicit(None, true),
+            RcContractConfig::Upstream
+        );
+        assert_eq!(contract_from_explicit(None, false), RcContractConfig::Fork);
+    }
 }

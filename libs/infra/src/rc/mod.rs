@@ -23,7 +23,7 @@ pub use preflight::{
     write_credential_no_clobber, CredentialCheck, CredentialWriteError,
 };
 pub use provision::{
-    extract_binary, find_binary, per_user_binary_path, sha256_hex, verify_sha256,
-    PinnedProvisioner, PINNED_SHA256, PINNED_VERSION,
+    binary_in_dirs, extract_binary, find_binary, per_user_binary_path, provisioned_binary,
+    sha256_hex, verify_sha256, PinnedProvisioner, PINNED_SHA256, PINNED_VERSION,
 };
 pub use rclone_domain::RemoteConfig;

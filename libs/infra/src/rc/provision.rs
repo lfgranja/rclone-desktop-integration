@@ -71,6 +71,13 @@ pub fn binary_in_dirs(dirs: &[PathBuf]) -> bool {
         .any(|dir| is_executable_file(&dir.join("rclone")))
 }
 
+/// The per-user provisioned binary, when one has been installed.
+#[must_use]
+pub fn provisioned_binary() -> Option<PathBuf> {
+    let path = per_user_binary_path()?;
+    is_executable_file(&path).then_some(path)
+}
+
 /// The binary the desktop would use right now: the per-user provisioned
 /// one first, then the system PATH.
 #[must_use]
