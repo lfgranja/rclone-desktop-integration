@@ -1,3 +1,8 @@
+## 2026-12-16 — evidência de carga do Dolphin em janela GUI real (dolphin-gui-load)
+
+- **Evidência `[EV]`**: `scripts/ci/dolphin_overlay_validate.sh --gui` PASS neste host (Fedora 44; Dolphin 26.12.0; kf6-kio 6.33.0; Qt 6.11.3): build OK, mapeamento fresco 6/6 (incluindo path fora da raiz sem emblema), expirada 6/6, benchmark 0,63 µs/call (4 entradas) vs 0,69 µs/call (10k) e GUI real sob Xvfb com `control diff: 0` / `expired diff: 487.661` (Dolphin pinta e limpa os emblemas). Log completo e SHA-256 em `.specify/validations/dolphin-gui-load/evidence.md`.
+- **Delta**: o item `[NV]` "carga do `.so` do Dolphin em janela Dolphin real" passa a `[EV]` **neste host**; máquinas com outras combinações Qt/KF, temas não-Adwaita, list view e o plugin de ações no menu seguem `[NV]`. R4 não é inferido de teste local (política evidence-first do SWE, 2026-12-16).
+
 ## 2026-12-16 — ciclo 200: conclusão do inventário legado (#1–#106)
 
 - **Release verificada `[EV]`**: promoção `0.0.11-alpha` mergeada pelo SWE (PR #630 → `26a99f1`); `release.yml` success (run 49778926686) com tag `v0.0.11-alpha` e assets `.deb` (4.579.158 B) + `.rpm` (4.584.404 B) publicados.

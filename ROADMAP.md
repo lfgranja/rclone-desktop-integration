@@ -78,7 +78,7 @@ Tokens MDMV (dark/light), tipografia Noto, double-bezel, componentes, dez estado
 
 ### M2 — P2 Overlays (Linux concluído; Windows/macOS não iniciados)
 Concluído no Linux: projeção efêmera com TTL lida em O(1) pelos plugins, payload Python embutido por `include_bytes!` (precedência override-completo-ou-erro-fixo, PNGs sized para o Nautilus), plugins C++ do Dolphin (emblemas + ações) com build em container na CI/release (base `fedora:44`) e staging com hash no `.deb`/`.rpm`, broker de ações lite no app (refresh + link público gated), detecção de capacidade e instalação/remoção per-user pela GUI.
-Falta: Explorer (Windows) e Finder Sync (macOS) — sem venue neste host; carga do `.so` do Dolphin em **janela Dolphin real** em Qt/KF variado `[NV]` (install/símbolos provados em Fedora 44/45 — matriz ciclo 149 + spec 007 ciclos 164–165; o achado `Qt_6.12` foi resolvido construindo na base mais antiga).
+Falta: Explorer (Windows) e Finder Sync (macOS) — sem venue neste host; carga do `.so` do Dolphin em **janela Dolphin real**: provada neste host em 2026-12-16 (Fedora 44, Dolphin 26.12, KF6 6.33, Qt 6.11.3; evidência em `.specify/validations/dolphin-gui-load/`), ainda `[NV]` em Qt/KF variado (install/símbolos provados em Fedora 44/45 — matriz ciclo 149 + spec 007 ciclos 164–165; o achado `Qt_6.12` foi resolvido construindo na base mais antiga).
 
 ### M3 — P3 Remotes (quase concluído, ~95%)
 Concluído: CRUD no `HttpRcClient`, lifecycle via `/mount/listmounts`, criação/remoção/edição pela GUI, conectar e desconectar (`mount_remote`/`unmount_remote`), reconexão FR-018 consolidada (invalidação sob o mount + refresh imediato, com testes unitários e e2e).
