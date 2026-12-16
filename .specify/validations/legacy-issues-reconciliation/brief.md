@@ -12,12 +12,12 @@
 | #121 T025 | Linux shipped como `shell_integration/{nautilus,dolphin}` + `infra/overlays/{capability,setup,broker,projection}.rs` |
 | #122 T026 | `capability.rs` + `OverlayNotice.svelte`; e2e renomeado `overlay_notice.spec.ts` |
 | #123 T027 | Cobertura equivalente: `remote_manager.spec.ts`, e2e remotes/lifecycle, testes infra HTTP/auth |
-| #124 T028 | `libs/infra/tests/preference_proptest.rs` (FR-012/013/015) sob caminho diverso |
+| #124 T028 | `libs/infra/tests/preference_proptest.rs` (FR-012/013/015) + `libs/infra/tests/secure_file_permissions.rs` (perna 0600/symlink), sob caminhos diversos |
 | #125 T031 | `e2e/remote_lifecycle.spec.ts` existe |
 | #126 T029 | `service/remote_service.rs` existe |
 | #127 T030 | `commands/remotes.rs` + UI shipped (specs 005/006/010) |
 | #128 T032 | Lifecycle em `status_service.rs` + `commands/remotes.rs` (FR-010/018) |
-| #133 T037 | Matriz loopback/auth nos testes do `HttpRcClient` + wrong-password real; `clean_install_probe.sh` no CI heavy (forma-benchmark não criada) |
+| #133 T037 | Matriz em `libs/infra/tests/rc_bind_auth_matrix.rs` + wrong-password real; `clean_install_probe.sh` no CI heavy (forma-benchmark mediana/90% não criada — supersessão declarada) |
 | #134 T038 | `regression_runs.sh` + `tests/regression_suite.rs` + workflow semanal triplo |
 | #135 T039 | README de produto (spec 008) + ordem do `verify.sh` shipped |
 
@@ -26,7 +26,7 @@
 | Issue | O que falta de verdade | Gatilho |
 |---|---|---|
 | #116 T020 | Testes de contrato Win/Finder por plataforma (Linux coberto pela suíte Python + capability) | Venue Win/mac (SWE) |
-| #117 T021 | Formulação proptest dos invariantes de decisão (cobertura unitária parcial existe) | Ciclo futuro com consumidor nomeado |
+| #117 T021 | Formulação proptest dos invariantes de decisão + perna symlink-traversal no nível de decisão (cobertura unitária parcial existe; proteção mora em `PathValidator`) | Ciclo futuro com consumidor nomeado |
 | #119 T023 | Adaptador Windows/Explorer | Decisão SWE (plataforma) |
 | #120 T024 | Adaptador macOS/Finder Sync | Decisão SWE (plataforma) |
 | #129–#132 | Android SAF (testes, mapeamento, provider, aviso) — nenhuma árvore `apps/android` | Decisão SWE (plataforma) |
