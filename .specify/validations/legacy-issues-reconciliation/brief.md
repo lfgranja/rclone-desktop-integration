@@ -1,0 +1,36 @@
+# Brief: reconciliação do backlog legado #114–#135 (ciclo 198)
+
+**Data**: 2026-12-16 · **Método**: cada issue conferida contra `origin/dev` (`89cb493`) por existência de caminho (`git cat-file`/`ls-tree`) e leitura dos equivalentes; nenhum código alterado. **Motivo**: o ROADMAP (§5, linha do bookkeeping) já manda não tratar a lista da spec 001 como backlog de código — as issues abertas distorciam todo inventário (§3) desde o ciclo 194.
+
+## Fechadas como entregues/superseded (14) — evidência no comentário de cada issue
+
+| Issue | Evidência principal |
+|---|---|
+| #114 T018 | `StatusBar.svelte`, `StatusTile.svelte`, stores/api shipped (migrados 184/189/191) |
+| #115 T019 | `service/degradation.rs` + coalescer no `status_service.rs`; e2e `status_panel.spec.ts` |
+| #118 T022 | `service/overlay_decision.rs` existe |
+| #121 T025 | Linux shipped como `shell_integration/{nautilus,dolphin}` + `infra/overlays/{capability,setup,broker,projection}.rs` |
+| #122 T026 | `capability.rs` + `OverlayNotice.svelte`; e2e renomeado `overlay_notice.spec.ts` |
+| #123 T027 | Cobertura equivalente: `remote_manager.spec.ts`, e2e remotes/lifecycle, testes infra HTTP/auth |
+| #124 T028 | `libs/infra/tests/preference_proptest.rs` (FR-012/013/015) sob caminho diverso |
+| #125 T031 | `e2e/remote_lifecycle.spec.ts` existe |
+| #126 T029 | `service/remote_service.rs` existe |
+| #127 T030 | `commands/remotes.rs` + UI shipped (specs 005/006/010) |
+| #128 T032 | Lifecycle em `status_service.rs` + `commands/remotes.rs` (FR-010/018) |
+| #133 T037 | Matriz loopback/auth nos testes do `HttpRcClient` + wrong-password real; `clean_install_probe.sh` no CI heavy (forma-benchmark não criada) |
+| #134 T038 | `regression_runs.sh` + `tests/regression_suite.rs` + workflow semanal triplo |
+| #135 T039 | README de produto (spec 008) + ordem do `verify.sh` shipped |
+
+## Mantidas abertas com escopo estreitado datado (8) — comentário em cada uma
+
+| Issue | O que falta de verdade | Gatilho |
+|---|---|---|
+| #116 T020 | Testes de contrato Win/Finder por plataforma (Linux coberto pela suíte Python + capability) | Venue Win/mac (SWE) |
+| #117 T021 | Formulação proptest dos invariantes de decisão (cobertura unitária parcial existe) | Ciclo futuro com consumidor nomeado |
+| #119 T023 | Adaptador Windows/Explorer | Decisão SWE (plataforma) |
+| #120 T024 | Adaptador macOS/Finder Sync | Decisão SWE (plataforma) |
+| #129–#132 | Android SAF (testes, mapeamento, provider, aviso) — nenhuma árvore `apps/android` | Decisão SWE (plataforma) |
+
+## Fronteira
+
+Nenhum código muda; `pr181` segue `preserved-unmerged` (decisão do SWE, intocada); untracked do checkout principal (`-.en.vtt`, cópia do assess) preservados. Reabrir qualquer issue fechada é livre se a evidência acima estiver errada — os comentários nomeiam os caminhos para re-verificação em 1 comando.
