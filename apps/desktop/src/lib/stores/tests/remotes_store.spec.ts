@@ -72,6 +72,10 @@ describe('remotes store', () => {
       update: async () => {},
       connect: async () => {},
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
     await failing.refresh();
 
@@ -152,6 +156,10 @@ describe('remotes store', () => {
       update: async () => {},
       connect: async () => {},
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     };
     const store = createRemotesStore(client);
 
@@ -175,6 +183,10 @@ describe('remotes store', () => {
       update: async () => {},
       connect: async () => {},
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
 
     const first = store.remove('alpha');
@@ -269,6 +281,10 @@ describe('remotes store', () => {
       update: async () => {},
       connect: async () => {},
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
 
     expect(await store.create({ name: '   ', provider: 'local', parameters: {} })).toBe(false);
@@ -325,6 +341,10 @@ describe('remotes store', () => {
       update,
       connect: async () => {},
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
 
     expect(await store.update('   ', { nounc: 'true' })).toBe(false);
@@ -358,6 +378,10 @@ describe('remotes store auto refresh', () => {
       update: async () => {},
       connect: async () => {},
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
 
     const stop = store.startAutoRefresh(1000);
@@ -397,6 +421,10 @@ describe('remotes store auto refresh', () => {
       update: async () => {},
       connect: async () => {},
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
 
     const stop = store.startAutoRefresh(1000);
@@ -508,6 +536,10 @@ describe('remotes store auto refresh', () => {
       update: async () => {},
       connect,
       disconnect,
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
 
     expect(await store.connect('   ')).toBe(false);
@@ -527,6 +559,10 @@ describe('remotes store auto refresh', () => {
       update: async () => {},
       connect,
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
 
     const first = store.connect('s3');
@@ -538,5 +574,60 @@ describe('remotes store auto refresh', () => {
     resolve();
     await first;
     expect(store.mounting).toBeNull();
+  });
+});
+
+describe('remotes store OAuth wizard (spec 010 tranche 2)', () => {
+  it('runs start → running → done and lists the created remote', async () => {
+    const client = new MockRemotesClient();
+    const store = createRemotesStore(client);
+
+    await store.startOAuthWizard({ name: 'drive1', provider: 'drive', parameters: {} });
+    expect(store.wizardPhase).toBe('running');
+    expect(store.wizardAuthUrl).toBe('http://127.0.0.1:53682/auth?state=mock-wizard');
+    expect(store.wizardError).toBeNull();
+
+    // Mock completes on the second poll; the store refreshes the list.
+    await store.refreshOAuthWizard();
+    expect(store.wizardPhase).toBe('running');
+    await store.refreshOAuthWizard();
+    expect(store.wizardPhase).toBe('done');
+    expect(store.wizardAuthUrl).toBeNull();
+    expect(store.remotes.map((remote) => remote.name)).toContain('drive1');
+  });
+
+  it('cancel returns to idle and later polls stay no-ops', async () => {
+    const client = new MockRemotesClient();
+    const store = createRemotesStore(client);
+
+    await store.startOAuthWizard({ name: 'drive2', provider: 'drive', parameters: {} });
+    expect(store.wizardPhase).toBe('running');
+    await store.cancelOAuthWizard();
+    expect(store.wizardPhase).toBe('idle');
+    await store.refreshOAuthWizard();
+    expect(store.wizardPhase).toBe('idle');
+    expect(store.remotes.map((remote) => remote.name)).not.toContain('drive2');
+  });
+
+  it('surfaces a failed start with its closed code', async () => {
+    const client = new MockRemotesClient();
+    client.setWizardFailure('unsupported_step');
+    const store = createRemotesStore(client);
+
+    await store.startOAuthWizard({ name: 'drive3', provider: 'drive', parameters: {} });
+    expect(store.wizardPhase).toBe('failed');
+    expect(store.wizardError).toBe('unsupported_step');
+  });
+
+  it('joins a second start while one is already running', async () => {
+    const client = new MockRemotesClient();
+    const store = createRemotesStore(client);
+
+    await store.startOAuthWizard({ name: 'drive4', provider: 'drive', parameters: {} });
+    await store.startOAuthWizard({ name: 'other', provider: 'drive', parameters: {} });
+    expect(store.wizardPhase).toBe('running');
+    await store.refreshOAuthWizard();
+    await store.refreshOAuthWizard();
+    expect(store.remotes.map((remote) => remote.name)).toEqual(['drive4']);
   });
 });

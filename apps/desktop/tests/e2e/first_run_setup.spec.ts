@@ -33,7 +33,7 @@ test.describe('first-run setup diagnostics (mock client)', () => {
 
     await expect(page.getByTestId('first-run-setup')).toBeVisible();
     await expect(page.getByTestId('first-run-setup-checks')).toContainText(
-      'Variável RCLONE_CREDENTIAL_ROOT',
+      'Raiz da credencial resolvida',
     );
     await expect(page.getByTestId('first-run-setup')).toContainText('sudo dnf install rclone');
     await expect(page.getByTestId('first-run-setup')).toContainText('chmod 600');
@@ -59,5 +59,22 @@ test.describe('first-run setup diagnostics (mock client)', () => {
       .map((v) => `${v.impact ?? 'unknown'} ${v.id} x${v.nodes.length}`)
       .join('; ');
     expect(results.violations, `violations: ${summary || 'none'}`).toEqual([]);
+  });
+
+  test('fixes the core preconditions entirely from the GUI (mock actions)', async ({ page }) => {
+    await openSetupPanel(page);
+
+    await page.getByTestId('first-run-setup-action-binary').click();
+    await expect(page.getByTestId('first-run-setup-action-binary')).toHaveCount(0);
+
+    await page.getByTestId('first-run-setup-action-credential').click();
+    // Credential + endpoint now hold: the ready orientation offers the
+    // supervised daemon start while the port still refuses.
+    await expect(page.getByTestId('first-run-setup-ready')).toBeVisible();
+    await page.getByTestId('first-run-setup-action-daemon-start').click();
+
+    await expect(page.getByTestId('first-run-setup-action-daemon-start')).toHaveCount(0);
+    await expect(page.getByTestId('first-run-setup')).toContainText('Tudo pronto');
+    await expect(page.getByTestId('first-run-setup-action-error')).toHaveCount(0);
   });
 });

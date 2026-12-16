@@ -11,7 +11,7 @@
 
   const CHECK_LABELS: Record<string, string> = {
     rclone_binary: 'rclone instalado',
-    credential_env: 'Variável RCLONE_CREDENTIAL_ROOT',
+    credential_env: 'Raiz da credencial resolvida',
     credential_file: 'Arquivo de credencial (rclone-rc)',
     endpoint: 'Endpoint do RC',
     daemon_port: 'Daemon escutando na porta',
@@ -100,6 +100,33 @@
       (statusOf(diagnostics, 'credential_env') === 'missing' ||
         statusOf(diagnostics, 'endpoint') === 'invalid'),
   );
+
+  const ACTION_ERROR_TEXT: Record<string, string> = {
+    no_root: 'nenhuma raiz de credencial pôde ser resolvida',
+    already_exists: 'a credencial já existe e não será sobrescrita',
+    io_failed: 'o app não conseguiu escrever no disco',
+    download_failed: 'a rede não entregou o download pinado',
+    checksum_mismatch: 'o download não bateu com o checksum pinado — nada foi instalado',
+    extract_failed: 'o arquivo baixado não pôde ser extraído',
+    unsupported_arch: 'não há binário pinado para esta arquitetura',
+    binary_missing: 'o rclone ainda não está instalado',
+    credential_unavailable: 'a credencial válida ainda não existe',
+    endpoint_invalid: 'o endpoint do RC é inválido',
+    systemd_unavailable: 'o systemd de usuário não está acessível nesta máquina',
+    unit_write_failed: 'a unidade do daemon não pôde ser escrita',
+    start_failed: 'o daemon supervisionado não subiu',
+    stop_failed: 'o daemon supervisionado não parou',
+  };
+
+  // The bridge enforces the same preconditions; the start button only
+  // appears when they already hold so the panel never offers a doomed
+  // action (spec 010 FR-001/FR-008).
+  let canStartDaemon = $derived(
+    diagnostics !== null &&
+      statusOf(diagnostics, 'rclone_binary') === 'ok' &&
+      statusOf(diagnostics, 'credential_file') === 'ok' &&
+      statusOf(diagnostics, 'endpoint') === 'ok',
+  );
 </script>
 
 <section class="ds-panel" data-testid="first-run-setup" aria-labelledby="first-run-setup-title">
@@ -112,8 +139,9 @@
   <div class="ds-panel__body flex flex-col gap-3 text-[length:var(--ds-text-small)]">
     <p class="m-0 text-text-muted">
       O app ainda não pode abrir o painel principal porque falta alguma pré-condição do RC
-      autenticado em loopback. Confira o que falta abaixo, corrija no terminal com os comandos
-      indicados e verifique de novo — o app não instala nada nem escreve credenciais por você.
+      autenticado em loopback. Quando a própria janela pode resolver — obter o rclone, gerar a
+      credencial ou subir/parar o daemon supervisionado — use o botão ao lado do item. Os
+      comandos abaixo seguem como saída manual equivalente, sem terminal obrigatório.
     </p>
 
     {#if setup.error}
@@ -132,6 +160,20 @@
           Feche e reabra o app para entrar no painel principal — nesta janela o cliente RC ainda
           não foi criado.
         </p>
+        {#if statusOf(diagnostics, 'daemon_port') === 'refused' && canStartDaemon}
+          <p class="m-0 mt-2 text-text-muted">
+            O daemon ainda não está escutando: suba o supervisionado aqui ou por fora.
+          </p>
+          <button
+            type="button"
+            class="ds-button ds-button--ghost min-h-11 mt-2"
+            data-testid="first-run-setup-action-daemon-start"
+            disabled={setup.action !== null}
+            onclick={() => void setup.startDaemon()}
+          >
+            {setup.action === 'start' ? 'Subindo o daemon…' : 'Subir daemon'}
+          </button>
+        {/if}
       </div>
     {:else}
       <ul class="flex flex-col gap-2 m-0 p-0 list-none" data-testid="first-run-setup-checks">
@@ -147,15 +189,56 @@
             <span class="ds-badge" data-tone={check.status === 'ok' || check.status === 'accepting' ? 'success' : 'danger'}>
               {STATUS_TEXT[check.status] ?? check.status}
             </span>
+            {#if check.id === 'rclone_binary' && check.status === 'missing'}
+              <button
+                type="button"
+                class="ds-button ds-button--ghost min-h-11"
+                data-testid="first-run-setup-action-binary"
+                disabled={setup.action !== null}
+                onclick={() => void setup.provisionBinary()}
+              >
+                {setup.action === 'provision' ? 'Obtendo o rclone…' : 'Obter o rclone'}
+              </button>
+            {:else if check.id === 'credential_file' && (check.status === 'env_missing' || check.status === 'file_missing')}
+              <button
+                type="button"
+                class="ds-button ds-button--ghost min-h-11"
+                data-testid="first-run-setup-action-credential"
+                disabled={setup.action !== null}
+                onclick={() => void setup.generateCredential()}
+              >
+                {setup.action === 'generate' ? 'Gerando a credencial…' : 'Gerar credencial'}
+              </button>
+            {:else if check.id === 'daemon_port' && check.status === 'refused' && canStartDaemon}
+              <button
+                type="button"
+                class="ds-button ds-button--ghost min-h-11"
+                data-testid="first-run-setup-action-daemon-start"
+                disabled={setup.action !== null}
+                onclick={() => void setup.startDaemon()}
+              >
+                {setup.action === 'start' ? 'Subindo o daemon…' : 'Subir daemon'}
+              </button>
+            {:else if check.id === 'daemon_port' && check.status === 'accepting'}
+              <button
+                type="button"
+                class="ds-button ds-button--ghost min-h-11"
+                data-testid="first-run-setup-action-daemon-stop"
+                disabled={setup.action !== null}
+                onclick={() => void setup.stopDaemon()}
+              >
+                {setup.action === 'stop' ? 'Parando o daemon…' : 'Parar daemon'}
+              </button>
+            {/if}
           </li>
         {/each}
       </ul>
 
       {#if envFixNeedsReopen}
         <p class="m-0 text-text-muted" data-testid="first-run-setup-env-hint">
-          Correções de variável de ambiente valem para o terminal que lança o app: exporte lá,
-          feche e reabra o app a partir desse terminal. "Verificar de novo" enxerga correções de
-          arquivo, binário e daemon — não a env de outro terminal.
+          A raiz da credencial é resolvida pelo app (env quando presente, senão o padrão por
+          usuário) e as ações acima dispensam export manual. Já um endpoint inválido vem da env
+          do terminal que lança o app: corrija lá, feche e reabra o app a partir desse terminal.
         </p>
       {/if}
 
@@ -165,6 +248,12 @@
           <pre class="m-0 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[var(--ds-radius-md)] border border-border bg-elevated p-3 text-[length:var(--ds-text-code)] text-text"><code>{block.lines.join('\n')}</code></pre>
         </div>
       {/each}
+    {/if}
+
+    {#if setup.actionError}
+      <p class="m-0 text-danger" role="alert" data-testid="first-run-setup-action-error">
+        A última ação falhou: {ACTION_ERROR_TEXT[setup.actionError] ?? setup.actionError}.
+      </p>
     {/if}
 
     <div>

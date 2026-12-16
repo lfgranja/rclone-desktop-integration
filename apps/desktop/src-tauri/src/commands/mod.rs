@@ -1,3 +1,4 @@
+pub mod oauth;
 pub mod overlay;
 pub mod parity;
 pub mod remotes;

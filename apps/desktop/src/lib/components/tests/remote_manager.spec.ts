@@ -121,6 +121,10 @@ describe('RemoteManager', () => {
       update: async () => {},
       connect: async () => {},
       disconnect: async () => "/mnt/rclone/mock",
+      wizardStart: async () => ({ status: 'idle', authUrl: null, code: 'ok' }),
+      wizardStatus: async () => ({ status: 'idle', authUrl: null, code: 'ok' }),
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: true, code: 'opened' }),
     });
     await store.refresh();
 

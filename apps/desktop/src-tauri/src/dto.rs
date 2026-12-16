@@ -218,6 +218,39 @@ pub struct SetupDiagnosticsDto {
     pub checks: Vec<SetupCheckDto>,
 }
 
+/// Outcome of a first-run setup action crossing the IPC boundary (spec
+/// 010): a closed `code` vocabulary only — no paths, no secret bytes, no
+/// free-form detail.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SetupActionDto {
+    pub ok: bool,
+    pub code: &'static str,
+}
+
+/// Outcome of an OAuth wizard operation crossing the IPC boundary
+/// (spec 010 tranche 2): a closed status/code vocabulary plus, while
+/// running, the daemon-exposed loopback authorization URL. No daemon
+/// error text, parameter value or session secret crosses here.
+#[derive(Clone, PartialEq, Eq, Serialize)]
+pub struct OAuthWizardDto {
+    pub status: &'static str,
+    pub auth_url: Option<String>,
+    pub code: &'static str,
+}
+
+impl std::fmt::Debug for OAuthWizardDto {
+    /// Manual impl: the authorization URL embeds a session state and
+    /// is never rendered into debug output.
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter
+            .debug_struct("OAuthWizardDto")
+            .field("status", &self.status)
+            .field("auth_url_present", &self.auth_url.is_some())
+            .field("code", &self.code)
+            .finish()
+    }
+}
+
 fn lifecycle_name(lifecycle: RemoteLifecycle) -> &'static str {
     match lifecycle {
         RemoteLifecycle::Invalid => "Invalid",

@@ -99,3 +99,78 @@ pub enum StoreError {
     #[error("invalid preference document: {0}")]
     Serialization(String),
 }
+
+/// Failures produced while provisioning the rclone binary (spec 010).
+///
+/// Variants carry no payload: download URLs, paths, checksums of user
+/// content and secret bytes never appear in error values.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ProvisionError {
+    /// The pinned download could not be fetched.
+    #[error("rclone download failed")]
+    DownloadFailed,
+    /// The downloaded archive did not match the pinned checksum.
+    #[error("rclone download checksum mismatch")]
+    ChecksumMismatch,
+    /// The downloaded archive could not be unpacked.
+    #[error("rclone archive could not be unpacked")]
+    ExtractFailed,
+    /// No pinned build exists for this architecture.
+    #[error("no pinned rclone build for this architecture")]
+    UnsupportedArch,
+    /// The per-user installation directory could not be written.
+    #[error("rclone installation directory is unavailable")]
+    IoFailed,
+}
+
+/// Failures produced while supervising the rclone daemon (spec 010).
+///
+/// Variants carry no payload: credential material, unit contents and
+/// systemctl output never appear in error values.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum DaemonError {
+    /// The user systemd manager is not reachable on this host.
+    #[error("user systemd manager is unavailable")]
+    SystemdUnavailable,
+    /// The unit or environment file could not be written.
+    #[error("daemon unit could not be written")]
+    UnitWriteFailed,
+    /// The credential precondition failed before start.
+    #[error("daemon credential is unavailable")]
+    CredentialUnavailable,
+    /// Starting the daemon unit failed.
+    #[error("daemon start failed")]
+    StartFailed,
+    /// Stopping the daemon unit failed.
+    #[error("daemon stop failed")]
+    StopFailed,
+}
+
+/// Failures produced while driving the OAuth configuration wizard over
+/// the RC API (spec 010 tranche 2).
+///
+/// Variants carry no payload: auth URLs (which embed a session state),
+/// parameter values and daemon error text never appear in error values.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum OAuthError {
+    /// A wizard flow is already running on this client.
+    #[error("oauth wizard already running")]
+    AlreadyRunning,
+    /// No wizard flow is running on this client.
+    #[error("oauth wizard not running")]
+    NotRunning,
+    /// The daemon asked a wizard question this client cannot answer.
+    #[error("oauth wizard unsupported step")]
+    UnsupportedStep,
+    /// The daemon reported the flow running but exposed no usable
+    /// loopback authorization URL.
+    #[error("oauth authorization url unavailable")]
+    AuthUrlUnavailable,
+    /// The daemon could not be reached or answered unusably.
+    #[error("oauth wizard transport failed")]
+    Transport,
+    /// A remote with this name already exists; the wizard refuses to
+    /// drive over it instead of rewriting its section.
+    #[error("oauth wizard remote name already exists")]
+    NameExists,
+}

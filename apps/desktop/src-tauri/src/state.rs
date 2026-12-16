@@ -8,8 +8,8 @@ use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
-    ManagedPath, MountEntry, PathClassifier, PathStatus, RcClient, RemoteConfig, RemoteQuota,
-    StatusError, StatusSource, TransferSnapshot,
+    ManagedPath, MountEntry, OAuthError, OAuthWizard, PathClassifier, PathStatus, RcClient,
+    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, WizardStatus,
 };
 use rclone_infra::{BrokerServer, OverlayProjectionPublisher, RcOverlayActionService};
 
@@ -250,9 +250,52 @@ impl StatusSource for SharedStatusSource {
 }
 
 /// Shared state for the status and remote-management commands.
+/// Object-safe bridge over the RPITIT [`OAuthWizard`] port (spec 010
+/// tranche 2), mirroring [`ErasedRcClient`].
+pub trait ErasedOAuthWizard: Send + Sync {
+    fn wizard_start_erased<'a>(
+        &'a self,
+        name: &'a str,
+        remote_type: &'a str,
+        parameters: &'a BTreeMap<String, String>,
+    ) -> Pin<Box<dyn Future<Output = Result<String, OAuthError>> + Send + 'a>>;
+
+    fn wizard_status_erased<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<WizardStatus, OAuthError>> + Send + 'a>>;
+
+    fn wizard_cancel_erased<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<(), OAuthError>> + Send + 'a>>;
+}
+
+impl<T: OAuthWizard> ErasedOAuthWizard for T {
+    fn wizard_start_erased<'a>(
+        &'a self,
+        name: &'a str,
+        remote_type: &'a str,
+        parameters: &'a BTreeMap<String, String>,
+    ) -> Pin<Box<dyn Future<Output = Result<String, OAuthError>> + Send + 'a>> {
+        Box::pin(self.wizard_start(name, remote_type, parameters))
+    }
+
+    fn wizard_status_erased<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<WizardStatus, OAuthError>> + Send + 'a>> {
+        Box::pin(self.wizard_status())
+    }
+
+    fn wizard_cancel_erased<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<(), OAuthError>> + Send + 'a>> {
+        Box::pin(self.wizard_cancel())
+    }
+}
+
 pub struct AppState {
     source: SharedStatusSource,
     rc: Option<Arc<dyn ErasedRcClient>>,
+    oauth_wizard: Option<Arc<dyn ErasedOAuthWizard>>,
     classifier: rclone_domain::PathClassifier,
     coalescer: BatchCoalescer,
     policy: RetryPolicy,
@@ -269,6 +312,7 @@ impl AppState {
         Self {
             source: SharedStatusSource(source),
             rc: None,
+            oauth_wizard: None,
             classifier: rclone_domain::PathClassifier::new(mounts),
             coalescer: BatchCoalescer::default(),
             policy: RetryPolicy::default(),
@@ -318,6 +362,20 @@ impl AppState {
     pub fn with_rc_client(mut self, rc: Arc<dyn ErasedRcClient>) -> Self {
         self.rc = Some(rc);
         self
+    }
+
+    /// Attaches the erased OAuth wizard (spec 010 tranche 2) used by
+    /// the wizard commands; the concrete adapter stays behind it.
+    #[must_use]
+    pub fn with_oauth_wizard(mut self, wizard: Arc<dyn ErasedOAuthWizard>) -> Self {
+        self.oauth_wizard = Some(wizard);
+        self
+    }
+
+    /// The retained OAuth wizard, when the ready path attached one.
+    #[must_use]
+    pub fn oauth_wizard(&self) -> Option<&Arc<dyn ErasedOAuthWizard>> {
+        self.oauth_wizard.as_ref()
     }
 
     /// Sets the root directory used to derive mount points.

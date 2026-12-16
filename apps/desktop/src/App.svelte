@@ -16,6 +16,10 @@
     connectRemote,
     createRemote,
     disconnectRemote,
+    oauthWizardCancel,
+    oauthWizardStart,
+    oauthWizardStatus,
+    openOAuthUrl,
     remoteLifecycles,
     removeRemote,
     updateRemote,
@@ -73,7 +77,14 @@
     type OverlayAvailabilityClient,
     type OverlayAvailabilityPanelMock,
   } from './lib/stores/overlay_availability.svelte';
-  import { fetchSetupDiagnostics, type SetupClient } from './lib/api/setup';
+  import {
+    fetchSetupDiagnostics,
+    runSetupGenerateCredential,
+    runSetupProvisionBinary,
+    runSetupStartDaemon,
+    runSetupStopDaemon,
+    type SetupClient,
+  } from './lib/api/setup';
   import {
     MockSetupClient,
     createSetupStore,
@@ -188,6 +199,10 @@
         update: updateRemote,
         connect: connectRemote,
         disconnect: disconnectRemote,
+        wizardStart: oauthWizardStart,
+        wizardStatus: oauthWizardStatus,
+        wizardCancel: oauthWizardCancel,
+        openAuthUrl: openOAuthUrl,
       };
   // FR-018: after an unmount the statuses under the mount point are no longer
   // current (invalidate, never keep old values); after a mount, refresh now
@@ -255,7 +270,15 @@
   // shows the success orientation inside the setup surface instead of
   // swapping surfaces mid-session (no RC client exists in this window).
   const mockSetupClient = new MockSetupClient(params.get('setup') !== '1');
-  const setupClient: SetupClient = isMock ? mockSetupClient : { diagnostics: fetchSetupDiagnostics };
+  const setupClient: SetupClient = isMock
+    ? mockSetupClient
+    : {
+        diagnostics: fetchSetupDiagnostics,
+        generateCredential: runSetupGenerateCredential,
+        provisionBinary: runSetupProvisionBinary,
+        startDaemon: runSetupStartDaemon,
+        stopDaemon: runSetupStopDaemon,
+      };
   const setupStore = createSetupStore(setupClient);
   let setupMode = $state(false);
   // The gate exists only in a browser runtime: SSR renders (and the
