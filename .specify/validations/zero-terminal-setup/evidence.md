@@ -34,7 +34,7 @@ Venue única nos frames: Chromium headless via Playwright, viewport 1280×900 (f
 | T2-3 | Crate Tauri (--locked): clippy + test | clippy limpo (após extração `overlay_projection_for` pelo teto de linhas do `main`); testes `oauth` verdes | PASS | logs da sessão |
 | T2-4 | Frontend: `npm run check` + `npm run test:unit` + e2e `remotes.spec.ts` | svelte-check 0; 216 unitários (28 arquivos); e2e 14/14 incl. fluxo GUI-only do wizard no mock | PASS | logs da sessão |
 | T2-5 | Capturas antes/depois do cartão do wizard | antes = `origin/dev` (70ab890) sem cartão; depois = head com cartão por provedor e estado running | PASS | `screenshots/*-wizard*.png` (legenda abaixo) |
-| T2-6 | `bash verify.sh` + ACR no PR | ver corpo do PR do ciclo 197 (tríade no head exato) | ver PR | comentários de review |
+| T2-6 | `bash verify.sh` + ACR no PR | Local PASS no `0a2d81b`; ACR 3 rounds (r1 blocked B1–B4 → r2 blocked só B1 não-aplicado → r3 **correct-with-advisories** no `87c318b`); CI heavy verde no head exato (run 49709453285, todos os steps) e merge do PR #623 como `38dc83a` — tríade completa | PASS | comentários de review no PR #623 |
 
 Capturas da tranche 2 (mesma venue da tranche 1: Chromium headless Playwright, 1280×900 fullPage, Vite dev do próprio código, dark, mock `?mock=1`): `antes-wizard.png` (baseline `origin/dev` 70ab890, provider=drive preenchido, sem cartão), `depois-wizard.png` (head, cartão com pré-condição do Drive), `depois-wizard-running.png` (head após iniciar no mock: aguardando autorização + abrir página + cancelar).
 
