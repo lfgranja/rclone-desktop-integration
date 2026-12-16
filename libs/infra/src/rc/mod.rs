@@ -15,5 +15,8 @@ pub use auth::FileAuthProvider;
 pub use client::InMemoryRcClient;
 pub use contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use http_client::HttpRcClient;
-pub use preflight::{classify_credential_bytes, diagnose_credential, CredentialCheck};
+pub use preflight::{
+    classify_credential_bytes, diagnose_credential, effective_credential_root,
+    write_credential_no_clobber, CredentialCheck, CredentialWriteError,
+};
 pub use rclone_domain::RemoteConfig;

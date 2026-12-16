@@ -297,6 +297,7 @@ dependencies = [
  "rclone-domain",
  "serde_json",
  "tempfile",
+ "thiserror",
 ]
 
 [[package]]

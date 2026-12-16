@@ -106,6 +106,136 @@ pub fn classify_credential_bytes(material: &[u8]) -> CredentialCheck {
     }
 }
 
+/// Failures produced while generating a credential file (spec 010).
+///
+/// Variants carry no payload: no path and no secret byte can leak into a
+/// DTO, a log line, or the UI through these errors.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum CredentialWriteError {
+    /// A credential file already exists at the destination; generation
+    /// never overwrites it.
+    #[error("credential file already exists")]
+    AlreadyExists,
+    /// The credential could not be generated or written.
+    #[error("credential could not be written")]
+    IoFailed,
+}
+
+/// The credential root the startup gate and the diagnostics panel agree
+/// on (spec 010): `RCLONE_CREDENTIAL_ROOT` when set and non-empty,
+/// otherwise the per-user default under `$HOME`. `None` only when
+/// neither resolves (no HOME in the environment).
+#[must_use]
+pub fn effective_credential_root() -> Option<std::path::PathBuf> {
+    if let Ok(value) = std::env::var("RCLONE_CREDENTIAL_ROOT") {
+        if !value.is_empty() {
+            return Some(std::path::PathBuf::from(value));
+        }
+    }
+    let home = std::env::var("HOME")
+        .ok()
+        .filter(|value| !value.is_empty())?;
+    Some(
+        std::path::PathBuf::from(home)
+            .join(".config")
+            .join("rclone-desktop-integration"),
+    )
+}
+
+/// Generates a fresh RC credential under `root` without ever overwriting
+/// an existing file (spec 010).
+///
+/// The secret is generated in-process from the OS random source and only
+/// ever written to disk: a `0600` temp file in a `0700` directory (created
+/// only when absent; pre-existing directories are left untouched) is
+/// hard-linked to `rclone-rc`, which fails instead of replacing when the
+/// destination already exists. The written bytes are re-classified with
+/// [`diagnose_credential`] before returning as a self-check.
+///
+/// # Errors
+///
+/// Returns [`CredentialWriteError::AlreadyExists`] when a credential file
+/// already exists at the destination, and
+/// [`CredentialWriteError::IoFailed`] for any other failure. Error
+/// values never carry the generated secret or its path.
+pub fn write_credential_no_clobber(
+    root: &std::path::Path,
+) -> Result<CredentialCheck, CredentialWriteError> {
+    use std::io::Write as _;
+
+    let dest = root.join("rclone-rc");
+    if dest.symlink_metadata().is_ok() {
+        return Err(CredentialWriteError::AlreadyExists);
+    }
+    if !root.exists() {
+        std::fs::create_dir_all(root).map_err(|_| CredentialWriteError::IoFailed)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(root, std::fs::Permissions::from_mode(0o700))
+                .map_err(|_| CredentialWriteError::IoFailed)?;
+        }
+    }
+
+    let material = generate_credential_material()?;
+    let temp = root.join(format!(".rclone-rc.tmp.{}", std::process::id()));
+    let write_result = (|| -> Result<(), CredentialWriteError> {
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options
+            .open(&temp)
+            .map_err(|_| CredentialWriteError::IoFailed)?;
+        file.write_all(material.as_bytes())
+            .map_err(|_| CredentialWriteError::IoFailed)?;
+        file.sync_all()
+            .map_err(|_| CredentialWriteError::IoFailed)?;
+        Ok(())
+    })();
+    if let Err(error) = write_result {
+        let _ = std::fs::remove_file(&temp);
+        return Err(error);
+    }
+    match std::fs::hard_link(&temp, &dest) {
+        Ok(()) => {
+            let _ = std::fs::remove_file(&temp);
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {
+            let _ = std::fs::remove_file(&temp);
+            return Err(CredentialWriteError::AlreadyExists);
+        }
+        Err(_) => {
+            let _ = std::fs::remove_file(&temp);
+            return Err(CredentialWriteError::IoFailed);
+        }
+    }
+    let check = diagnose_credential(Some(root));
+    if check != CredentialCheck::Ok {
+        let _ = std::fs::remove_file(&dest);
+        return Err(CredentialWriteError::IoFailed);
+    }
+    Ok(check)
+}
+
+fn generate_credential_material() -> Result<String, CredentialWriteError> {
+    use std::fmt::Write as _;
+    use std::io::Read as _;
+    let mut bytes = [0u8; 32];
+    let mut file =
+        std::fs::File::open("/dev/urandom").map_err(|_| CredentialWriteError::IoFailed)?;
+    file.read_exact(&mut bytes)
+        .map_err(|_| CredentialWriteError::IoFailed)?;
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(hex, "{byte:02x}").map_err(|_| CredentialWriteError::IoFailed)?;
+    }
+    Ok(format!("rclone-ui:{hex}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -206,6 +336,44 @@ mod tests {
             diagnose_credential(Some(&root.path)),
             CredentialCheck::NotUtf8
         );
+    }
+
+    #[test]
+    fn generated_credential_classifies_ok_and_is_0600_without_newline() {
+        use std::os::unix::fs::PermissionsExt;
+        let root = TempRoot::new();
+        let check = write_credential_no_clobber(&root.path).expect("write credential");
+        assert_eq!(check, CredentialCheck::Ok);
+        let file = root.path.join("rclone-rc");
+        let mode = fs::metadata(&file).expect("metadata").permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+        let bytes = fs::read(&file).expect("read generated");
+        assert!(!bytes.ends_with(b"\n"));
+        assert_eq!(classify_credential_bytes(&bytes), CredentialCheck::Ok);
+    }
+
+    #[test]
+    fn generation_never_overwrites_an_existing_file() {
+        let root = TempRoot::new();
+        root.write_credential(b"alice:original", 0o600);
+        let result = write_credential_no_clobber(&root.path);
+        assert_eq!(result, Err(CredentialWriteError::AlreadyExists));
+        let after = fs::read(root.path.join("rclone-rc")).expect("read untouched");
+        assert_eq!(after, b"alice:original");
+    }
+
+    #[test]
+    fn generation_creates_root_with_0700_when_absent() {
+        use std::os::unix::fs::PermissionsExt;
+        let parent = TempRoot::new();
+        let nested = parent.path.join("deep").join("cred-root");
+        let check = write_credential_no_clobber(&nested).expect("write nested");
+        assert_eq!(check, CredentialCheck::Ok);
+        let mode = fs::metadata(&nested)
+            .expect("metadata")
+            .permissions()
+            .mode();
+        assert_eq!(mode & 0o777, 0o700);
     }
 
     #[test]
