@@ -28,3 +28,11 @@ Elevação GUI (`pkexec`/sudo), binário embutido/sidecar, leitura/parse de `rcl
 
 - A stack TLS inicial (`reqwest/rustls`) puxava `ring`/`rustls-webpki`/`untrusted` (ISC), `webpki-roots` (CDLA-Permissive-2.0) e `zstd-sys` (BSD-2-Clause) — fora da política de licenças do repo (`deny.toml`), sem editar a política: trocada para `native-tls`.
 - `zip 2.6.1` estava sob 6 advisories RUSTSEC (fix só no major 9): atualizado para `zip 9.9.0` com `deflate-flate2` + `flate2/rust_backend` (miniz_oxide), removendo `zlib-rs` (licença Zlib) da árvore. `serde 1.0.229` yanked saiu pela resolução atualizada. `cargo deny` (bans/licenses/sources) e `cargo audit` verdes nos dois locks sem nenhuma licença nova na política.
+
+## Adendo 2 (2026-12-15) — rodada ACR PR #621 B1 + advisories
+
+- **B1 corrigido no código** (não só no papel): a unit deixou de ser habilitada (`enable --now`/`WantedBy` removidos; agora `start` puro, sem `[Install]`), o bridge marca o daemon subido **nesta sessão** e o hook de fechamento da janela (nos dois modos) o para; daemon adotado/manual nunca é parado pelo shutdown. A spec foi emendada em US1-3/FR-004/SC-002 com essa semântica; o residual "unit sobrevive ao fechamento" acima fica superseded por este adendo.
+- **Escopo deny/audit corrigido** (advisory 1): os PASSes de `cargo deny`/`cargo audit` do verify valem para o **lock raiz** do workspace. O lock do crate Tauri carrega resíduos **pré-existentes em `origin/dev`** (licenças MPL-2.0/Zlib/LLVM-exception da stack GTK/WebKit e warnings yanked de `serde 1.0.229`), fora do escopo desta leva e sem licença nova introduzida pelo PR. Pela unificação de features, o build Tauri pode manter `zlib-rs` no `flate2` via outras features — o gate raiz é o normativo do verify.
+- **Advisory 2**: SC-001 consta como PASS-mock + spike real (parcial), não como first-run ponta-a-ponta provado (download/WebKit `[NV]`).
+- **Advisory 9**: contrato derivado é heurística por **presença** do executável per-user (não prova de que é o pin); degradação honesta, env presente sempre manda.
+- Advisories 3–8 endereçados no código: `stop` distingue `not_running` e propaga `systemd_unavailable`; `start` prova `is-active` por poll curto; download/extração com teto real de leitura e temp `create_new`; `rcd.env` removido no stop; guards de newline/caminho absoluto em unit/envfile.
