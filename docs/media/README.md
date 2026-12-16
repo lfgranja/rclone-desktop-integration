@@ -18,7 +18,8 @@ docs/media/
 
 `render.mjs` renders every `.html` in a directory with headless Chromium at a
 fixed 1400x900 viewport. It needs `playwright-core`; in this repo that comes
-from `apps/desktop/node_modules` after `npm ci`:
+from `apps/desktop/node_modules` after `npm ci`, and the Chromium binary from
+`npx playwright install chromium` (or an existing `~/.cache/ms-playwright`):
 
 ```bash
 node docs/media/render.mjs docs/media/<slug> [node_modules-dir]
@@ -26,7 +27,8 @@ node docs/media/render.mjs docs/media/<slug> [node_modules-dir]
 
 The PNG is committed; the HTML is the editable source. Rendering must stay
 deterministic: fixed viewport, fixed content, no network, no external fonts or
-images, one fullPage screenshot per page.
+images, one fullPage screenshot per page. Output is byte-exact on a host with
+the same fonts; layout is system-font dependent.
 
 ## Rules
 
@@ -34,5 +36,6 @@ images, one fullPage screenshot per page.
   (`#0077B6`, `#38BDF8`, `#F77F00`) and the DESIGN/app neutrals.
 - The PR body embeds the committed PNGs from `dev` raw URLs in a numbered
   **Leitura visual** section, each image with a caption saying what it explains.
+  A branch raw URL is temporary for review; update it to `dev` after merge.
 - Inline Mermaid stays for small flows; `docs/media` is for the substantive
   architecture/flow explainers.
