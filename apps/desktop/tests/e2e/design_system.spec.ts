@@ -113,4 +113,16 @@ test.describe('design system behaviour', () => {
     }));
     expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.innerWidth + 1);
   });
+
+  test('design-system route has no horizontal overflow at 320px', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 844 });
+    await page.goto('/design-system');
+    await page.getByRole('heading').first().waitFor();
+
+    const dimensions = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.innerWidth + 1);
+  });
 });
