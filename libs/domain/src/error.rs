@@ -99,3 +99,49 @@ pub enum StoreError {
     #[error("invalid preference document: {0}")]
     Serialization(String),
 }
+
+/// Failures produced while provisioning the rclone binary (spec 010).
+///
+/// Variants carry no payload: download URLs, paths, checksums of user
+/// content and secret bytes never appear in error values.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ProvisionError {
+    /// The pinned download could not be fetched.
+    #[error("rclone download failed")]
+    DownloadFailed,
+    /// The downloaded archive did not match the pinned checksum.
+    #[error("rclone download checksum mismatch")]
+    ChecksumMismatch,
+    /// The downloaded archive could not be unpacked.
+    #[error("rclone archive could not be unpacked")]
+    ExtractFailed,
+    /// No pinned build exists for this architecture.
+    #[error("no pinned rclone build for this architecture")]
+    UnsupportedArch,
+    /// The per-user installation directory could not be written.
+    #[error("rclone installation directory is unavailable")]
+    IoFailed,
+}
+
+/// Failures produced while supervising the rclone daemon (spec 010).
+///
+/// Variants carry no payload: credential material, unit contents and
+/// systemctl output never appear in error values.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum DaemonError {
+    /// The user systemd manager is not reachable on this host.
+    #[error("user systemd manager is unavailable")]
+    SystemdUnavailable,
+    /// The unit or environment file could not be written.
+    #[error("daemon unit could not be written")]
+    UnitWriteFailed,
+    /// The credential precondition failed before start.
+    #[error("daemon credential is unavailable")]
+    CredentialUnavailable,
+    /// Starting the daemon unit failed.
+    #[error("daemon start failed")]
+    StartFailed,
+    /// Stopping the daemon unit failed.
+    #[error("daemon stop failed")]
+    StopFailed,
+}
