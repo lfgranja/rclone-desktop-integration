@@ -27,6 +27,10 @@ fn main() {
             "stop_transfer",
             "remote_quota",
             "setup_diagnostics",
+            "setup_generate_credential",
+            "setup_provision_binary",
+            "setup_start_daemon",
+            "setup_stop_daemon",
         ])),
     )
     .expect("valid Tauri build manifest");

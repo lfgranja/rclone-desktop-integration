@@ -218,6 +218,15 @@ pub struct SetupDiagnosticsDto {
     pub checks: Vec<SetupCheckDto>,
 }
 
+/// Outcome of a first-run setup action crossing the IPC boundary (spec
+/// 010): a closed `code` vocabulary only — no paths, no secret bytes, no
+/// free-form detail.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SetupActionDto {
+    pub ok: bool,
+    pub code: &'static str,
+}
+
 fn lifecycle_name(lifecycle: RemoteLifecycle) -> &'static str {
     match lifecycle {
         RemoteLifecycle::Invalid => "Invalid",

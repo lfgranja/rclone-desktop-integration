@@ -2,8 +2,12 @@
 
 use std::collections::BTreeMap;
 use std::future::Future;
+use std::path::PathBuf;
 
-use crate::error::{AuthError, OverlayActionError, OverlayError, StatusError, StoreError};
+use crate::error::{
+    AuthError, DaemonError, OverlayActionError, OverlayError, ProvisionError, StatusError,
+    StoreError,
+};
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, ManagedPath, MenuActionItem, MountEntry,
     OverlayCapabilities, OverlayDecision, PathStatus, Preference, RcConfig, RemoteConfig,
@@ -329,4 +333,50 @@ pub trait AuthProvider: Send + Sync {
     /// Returns [`AuthError`] when the session's credential reference is
     /// invalid or its state cannot be released.
     fn end(&self, session: &AuthSession) -> Result<(), AuthError>;
+}
+
+/// Provisions the rclone binary for the desktop (spec 010); implemented
+/// by infrastructure adapters. The domain only holds the port: download,
+/// verification and extraction details never leak into this layer.
+pub trait BinaryProvisioner: Send + Sync {
+    /// The binary already usable by the desktop, if any: a previously
+    /// provisioned per-user binary wins over the system PATH.
+    fn installed_binary(&self) -> Option<PathBuf>;
+
+    /// Ensures a usable binary exists, provisioning the pinned build
+    /// when none does. An existing usable binary is returned as-is and
+    /// never replaced.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ProvisionError`] when the pinned download, its
+    /// verification, extraction, or per-user installation fails.
+    fn ensure_binary(&self) -> impl Future<Output = Result<PathBuf, ProvisionError>> + Send;
+}
+
+/// Supervises the authenticated loopback RC daemon (spec 010);
+/// implemented by infrastructure adapters. Ownership semantics (who
+/// starts, stops and adopts the daemon) live in the adapter behind
+/// this port; the domain only knows start/stop/running outcomes.
+pub trait DaemonSupervisor: Send + Sync {
+    /// Starts the supervised daemon if it is not already running.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DaemonError`] when the supervisor backend is
+    /// unavailable, the credential precondition fails, or starting
+    /// fails.
+    fn start(&self) -> impl Future<Output = Result<(), DaemonError>> + Send;
+
+    /// Stops the supervised daemon. Idempotent: stopping an already
+    /// stopped daemon succeeds.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`DaemonError`] when the supervisor backend is
+    /// unavailable or stopping fails.
+    fn stop(&self) -> impl Future<Output = Result<(), DaemonError>> + Send;
+
+    /// Whether the supervised daemon currently reports running.
+    fn is_running(&self) -> impl Future<Output = bool> + Send;
 }

@@ -73,7 +73,14 @@
     type OverlayAvailabilityClient,
     type OverlayAvailabilityPanelMock,
   } from './lib/stores/overlay_availability.svelte';
-  import { fetchSetupDiagnostics, type SetupClient } from './lib/api/setup';
+  import {
+    fetchSetupDiagnostics,
+    runSetupGenerateCredential,
+    runSetupProvisionBinary,
+    runSetupStartDaemon,
+    runSetupStopDaemon,
+    type SetupClient,
+  } from './lib/api/setup';
   import {
     MockSetupClient,
     createSetupStore,
@@ -255,7 +262,15 @@
   // shows the success orientation inside the setup surface instead of
   // swapping surfaces mid-session (no RC client exists in this window).
   const mockSetupClient = new MockSetupClient(params.get('setup') !== '1');
-  const setupClient: SetupClient = isMock ? mockSetupClient : { diagnostics: fetchSetupDiagnostics };
+  const setupClient: SetupClient = isMock
+    ? mockSetupClient
+    : {
+        diagnostics: fetchSetupDiagnostics,
+        generateCredential: runSetupGenerateCredential,
+        provisionBinary: runSetupProvisionBinary,
+        startDaemon: runSetupStartDaemon,
+        stopDaemon: runSetupStopDaemon,
+      };
   const setupStore = createSetupStore(setupClient);
   let setupMode = $state(false);
   // The gate exists only in a browser runtime: SSR renders (and the

@@ -36,6 +36,10 @@
     "specs/009-first-run-setup-ui/converge.md": {
       "bytes": 1705,
       "sha256": "3b19c7e75a8905fe8751cdc45f98681e40ae35e0491cd5257c08e0fc5408a236"
+    },
+    "specs/010-zero-terminal-setup/converge.md": {
+      "bytes": 3111,
+      "sha256": "e6bc461399bf57447b7fa0c82b4dfc9b17f4cffdb64c60b8cf2d441b5168c2d1"
     }
   },
   "schema_version": "087.1.0"

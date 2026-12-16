@@ -9,7 +9,10 @@ pub mod model;
 pub mod ports;
 pub mod service;
 
-pub use error::{AuthError, OverlayActionError, OverlayError, StatusError, StoreError};
+pub use error::{
+    AuthError, DaemonError, OverlayActionError, OverlayError, ProvisionError, StatusError,
+    StoreError,
+};
 pub use model::{
     verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CopyOutcome,
     CredentialRef, ManagedPath, MenuActionItem, MenuVerb, MountEntry, OverlayCapabilities,
@@ -17,7 +20,8 @@ pub use model::{
     RemoteQuota, TransferSnapshot, TransferView,
 };
 pub use ports::{
-    AuthProvider, OverlayActionBroker, OverlayAdapter, RcClient, StateStore, StatusSource,
+    AuthProvider, BinaryProvisioner, DaemonSupervisor, OverlayActionBroker, OverlayAdapter,
+    RcClient, StateStore, StatusSource,
 };
 pub use service::{
     project_lifecycle, project_remote_lifecycles, OverlayDecisionService, PathClassifier,
