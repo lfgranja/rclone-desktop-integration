@@ -24,7 +24,7 @@ if (!existsSync(here)) {
 }
 let chromium;
 try {
-  ({ chromium } = require(path.join(modulesRoot, 'playwright-core')));
+  ({ chromium } = require(path.resolve(modulesRoot, 'playwright-core')));
 } catch {
   console.error(`playwright-core not found under ${modulesRoot}; run npm ci in apps/desktop`);
   process.exit(1);
