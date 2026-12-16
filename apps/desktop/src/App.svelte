@@ -16,6 +16,10 @@
     connectRemote,
     createRemote,
     disconnectRemote,
+    oauthWizardCancel,
+    oauthWizardStart,
+    oauthWizardStatus,
+    openOAuthUrl,
     remoteLifecycles,
     removeRemote,
     updateRemote,
@@ -195,6 +199,10 @@
         update: updateRemote,
         connect: connectRemote,
         disconnect: disconnectRemote,
+        wizardStart: oauthWizardStart,
+        wizardStatus: oauthWizardStatus,
+        wizardCancel: oauthWizardCancel,
+        openAuthUrl: openOAuthUrl,
       };
   // FR-018: after an unmount the statuses under the mount point are no longer
   // current (invalidate, never keep old values); after a mount, refresh now

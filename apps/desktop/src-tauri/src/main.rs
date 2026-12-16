@@ -16,6 +16,9 @@ mod commands;
 mod dto;
 mod state;
 
+use commands::oauth::{
+    oauth_wizard_cancel, oauth_wizard_start, oauth_wizard_status, open_oauth_url,
+};
 use commands::overlay::{
     install_dolphin_overlay, install_python_overlay, overlay_availability, overlay_support,
     python_overlay_installed, remove_dolphin_overlay, remove_python_overlay,
@@ -115,6 +118,22 @@ fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
         .map_err(Into::into)
 }
 
+/// Ephemeral overlay projection (ADR 0005): only when the session
+/// runtime directory exists; otherwise the app publishes nothing.
+fn overlay_projection_for(mount_root: &str) -> Option<Arc<OverlayProjectionPublisher>> {
+    std::env::var("XDG_RUNTIME_DIR")
+        .ok()
+        .filter(|value| !value.is_empty())
+        .map(|runtime| {
+            Arc::new(OverlayProjectionPublisher::new(
+                PathBuf::from(runtime)
+                    .join("rclone-desktop-integration")
+                    .join("overlay-projection.json"),
+                vec![PathBuf::from(mount_root)],
+            ))
+        })
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let endpoint =
         std::env::var("RCLONE_RC_ENDPOINT").unwrap_or_else(|_| "http://127.0.0.1:5572".to_owned());
@@ -153,19 +172,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let status_source: Arc<dyn ErasedStatusSource> = client.clone();
     let rc_client: Arc<dyn ErasedRcClient> = client.clone();
-    // Ephemeral overlay projection (ADR 0005): only when the session runtime
-    // directory exists; otherwise the app publishes nothing (FR-007).
-    let overlay_projection = std::env::var("XDG_RUNTIME_DIR")
-        .ok()
-        .filter(|value| !value.is_empty())
-        .map(|runtime| {
-            Arc::new(OverlayProjectionPublisher::new(
-                PathBuf::from(runtime)
-                    .join("rclone-desktop-integration")
-                    .join("overlay-projection.json"),
-                vec![PathBuf::from(&mount_root)],
-            ))
-        });
+    let overlay_projection = overlay_projection_for(&mount_root);
     // File-manager action broker (spec 005): lives exactly as long as the
     // app, listens only under the session runtime dir, and republishes
     // the projection after a REFRESH through the shared generation
@@ -198,6 +205,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     .with_action_broker(action_broker)
     .with_action_service(Some(broker_service_for_state))
     .with_rc_client(rc_client)
+    .with_oauth_wizard(client.clone())
     .with_mount_root(PathBuf::from(mount_root))
     .with_overlay_projection(overlay_projection);
 
@@ -236,7 +244,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             setup_generate_credential,
             setup_provision_binary,
             setup_start_daemon,
-            setup_stop_daemon
+            setup_stop_daemon,
+            oauth_wizard_start,
+            oauth_wizard_status,
+            oauth_wizard_cancel,
+            open_oauth_url
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)

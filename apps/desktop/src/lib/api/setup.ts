@@ -123,6 +123,8 @@ const OK_ACTION_CODES = new Set([
   'adopted',
   'stopped',
   'not_running',
+  'cancelled',
+  'opened',
 ]);
 
 /** Codes the bridge may return with `ok: false` (spec 010). */
@@ -135,12 +137,15 @@ const ERROR_ACTION_CODES = new Set([
   'extract_failed',
   'unsupported_arch',
   'binary_missing',
+  'not_running',
   'credential_unavailable',
   'endpoint_invalid',
   'systemd_unavailable',
   'unit_write_failed',
   'start_failed',
   'stop_failed',
+  'invalid_url',
+  'open_failed',
 ]);
 
 /**

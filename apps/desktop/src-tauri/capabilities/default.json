@@ -33,6 +33,10 @@
     "allow-setup-generate-credential",
     "allow-setup-provision-binary",
     "allow-setup-start-daemon",
-    "allow-setup-stop-daemon"
+    "allow-setup-stop-daemon",
+    "allow-oauth-wizard-start",
+    "allow-oauth-wizard-status",
+    "allow-oauth-wizard-cancel",
+    "allow-open-oauth-url"
   ]
 }

@@ -5,13 +5,13 @@ use std::future::Future;
 use std::path::PathBuf;
 
 use crate::error::{
-    AuthError, DaemonError, OverlayActionError, OverlayError, ProvisionError, StatusError,
-    StoreError,
+    AuthError, DaemonError, OAuthError, OverlayActionError, OverlayError, ProvisionError,
+    StatusError, StoreError,
 };
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, ManagedPath, MenuActionItem, MountEntry,
     OverlayCapabilities, OverlayDecision, PathStatus, Preference, RcConfig, RemoteConfig,
-    RemoteQuota, TransferSnapshot,
+    RemoteQuota, TransferSnapshot, WizardStatus,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -379,4 +379,44 @@ pub trait DaemonSupervisor: Send + Sync {
 
     /// Whether the supervised daemon currently reports running.
     fn is_running(&self) -> impl Future<Output = bool> + Send;
+}
+
+/// Drives the daemon-side OAuth configuration wizard (spec 010 tranche
+/// 2); implemented by infrastructure adapters. One flow at a time per
+/// client: the daemon itself keeps a singleton OAuth session.
+pub trait OAuthWizard: Send + Sync {
+    /// Starts a wizard flow for a new remote and returns the loopback
+    /// authorization URL to open in the browser. Pre-OAuth questions
+    /// (provider warnings, client credentials) are answered from
+    /// `parameters`; the flow then waits in the background while the
+    /// user authorizes in the browser.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OAuthError::AlreadyRunning`] when a flow is active,
+    /// [`OAuthError::UnsupportedStep`] when the daemon asks a question
+    /// this client cannot answer, and [`OAuthError::Transport`] or
+    /// [`OAuthError::AuthUrlUnavailable`] when the daemon cannot be
+    /// driven or exposes no usable authorization URL.
+    fn wizard_start(
+        &self,
+        name: &str,
+        remote_type: &str,
+        parameters: &std::collections::BTreeMap<String, String>,
+    ) -> impl Future<Output = Result<String, OAuthError>> + Send;
+
+    /// Reports the active flow's observable state.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OAuthError::Transport`] when the daemon cannot be
+    /// reached; the flow itself is kept in that case.
+    fn wizard_status(&self) -> impl Future<Output = Result<WizardStatus, OAuthError>> + Send;
+
+    /// Cancels the active flow, if any.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OAuthError::NotRunning`] when no flow is active.
+    fn wizard_cancel(&self) -> impl Future<Output = Result<(), OAuthError>> + Send;
 }

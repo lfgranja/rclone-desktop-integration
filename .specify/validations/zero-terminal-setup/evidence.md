@@ -25,6 +25,19 @@ Venue única nos frames: Chromium headless via Playwright, viewport 1280×900 (f
 - `screenshots/depois-acoes.png` — **depois**: após Obter+Gerar no fluxo da captura — ramo pronto oferecendo "Subir daemon" com a porta ainda recusando.
 - `screenshots/depois-pronto.png` — **depois**: fim do fluxo GUI-only (daemon aceitando no mock), sem botão de subir pendente e sem erro de ação.
 
+## Tranche 2 (wizard OAuth, ciclo 197)
+
+| Passo | Comando/ação | Saída observada | Resultado | Captura |
+|---|---|---|---|---|
+| T2-1 | Spike contra `rcd` real 1.75.2 (diálogo completo `config/create`→`*oauth-islocal`, `oauthstatus`, `oauthstop`) | Formatos de `result` medidos (mapa JSON × string crua); `running`+`authUrl` loopback; stop libera 53682; `client_id` vazio → Google `invalid_client` (pré-condição Drive na UI) | PASS (até a borda do browser) | `wizard-spike-log.md` |
+| T2-2 | `cargo test -p rclone-infra --locked --lib` + `--test http_oauth_wizard` + clippy raiz | 102 testes lib (99+3 puros do wizard) + 4/4 integração contra fake roteirizado (running→done, cancel→idle, already-running, unsupported+cleanup); clippy limpo | PASS | logs da sessão |
+| T2-3 | Crate Tauri (--locked): clippy + test | clippy limpo (após extração `overlay_projection_for` pelo teto de linhas do `main`); testes `oauth` verdes | PASS | logs da sessão |
+| T2-4 | Frontend: `npm run check` + `npm run test:unit` + e2e `remotes.spec.ts` | svelte-check 0; 216 unitários (28 arquivos); e2e 14/14 incl. fluxo GUI-only do wizard no mock | PASS | logs da sessão |
+| T2-5 | Capturas antes/depois do cartão do wizard | antes = `origin/dev` (70ab890) sem cartão; depois = head com cartão por provedor e estado running | PASS | `screenshots/*-wizard*.png` (legenda abaixo) |
+| T2-6 | `bash verify.sh` + ACR no PR | ver corpo do PR do ciclo 197 (tríade no head exato) | ver PR | comentários de review |
+
+Capturas da tranche 2 (mesma venue da tranche 1: Chromium headless Playwright, 1280×900 fullPage, Vite dev do próprio código, dark, mock `?mock=1`): `antes-wizard.png` (baseline `origin/dev` 70ab890, provider=drive preenchido, sem cartão), `depois-wizard.png` (head, cartão com pré-condição do Drive), `depois-wizard-running.png` (head após iniciar no mock: aguardando autorização + abrir página + cancelar).
+
 ## Notas
 
 - A correção de supply-chain do passo 7 é commit próprio (`fix(deps)`) e está registrada como adendo no `converge.md` (append-only; prefixo baselined preservado, diff do baseline = +4 linhas da entrada nova da 010).
