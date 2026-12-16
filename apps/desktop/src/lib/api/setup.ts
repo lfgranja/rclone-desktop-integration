@@ -6,9 +6,19 @@ export interface SetupCheck {
   status: string;
 }
 
-/** Injected diagnostics reader; the Tauri implementation is below. */
+/** Outcome of a setup action (spec 010): a closed code vocabulary. */
+export interface SetupAction {
+  ok: boolean;
+  code: string;
+}
+
+/** Injected setup client; the Tauri implementation is below. */
 export interface SetupClient {
   diagnostics(): Promise<SetupDiagnostics>;
+  generateCredential(): Promise<SetupAction>;
+  provisionBinary(): Promise<SetupAction>;
+  startDaemon(): Promise<SetupAction>;
+  stopDaemon(): Promise<SetupAction>;
 }
 
 /** Sanitized diagnostics payload crossing the IPC boundary (spec 009). */
@@ -102,4 +112,76 @@ export function validateSetupDiagnostics(value: unknown): SetupDiagnostics {
  */
 export async function fetchSetupDiagnostics(): Promise<SetupDiagnostics> {
   return validateSetupDiagnostics(await invoke<unknown>('setup_diagnostics'));
+}
+
+/** Codes the bridge may return with `ok: true` (spec 010). */
+const OK_ACTION_CODES = new Set([
+  'generated',
+  'provisioned',
+  'already_present',
+  'started',
+  'adopted',
+  'stopped',
+]);
+
+/** Codes the bridge may return with `ok: false` (spec 010). */
+const ERROR_ACTION_CODES = new Set([
+  'no_root',
+  'already_exists',
+  'io_failed',
+  'download_failed',
+  'checksum_mismatch',
+  'extract_failed',
+  'unsupported_arch',
+  'binary_missing',
+  'credential_unavailable',
+  'endpoint_invalid',
+  'systemd_unavailable',
+  'unit_write_failed',
+  'start_failed',
+  'stop_failed',
+]);
+
+/**
+ * Validates an untrusted setup-action payload over IPC. The code must
+ * belong to the closed vocabulary matching `ok`, so a malformed
+ * payload can never masquerade as a successful fix.
+ */
+export function validateSetupAction(value: unknown): SetupAction {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('invalid setup action payload');
+  }
+  const { ok, code } = value as Record<string, unknown>;
+  if (typeof ok !== 'boolean' || typeof code !== 'string') {
+    throw new Error('invalid setup action payload');
+  }
+  const allowed = ok ? OK_ACTION_CODES : ERROR_ACTION_CODES;
+  if (!allowed.has(code)) {
+    throw new Error('invalid setup action payload');
+  }
+  return { ok, code };
+}
+
+async function runSetupAction(command: string): Promise<SetupAction> {
+  return validateSetupAction(await invoke<unknown>(command));
+}
+
+/** Generates the RC credential through the bridge (spec 010 FR-002). */
+export async function runSetupGenerateCredential(): Promise<SetupAction> {
+  return runSetupAction('setup_generate_credential');
+}
+
+/** Provisions the pinned rclone binary through the bridge (spec 010 FR-003). */
+export async function runSetupProvisionBinary(): Promise<SetupAction> {
+  return runSetupAction('setup_provision_binary');
+}
+
+/** Starts (or adopts) the supervised daemon through the bridge (spec 010 FR-004). */
+export async function runSetupStartDaemon(): Promise<SetupAction> {
+  return runSetupAction('setup_start_daemon');
+}
+
+/** Stops the supervised daemon through the bridge (spec 010 FR-004). */
+export async function runSetupStopDaemon(): Promise<SetupAction> {
+  return runSetupAction('setup_stop_daemon');
 }
