@@ -227,6 +227,17 @@ pub struct SetupActionDto {
     pub code: &'static str,
 }
 
+/// Outcome of an OAuth wizard operation crossing the IPC boundary
+/// (spec 010 tranche 2): a closed status/code vocabulary plus, while
+/// running, the daemon-exposed loopback authorization URL. No daemon
+/// error text, parameter value or session secret crosses here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OAuthWizardDto {
+    pub status: &'static str,
+    pub auth_url: Option<String>,
+    pub code: &'static str,
+}
+
 fn lifecycle_name(lifecycle: RemoteLifecycle) -> &'static str {
     match lifecycle {
         RemoteLifecycle::Invalid => "Invalid",

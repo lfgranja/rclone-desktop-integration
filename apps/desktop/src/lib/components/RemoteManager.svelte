@@ -70,6 +70,40 @@
     editError = null;
   }
 
+  // OAuth-class providers get the guided wizard (spec 010 tranche 2);
+  // every other provider keeps the plain parameter form below. The
+  // flow is entirely GUI-side: the daemon's loopback webserver hands
+  // the code back to rclone, and no token is ever pasted as the
+  // primary path — manual authorize remains only as a named fallback.
+  const OAUTH_PRECONDITIONS: Record<string, string> = {
+    drive:
+      'Google Drive: se o client_id compartilhado parar de funcionar (aposentadoria anunciada para 2026), crie o seu no Google Cloud e preencha client_id/client_secret nos parâmetros.',
+    onedrive: 'Microsoft OneDrive: autorize com sua conta Microsoft na página que abrir.',
+    dropbox:
+      'Dropbox: a porta local 53682 precisa estar livre; se um firewall bloquear, use o fallback manual abaixo.',
+    pcloud: 'pCloud: autorize com sua conta pCloud na página que abrir.',
+    box: 'Box: provedores Box podem exigir um app próprio (client_id/client_secret nos parâmetros).',
+  };
+
+  let oauthPrecondition = $derived(OAUTH_PRECONDITIONS[provider.trim().toLowerCase()] ?? null);
+  let wizardActive = $derived(store.wizardPhase === 'starting' || store.wizardPhase === 'running');
+
+  $effect(() => {
+    if (!wizardActive) return;
+    const timer = setInterval(() => void store.refreshOAuthWizard(), 2000);
+    return () => clearInterval(timer);
+  });
+
+  async function startWizard(): Promise<void> {
+    const parameters = parseParameters(parametersText);
+    if (parameters === null) {
+      parametersError = 'Cada linha precisa estar no formato chave=valor.';
+      return;
+    }
+    parametersError = null;
+    await store.startOAuthWizard({ name, provider, parameters });
+  }
+
   async function submitEdit(): Promise<void> {
     if (editing === null) return;
     const parameters = parseParameters(editText);
@@ -167,6 +201,68 @@
           }}
         ></textarea>
       </div>
+
+      {#if oauthPrecondition !== null}
+        <div
+          class="col-span-full flex flex-col gap-2 p-3 border border-border rounded-[var(--ds-radius-md)] bg-elevated"
+          data-testid="remote-oauth-wizard"
+        >
+          <p class="m-0 text-text">
+            Autorização OAuth guiada — sem terminal e sem colar token.
+          </p>
+          <p class="m-0 text-text-muted">{oauthPrecondition}</p>
+
+          {#if store.wizardPhase === 'idle' || store.wizardPhase === 'failed'}
+            <button
+              type="button"
+              class="ds-button ds-button--primary justify-self-start min-h-11"
+              data-testid="remote-oauth-start"
+              disabled={name.trim() === '' || wizardActive}
+              onclick={() => void startWizard()}
+            >
+              Autorizar com o provedor
+            </button>
+          {:else if wizardActive}
+            <p class="m-0 text-text" role="status" data-testid="remote-oauth-waiting">
+              Aguardando a autorização no navegador…
+            </p>
+            {#if store.wizardAuthUrl !== null}
+              <button
+                type="button"
+                class="ds-button ds-button--ghost justify-self-start min-h-11"
+                data-testid="remote-oauth-open"
+                onclick={() => void store.openOAuthAuthUrl()}
+              >
+                Abrir página de autorização
+              </button>
+            {/if}
+            <button
+              type="button"
+              class="ds-button ds-button--ghost justify-self-start min-h-11"
+              data-testid="remote-oauth-cancel"
+              onclick={() => void store.cancelOAuthWizard()}
+            >
+              Cancelar autorização
+            </button>
+          {:else if store.wizardPhase === 'done'}
+            <p class="m-0 text-success" role="status" data-testid="remote-oauth-done">
+              Remote autorizado e criado.
+            </p>
+          {/if}
+
+          {#if store.wizardError !== null}
+            <p class="m-0 text-danger" role="alert" data-testid="remote-oauth-error">
+              A autorização falhou ({store.wizardError}).
+            </p>
+          {/if}
+
+          <p class="m-0 text-text-muted">
+            Fallback manual (só se a porta 53682 estiver bloqueada): rode
+            <code>rclone authorize "{provider.trim().toLowerCase()}"</code> num terminal e cole o
+            resultado no parâmetro <code>token</code> abaixo.
+          </p>
+        </div>
+      {/if}
 
       {#if parametersError !== null}
         <p class="p-3 border rounded-[var(--ds-radius-md)] [border-color:color-mix(in_srgb,var(--ds-color-danger)_35%,transparent)] [background:color-mix(in_srgb,var(--ds-color-danger)_10%,transparent)] [color:color-mix(in_srgb,var(--ds-color-danger)_70%,var(--ds-color-text))] [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]" data-testid="remote-params-error" role="alert">

@@ -6,7 +6,7 @@
  * No RC, credential, filesystem or Tauri access belongs here.
  */
 
-import type { RemoteDraft, RemoteLifecycleEntry } from '../api/remotes';
+import type { OAuthWizardState, RemoteDraft, RemoteLifecycleEntry } from '../api/remotes';
 
 export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
@@ -16,7 +16,14 @@ export interface RemotesClient {
   connect(name: string): Promise<void>;
   /** Resolves with the unmounted mount point (FR-018). */
   disconnect(name: string): Promise<string>;
+  wizardStart(draft: RemoteDraft): Promise<OAuthWizardState>;
+  wizardStatus(): Promise<OAuthWizardState>;
+  wizardCancel(): Promise<{ ok: boolean; code: string }>;
+  openAuthUrl(url: string): Promise<{ ok: boolean; code: string }>;
 }
+
+/** Observable wizard phase for the panel (spec 010 tranche 2). */
+export type WizardPhase = 'idle' | 'starting' | 'running' | 'done' | 'failed';
 
 /**
  * Side effects the panel wires around a successful mount/unmount, so the
@@ -87,6 +94,20 @@ export interface RemotesStore {
    * stop function. The first poll starts immediately.
    */
   startAutoRefresh(intervalMs?: number): () => void;
+  /** Current OAuth wizard phase (spec 010 tranche 2). */
+  readonly wizardPhase: WizardPhase;
+  /** Loopback authorization URL while running, when exposed. */
+  readonly wizardAuthUrl: string | null;
+  /** Closed code/message of the last wizard failure, if any. */
+  readonly wizardError: string | null;
+  /** Starts an OAuth wizard flow; a second call while active joins it. */
+  startOAuthWizard(draft: RemoteDraft): Promise<void>;
+  /** Polls the active flow once; a no-op for background polls when idle. */
+  refreshOAuthWizard(): Promise<void>;
+  /** Cancels the active flow, if any. */
+  cancelOAuthWizard(): Promise<void>;
+  /** Opens the current authorization URL in the browser. */
+  openOAuthAuthUrl(): Promise<void>;
 }
 
 declare global {
@@ -107,6 +128,9 @@ export class MockRemotesClient implements RemotesClient {
   #updateFailure: string | null = null;
   #connectFailure: string | null = null;
   #disconnectFailure: string | null = null;
+  #wizardName: string | null = null;
+  #wizardPolls = 0;
+  #wizardFailure: string | null = null;
 
   setRemotes(remotes: RemoteLifecycleEntry[]): void {
     this.#remotes = cloneRemotes(remotes);
@@ -134,6 +158,11 @@ export class MockRemotesClient implements RemotesClient {
 
   setDisconnectFailure(message: string | null): void {
     this.#disconnectFailure = message;
+  }
+
+  /** Makes wizardStart report the given closed code as failed (test seam). */
+  setWizardFailure(code: string | null): void {
+    this.#wizardFailure = code;
   }
 
   async lifecycles(): Promise<RemoteLifecycleEntry[]> {
@@ -192,6 +221,49 @@ export class MockRemotesClient implements RemotesClient {
     // scenario uses this deterministic prefix.
     return `/mnt/rclone/${name}`;
   }
+
+  async wizardStart(draft: RemoteDraft): Promise<OAuthWizardState> {
+    if (this.#wizardFailure !== null) {
+      return { status: 'failed', authUrl: null, code: this.#wizardFailure };
+    }
+    this.#wizardName = draft.name.trim();
+    this.#wizardPolls = 0;
+    return {
+      status: 'running',
+      authUrl: 'http://127.0.0.1:53682/auth?state=mock-wizard',
+      code: 'started',
+    };
+  }
+
+  async wizardStatus(): Promise<OAuthWizardState> {
+    if (this.#wizardName === null) {
+      return { status: 'idle', authUrl: null, code: 'ok' };
+    }
+    this.#wizardPolls += 1;
+    if (this.#wizardPolls >= 2) {
+      const name = this.#wizardName;
+      this.#wizardName = null;
+      if (!this.#remotes.some((remote) => remote.name === name)) {
+        this.#remotes = [...this.#remotes, { name, lifecycle: 'Disconnected' }];
+      }
+      return { status: 'done', authUrl: null, code: 'ok' };
+    }
+    return {
+      status: 'running',
+      authUrl: 'http://127.0.0.1:53682/auth?state=mock-wizard',
+      code: 'ok',
+    };
+  }
+
+  async wizardCancel(): Promise<{ ok: boolean; code: string }> {
+    this.#wizardName = null;
+    return { ok: true, code: 'cancelled' };
+  }
+
+  async openAuthUrl(url: string): Promise<{ ok: boolean; code: string }> {
+    void url;
+    return { ok: true, code: 'opened' };
+  }
 }
 
 export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = {}): RemotesStore {
@@ -206,6 +278,10 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let updating = $state<string | null>(null);
   let mountError = $state<string | null>(null);
   let mounting = $state<string | null>(null);
+  let wizardPhase = $state<WizardPhase>('idle');
+  let wizardAuthUrl = $state<string | null>(null);
+  let wizardError = $state<string | null>(null);
+  let wizardInFlight: Promise<void> | null = null;
   let inFlight: Promise<void> | null = null;
   let timer: ReturnType<typeof setInterval> | null = null;
   // Bumped whenever the local list changes under a poll's feet, so a query
@@ -423,6 +499,88 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     return stopAutoRefresh;
   }
 
+  function wizardFailureText(cause: unknown): string {
+    return cause instanceof Error ? cause.message : String(cause);
+  }
+
+  async function startOAuthWizard(draft: RemoteDraft): Promise<void> {
+    if (wizardPhase === 'starting' || wizardPhase === 'running') return;
+    wizardPhase = 'starting';
+    wizardError = null;
+    wizardAuthUrl = null;
+    try {
+      const result = await client.wizardStart(draft);
+      if (result.status === 'running') {
+        wizardPhase = 'running';
+        wizardAuthUrl = result.authUrl;
+      } else if (result.status === 'done') {
+        wizardPhase = 'done';
+        await runRefresh(false);
+      } else {
+        wizardPhase = 'failed';
+        wizardError = result.code;
+      }
+    } catch (cause) {
+      wizardPhase = 'failed';
+      wizardError = wizardFailureText(cause);
+    }
+  }
+
+  function refreshOAuthWizard(): Promise<void> {
+    if (wizardPhase !== 'starting' && wizardPhase !== 'running') {
+      return Promise.resolve();
+    }
+    if (wizardInFlight !== null) return wizardInFlight;
+    const attempt = (async (): Promise<void> => {
+      try {
+        const result = await client.wizardStatus();
+        if (result.status === 'running') {
+          wizardPhase = 'running';
+          wizardAuthUrl = result.authUrl ?? wizardAuthUrl;
+        } else if (result.status === 'done') {
+          wizardPhase = 'done';
+          wizardAuthUrl = null;
+          await runRefresh(false);
+        } else if (result.status === 'failed') {
+          wizardPhase = 'failed';
+          wizardError = result.code;
+          wizardAuthUrl = null;
+        } else {
+          wizardPhase = 'idle';
+          wizardAuthUrl = null;
+        }
+      } catch (cause) {
+        wizardPhase = 'failed';
+        wizardError = wizardFailureText(cause);
+        wizardAuthUrl = null;
+      } finally {
+        wizardInFlight = null;
+      }
+    })();
+    wizardInFlight = attempt;
+    return attempt;
+  }
+
+  async function cancelOAuthWizard(): Promise<void> {
+    try {
+      await client.wizardCancel();
+    } catch {
+      // Cancellation is best-effort: local phase resets regardless.
+    }
+    wizardPhase = 'idle';
+    wizardAuthUrl = null;
+  }
+
+  async function openOAuthAuthUrl(): Promise<void> {
+    if (wizardAuthUrl === null) return;
+    try {
+      const result = await client.openAuthUrl(wizardAuthUrl);
+      if (!result.ok) wizardError = result.code;
+    } catch (cause) {
+      wizardError = wizardFailureText(cause);
+    }
+  }
+
   return {
     get remotes() {
       return remotes;
@@ -463,6 +621,19 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     update,
     connect,
     disconnect,
+    get wizardPhase() {
+      return wizardPhase;
+    },
+    get wizardAuthUrl() {
+      return wizardAuthUrl;
+    },
+    get wizardError() {
+      return wizardError;
+    },
+    startOAuthWizard,
+    refreshOAuthWizard,
+    cancelOAuthWizard,
+    openOAuthAuthUrl,
     startAutoRefresh,
   };
 }

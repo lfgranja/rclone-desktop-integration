@@ -1,5 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 
+import { validateSetupAction } from './setup';
+
 export type RemoteLifecycle = 'Invalid' | 'Connected' | 'Disconnected';
 
 export interface RemoteLifecycleEntry {
@@ -94,4 +96,82 @@ export async function disconnectRemote(name: string): Promise<string> {
     throw new Error('invalid mount point payload');
   }
   return result;
+}
+
+/** Observable OAuth wizard state crossing the IPC boundary (spec 010 tranche 2). */
+export interface OAuthWizardState {
+  status: 'idle' | 'running' | 'done' | 'failed';
+  authUrl: string | null;
+  code: string;
+}
+
+const WIZARD_STATUSES = new Set(['idle', 'running', 'done', 'failed']);
+
+const WIZARD_CODES = new Set([
+  'started',
+  'ok',
+  'already_running',
+  'not_running',
+  'unsupported_step',
+  'auth_url_unavailable',
+  'transport',
+  'failed',
+]);
+
+/**
+ * Validates an untrusted wizard payload over IPC: closed status/code
+ * vocabularies, and an authorization URL only on the exact rclone
+ * loopback origin (the same rule the bridge enforces before opening).
+ */
+export function validateOAuthWizard(value: unknown): OAuthWizardState {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new Error('invalid oauth wizard payload');
+  }
+  const { status, authUrl, code } = value as Record<string, unknown>;
+  if (
+    typeof status !== 'string' ||
+    !WIZARD_STATUSES.has(status) ||
+    typeof code !== 'string' ||
+    !WIZARD_CODES.has(code)
+  ) {
+    throw new Error('invalid oauth wizard payload');
+  }
+  if (authUrl !== null && authUrl !== undefined) {
+    if (
+      typeof authUrl !== 'string' ||
+      !authUrl.startsWith('http://127.0.0.1:53682/')
+    ) {
+      throw new Error('invalid oauth wizard payload');
+    }
+  }
+  if (status !== 'running' && authUrl) {
+    throw new Error('invalid oauth wizard payload');
+  }
+  return { status: status as OAuthWizardState['status'], authUrl: authUrl ?? null, code };
+}
+
+/** Starts the OAuth wizard for a new remote through the bridge. */
+export async function oauthWizardStart(draft: RemoteDraft): Promise<OAuthWizardState> {
+  return validateOAuthWizard(
+    await invoke<unknown>('oauth_wizard_start', {
+      name: draft.name,
+      remoteType: draft.provider,
+      parameters: draft.parameters,
+    }),
+  );
+}
+
+/** Polls the active OAuth wizard flow through the bridge. */
+export async function oauthWizardStatus(): Promise<OAuthWizardState> {
+  return validateOAuthWizard(await invoke<unknown>('oauth_wizard_status'));
+}
+
+/** Cancels the active OAuth wizard flow through the bridge. */
+export async function oauthWizardCancel(): Promise<{ ok: boolean; code: string }> {
+  return validateSetupAction(await invoke<unknown>('oauth_wizard_cancel'));
+}
+
+/** Opens the loopback authorization URL in the browser through the bridge. */
+export async function openOAuthUrl(url: string): Promise<{ ok: boolean; code: string }> {
+  return validateSetupAction(await invoke<unknown>('open_oauth_url', { url }));
 }

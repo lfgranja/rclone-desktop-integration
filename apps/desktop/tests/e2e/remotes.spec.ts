@@ -304,4 +304,22 @@ test.describe('remotes panel (mock client)', () => {
     );
     await expect(panel.getByTestId('remote-lifecycle')).toHaveText('desconectado');
   });
+
+  test('runs the OAuth wizard entirely from the GUI (mock flow)', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, []);
+
+    await page.getByTestId('remote-name').fill('drive-wiz');
+    await page.getByTestId('remote-provider').fill('drive');
+    await expect(page.getByTestId('remote-oauth-wizard')).toBeVisible();
+    await expect(page.getByTestId('remote-oauth-wizard')).toContainText('client_id');
+
+    await page.getByTestId('remote-oauth-start').click();
+    await expect(page.getByTestId('remote-oauth-waiting')).toBeVisible();
+    await page.getByTestId('remote-oauth-open').click();
+
+    // Mock completes on the second status poll (component polls every 2s).
+    await expect(page.getByTestId('remote-oauth-done')).toBeVisible({ timeout: 10000 });
+    await expect(page.getByTestId('remotes-panel')).toContainText('drive-wiz');
+  });
 });
