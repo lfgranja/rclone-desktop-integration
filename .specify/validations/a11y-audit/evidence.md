@@ -1,8 +1,8 @@
 # Evidência — a11y-audit (002)
 
 - **Data**: 2026-12-16
-- **Head**: passos 1–2 no head `origin/dev = 76143e3` (suítes pré-existentes, código idêntico); passo 3 no head da branch `8d5a2e0` (worktree `a11y-evidence`, `docs/203-a11y-evidence`), onde o teste novo existe.
-- **Ambiente**: Fedora 44; Playwright 1.65.1; Chromium instalado em `~/.cache/ms-playwright`; dev server Vite 6.4.6 em `127.0.0.1:4173` (porta estrita, sem squatter).
+- **Head**: passos 1–2 no head `origin/dev = 76143e3` (suítes pré-existentes, código idêntico); passo 3 no head da branch `8d5a2e0` (worktree `a11y-evidence`, `docs/203-a11y-evidence`), onde o teste novo existe; passo 4b no head `e024df6` (`origin/dev`, pós-#633).
+- **Ambiente**: Fedora 44; Playwright 1.65.1; Chromium instalado em `~/.cache/ms-playwright`; dev server Vite 6.4.6 em `127.0.0.1:4173` (porta estrita, sem squatter); passo 4b: Orca 50.3 (`orca-50.3-1.fc44`), Chrome 159.0.8154.58, sessão Wayland/KDE com o Chrome em XWayland `:0`.
 
 ## Passo 1 — contraste e axe
 
@@ -39,9 +39,9 @@ Tentativa: `xvfb-run` + `dbus-run-session` + `/usr/libexec/at-spi-bus-launcher`,
 
 ## Passo 4b — sessão Orca real conduzida (2026-12-16T14:47–14:52Z): PASS por julgamento do SWE
 
-- **Head do app**: `e024df6` (`origin/dev`, pós-#633). **Orca** 50.3 (`orca-50.3-1.fc44`), **Chrome** 159.0.8154.58, sessão real do SWE em `:0` (consentida).
+- **Head do app**: `e024df6` (`origin/dev`, pós-#633). **Orca** 50.3 (`orca-50.3-1.fc44`), **Chrome** 159.0.8154.58, sessão real do SWE (Wayland/KDE; Chrome em XWayland `:0`, consentida).
 - **Método**: Chrome com perfil temporário e `--remote-debugging-port`, Playwright via CDP pressionando **Tab real** 16 vezes no `/?mock=1`; Orca iniciado com `--debug-file`; o SWE ouviu e julgou.
-- **Anúncios observados no log do Orca** (pt-BR): marcos "navegação", "conteúdo principal", "cabeçalho", "painel", "conteúdo complementar", "Configuração e contexto", "formulário", "lista com 1 item"; controles "Pular" (skip link), "Visão geral" (link, página atual), "Ativar tema claro" (botão), "Atualizar" (botão), "Filtrar arquivos por estado" + "Todos 0" (alternância pressionada) e "Em voo/Erros/Obsoletos 0" (não pressionados), "Ping 0", "Atualizar remotes", campos "Nome/Provider/Parâmetros" com placeholders, "Adicionar remote" e os botões de ativar integração Dolphin/Python.
+- **Anúncios observados no log do Orca** (pt-BR): marcos "navegação", "conteúdo principal", "cabeçalho", "painel", "conteúdo complementar", "Configuração e contexto", "formulário", "lista com 1 item"; controles "Visão geral" (link, página atual), "Ativar tema claro" (botão), "Atualizar" (botão), "Filtrar arquivos por estado" + "Todos 0" (alternância pressionada) e "Em voo/Erros/Obsoletos 0" (não pressionados), "Ping 0", "Atualizar remotes", campos "Nome" (sem placeholder), "Provider" e "Parâmetros" (com placeholders), "Adicionar remote", "Pular" (botão de dispensa do OverlaySetup) e os botões de ativar integração Dolphin/Python. O skip link real ("Pular para os arquivos") não foi alcançado nas 16 paradas.
 - **Julgamento do SWE**: compreensível.
 - **Limites**: uma rota, um leitor de tela/versão, navegação por Tab dirigida por CDP (não exploração manual completa); a leitura da UI do Chrome após sair da página é do navegador, não do app.
 
