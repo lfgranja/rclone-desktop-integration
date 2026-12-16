@@ -86,6 +86,7 @@ struct FakeState {
     unsupported: bool,
     delay_first_create: bool,
     delayed_done: bool,
+    delay_entered: bool,
     requests: Vec<String>,
 }
 
@@ -171,6 +172,7 @@ impl Fake {
                 delayed
             };
             if should_delay {
+                self.state.lock().expect("fake lock").delay_entered = true;
                 thread::sleep(Duration::from_millis(800));
             }
             let unsupported = self.state.lock().expect("fake lock").unsupported;
@@ -365,7 +367,14 @@ fn wizard_second_start_during_drive_is_refused() {
     });
     // The first start is inside its pre-OAuth drive (delayed create);
     // the slot was reserved before driving, so this must refuse.
-    thread::sleep(Duration::from_millis(150));
+    // Rendezvous on the fake's entered flag instead of a fixed sleep.
+    for _ in 0..100 {
+        if fake.state.lock().expect("fake lock").delay_entered {
+            break;
+        }
+        thread::sleep(Duration::from_millis(25));
+    }
+    assert!(fake.state.lock().expect("fake lock").delay_entered);
     assert_eq!(
         block_on(client.wizard_start("driveY", "drive", &empty_params())),
         Err(OAuthError::AlreadyRunning)

@@ -84,7 +84,9 @@ struct OAuthSession {
     name: String,
     /// Whether the flow's first `config/create` already succeeded:
     /// only then may cleanup delete the section (it was created here).
-    created: bool,
+    /// Shared with the driving flow so marking survives a concurrent
+    /// cancel that already took the session slot.
+    created: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// A validated, parsed loopback endpoint.
@@ -1381,6 +1383,7 @@ impl OAuthWizard for HttpRcClient {
         // first round-trip (B4) and status reports Running during the
         // drive instead of Idle.
         let result_slot: Arc<Mutex<Option<Result<(), OAuthError>>>> = Arc::new(Mutex::new(None));
+        let created_flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
         {
             let mut session = self
                 .oauth_session
@@ -1399,14 +1402,14 @@ impl OAuthWizard for HttpRcClient {
             *session = Some(OAuthSession {
                 result: Arc::clone(&result_slot),
                 name: name.to_owned(),
-                created: false,
+                created: Arc::clone(&created_flag),
             });
         }
-        let drive = self.wizard_drive_to_oauth_do(name, remote_type, parameters, &result_slot);
+        let drive = self.wizard_drive_to_oauth_do(name, remote_type, parameters, &created_flag);
         let (state, effective_parameters) = match drive {
             Ok(pair) => pair,
             Err(error) => {
-                if self.oauth_created_flag(&result_slot) {
+                if created_flag.load(std::sync::atomic::Ordering::SeqCst) {
                     self.wizard_cleanup(name);
                 }
                 self.oauth_clear_if_ours(&result_slot);
@@ -1421,7 +1424,9 @@ impl OAuthWizard for HttpRcClient {
                 "/config/oauthstop",
                 &serde_json::to_vec(&serde_json::json!({})).unwrap_or_default(),
             );
-            self.wizard_cleanup(name);
+            if created_flag.load(std::sync::atomic::Ordering::SeqCst) {
+                self.wizard_cleanup(name);
+            }
             return Err(OAuthError::NotRunning);
         }
         let thread_slot = Arc::clone(&result_slot);
@@ -1448,6 +1453,13 @@ impl OAuthWizard for HttpRcClient {
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
             *slot = Some(outcome);
         }));
+        if !self.oauth_slot_is_ours(&result_slot) {
+            let _ = self.config_request(
+                "/config/oauthstop",
+                &serde_json::to_vec(&serde_json::json!({})).unwrap_or_default(),
+            );
+            return Err(OAuthError::NotRunning);
+        }
         // The daemon exposes the auth URL via oauthstatus shortly after
         // entering oauth-do; poll briefly instead of failing slow starts.
         for _ in 0..10 {
@@ -1521,7 +1533,7 @@ impl HttpRcClient {
         name: &str,
         remote_type: &str,
         parameters: &BTreeMap<String, String>,
-        slot: &Arc<Mutex<Option<Result<(), OAuthError>>>>,
+        created: &Arc<std::sync::atomic::AtomicBool>,
     ) -> Result<(String, Value), OAuthError> {
         // Ownership guard (B3): refuse to drive over an existing
         // remote — the first create would silently rewrite its
@@ -1531,10 +1543,12 @@ impl HttpRcClient {
         let listed = self
             .config_request("/config/listremotes", &list_body)
             .map_err(|_| OAuthError::Transport)?;
-        let exists = listed
-            .get("remotes")
-            .and_then(Value::as_array)
-            .is_some_and(|names| names.iter().any(|entry| entry.as_str() == Some(name)));
+        let Some(names) = listed.get("remotes").and_then(Value::as_array) else {
+            // Fail closed: an unusable listing must not let the drive
+            // proceed over a possibly existing name.
+            return Err(OAuthError::Transport);
+        };
+        let exists = names.iter().any(|entry| entry.as_str() == Some(name));
         if exists {
             return Err(OAuthError::NameExists);
         }
@@ -1556,7 +1570,7 @@ impl HttpRcClient {
         let mut value = self
             .config_request("/config/create", &body)
             .map_err(|_| OAuthError::Transport)?;
-        self.oauth_mark_created(slot);
+        created.store(true, std::sync::atomic::Ordering::SeqCst);
         for _ in 0..WIZARD_MAX_STEPS {
             let Some(step) = parse_wizard_step(&value) else {
                 return Err(OAuthError::UnsupportedStep);
@@ -1586,18 +1600,6 @@ impl HttpRcClient {
         Err(OAuthError::UnsupportedStep)
     }
 
-    fn oauth_mark_created(&self, slot: &Arc<Mutex<Option<Result<(), OAuthError>>>>) {
-        let mut session = self
-            .oauth_session
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if let Some(current) = session.as_mut() {
-            if Arc::ptr_eq(&current.result, slot) {
-                current.created = true;
-            }
-        }
-    }
-
     fn oauth_slot_is_ours(&self, slot: &Arc<Mutex<Option<Result<(), OAuthError>>>>) -> bool {
         let session = self
             .oauth_session
@@ -1619,16 +1621,6 @@ impl HttpRcClient {
         if ours {
             *session = None;
         }
-    }
-
-    fn oauth_created_flag(&self, slot: &Arc<Mutex<Option<Result<(), OAuthError>>>>) -> bool {
-        let session = self
-            .oauth_session
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        session
-            .as_ref()
-            .is_some_and(|current| Arc::ptr_eq(&current.result, slot) && current.created)
     }
 
     fn wizard_cleanup(&self, name: &str) {
@@ -1659,7 +1651,7 @@ impl HttpRcClient {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .clone();
-        if session.created && outcome != Some(Ok(())) {
+        if session.created.load(std::sync::atomic::Ordering::SeqCst) && outcome != Some(Ok(())) {
             self.wizard_cleanup(&session.name);
         }
         Ok(())
