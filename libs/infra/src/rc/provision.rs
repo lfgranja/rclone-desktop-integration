@@ -127,7 +127,7 @@ pub fn extract_binary(zip_bytes: &[u8]) -> Result<Vec<u8>, ProvisionError> {
         let mut entry = archive
             .by_index(index)
             .map_err(|_| ProvisionError::ExtractFailed)?;
-        let name = entry.name();
+        let name = entry.name().map_err(|_| ProvisionError::ExtractFailed)?;
         if name == "rclone" || name.ends_with("/rclone") {
             if entry.size() > MAX_BINARY_BYTES {
                 return Err(ProvisionError::ExtractFailed);
