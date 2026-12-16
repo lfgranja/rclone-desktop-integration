@@ -331,7 +331,7 @@ pub enum BindMode {
 /// tranche 2). `Running` may carry the loopback authorization URL the
 /// daemon exposed for the browser; it is a session value, valid only
 /// for the running flow.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub enum WizardStatus {
     /// No flow is active on this client.
     Idle,
@@ -345,6 +345,22 @@ pub enum WizardStatus {
     /// The flow ended in failure (cancelled, refused by the provider
     /// or abandoned); no payload detail crosses this boundary.
     Failed,
+}
+
+impl std::fmt::Debug for WizardStatus {
+    /// Manual impl (house convention for session-bearing values): the
+    /// authorization URL embeds a session state and is never printed.
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Idle => formatter.write_str("WizardStatus::Idle"),
+            Self::Running { auth_url } => formatter
+                .debug_struct("WizardStatus::Running")
+                .field("auth_url_present", &auth_url.is_some())
+                .finish(),
+            Self::Done => formatter.write_str("WizardStatus::Done"),
+            Self::Failed => formatter.write_str("WizardStatus::Failed"),
+        }
+    }
 }
 
 /// Configuration of the rclone RC endpoint and its local exposure policy.

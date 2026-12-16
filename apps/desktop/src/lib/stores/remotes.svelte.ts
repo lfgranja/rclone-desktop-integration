@@ -226,6 +226,9 @@ export class MockRemotesClient implements RemotesClient {
     if (this.#wizardFailure !== null) {
       return { status: 'failed', authUrl: null, code: this.#wizardFailure };
     }
+    if (this.#wizardName !== null) {
+      return { status: 'failed', authUrl: null, code: 'already_running' };
+    }
     this.#wizardName = draft.name.trim();
     this.#wizardPolls = 0;
     return {
@@ -256,12 +259,17 @@ export class MockRemotesClient implements RemotesClient {
   }
 
   async wizardCancel(): Promise<{ ok: boolean; code: string }> {
+    if (this.#wizardName === null) {
+      return { ok: false, code: 'not_running' };
+    }
     this.#wizardName = null;
     return { ok: true, code: 'cancelled' };
   }
 
   async openAuthUrl(url: string): Promise<{ ok: boolean; code: string }> {
-    void url;
+    if (!url.startsWith('http://127.0.0.1:53682/') || /\s/.test(url)) {
+      return { ok: false, code: 'invalid_url' };
+    }
     return { ok: true, code: 'opened' };
   }
 }
@@ -508,8 +516,16 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     wizardPhase = 'starting';
     wizardError = null;
     wizardAuthUrl = null;
+    // Normalize at the store boundary (A3): provider types are
+    // case-sensitive in the daemon, so casing/spacing typed by the
+    // user must not reach it raw.
+    const normalized: RemoteDraft = {
+      name: draft.name.trim(),
+      provider: draft.provider.trim().toLowerCase(),
+      parameters: draft.parameters,
+    };
     try {
-      const result = await client.wizardStart(draft);
+      const result = await client.wizardStart(normalized);
       if (result.status === 'running') {
         wizardPhase = 'running';
         wizardAuthUrl = result.authUrl;

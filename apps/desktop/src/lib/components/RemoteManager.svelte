@@ -217,7 +217,9 @@
               type="button"
               class="ds-button ds-button--primary justify-self-start min-h-11"
               data-testid="remote-oauth-start"
-              disabled={name.trim() === '' || wizardActive}
+              disabled={name.trim() === '' ||
+                wizardActive ||
+                store.remotes.some((remote) => remote.name === name.trim())}
               onclick={() => void startWizard()}
             >
               Autorizar com o provedor

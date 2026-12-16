@@ -116,6 +116,7 @@ const WIZARD_CODES = new Set([
   'auth_url_unavailable',
   'transport',
   'failed',
+  'name_exists',
 ]);
 
 /**
@@ -139,7 +140,8 @@ export function validateOAuthWizard(value: unknown): OAuthWizardState {
   if (authUrl !== null && authUrl !== undefined) {
     if (
       typeof authUrl !== 'string' ||
-      !authUrl.startsWith('http://127.0.0.1:53682/')
+      !authUrl.startsWith('http://127.0.0.1:53682/') ||
+      /\s/.test(authUrl)
     ) {
       throw new Error('invalid oauth wizard payload');
     }

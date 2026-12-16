@@ -137,6 +137,7 @@ const ERROR_ACTION_CODES = new Set([
   'extract_failed',
   'unsupported_arch',
   'binary_missing',
+  'not_running',
   'credential_unavailable',
   'endpoint_invalid',
   'systemd_unavailable',

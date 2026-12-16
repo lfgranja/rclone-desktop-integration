@@ -34,6 +34,7 @@ fn oauth_error_code(error: &OAuthError) -> &'static str {
         OAuthError::UnsupportedStep => "unsupported_step",
         OAuthError::AuthUrlUnavailable => "auth_url_unavailable",
         OAuthError::Transport => "transport",
+        OAuthError::NameExists => "name_exists",
     }
 }
 
@@ -166,6 +167,33 @@ fn spawn_browser(url: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::valid_open_target;
+
+    /// Regression guard for ACR PR #623 B1: the wizard commands belong
+    /// to the ready-mode handler only (the wizard client is attached
+    /// there), never to the pre-flight handler.
+    #[test]
+    fn wizard_commands_live_in_ready_handler_only() {
+        let source = include_str!("../main.rs");
+        let preflight_start = source.find("fn run_preflight").expect("preflight fn");
+        let main_start = source.find("fn main()").expect("main fn");
+        let preflight = &source[preflight_start..main_start];
+        let ready = &source[main_start..];
+        for command in [
+            "oauth_wizard_start",
+            "oauth_wizard_status",
+            "oauth_wizard_cancel",
+            "open_oauth_url",
+        ] {
+            assert!(
+                !preflight.contains(command),
+                "{command} must not be registered in pre-flight mode"
+            );
+            assert!(
+                ready.contains(command),
+                "{command} must be registered in ready mode"
+            );
+        }
+    }
 
     #[test]
     fn open_target_is_exactly_the_rclone_loopback_origin() {

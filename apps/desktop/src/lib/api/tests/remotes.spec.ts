@@ -6,8 +6,10 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 import {
   disconnectRemote,
   listRemotes,
+  oauthWizardCancel,
   oauthWizardStart,
   oauthWizardStatus,
+  openOAuthUrl,
   remoteLifecycle,
   remoteLifecycles,
   removeRemote,
@@ -128,5 +130,31 @@ describe('oauth wizard api (spec 010 tranche 2)', () => {
     invoke.mockResolvedValueOnce({ status: 'idle', authUrl: null, code: 'ok' });
     await oauthWizardStatus();
     expect(invoke).toHaveBeenLastCalledWith('oauth_wizard_status');
+  });
+});
+
+describe('oauth wizard cancel/open api (A1)', () => {
+  it('routes cancel and open through the shared action validator', async () => {
+    invoke.mockResolvedValueOnce({ ok: true, code: 'cancelled' });
+    await expect(oauthWizardCancel()).resolves.toEqual({ ok: true, code: 'cancelled' });
+    expect(invoke).toHaveBeenLastCalledWith('oauth_wizard_cancel');
+
+    invoke.mockResolvedValueOnce({ ok: false, code: 'not_running' });
+    await expect(oauthWizardCancel()).resolves.toEqual({ ok: false, code: 'not_running' });
+
+    invoke.mockResolvedValueOnce({ ok: true, code: 'opened' });
+    await expect(openOAuthUrl('http://127.0.0.1:53682/auth?state=z')).resolves.toEqual({
+      ok: true,
+      code: 'opened',
+    });
+    expect(invoke).toHaveBeenLastCalledWith('open_oauth_url', {
+      url: 'http://127.0.0.1:53682/auth?state=z',
+    });
+
+    invoke.mockResolvedValueOnce({ ok: false, code: 'invalid_url' });
+    await expect(openOAuthUrl('http://8.8.8.8/x')).resolves.toEqual({
+      ok: false,
+      code: 'invalid_url',
+    });
   });
 });

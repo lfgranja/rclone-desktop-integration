@@ -169,4 +169,8 @@ pub enum OAuthError {
     /// The daemon could not be reached or answered unusably.
     #[error("oauth wizard transport failed")]
     Transport,
+    /// A remote with this name already exists; the wizard refuses to
+    /// drive over it instead of rewriting its section.
+    #[error("oauth wizard remote name already exists")]
+    NameExists,
 }

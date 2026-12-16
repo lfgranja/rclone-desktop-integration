@@ -79,10 +79,13 @@ fn step_body(state: &str, option: &str) -> String {
 }
 
 #[derive(Default)]
+#[allow(clippy::struct_excessive_bools)] // scripted fake switches, test-only
 struct FakeState {
     cancelled: bool,
     pending: bool,
     unsupported: bool,
+    delay_first_create: bool,
+    delayed_done: bool,
     requests: Vec<String>,
 }
 
@@ -106,6 +109,8 @@ impl Fake {
             state.cancelled = true;
             self.released.notify_all();
             http_response("200 OK", "{}")
+        } else if text.contains("POST /config/listremotes") {
+            http_response("200 OK", r#"{"remotes":["taken"]}"#)
         } else if text.contains("POST /config/oauthstatus") {
             let pending = self.state.lock().expect("fake lock").pending;
             if pending {
@@ -157,6 +162,17 @@ impl Fake {
                 )
             }
         } else if text.contains("POST /config/create") {
+            let should_delay = {
+                let mut state = self.state.lock().expect("fake lock");
+                let delayed = state.delay_first_create && !state.delayed_done;
+                if delayed {
+                    state.delayed_done = true;
+                }
+                delayed
+            };
+            if should_delay {
+                thread::sleep(Duration::from_millis(800));
+            }
             let unsupported = self.state.lock().expect("fake lock").unsupported;
             if unsupported {
                 http_response("200 OK", &step_body("mystery", "unknown_question"))
@@ -221,10 +237,10 @@ fn wizard_runs_then_done_and_goes_idle() {
 
     let recorded = fake.state.lock().expect("fake lock").requests.clone();
     assert!(
-        recorded
-            .iter()
-            .any(|r| r.contains("config_auth_no_browser")),
-        "start must suppress the daemon-side browser attempt"
+        recorded.iter().any(|r| r.contains("config_auth_no_browser")
+            && r.contains("oauth-islocal")
+            && r.contains("\"continue\":true")),
+        "the oauth-do continue body must suppress the daemon-side browser attempt (B2)"
     );
 
     let status = block_on(client.wizard_status()).expect("wizard status");
@@ -268,6 +284,11 @@ fn wizard_cancel_ends_flow_and_second_cancel_reports_not_running() {
         block_on(client.wizard_cancel()),
         Err(OAuthError::NotRunning)
     );
+    let recorded = fake.state.lock().expect("fake lock").requests.clone();
+    assert!(
+        recorded.iter().any(|r| r.contains("POST /config/delete")),
+        "cancel must remove the half-created remote section (B3)"
+    );
 }
 
 #[test]
@@ -306,4 +327,50 @@ fn wizard_unsupported_step_cleans_up_the_half_created_remote() {
         recorded.iter().any(|r| r.contains("POST /config/delete")),
         "unsupported step must delete the half-created remote"
     );
+}
+
+#[test]
+fn wizard_start_refuses_an_existing_remote_name_without_touching_it() {
+    let fake = Arc::new(Fake {
+        state: Mutex::new(FakeState::default()),
+        released: Condvar::new(),
+    });
+    let client = client(serve(Arc::clone(&fake)));
+
+    assert_eq!(
+        block_on(client.wizard_start("taken", "drive", &empty_params())),
+        Err(OAuthError::NameExists)
+    );
+    let recorded = fake.state.lock().expect("fake lock").requests.clone();
+    assert!(
+        recorded.iter().all(|r| !r.contains("POST /config/create")),
+        "existence refusal must happen before any create call (B3)"
+    );
+}
+
+#[test]
+fn wizard_second_start_during_drive_is_refused() {
+    let fake = Arc::new(Fake {
+        state: Mutex::new(FakeState {
+            delay_first_create: true,
+            ..FakeState::default()
+        }),
+        released: Condvar::new(),
+    });
+    let client = Arc::new(client(serve(Arc::clone(&fake))));
+
+    let first_client = Arc::clone(&client);
+    let first = thread::spawn(move || {
+        block_on(first_client.wizard_start("driveX", "drive", &empty_params()))
+    });
+    // The first start is inside its pre-OAuth drive (delayed create);
+    // the slot was reserved before driving, so this must refuse.
+    thread::sleep(Duration::from_millis(150));
+    assert_eq!(
+        block_on(client.wizard_start("driveY", "drive", &empty_params())),
+        Err(OAuthError::AlreadyRunning)
+    );
+    let url = first.join().expect("first start thread");
+    assert_eq!(url.expect("first start"), FAKE_AUTH_URL);
+    block_on(client.wizard_cancel()).expect("cleanup cancel");
 }
