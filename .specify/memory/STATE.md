@@ -2,6 +2,7 @@
 
 - **Diagnóstico `[EV]`**: as 22 issues abertas da spec 001 conferidas uma a uma contra `origin/dev` (`89cb493`, existência de caminho + equivalentes). **14 fechadas** com evidência por issue (painéis, degradation, overlay_decision, adapters Linux shipped, remote_service/lifecycle, proptest de preferências em `infra/tests`, regressão tripla, README/verify) e **8 mantidas** com comentário datado estreitando o escopo real (contratos Win/mac #116, proptest de decisão #117, adapters Win/mac #119/#120, Android SAF #129–#132). Brief completo em `.specify/validations/legacy-issues-reconciliation/brief.md`.
 - **Motivo**: o ROADMAP já mandava não tratar a lista como backlog de código (tasks 001/002 com 0 `[x]` apesar do shipped); o tracker aberto distorcia todo inventário de abertura (§3) desde o ciclo 194.
+- **Adendo `[EV]`**: a mesma verificação cobriu a cauda #107–#113 (6 fechadas com caminho shipped; #112 mantida estreitada) — saldo final: abertas apenas 9 issues, todas plataforma deferida ou reforço de teste nomeado.
 - **Estado**: tracker agora reflete o escopo verificado — Linux autônomo completo (spec 010 tranches 1+2 incluídas), restantes são exclusivamente decisões do SWE (promoção `dev→main` com bump, assinaturas R4, deleção do `pr181` preservado, plataformas Win/mac/Android) ou o reforço proptest do #117. Sem ciclo autônomo novo até gatilho real (Anexo F).
 
 ## 2026-12-16 — ciclo 197 concluído: wizard OAuth guiado (spec 010 tranche 2, PR #623)
