@@ -6,7 +6,7 @@
 
 ## Tranche 1 — núcleo zero-terminal
 
-- [ ] T001 Spike-gate de ownership: roteiro executável (`validations/zero-terminal-setup/spike-log.md`) provando com `systemd --user` + envfile — sobe autenticado, para limpo, adota daemon manual coexistente, recusa segunda posse com erro nomeado. **Gate: sem aprovação aqui, T003/T005 não começam.**
+- [x] T001 [EV: spike.sh 8/8 PASS no host (systemd --user + envfile; restart via systemctl start); ver spike-log.md] Spike-gate de ownership: roteiro executável (`validations/zero-terminal-setup/spike-log.md`) provando com `systemd --user` + envfile — sobe autenticado, para limpo, adota daemon manual coexistente, recusa segunda posse com erro nomeado. **Gate: sem aprovação aqui, T003/T005 não começam.**
 - [ ] T002 Domínio: portas `BinaryProvisioner`/`DaemonSupervisor` + erros fechados secret-free em `libs/domain/src/ports.rs`/`error.rs`, no estilo RPITIT existente.
 - [ ] T003 Infra credencial: `write_credential_no_clobber` + `effective_credential_root` em `libs/infra/src/rc/preflight.rs` (temp `create_new` 0600 → hard-link; dir 0700 só se ausente; classificação final pela função shipped) + testes (existente intocado, permissão do gerado, formato round-trip pela classificação).
 - [ ] T004 Infra provisão+supervisão: `rc/provision.rs` (download pinado v1.76.1 + SHA-256 commitado → extração → instalação per-user atômica; deps novas só no adapter infra) e `rc/daemon.rs` (geração pura de unit/envfile + spawns `systemctl --user` de argv fixo) + testes puros (checksum divergente rejeita, unidade/envfile exatos, coexistência adota sem subir outro).
