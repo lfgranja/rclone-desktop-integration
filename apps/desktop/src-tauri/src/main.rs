@@ -112,11 +112,7 @@ fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
             setup_generate_credential,
             setup_provision_binary,
             setup_start_daemon,
-            setup_stop_daemon,
-            oauth_wizard_start,
-            oauth_wizard_status,
-            oauth_wizard_cancel,
-            open_oauth_url
+            setup_stop_daemon
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)
@@ -248,7 +244,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             setup_generate_credential,
             setup_provision_binary,
             setup_start_daemon,
-            setup_stop_daemon
+            setup_stop_daemon,
+            oauth_wizard_start,
+            oauth_wizard_status,
+            oauth_wizard_cancel,
+            open_oauth_url
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)

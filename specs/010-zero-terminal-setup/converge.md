@@ -51,3 +51,8 @@ Elevação GUI (`pkexec`/sudo), binário embutido/sidecar, leitura/parse de `rcl
 - **B3 (dono do remote parcial)**: existência do nome é checada via `listremotes` antes de qualquer create (`NameExists`); cleanup deleta somente seções criadas por este fluxo e também no cancel/timeout/erro pós-create; UI desabilita start para nome já listado.
 - **B4 (corrida)**: slot da sessão reservado **antes** do drive (status durante o drive = `Running`), peek+take atômicos sob um único lock, cancel durante o drive detectado na instalação e limpo; teste concorrente real (segundo start durante o create atrasado no fake).
 - Advisories: vocabulário `not_running` aceito nos dois lados do validator; provider normalizado (trim+lowercase) na borda do store e no infra; predicado de URL uniformizado (whitespace/controle nas 3 camadas); `Debug` manual redigindo `auth_url` em `WizardStatus` e no DTO; mock com fidelidade de cancel/start-concorrente/open inválido; caminhos de erro pós-spawn centralizados no cancel simétrico.
+
+## Adendo 4 (2026-12-16) — rodada ACR r2: B1 aplicado de fato + residuais
+
+- A rodada 2 provou executando que o B1 **não** havia entrado (edição no handler errado, mudança líquida zero) — o teste-guardião ficou vermelho e foi exatamente ele que denunciou. Correção aplicada com âncoras únicas por handler; guardião verde no crate Tauri.
+- Residuais da r2 endereçados: flag `created` como `Arc<AtomicBool>` compartilhado (cancel durante o drive não perde o cleanup), `listremotes` fail-closed (`Transport` sem array utilizável), recheck de posse pós-spawn, rendezvous determinístico no teste concorrente do fake.
