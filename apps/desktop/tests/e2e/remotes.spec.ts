@@ -244,7 +244,7 @@ test.describe('remotes panel (mock client)', () => {
     const item = page.getByTestId('remote-item').first();
     await expect(item).toHaveCount(1, { timeout: 5000 });
 
-    const name = item.locator('.remotes__name');
+    const name = item.getByTestId('remote-name-text');
     const edit = item.getByTestId('remote-edit');
     const remove = item.getByTestId('remote-remove');
 

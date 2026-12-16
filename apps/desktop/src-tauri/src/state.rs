@@ -226,6 +226,21 @@ impl<T: RcClient> ErasedRcClient for T {
     }
 }
 
+/// Status source for pre-flight mode (spec 009): a desktop whose
+/// credential precondition failed gets a window with diagnostics only —
+/// no RC client exists in that mode, so every status query fails closed
+/// with `Unavailable` and no network or credential is ever touched.
+pub struct UnavailableStatusSource;
+
+impl ErasedStatusSource for UnavailableStatusSource {
+    fn query_erased<'a>(
+        &'a self,
+        _paths: &'a [ManagedPath],
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<PathStatus>, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+}
+
 struct SharedStatusSource(Arc<dyn ErasedStatusSource>);
 
 impl StatusSource for SharedStatusSource {

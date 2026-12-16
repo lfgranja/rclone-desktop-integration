@@ -199,6 +199,25 @@ impl From<&CopyOutcome> for CopyOutcomeDto {
     }
 }
 
+/// One precondition check in the first-run diagnostics payload (spec 009).
+/// `id` and `status` are closed vocabularies; no free-form detail crosses
+/// the boundary, so no path or secret can leak through this struct.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SetupCheckDto {
+    pub id: &'static str,
+    pub status: &'static str,
+}
+
+/// Sanitized first-run diagnostics crossing the IPC boundary (spec 009).
+/// `ready` mirrors the startup contract (valid endpoint + valid
+/// credential); advisory checks (binary, daemon port) never flip it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct SetupDiagnosticsDto {
+    pub ready: bool,
+    pub family: &'static str,
+    pub checks: Vec<SetupCheckDto>,
+}
+
 fn lifecycle_name(lifecycle: RemoteLifecycle) -> &'static str {
     match lifecycle {
         RemoteLifecycle::Invalid => "Invalid",

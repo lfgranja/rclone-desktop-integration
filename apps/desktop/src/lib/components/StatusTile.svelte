@@ -39,35 +39,35 @@
   });
 </script>
 
-<article class="status-row" data-tone={meta.tone} data-testid="status-tile">
-  <span class="status-row__glyph" aria-hidden="true">
+<article class="grid [grid-template-columns:2.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 py-3 px-2 border-b border-border [&:last-child]:[border-bottom:0] [&:hover]:[background:color-mix(in_srgb,var(--ds-color-text)_3.5%,transparent)] [transition:background-color_var(--ds-duration-quick)_var(--ds-ease-quick)] [@media(max-width:620px)]:[grid-template-columns:2.5rem_minmax(0,1fr)]" data-tone={meta.tone} data-testid="status-tile">
+  <span class="grid size-10 place-items-center rounded-md [border:1px_solid_color-mix(in_srgb,var(--tone,var(--ds-color-neutral))_30%,transparent)] [background:color-mix(in_srgb,var(--tone,var(--ds-color-neutral))_12%,transparent)] [color:var(--tone,var(--ds-color-neutral))]" aria-hidden="true">
     <Icon name={meta.icon} size={20} />
   </span>
 
-  <div class="status-row__identity">
-    <span class="status-row__path ds-mono" title={status.path}>{status.path}</span>
-    <span class="status-row__description">{meta.description}</span>
+  <div class="flex min-w-0 flex-col gap-[0.1rem]">
+    <span class="overflow-hidden text-text text-[length:var(--ds-text-code)] truncate ds-mono" title={status.path}>{status.path}</span>
+    <span class="overflow-hidden text-text-muted text-[length:var(--ds-text-small)] truncate">{meta.description}</span>
   </div>
 
-  <div class="status-row__signals">
+  <div class="flex items-center justify-end gap-2 [@media(max-width:620px)]:[grid-column:2] [@media(max-width:620px)]:justify-start">
     <span class="ds-badge" data-tone={meta.tone} data-testid="status-state">{status.state}</span>
     {#if percentage !== null}
-      <span class="status-row__percentage ds-mono" data-testid="status-percentage">{percentage}%</span>
+      <span class="text-text text-[length:var(--ds-text-small)] font-semibold ds-mono" data-testid="status-percentage">{percentage}%</span>
     {/if}
     {#if status.stale === true}
-      <span class="status-row__stale" data-testid="status-stale">Stale</span>
+      <span class="text-warning font-mono text-[length:var(--ds-text-micro)] font-bold tracking-[0.04em] uppercase" data-testid="status-stale">Stale</span>
     {/if}
     {#if observed !== null && observedIso !== null && observedClock !== null}
       <time
         data-testid="status-observed"
-        class="status-row__observed ds-mono"
+        class="text-text-muted text-[length:var(--ds-text-micro)] tabular-nums whitespace-nowrap ds-mono"
         datetime={observedIso}
         title={`Observado em ${observedIso}`}
       >{observedClock}</time>
     {/if}
   </div>
 
-  <div class="status-row__trace">
+  <div class="min-w-0 col-start-2 col-end-[-1] [@media(max-width:620px)]:[grid-column:2]">
     {#if percentage !== null}
       <div
         class="ds-progress"
@@ -80,117 +80,8 @@
         <div class="ds-progress__fill" style={`--progress: ${percentage / 100}`}></div>
       </div>
     {:else}
-      <span class="status-row__generation">geração {status.generation}</span>
+      <span class="text-text-muted font-mono text-[length:var(--ds-text-micro)]">geração {status.generation}</span>
     {/if}
   </div>
 </article>
 
-<style>
-  .status-row {
-    display: grid;
-    grid-template-columns: 2.5rem minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--ds-space-3);
-    row-gap: var(--ds-space-2);
-    padding: var(--ds-space-3) var(--ds-space-2);
-    border-bottom: 1px solid var(--ds-color-border);
-    transition: background-color var(--ds-duration-quick) var(--ds-ease-quick);
-  }
-
-  .status-row:last-child {
-    border-bottom: 0;
-  }
-
-  .status-row:hover {
-    background: color-mix(in srgb, var(--ds-color-text) 3.5%, transparent);
-  }
-
-  .status-row__glyph {
-    display: grid;
-    width: 2.5rem;
-    height: 2.5rem;
-    place-items: center;
-    border: 1px solid color-mix(in srgb, var(--tone, var(--ds-color-neutral)) 30%, transparent);
-    border-radius: var(--ds-radius-md);
-    background: color-mix(in srgb, var(--tone, var(--ds-color-neutral)) 12%, transparent);
-    color: var(--tone, var(--ds-color-neutral));
-  }
-
-  .status-row__identity {
-    display: flex;
-    min-width: 0;
-    flex-direction: column;
-    gap: 0.1rem;
-  }
-
-  .status-row__path {
-    overflow: hidden;
-    color: var(--ds-color-text);
-    font-size: var(--ds-text-code);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .status-row__description {
-    overflow: hidden;
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-small);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .status-row__signals {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--ds-space-2);
-  }
-
-  .status-row__percentage {
-    color: var(--ds-color-text);
-    font-size: var(--ds-text-small);
-    font-weight: 600;
-  }
-
-  .status-row__stale {
-    color: var(--ds-color-warning);
-    font-family: var(--ds-font-mono);
-    font-size: var(--ds-text-micro);
-    font-weight: 700;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-
-  .status-row__observed {
-    color: var(--ds-color-text-muted);
-    font-size: var(--ds-text-micro);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-
-  .status-row__trace {
-    grid-column: 2 / -1;
-    min-width: 0;
-  }
-
-  .status-row__generation {
-    color: var(--ds-color-text-muted);
-    font-family: var(--ds-font-mono);
-    font-size: var(--ds-text-micro);
-  }
-
-  @media (max-width: 620px) {
-    .status-row {
-      grid-template-columns: 2.5rem minmax(0, 1fr);
-    }
-
-    .status-row__signals {
-      grid-column: 2;
-      justify-content: flex-start;
-    }
-
-    .status-row__trace {
-      grid-column: 2;
-    }
-  }
-</style>

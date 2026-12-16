@@ -28,6 +28,14 @@
     "specs/007-platform-installers/converge.md": {
       "bytes": 1170,
       "sha256": "101c4cdfdafb7d930ed43de5fb24bf5c22c50a16092d42600b796878928a7215"
+    },
+    "specs/008-readme-rewrite/converge.md": {
+      "bytes": 1566,
+      "sha256": "7b28cf8ee61a769ca23695a4a74afd76122078fcb35405259d08042f01c5791b"
+    },
+    "specs/009-first-run-setup-ui/converge.md": {
+      "bytes": 1705,
+      "sha256": "3b19c7e75a8905fe8751cdc45f98681e40ae35e0491cd5257c08e0fc5408a236"
     }
   },
   "schema_version": "087.1.0"

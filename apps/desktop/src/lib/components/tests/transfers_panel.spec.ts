@@ -57,6 +57,7 @@ describe('TransfersPanel', () => {
         transferring: [
           { name: 'linked.bin', percentage: 10, job_id: '7', speed_bps: 1546640, eta_seconds: 3 },
           { name: 'unlinked.bin', percentage: 20 },
+          { name: 'slow.bin', percentage: 5, eta_seconds: 3725 },
           { name: 'zero.bin', percentage: 30, speed_bps: 0, eta_seconds: 0 },
         ],
         running_jobs: ['7'],
@@ -70,6 +71,8 @@ describe('TransfersPanel', () => {
     expect(body).toContain('unlinked.bin');
     expect(body).toContain('1.5 MiB/s');
     expect(body).toContain('~3s');
+    expect(body).toContain('~1h02');
+    expect(body).not.toContain('~3725s');
     // Zero measures render nothing rather than a fabricated rate.
     expect(body).toContain('zero.bin');
     expect(body).not.toContain('~0s');
