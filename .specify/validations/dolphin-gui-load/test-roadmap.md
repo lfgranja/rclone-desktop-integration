@@ -10,7 +10,7 @@
 | # | Ação | Resultado esperado | Automatizável |
 |---|---|---|---|
 | 1 | Build do plugin de overlay e do probe com `moc` + `g++` | `PASS build` | sim |
-| 2 | Projeção fresca com 4 entradas mapeadas + 1 fora da raiz | 6/6 mapeamentos corretos; fora da raiz não pinta | sim |
+| 2 | Projeção fresca: 5 entradas sob o demo (4 com badge esperado + 1 controle sem badge) + 1 fora da raiz | 6/6 mapeamentos corretos; fora da raiz não pinta | sim |
 | 3 | Projeção expirada (entradas presentes, TTL no passado) | 6/6 sem emblema | sim |
 | 4 | Benchmark de 100k chamadas com 4 e com 10k entradas | mediana < 100 µs/call nas duas | sim |
 | 5 | Dolphin real sob Xvfb com `QT_PLUGIN_PATH` para o plugin instalado num HOME falso; captura da janela | emblemas pintados | sim |

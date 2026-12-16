@@ -5,7 +5,7 @@
 - **Head**: checkout local `dev = 753a3d3`; `git diff dev origin/dev -- shell_integration/dolphin scripts/ci/dolphin_overlay_validate.sh` = **vazio**, então o código exercitado é idêntico ao de `origin/dev`.
 - **Ambiente**: Fedora 44 (Forty Four); Dolphin `26.12.0-1.fc44`; `kf6-kio 6.33.0-1.fc44`; Qt `6.11.3`; KF6 dev headers presentes; `xvfb-run`, `dbus-run-session`, ImageMagick (`import`/`compare`).
 - **Venue**: display virtual via `xvfb-run` (1280×800×24), Dolphin em HOME falso; a sessão Dolphin do operador em `DISPLAY=:0` não foi tocada.
-- **Log íntegro**: `/tmp/opencode/dolphin-gui-2026-12-16.log`, SHA-256 `543438328f80e641dfe19f53f3a24c2c61ebee690d3baa946ad1c79278e596a4`.
+- **Log íntegro**: `run.log` neste diretório (cópia do log original de `/tmp/opencode/dolphin-gui-2026-12-16.log`), 1562 B, SHA-256 `543438328f80e641dfe19f53f3a24c2c61ebee690d3baa946ad1c79278e596a4`.
 
 ## Saída observada (íntegra)
 
