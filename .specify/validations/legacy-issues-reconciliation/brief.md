@@ -34,3 +34,11 @@
 ## Fronteira
 
 Nenhum código muda; `pr181` segue `preserved-unmerged` (decisão do SWE, intocada); untracked do checkout principal (`-.en.vtt`, cópia do assess) preservados. Reabrir qualquer issue fechada é livre se a evidência acima estiver errada — os comentários nomeiam os caminhos para re-verificação em 1 comando.
+
+## Adendo (mesmo ciclo 198): cauda #107–#113
+
+Verificação idêntica (existência de caminho/`gh issue view`) estendida à cauda imediatamente anterior, fora do recorte inicial #114–#135:
+
+- **Fechadas (6)**: #107 (`storage/{path_validator,secure_file,file_state_store}.rs`), #108 (`http_client.rs` + `contract/` fork/upstream), #109 (`tests/contract/run_conformance.rs`+`cases.json`), #110 (`status_panel.spec.ts` existe; % não re-medida), #111 (`wire_batching_probe.rs` (probe **determinístico** de wire — sem `proptest!` e sem p95 contra VFS real, como o próprio header declara)), #113 (`commands/status.rs` async).
+- **Mantida estreitada (1)**: #112 — arquivos dedicados de integração/performance não existem; cobertura vive em unitários de degradation/status_service + e2e. Mesmo espírito do #117 mantido.
+- Saldo final **na faixa reconciliada #107–#135** (29 issues): 20 fechadas, 9 abertas (#112, #116, #117, #119, #120, #129–#132) — todas deferidas/plataforma ou reforço de teste nomeado. Fora da faixa, o repo ainda tem issues anteriores (#1–#106) não verificadas nesta reconciliação.
