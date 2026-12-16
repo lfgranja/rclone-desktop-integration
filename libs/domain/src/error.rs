@@ -145,3 +145,28 @@ pub enum DaemonError {
     #[error("daemon stop failed")]
     StopFailed,
 }
+
+/// Failures produced while driving the OAuth configuration wizard over
+/// the RC API (spec 010 tranche 2).
+///
+/// Variants carry no payload: auth URLs (which embed a session state),
+/// parameter values and daemon error text never appear in error values.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum OAuthError {
+    /// A wizard flow is already running on this client.
+    #[error("oauth wizard already running")]
+    AlreadyRunning,
+    /// No wizard flow is running on this client.
+    #[error("oauth wizard not running")]
+    NotRunning,
+    /// The daemon asked a wizard question this client cannot answer.
+    #[error("oauth wizard unsupported step")]
+    UnsupportedStep,
+    /// The daemon reported the flow running but exposed no usable
+    /// loopback authorization URL.
+    #[error("oauth authorization url unavailable")]
+    AuthUrlUnavailable,
+    /// The daemon could not be reached or answered unusably.
+    #[error("oauth wizard transport failed")]
+    Transport,
+}

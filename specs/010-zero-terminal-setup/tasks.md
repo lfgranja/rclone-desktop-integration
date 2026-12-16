@@ -17,6 +17,6 @@
 
 ## Tranche 2 — wizard OAuth guiado (ciclo seguinte)
 
-- [ ] T009 Plumbing assíncrono do wizard no cliente RC (opt `nonInteractive`/`continue`, timeout dedicado, polling `oauthstatus`, cancelamento `oauthstop`) com testes contra servidor fake local.
+- [x] T009 [EV: spike real contra rcd 1.75.2 (maquina de estados medida: perguntas pre-OAuth JSON-map, *oauth-islocal result cru "true", oauthstatus running/authUrl, oauthstop cancela e libera 53682); infra 102 testes lib + clippy; integracao http_oauth_wizard 4/4 contra fake local] Plumbing assíncrono do wizard no cliente RC (opt `nonInteractive`/`continue`, timeout dedicado, polling `oauthstatus`, cancelamento `oauthstop`) com testes contra servidor fake local.
 - [ ] T010 UI do wizard na RemoteManager (abertura de browser com permissão mínima escopada a loopback, estados ocupado/erro/abandono, fallback manual só quando 53682 bloqueado) + testes/e2e mock do fluxo por classe de provedor.
 - [ ] T011 Converge final da spec (append-only), validação FR-007/SC-005 e fechamento da tranche 2.

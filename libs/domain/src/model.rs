@@ -327,6 +327,26 @@ pub enum BindMode {
     AuthenticatedLoopback,
 }
 
+/// Observable state of an OAuth configuration wizard flow (spec 010
+/// tranche 2). `Running` may carry the loopback authorization URL the
+/// daemon exposed for the browser; it is a session value, valid only
+/// for the running flow.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum WizardStatus {
+    /// No flow is active on this client.
+    Idle,
+    /// A flow is waiting for the browser authorization to complete.
+    Running {
+        /// Loopback authorization URL, when the daemon has exposed it.
+        auth_url: Option<String>,
+    },
+    /// The flow completed and the remote was created.
+    Done,
+    /// The flow ended in failure (cancelled, refused by the provider
+    /// or abandoned); no payload detail crosses this boundary.
+    Failed,
+}
+
 /// Configuration of the rclone RC endpoint and its local exposure policy.
 ///
 /// The endpoint is kept verbatim; the domain never connects to it. `bind` and

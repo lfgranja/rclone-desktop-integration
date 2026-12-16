@@ -10,12 +10,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::io::{Read, Write};
 use std::net::{TcpStream, ToSocketAddrs};
-use std::sync::{Mutex, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use rclone_domain::{
-    CopyOutcome, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig,
-    RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
+    CopyOutcome, ManagedPath, MountEntry, OAuthError, OAuthWizard, PathStatus, RcClient, RcConfig,
+    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
+    WizardStatus,
 };
 use serde_json::Value;
 
@@ -25,6 +26,13 @@ use super::{parse_contract, RcContractConfig};
 const DEFAULT_PORT: u16 = 5572;
 const DEFAULT_PATH: &str = "/vfs/file-status";
 const IO_TIMEOUT: Duration = Duration::from_secs(5);
+/// Read timeout for the wizard's blocking `continue` call (spec 010
+/// tranche 2): the daemon holds that request open while the user
+/// authorizes in the browser, so it needs minutes, not `IO_TIMEOUT`.
+/// Cancellation via `/config/oauthstop` ends it immediately.
+const WIZARD_READ_TIMEOUT: Duration = Duration::from_secs(600);
+/// Pre-OAuth question steps driven before `*oauth-islocal` is reached.
+const WIZARD_MAX_STEPS: usize = 8;
 const BASE64_ALPHABET: &[u8; 64] =
     b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 /// Bounds for app-side copy tracking (FR-005): oldest entries evict first, so
@@ -61,6 +69,17 @@ pub struct HttpRcClient {
     /// Jobs this client stopped itself; their termination is the user's
     /// gesture, never a failure, so they settle unreported.
     stopped_jobs: Mutex<Vec<String>>,
+    /// At most one OAuth wizard flow per client instance (the daemon
+    /// keeps a singleton OAuth session); the blocking `continue` call
+    /// runs on its own thread because this transport is synchronous.
+    oauth_session: Mutex<Option<OAuthSession>>,
+}
+
+/// One running wizard flow: the shared outcome slot the background
+/// thread writes exactly once. The thread is detached (its handle is
+/// dropped at spawn), so cancellation never waits on a stuck daemon.
+struct OAuthSession {
+    result: Arc<Mutex<Option<Result<(), OAuthError>>>>,
 }
 
 /// A validated, parsed loopback endpoint.
@@ -93,10 +112,37 @@ impl HttpRcClient {
             finished_jobs: Mutex::new(Vec::new()),
             failed_jobs: Mutex::new(Vec::new()),
             stopped_jobs: Mutex::new(Vec::new()),
+            oauth_session: Mutex::new(None),
+        }
+    }
+
+    /// A fresh client sharing only endpoint, credential and contract,
+    /// for the wizard's background thread (caches stay per-instance).
+    fn detached_clone(&self) -> Self {
+        Self {
+            config: self.config.clone(),
+            credential: self.credential.clone(),
+            contract: self.contract,
+            about_cache: RwLock::new(BTreeMap::new()),
+            expire_proofs: RwLock::new(BTreeMap::new()),
+            tracked_jobs: Mutex::new(Vec::new()),
+            finished_jobs: Mutex::new(Vec::new()),
+            failed_jobs: Mutex::new(Vec::new()),
+            stopped_jobs: Mutex::new(Vec::new()),
+            oauth_session: Mutex::new(None),
         }
     }
 
     fn exchange(&self, endpoint: &Endpoint, body: &[u8]) -> Result<Vec<u8>, StatusError> {
+        self.exchange_with_timeouts(endpoint, body, IO_TIMEOUT)
+    }
+
+    fn exchange_with_timeouts(
+        &self,
+        endpoint: &Endpoint,
+        body: &[u8],
+        read_timeout: Duration,
+    ) -> Result<Vec<u8>, StatusError> {
         let address = (endpoint.connect_host.as_str(), endpoint.port)
             .to_socket_addrs()
             .ok()
@@ -105,7 +151,7 @@ impl HttpRcClient {
         let mut stream = TcpStream::connect_timeout(&address, IO_TIMEOUT)
             .map_err(|_| StatusError::Unavailable)?;
         stream
-            .set_read_timeout(Some(IO_TIMEOUT))
+            .set_read_timeout(Some(read_timeout))
             .map_err(|_| StatusError::Unavailable)?;
         stream
             .set_write_timeout(Some(IO_TIMEOUT))
@@ -174,13 +220,35 @@ impl HttpRcClient {
     /// Shared preamble of `config_request*`: endpoint validation before any
     /// socket, then the raw HTTP exchange.
     fn config_exchange(&self, path: &str, body: &[u8]) -> Result<Vec<u8>, StatusError> {
+        self.config_exchange_timed(path, body, IO_TIMEOUT)
+    }
+
+    fn config_exchange_timed(
+        &self,
+        path: &str,
+        body: &[u8],
+        read_timeout: Duration,
+    ) -> Result<Vec<u8>, StatusError> {
         self.validate()?;
         if !self.config.is_loopback() {
             return Err(invalid_config("RC endpoint must be on loopback"));
         }
         let mut endpoint = parse_endpoint(self.config.endpoint())?;
         path.clone_into(&mut endpoint.path);
-        self.exchange(&endpoint, body)
+        self.exchange_with_timeouts(&endpoint, body, read_timeout)
+    }
+
+    /// Like [`Self::config_request`] with an explicit read timeout, for
+    /// the wizard's blocking `continue` call.
+    fn config_request_timed(
+        &self,
+        path: &str,
+        body: &[u8],
+        read_timeout: Duration,
+    ) -> Result<Value, StatusError> {
+        let response = self.config_exchange_timed(path, body, read_timeout)?;
+        let body = response_body(&response)?;
+        serde_json::from_slice::<Value>(&body).map_err(|_| StatusError::Unavailable)
     }
 
     /// Refreshes the VFS directory listing for `dir` on `fs` via
@@ -655,6 +723,7 @@ impl fmt::Debug for HttpRcClient {
             .field("finished_jobs", &"<finished>")
             .field("failed_jobs", &"<failed>")
             .field("stopped_jobs", &"<stopped>")
+            .field("oauth_session", &"<session>")
             .finish()
     }
 }
@@ -1240,6 +1309,289 @@ fn base64_encode(input: &[u8]) -> String {
     encoded
 }
 
+/// Whether `url` is an authorization URL this wizard may hand to the
+/// browser: exactly the rclone loopback webserver origin. Anything else
+/// (a confused or malicious daemon answer) is refused fail-closed.
+fn valid_oauth_auth_url(url: &str) -> bool {
+    url.starts_with("http://127.0.0.1:53682/")
+}
+
+fn wizard_is_oauth_islocal_state(state: &str) -> bool {
+    state.starts_with("*oauth-islocal")
+}
+
+/// The `opt.result` answering one pre-OAuth wizard question, measured
+/// against the real daemon (spec 010 spike, 2026-12-16): ordinary
+/// questions take a JSON stringified map, while the `*oauth-islocal`
+/// state takes the bare answer `true` — a JSON map there is silently
+/// treated as a remote (headless) flow by the daemon.
+fn wizard_answer(
+    state: &str,
+    option_name: &str,
+    parameters: &BTreeMap<String, String>,
+) -> Option<String> {
+    if wizard_is_oauth_islocal_state(state) {
+        return Some("true".to_owned());
+    }
+    let value = match option_name {
+        "config_shared_client_id" => "true".to_owned(),
+        "client_id" => parameters.get("client_id").cloned().unwrap_or_default(),
+        "client_secret" => parameters.get("client_secret").cloned().unwrap_or_default(),
+        _ => return None,
+    };
+    let mut result = serde_json::Map::new();
+    result.insert(option_name.to_owned(), Value::String(value));
+    Some(Value::Object(result).to_string())
+}
+
+struct WizardStep {
+    state: String,
+    option_name: String,
+}
+
+fn parse_wizard_step(value: &Value) -> Option<WizardStep> {
+    let state = value.get("State")?.as_str()?;
+    let option_name = value
+        .get("Option")
+        .and_then(|option| option.get("Name"))
+        .and_then(Value::as_str)
+        .unwrap_or_default();
+    Some(WizardStep {
+        state: state.to_owned(),
+        option_name: option_name.to_owned(),
+    })
+}
+
+impl OAuthWizard for HttpRcClient {
+    async fn wizard_start(
+        &self,
+        name: &str,
+        remote_type: &str,
+        parameters: &BTreeMap<String, String>,
+    ) -> Result<String, OAuthError> {
+        std::future::ready(()).await;
+        {
+            let mut session = self
+                .oauth_session
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if let Some(existing) = session.as_ref() {
+                let finished = existing
+                    .result
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .is_some();
+                if !finished {
+                    return Err(OAuthError::AlreadyRunning);
+                }
+                *session = None;
+            }
+        }
+        let state = self.wizard_drive_to_oauth_do(name, remote_type, parameters)?;
+        let result_slot: Arc<Mutex<Option<Result<(), OAuthError>>>> = Arc::new(Mutex::new(None));
+        let thread_slot = Arc::clone(&result_slot);
+        let thread_client = self.detached_clone();
+        let body = serde_json::to_vec(&serde_json::json!({
+            "name": name,
+            "type": remote_type,
+            "parameters": parameters,
+            "opt": {
+                "nonInteractive": true,
+                "continue": true,
+                "state": state,
+                "result": "true",
+            },
+        }))
+        .map_err(|_| OAuthError::Transport)?;
+        drop(std::thread::spawn(move || {
+            let outcome = thread_client
+                .config_request_timed("/config/create", &body, WIZARD_READ_TIMEOUT)
+                .map(|_| ())
+                .map_err(|_| OAuthError::Transport);
+            let mut slot = thread_slot
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            *slot = Some(outcome);
+        }));
+        {
+            let mut session = self
+                .oauth_session
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            *session = Some(OAuthSession {
+                result: result_slot,
+            });
+        }
+        // The daemon exposes the auth URL via oauthstatus shortly after
+        // entering oauth-do; poll briefly instead of failing slow starts.
+        for _ in 0..10 {
+            if let Some(outcome) = self.oauth_result_peek() {
+                return match outcome {
+                    Ok(()) => Err(OAuthError::AuthUrlUnavailable),
+                    Err(error) => Err(error),
+                };
+            }
+            match self.oauth_status_url() {
+                Ok(Some(url)) => return Ok(url),
+                Ok(None) => {}
+                Err(error) => return Err(error),
+            }
+            std::thread::sleep(Duration::from_millis(500));
+        }
+        let _ = self.wizard_cancel_inner();
+        Err(OAuthError::AuthUrlUnavailable)
+    }
+
+    async fn wizard_status(&self) -> Result<WizardStatus, OAuthError> {
+        std::future::ready(()).await;
+        let has_session = {
+            let session = self
+                .oauth_session
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            session.is_some()
+        };
+        if !has_session {
+            return Ok(WizardStatus::Idle);
+        }
+        if let Some(outcome) = self.oauth_result_peek() {
+            self.oauth_session
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .take();
+            return Ok(match outcome {
+                Ok(()) => WizardStatus::Done,
+                Err(_) => WizardStatus::Failed,
+            });
+        }
+        match self.oauth_status_url()? {
+            Some(url) => Ok(WizardStatus::Running {
+                auth_url: Some(url),
+            }),
+            None => Ok(WizardStatus::Running { auth_url: None }),
+        }
+    }
+
+    async fn wizard_cancel(&self) -> Result<(), OAuthError> {
+        std::future::ready(()).await;
+        self.wizard_cancel_inner()
+    }
+}
+
+impl HttpRcClient {
+    /// Drives the pre-OAuth question loop until the daemon reaches the
+    /// `*oauth-islocal` state, answering only the measured questions.
+    /// On any unsupported step the half-created remote is deleted
+    /// best-effort so a failed start leaves no section behind.
+    fn wizard_drive_to_oauth_do(
+        &self,
+        name: &str,
+        remote_type: &str,
+        parameters: &BTreeMap<String, String>,
+    ) -> Result<String, OAuthError> {
+        let mut effective = parameters.clone();
+        // The app opens the authorization URL itself; suppress the
+        // daemon-side browser attempt so exactly one browser opens.
+        effective.insert("config_auth_no_browser".to_owned(), "true".to_owned());
+        let parameters_value: Value =
+            serde_json::to_value(&effective).map_err(|_| OAuthError::Transport)?;
+        let mut body = serde_json::to_vec(&serde_json::json!({
+            "name": name,
+            "type": remote_type,
+            "parameters": parameters_value,
+            "opt": { "nonInteractive": true },
+        }))
+        .map_err(|_| OAuthError::Transport)?;
+        let mut value = self
+            .config_request("/config/create", &body)
+            .map_err(|_| OAuthError::Transport)?;
+        for _ in 0..WIZARD_MAX_STEPS {
+            let Some(step) = parse_wizard_step(&value) else {
+                self.wizard_cleanup(name);
+                return Err(OAuthError::UnsupportedStep);
+            };
+            if wizard_is_oauth_islocal_state(&step.state) {
+                return Ok(step.state);
+            }
+            let Some(answer) = wizard_answer(&step.state, &step.option_name, parameters) else {
+                self.wizard_cleanup(name);
+                return Err(OAuthError::UnsupportedStep);
+            };
+            body = serde_json::to_vec(&serde_json::json!({
+                "name": name,
+                "type": remote_type,
+                "parameters": parameters_value,
+                "opt": {
+                    "nonInteractive": true,
+                    "continue": true,
+                    "state": step.state,
+                    "result": answer,
+                },
+            }))
+            .map_err(|_| OAuthError::Transport)?;
+            value = self
+                .config_request("/config/create", &body)
+                .map_err(|_| OAuthError::Transport)?;
+        }
+        self.wizard_cleanup(name);
+        Err(OAuthError::UnsupportedStep)
+    }
+
+    fn wizard_cleanup(&self, name: &str) {
+        if let Ok(body) = serde_json::to_vec(&serde_json::json!({ "name": name })) {
+            let _ = self.config_request("/config/delete", &body);
+        }
+    }
+
+    fn wizard_cancel_inner(&self) -> Result<(), OAuthError> {
+        let taken = {
+            let mut session = self
+                .oauth_session
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            session.take()
+        };
+        let Some(_session) = taken else {
+            return Err(OAuthError::NotRunning);
+        };
+        // The join handle drops detached: oauthstop ends the blocking
+        // call promptly, and shutdown never waits on a stuck daemon.
+        let body = serde_json::to_vec(&serde_json::json!({})).map_err(|_| OAuthError::Transport)?;
+        let _ = self.config_request("/config/oauthstop", &body);
+        Ok(())
+    }
+
+    fn oauth_result_peek(&self) -> Option<Result<(), OAuthError>> {
+        let session = self
+            .oauth_session
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let session = session.as_ref()?;
+        let slot = session
+            .result
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        slot.clone()
+    }
+
+    /// The daemon-reported authorization URL, when the flow is running
+    /// and the URL is a usable loopback origin.
+    fn oauth_status_url(&self) -> Result<Option<String>, OAuthError> {
+        let body = serde_json::to_vec(&serde_json::json!({})).map_err(|_| OAuthError::Transport)?;
+        let value = self
+            .config_request("/config/oauthstatus", &body)
+            .map_err(|_| OAuthError::Transport)?;
+        if value.get("status").and_then(Value::as_str) != Some("running") {
+            return Ok(None);
+        }
+        match value.get("authUrl").and_then(Value::as_str) {
+            Some(url) if valid_oauth_auth_url(url) => Ok(Some(url.to_owned())),
+            Some(_) => Err(OAuthError::AuthUrlUnavailable),
+            None => Ok(None),
+        }
+    }
+}
+
 #[cfg(test)]
 mod chunked_tests {
     use rclone_domain::StatusError;
@@ -1349,5 +1701,62 @@ mod chunked_tests {
         );
         client.record_expire_proof("gdrive:", true);
         assert!(client.expire_proven("gdrive:"));
+    }
+}
+
+#[cfg(test)]
+mod wizard_tests {
+    use std::collections::BTreeMap;
+
+    use super::{valid_oauth_auth_url, wizard_answer, wizard_is_oauth_islocal_state};
+
+    #[test]
+    fn auth_url_must_be_the_rclone_loopback_origin() {
+        assert!(valid_oauth_auth_url(
+            "http://127.0.0.1:53682/auth?state=abc"
+        ));
+        assert!(!valid_oauth_auth_url("http://127.0.0.1:9999/auth"));
+        assert!(!valid_oauth_auth_url("https://127.0.0.1:53682/auth"));
+        assert!(!valid_oauth_auth_url("http://8.8.8.8:53682/auth"));
+        assert!(!valid_oauth_auth_url("http://127.0.0.1:53682.evil/auth"));
+    }
+
+    #[test]
+    fn islocal_state_takes_the_bare_answer() {
+        assert!(wizard_is_oauth_islocal_state(
+            "*oauth-islocal,teamdrive,oauth,"
+        ));
+        assert!(!wizard_is_oauth_islocal_state("client_id_warning"));
+        let params = BTreeMap::new();
+        assert_eq!(
+            wizard_answer(
+                "*oauth-islocal,teamdrive,oauth,",
+                "config_is_local",
+                &params
+            ),
+            Some("true".to_owned())
+        );
+    }
+
+    #[test]
+    fn ordinary_questions_take_json_map_answers() {
+        let mut params = BTreeMap::new();
+        params.insert("client_id".to_owned(), "my-id".to_owned());
+        assert_eq!(
+            wizard_answer("client_id_warning", "config_shared_client_id", &params),
+            Some(r#"{"config_shared_client_id":"true"}"#.to_owned())
+        );
+        assert_eq!(
+            wizard_answer("client_id_set", "client_id", &params),
+            Some(r#"{"client_id":"my-id"}"#.to_owned())
+        );
+        assert_eq!(
+            wizard_answer("client_secret_set", "client_secret", &params),
+            Some(r#"{"client_secret":""}"#.to_owned())
+        );
+        assert_eq!(
+            wizard_answer("some_state", "unknown_question", &params),
+            None
+        );
     }
 }
