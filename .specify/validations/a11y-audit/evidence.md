@@ -1,7 +1,7 @@
 # Evidência — a11y-audit (002)
 
 - **Data**: 2026-12-16
-- **Head**: `origin/dev = 76143e3` (worktree `a11y-evidence`, branch `docs/203-a11y-evidence`)
+- **Head**: passos 1–2 no head `origin/dev = 76143e3` (suítes pré-existentes, código idêntico); passo 3 no head da branch `8d5a2e0` (worktree `a11y-evidence`, `docs/203-a11y-evidence`), onde o teste novo existe.
 - **Ambiente**: Fedora 44; Playwright 1.65.1; Chromium instalado em `~/.cache/ms-playwright`; dev server Vite 6.4.6 em `127.0.0.1:4173` (porta estrita, sem squatter).
 
 ## Passo 1 — contraste e axe
@@ -26,9 +26,10 @@ Cobertura: `scrollWidth <= innerWidth + 1` no painel em 320×844; nome do remote
 
 ## Passo 3 — novo teste: guia `/design-system` em 320 px
 
-Arquivo: `apps/desktop/tests/e2e/design_system.spec.ts` (novo caso). Comando:
+Arquivo: `apps/desktop/tests/e2e/design_system.spec.ts` (novo caso). Comando e saída:
 
 ```text
+$ npm --prefix apps/desktop run test:e2e -- tests/e2e/design_system.spec.ts -g 'design-system route has no horizontal overflow'
 1 passed (53.1s)  design-system route has no horizontal overflow at 320px
 ```
 
