@@ -1,3 +1,9 @@
+## 2026-12-16 — probe de nuvem real (005/006)
+
+- **Evidência `[EV]`**: `onedrive:` acessível (`rclone lsd` exit 0; `about` = 1,005 TiB total / 102,9 GiB usados) e montável read-only com RC (`rclone mount ... --read-only --rc`; root listado), no host (rclone 1.75.2) e também com o pin do produto 1.76.1 (zip oficial, SHA-256 `76e009a1…` conferido contra `libs/infra/src/rc/provision.rs`). Nada foi escrito; mounts desfeitos com `fusermount -u`.
+- **Bloqueio `[NV]`**: `/vfs/file-status` responde 404 "couldn't find method" no stock; `rc/list` mostra 7 métodos VFS e nenhum de status, no 1.75.2 e no 1.76.1. O endpoint é do fork do rclone, cujo binário não existe neste host → cenário do produto BLOCKED até o SWE fornecer o fork (ou aceitar a parte read-only como fechamento parcial).
+- **Delta**: "remote de nuvem real" deixa de ser totalmente `[NV]` (acesso + mount read-only provados); a consulta de status do produto permanece `[NV]`. R4 não é inferido.
+
 ## 2026-12-16 — sessão Orca real na 002 (a11y)
 
 - **Evidência `[EV]`**: app em `e024df6` no Chrome 159, sessão real do SWE (Wayland/KDE; Chrome em XWayland `:0`, consentida), Orca 50.3 com `--debug-file`, 16 paradas de Tab via Playwright/CDP no `/?mock=1`. Anúncios corretos de marcos (navegação, conteúdo principal, cabeçalho, painel, complementar, formulário, lista) e controles (tema, Atualizar, filtros com estado pressionado, Ping, remotes, campos e botões; "Pular" é a dispensa do OverlaySetup, o skip link não foi alcançado). O SWE julgou compreensível. Registro no Passo 4b de `.specify/validations/a11y-audit/evidence.md`.
