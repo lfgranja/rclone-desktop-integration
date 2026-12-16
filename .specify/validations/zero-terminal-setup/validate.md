@@ -1,6 +1,6 @@
-# Validate: zero-terminal-setup (010) — tranche 1
+# Validate: zero-terminal-setup (010) — tranches 1+2
 
-**Veredito**: aprovado para a tranche 1 · **Data**: 2026-12-15 · **Aprovado por**: orquestrador do ciclo 196 (autor) — revisão independente via ACR no PR (par autor→revisor registrado no ledger/PR)
+**Veredito**: aprovado para as tranches 1+2 · **Data**: 2026-12-15 · **Aprovado por**: orquestrador do ciclo 196 (autor) — revisão independente via ACR no PR (par autor→revisor registrado no ledger/PR)
 
 ## Critérios
 
@@ -10,7 +10,7 @@
 | SC-002 falhas nomeadas cobertas por teste | PASS | `evidence.md` passos 3/4/5: checksum divergente rejeita, no-clobber preserva bytes, precondições do daemon testadas, codes fechados na API/store; sessão-hook de parada testado por unidade (flag) + stop limpo no spike |
 | SC-003 zero segredo em payload/UI/log/argv/env | PASS | `evidence.md` passo 8 (greps): segredo só em arquivos `0600`; DTOs `{ok, code}`; erros de domínio sem payload |
 | SC-004 sem regressão + axe | PASS | `evidence.md` passos 2–7: domínio/infra/crate Tauri/front verdes; caminho pronto com env presente inalterado; axe 0 violações na superfície nova |
-| SC-005 wizard OAuth *(tranche 2)* | PENDENTE por desenho | T009–T011 em ciclo seguinte sob esta spec; `converge.md` registra a fronteira |
+| SC-005 wizard OAuth sem terminal nem colar segredo | PASS-mock/fake + spike real até a borda do browser | `evidence.md` linhas tranche 2: spike contra `rcd` real (estados medidos, `oauthstop` libera 53682), fake-server 4/4 no infra, e2e mock GUI-only; login real com provedor segue `[NV]` |
 
 ## Residuais `[NV]` aceitos
 

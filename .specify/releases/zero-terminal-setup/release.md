@@ -1,6 +1,6 @@
-# Release: zero-terminal-setup (010, tranche 1) — sem bump nesta leva
+# Release: zero-terminal-setup (010, tranches 1+2) — sem bump nesta leva
 
-**Data**: 2026-12-15 · **Pré-requisito R4**: `.specify/validations/zero-terminal-setup/validate.md` aprovado (2026-12-15)
+**Data**: 2026-12-15 (tranche 1) · 2026-12-16 (tranche 2) · **Pré-requisito R4**: `.specify/validations/zero-terminal-setup/validate.md` aprovado para as duas tranches
 
 ## Versão
 
@@ -15,7 +15,8 @@
 
 ## Ligação FR/T/bug
 
-- FR-001…FR-006 + FR-008 (tranche 1) de `specs/010-zero-terminal-setup/spec.md`, tasks T001–T008 → issues R6 #610 (T001), #611 (T002), #612 (T003), #613 (T004), #614 (T005), #615 (T006), #616 (T007), #617 (T008). T009–T011 (wizard OAuth, tranche 2) → #618, #619, #620.
+- FR-001…FR-006 + FR-008 (tranche 1) de `specs/010-zero-terminal-setup/spec.md`, tasks T001–T008 → issues R6 #610 (T001), #611 (T002), #612 (T003), #613 (T004), #614 (T005), #615 (T006), #616 (T007), #617 (T008).
+- FR-007 (tranche 2, wizard OAuth): tasks T009–T011 → issues R6 #618 (T009), #619 (T010), #620 (T011). O que muda para o usuário na tranche 2: criar remote OAuth (Drive, OneDrive, Dropbox, pCloud, Box) pelo assistente guiado — o browser abre na autorização do provedor e o remote aparece criado, sem terminal e sem colar token; provedores de credencial seguem o formulário de parâmetros já existente.
 
 ## Rollback
 

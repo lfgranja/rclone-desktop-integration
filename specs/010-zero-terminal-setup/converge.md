@@ -36,3 +36,10 @@ Elevação GUI (`pkexec`/sudo), binário embutido/sidecar, leitura/parse de `rcl
 - **Advisory 2**: SC-001 consta como PASS-mock + spike real (parcial), não como first-run ponta-a-ponta provado (download/WebKit `[NV]`).
 - **Advisory 9**: contrato derivado é heurística por **presença** do executável per-user (não prova de que é o pin); degradação honesta, env presente sempre manda.
 - Advisories 3–8 endereçados no código: `stop` distingue `not_running` e propaga `systemd_unavailable`; `start` prova `is-active` por poll curto; download/extração com teto real de leitura e temp `create_new`; `rcd.env` removido no stop; guards de newline/caminho absoluto em unit/envfile.
+
+## Tranche 2 (2026-12-15) — wizard OAuth guiado (T009–T011)
+
+- FR-007 implementada: plumbing assíncrono no cliente RC (T009 — `create` com `opt`, loop de perguntas medido no spike, `continue` bloqueante em thread com timeout dedicado, polling `oauthstatus`, cancelamento `oauthstop` com cleanup do remote parcial), bridge (comandos `oauth_wizard_*` + `open_oauth_url` só no modo pronto, URL validada à origem loopback 53682 e abertura por argv fixo sem shell) e UI na RemoteManager (T010 — cartão por classe de provedor com pré-condições nomeadas, estados ocupado/erro/abandono, fallback manual só como saída nomeada quando 53682 está bloqueado).
+- O spike contra `rcd` real (1.75.2) mediu o formato exato de `result` por estado — mapa JSON nas perguntas comuns, **string crua** no `*oauth-islocal` — e o `invalid_client` do Google com `client_id` vazio (pré-condição do Drive virou texto de UI). Log completo em `.specify/validations/zero-terminal-setup/wizard-spike-log.md`.
+- Desvios registrados: abertura do browser por `xdg-open` filho do bridge com URL validada em vez do plugin opener do Tauri (menos superfície/deps; a permissão mínima loopback continua enforced por validação no Rust); perguntas fora do conjunto medido falham fechadas com `unsupported_step` + delete do remote parcial.
+- SC-005: PASS-mock/fake + spike real até a borda do browser; login ponta-a-ponta com provedor real segue `[NV]` (exige conta/client do operador).
