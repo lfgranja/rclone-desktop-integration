@@ -204,7 +204,47 @@ async fn start_daemon_impl() -> SetupActionDto {
         return action(false, "io_failed");
     };
     let supervisor = SystemdUserDaemon::new(binary, root, endpoint);
-    start_supervised_with(&supervisor).await
+    let result = start_supervised_with(&supervisor).await;
+    if result.ok {
+        // FR-004: closing the app window stops the daemon this
+        // session started (see stop_daemon_started_this_session).
+        // An adopted daemon never sets this flag.
+        mark_session_daemon_started();
+    }
+    result
+}
+
+/// Whether this app session started the supervised daemon and has not
+/// stopped it since (FR-004). Process-local by design: adoption of a
+/// manual daemon never sets it.
+static SESSION_DAEMON_STARTED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+fn mark_session_daemon_started() {
+    SESSION_DAEMON_STARTED.store(true, std::sync::atomic::Ordering::SeqCst);
+}
+
+fn clear_session_daemon_started() {
+    SESSION_DAEMON_STARTED.store(false, std::sync::atomic::Ordering::SeqCst);
+}
+
+fn take_session_daemon_started() -> bool {
+    SESSION_DAEMON_STARTED.swap(false, std::sync::atomic::Ordering::SeqCst)
+}
+
+/// Stops the supervised daemon iff this session started it. Called by
+/// the window-close hook in both startup modes; a no-op otherwise, so
+/// a manual or adopted daemon is never stopped by app shutdown.
+pub fn stop_daemon_started_this_session() {
+    if !take_session_daemon_started() {
+        return;
+    }
+    let supervisor = SystemdUserDaemon::new(
+        find_binary().unwrap_or_else(|| PathBuf::from("rclone")),
+        effective_credential_root().unwrap_or_default(),
+        current_endpoint(),
+    );
+    let _ = crate::state::block_on_poll(supervisor.stop());
 }
 
 fn daemon_start_precondition(
@@ -252,10 +292,20 @@ async fn stop_daemon_impl() -> SetupActionDto {
         effective_credential_root().unwrap_or_default(),
         current_endpoint(),
     );
-    stop_supervised_with(&supervisor).await
+    let result = stop_supervised_with(&supervisor).await;
+    if result.ok {
+        clear_session_daemon_started();
+    }
+    result
 }
 
 async fn stop_supervised_with<S: DaemonSupervisor + ?Sized>(supervisor: &S) -> SetupActionDto {
+    // Honest idempotence: when no supervised daemon is running there
+    // was nothing to stop — report that instead of a false "stopped"
+    // (an adopted manual daemon on the port stays untouched).
+    if !supervisor.is_running().await {
+        return action(true, "not_running");
+    }
     match supervisor.stop().await {
         Ok(()) => action(true, "stopped"),
         Err(error) => action(false, daemon_code(&error)),
@@ -579,6 +629,7 @@ mod tests {
     struct FakeDaemon {
         start: Result<(), DaemonError>,
         stop: Result<(), DaemonError>,
+        running: bool,
     }
 
     impl rclone_domain::DaemonSupervisor for FakeDaemon {
@@ -593,7 +644,7 @@ mod tests {
         }
 
         fn is_running(&self) -> impl std::future::Future<Output = bool> + Send {
-            std::future::ready(false)
+            std::future::ready(self.running)
         }
     }
 
@@ -604,6 +655,7 @@ mod tests {
         let ok = FakeDaemon {
             start: Ok(()),
             stop: Ok(()),
+            running: true,
         };
         assert_eq!(
             block_on_poll(start_supervised_with(&ok)),
@@ -622,6 +674,7 @@ mod tests {
         let failing = FakeDaemon {
             start: Err(DaemonError::SystemdUnavailable),
             stop: Err(DaemonError::StopFailed),
+            running: true,
         };
         assert_eq!(
             block_on_poll(start_supervised_with(&failing)),
@@ -637,6 +690,32 @@ mod tests {
                 code: "stop_failed"
             }
         );
+        let idle = FakeDaemon {
+            start: Ok(()),
+            stop: Ok(()),
+            running: false,
+        };
+        assert_eq!(
+            block_on_poll(stop_supervised_with(&idle)),
+            SetupActionDto {
+                ok: true,
+                code: "not_running"
+            },
+            "stopping an idle supervisor must not claim a daemon was stopped"
+        );
+    }
+
+    #[test]
+    fn session_daemon_flag_marks_and_clears() {
+        // Single test touching the process-local flag; take() resets
+        // it so order against other tests cannot leak state.
+        assert!(!take_session_daemon_started());
+        mark_session_daemon_started();
+        assert!(take_session_daemon_started());
+        assert!(!take_session_daemon_started());
+        mark_session_daemon_started();
+        clear_session_daemon_started();
+        assert!(!take_session_daemon_started());
     }
 
     #[test]

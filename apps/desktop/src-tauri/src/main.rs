@@ -29,7 +29,7 @@ use commands::remotes::{
 };
 use commands::setup::{
     endpoint_ready, setup_diagnostics, setup_generate_credential, setup_provision_binary,
-    setup_start_daemon, setup_stop_daemon,
+    setup_start_daemon, setup_stop_daemon, stop_daemon_started_this_session,
 };
 use commands::status::{discover_paths, query_status};
 use state::{
@@ -99,6 +99,11 @@ fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
     .with_mount_root(PathBuf::from(mount_root));
     tauri::Builder::default()
         .manage(state)
+        .on_window_event(|_window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                stop_daemon_started_this_session();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             setup_diagnostics,
             setup_generate_credential,
@@ -198,6 +203,11 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     tauri::Builder::default()
         .manage(state)
+        .on_window_event(|_window, event| {
+            if matches!(event, tauri::WindowEvent::Destroyed) {
+                stop_daemon_started_this_session();
+            }
+        })
         .invoke_handler(tauri::generate_handler![
             query_status,
             discover_paths,

@@ -24,6 +24,7 @@ pub const PINNED_SHA256: &str = "76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4
 const DOWNLOAD_URL: &str = "https://downloads.rclone.org/v1.76.1/rclone-v1.76.1-linux-amd64.zip";
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(180);
 const MAX_BINARY_BYTES: u64 = 512 * 1024 * 1024;
+const MAX_ZIP_BYTES: u64 = 256 * 1024 * 1024;
 
 /// The per-user binary path: `$HOME/.local/bin/rclone`.
 #[must_use]
@@ -135,9 +136,17 @@ pub fn extract_binary(zip_bytes: &[u8]) -> Result<Vec<u8>, ProvisionError> {
             let capacity =
                 usize::try_from(entry.size()).map_err(|_| ProvisionError::ExtractFailed)?;
             let mut out = Vec::with_capacity(capacity);
+            // The header size is only a claim: cap the real read too.
             entry
+                .by_ref()
+                .take(MAX_BINARY_BYTES + 1)
                 .read_to_end(&mut out)
                 .map_err(|_| ProvisionError::ExtractFailed)?;
+            if u64::try_from(out.len()).map_err(|_| ProvisionError::ExtractFailed)?
+                > MAX_BINARY_BYTES
+            {
+                return Err(ProvisionError::ExtractFailed);
+            }
             return Ok(out);
         }
     }
@@ -204,9 +213,17 @@ fn provision_into(dest_dir: &Path) -> Result<PathBuf, ProvisionError> {
     if !response.status().is_success() {
         return Err(ProvisionError::DownloadFailed);
     }
-    let zip_bytes = response
-        .bytes()
+    // Cap the download itself: the pinned zip is ~32 MiB, so anything
+    // near the cap is not the pinned artifact. Hash verification over
+    // the capped bytes still runs before extraction.
+    let mut zip_bytes = Vec::new();
+    response
+        .take(MAX_ZIP_BYTES + 1)
+        .read_to_end(&mut zip_bytes)
         .map_err(|_| ProvisionError::DownloadFailed)?;
+    if u64::try_from(zip_bytes.len()).map_err(|_| ProvisionError::DownloadFailed)? > MAX_ZIP_BYTES {
+        return Err(ProvisionError::DownloadFailed);
+    }
     if !verify_sha256(&zip_bytes, PINNED_SHA256) {
         return Err(ProvisionError::ChecksumMismatch);
     }
@@ -216,7 +233,17 @@ fn provision_into(dest_dir: &Path) -> Result<PathBuf, ProvisionError> {
     let dest = dest_dir.join("rclone");
     let temp = dest_dir.join(format!(".rclone.tmp.{}", std::process::id()));
     let install = (|| -> Result<(), ProvisionError> {
-        std::fs::write(&temp, &binary).map_err(|_| ProvisionError::IoFailed)?;
+        // create_new (0600 by umask default-safe open below): never
+        // follow a pre-planted symlink at the temp path.
+        let mut options = std::fs::OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            options.mode(0o600);
+        }
+        let mut file = options.open(&temp).map_err(|_| ProvisionError::IoFailed)?;
+        std::io::Write::write_all(&mut file, &binary).map_err(|_| ProvisionError::IoFailed)?;
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

@@ -122,6 +122,7 @@ const OK_ACTION_CODES = new Set([
   'started',
   'adopted',
   'stopped',
+  'not_running',
 ]);
 
 /** Codes the bridge may return with `ok: false` (spec 010). */

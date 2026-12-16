@@ -168,9 +168,10 @@ export class MockSetupClient implements SetupClient {
 
   async stopDaemon(): Promise<SetupAction> {
     this.#guardAction();
-    if (this.#statusOf('daemon_port') === 'accepting') {
-      this.#setStatus('daemon_port', 'refused');
+    if (this.#statusOf('daemon_port') !== 'accepting') {
+      return { ok: true, code: 'not_running' };
     }
+    this.#setStatus('daemon_port', 'refused');
     return { ok: true, code: 'stopped' };
   }
 }

@@ -34,6 +34,14 @@ describe('setup store actions (spec 010)', () => {
     expect(store.action).toBeNull();
   });
 
+  it('reports not_running instead of a false stopped when idle', async () => {
+    const store = createSetupStore(new MockSetupClient(false));
+    await store.refresh();
+
+    expect(await store.stopDaemon()).toEqual({ ok: true, code: 'not_running' });
+    expect(store.actionError).toBeNull();
+  });
+
   it('surfaces the start precondition order of the bridge', async () => {
     const store = createSetupStore(new MockSetupClient(false));
     await store.refresh();
