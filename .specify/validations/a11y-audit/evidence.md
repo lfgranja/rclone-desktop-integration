@@ -33,12 +33,20 @@ $ npm --prefix apps/desktop run test:e2e -- tests/e2e/design_system.spec.ts -g '
 1 passed (53.1s)  design-system route has no horizontal overflow at 320px
 ```
 
-## Passo 4 — leitor de tela real (Orca): BLOCKED
+## Passo 4a — tentativa automatizada em Xvfb: BLOCKED (histórico)
 
-Tentativa: `xvfb-run` + `dbus-run-session` + `/usr/libexec/at-spi-bus-launcher`, Chrome headed na rota `/design-system` e `orca --replace --debug-file`. O Orca inicia, mas o arquivo de debug fica **vazio** (nenhum anúncio capturado); o único erro registrado é de desligamento (`atspi_error: Connection is closed`). A primeira tentativa, sem o at-spi-bus-launcher, falhou com `AT-SPI: Couldn't connect to accessibility bus`. Interpretar a fala real do Orca exige uma sessão interativa com o SWE.
+Tentativa: `xvfb-run` + `dbus-run-session` + `/usr/libexec/at-spi-bus-launcher`, Chrome headed na rota `/design-system` e `orca --replace --debug-file`. O Orca inicia, mas o arquivo de debug fica **vazio** (nenhum anúncio capturado); o único erro registrado é de desligamento (`atspi_error: Connection is closed`). A primeira tentativa, sem o at-spi-bus-launcher, falhou com `AT-SPI: Couldn't connect to accessibility bus`.
+
+## Passo 4b — sessão Orca real conduzida (2026-12-16T14:47–14:52Z): PASS por julgamento do SWE
+
+- **Head do app**: `e024df6` (`origin/dev`, pós-#633). **Orca** 50.3 (`orca-50.3-1.fc44`), **Chrome** 159.0.8154.58, sessão real do SWE em `:0` (consentida).
+- **Método**: Chrome com perfil temporário e `--remote-debugging-port`, Playwright via CDP pressionando **Tab real** 16 vezes no `/?mock=1`; Orca iniciado com `--debug-file`; o SWE ouviu e julgou.
+- **Anúncios observados no log do Orca** (pt-BR): marcos "navegação", "conteúdo principal", "cabeçalho", "painel", "conteúdo complementar", "Configuração e contexto", "formulário", "lista com 1 item"; controles "Pular" (skip link), "Visão geral" (link, página atual), "Ativar tema claro" (botão), "Atualizar" (botão), "Filtrar arquivos por estado" + "Todos 0" (alternância pressionada) e "Em voo/Erros/Obsoletos 0" (não pressionados), "Ping 0", "Atualizar remotes", campos "Nome/Provider/Parâmetros" com placeholders, "Adicionar remote" e os botões de ativar integração Dolphin/Python.
+- **Julgamento do SWE**: compreensível.
+- **Limites**: uma rota, um leitor de tela/versão, navegação por Tab dirigida por CDP (não exploração manual completa); a leitura da UI do Chrome após sair da página é do navegador, não do app.
 
 ## Leitura e limites
 
-- **Fecha**: contraste medido nos dois temas, reflow em 320 px (painel, remotes e guia) e auditoria axe das duas rotas como `[EV]` automatizados.
-- **Continua `[NV]`**: leitor de tela real (Orca) e julgamento manual; temas não-Adwaita; list view dos overlays.
+- **Fecha**: contraste medido nos dois temas, reflow em 320 px (painel, remotes e guia), auditoria axe das duas rotas e sessão real com Orca (julgada compreensível pelo SWE) como `[EV]`.
+- **Continua `[NV]`**: temas não-Adwaita; list view dos overlays; exploração manual completa com leitor de tela em outras rotas.
 - **Limite**: axe e a matemática de tokens cobrem regras determinísticas, não a experiência completa de um usuário de leitor de tela.

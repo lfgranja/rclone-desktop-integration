@@ -1,3 +1,8 @@
+## 2026-12-16 — sessão Orca real na 002 (a11y)
+
+- **Evidência `[EV]`**: app em `e024df6` no Chrome 159, sessão real do SWE (`:0`, consentida), Orca 50.3 com `--debug-file`, 16 paradas de Tab via Playwright/CDP no `/?mock=1`. Anúncios corretos de marcos (navegação, conteúdo principal, cabeçalho, painel, complementar, formulário, lista) e controles (skip link, tema, Atualizar, filtros com estado pressionado, Ping, remotes, campos e botões). O SWE julgou compreensível. Registro no Passo 4b de `.specify/validations/a11y-audit/evidence.md`.
+- **Delta**: o último `[NV]` de a11y da 002 vira `[EV]` com limites (uma rota, uma versão, Tab dirigido por CDP); exploração manual completa, temas não-Adwaita e list view seguem `[NV]`. R4 não é inferido.
+
 ## 2026-12-16 — ciclo 203: auditoria de a11y mensurável (002)
 
 - **Evidência `[EV]`**: nos heads `origin/dev = 76143e3` (passos 1–2) e `8d5a2e0` (passo 3, teste novo), `contrast.spec.ts` + `accessibility.spec.ts` = 12/12 PASS (contraste AA dos tokens nos dois temas; axe zero violações no painel mock e em `/design-system`); testes de 320 px existentes = 2/2 PASS (painel e remotes); novo teste `design-system route has no horizontal overflow at 320px` PASS (adicionado em `apps/desktop/tests/e2e/design_system.spec.ts`). Registro completo em `.specify/validations/a11y-audit/`.
