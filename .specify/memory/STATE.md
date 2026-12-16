@@ -1,3 +1,9 @@
+## 2026-12-16 — ciclo 200: conclusão do inventário legado (#1–#106)
+
+- **Release verificada `[EV]`**: promoção `0.0.11-alpha` mergeada pelo SWE (PR #630 → `26a99f1`); `release.yml` success (run 49778926686) com tag `v0.0.11-alpha` e assets `.deb` (4.579.158 B) + `.rpm` (4.584.404 B) publicados.
+- **Reconciliação `[EV]`**: as 74 issues da faixa #1–#106 conferidas contra `origin/dev` (caminhos + corpos). **61 fechadas** com evidência por issue — série T001–T009 shipped, empacotamento/extensões/testes entregues sob layouts shipped, bloco uv/Poetry/PyPI superseded pela árvore Tier D, duplicatas com ponteiro (#69/#80→#90, #79→#67). **13 mantidas estreitadas** com comentário datado (Win/mac #67/#93, plugins genéricos #90, CI #51/#55/#56, analytics #66, guarda-chuvas #61/#32/#33/#68, docs #25, selective-sync #5).
+- **Saldo**: tracker com 22 abertas no total — todas deferidas (plataforma/decisão SWE) ou reforço nomeado; o dever de classificação de inventário (§3.2) iniciado no ciclo 198 está concluído. Sem ciclo autônomo novo até gatilho real (Anexo F): candidatos restantes são decisões do SWE (R4, `pr181`, plataformas) ou reforços nomeados (#112/#117).
+
 ## 2026-12-16 — ciclo 199: preparação da promoção 0.0.11-alpha
 
 - **Topologia `[EV]`**: `origin/main` não era ancestral de `origin/dev` após o merge humano de #609 → reconciliação `main→dev` (PR #627, merge `8c4f304`, diff de conteúdo vazio, ACR correct, CI verde) restaurou a ancestralidade antes do bump (procedimento do repo).
