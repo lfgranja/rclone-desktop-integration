@@ -1,3 +1,9 @@
+## 2026-12-16 — ciclo 203: auditoria de a11y mensurável (002)
+
+- **Evidência `[EV]`**: nos heads `origin/dev = 76143e3` (passos 1–2) e `8d5a2e0` (passo 3, teste novo), `contrast.spec.ts` + `accessibility.spec.ts` = 12/12 PASS (contraste AA dos tokens nos dois temas; axe zero violações no painel mock e em `/design-system`); testes de 320 px existentes = 2/2 PASS (painel e remotes); novo teste `design-system route has no horizontal overflow at 320px` PASS (adicionado em `apps/desktop/tests/e2e/design_system.spec.ts`). Registro completo em `.specify/validations/a11y-audit/`.
+- **Leitor de tela real**: BLOCKED na tentativa automatizada (Orca sob Xvfb + dbus + at-spi inicia, mas o `--debug-file` fica vazio; só erro de desligamento). Interpretar a fala exige sessão interativa do SWE.
+- **Delta**: contraste medido, reflow em 320 px e axe das duas rotas passam a `[EV]`; leitor de tela real, temas não-Adwaita e list view seguem `[NV]`. R4 não é inferido (política evidence-first do SWE, 2026-12-16).
+
 ## 2026-12-16 — evidência de carga do Dolphin em janela GUI real (dolphin-gui-load)
 
 - **Evidência `[EV]`**: `scripts/ci/dolphin_overlay_validate.sh --gui` PASS neste host (Fedora 44; Dolphin 26.12.0; kf6-kio 6.33.0; Qt 6.11.3): build OK, mapeamento fresco 6/6 (incluindo path fora da raiz sem emblema), expirada 6/6, benchmark 0,63 µs/call (4 entradas) vs 0,69 µs/call (10k) e GUI real sob Xvfb com `control diff: 0` / `expired diff: 487.661` (Dolphin pinta e limpa os emblemas). Log completo e SHA-256 em `.specify/validations/dolphin-gui-load/evidence.md`.

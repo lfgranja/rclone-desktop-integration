@@ -49,7 +49,8 @@ Um produto vizinho não poderia copiar isso sem abrir mão da fonte de verdade n
 
 - `[EV]` Sem novas dependências, sem Tailwind, sem mudanças de backend/RC/contrato de status nesta feature.
 - `[EV]` Nenhuma persistência de estado operacional; apenas a preferência de tema em `localStorage`.
-- `[NV]` Contraste medido e comportamento em 320 px ainda não foram formalmente auditados; capturas em 1440/390 já existem.
+- `[EV]` Contraste de tokens medido nos dois temas, axe sem violações e reflow em 320 px no painel, remotes e guia `/design-system` cobertos por testes e2e (2026-12-16; `.specify/validations/a11y-audit/`); capturas em 1440/390 já existem.
+- `[NV]` Leitor de tela real ainda não observado.
 - `[NV]` As fontes Noto podem não estar instaladas; o fallback do sistema altera métricas.
 - `[INF]` Não há autenticação de usuário nesta superfície; o acesso ao RC é responsabilidade da camada existente.
 
@@ -80,4 +81,5 @@ Um produto vizinho não poderia copiar isso sem abrir mão da fonte de verdade n
 
 - `[EV]` Meta: **WCAG 2.2 AA**, alvos mínimos de 44 px, foco visível, HTML semântico, headings em ordem, landmarks nomeados, skip link, nomes acessíveis em botões de ícone e ícones decorativos ocultos.
 - `[EV]` `prefers-reduced-motion` reduz animações/transições a 1 ms.
-- `[NV]` Contraste medido, testes com leitor de tela e comportamento em 320 px ainda não foram observados; a conformidade é requisito e pendência de verificação, não um resultado declarado.
+- `[EV]` Contraste medido (2 temas), axe e 320 px no painel, remotes e guia cobertos por testes e2e desde 2026-12-16.
+- `[NV]` Testes com leitor de tela real: a conformidade é requisito e pendência de verificação, não um resultado declarado.
