@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>Provisionamento do daemon do fork (ciclo 211)</title>
+<style>
+  :root {
+    --brand: #0077B6;
+    --brand-light: #38BDF8;
+    --accent: #F77F00;
+    --bg: #0B1220;
+    --panel: #111C2E;
+    --line: #23324A;
+    --text: #E6EDF7;
+    --muted: #93A4BC;
+    --ok: #34D399;
+    --hold: #FBBF24;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1400px; height: 900px; background: var(--bg); color: var(--text);
+    font-family: system-ui, "Noto Sans", "DejaVu Sans", sans-serif;
+    padding: 40px 52px; display: flex; flex-direction: column; gap: 22px;
+  }
+  header { display: flex; align-items: center; gap: 20px; }
+  header img { height: 44px; }
+  h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.4px; }
+  .sub { color: var(--muted); font-size: 15px; margin-top: 3px; }
+  .date { margin-left: auto; color: var(--muted); font-size: 14px; text-align: right; }
+  .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 22px; flex: 1; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px 22px; }
+  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: 1.3px; color: var(--brand-light); margin-bottom: 14px; }
+  .flow { display: flex; flex-direction: column; gap: 7px; }
+  .step { border: 1px solid var(--line); border-radius: 10px; padding: 9px 13px; background: #0E1726; }
+  .step b { display: block; font-size: 14px; }
+  .step span { color: var(--muted); font-size: 12px; }
+  .step.decision { border-color: rgba(56,189,248,.5); }
+  .step.install { border-color: rgba(52,211,153,.5); }
+  .arrow { text-align: center; color: var(--brand-light); font-size: 15px; line-height: 8px; }
+  .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pill { border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .pill.ok { background: rgba(52,211,153,.14); color: var(--ok); border: 1px solid rgba(52,211,153,.35); }
+  .pill.hold { background: rgba(251,191,36,.12); color: var(--hold); border: 1px solid rgba(251,191,36,.35); }
+  .pin { margin-top: 12px; border-left: 3px solid var(--accent); padding: 9px 12px; background: #141E30; border-radius: 0 8px 8px 0; font-size: 12px; color: var(--muted); }
+  .pin code { color: var(--text); font-family: "DejaVu Sans Mono", monospace; font-size: 11px; word-break: break-all; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 1px; padding: 0 8px 8px; }
+  td { padding: 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  td.k { font-family: "DejaVu Sans Mono", monospace; font-size: 12px; white-space: nowrap; }
+  .big { font-size: 15px; }
+  footer { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+  footer b { color: var(--text); }
+</style>
+</head>
+<body>
+  <header>
+    <img src="../mdmv-logo-white.svg" alt="MDMV" />
+    <div>
+      <h1>Provisionamento do daemon do fork</h1>
+      <div class="sub">Setup zero-terminal instala o rclone com status por arquivo · ciclo 211</div>
+    </div>
+    <div class="date">rclone-desktop-integration<br />2026-12-17</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>Fluxo de ensure_binary</h2>
+      <div class="flow">
+        <div class="step"><b>setup_provision_binary</b><span>ação do painel (spec 010)</span></div>
+        <div class="arrow">▼</div>
+        <div class="step decision"><b>Já existe binário utilizável?</b><span>per-user primeiro, depois PATH</span></div>
+        <div class="branch">
+          <div class="step"><b>Sim → usa</b><span>nunca substitui (fallback explícito)</span></div>
+          <div class="step"><b>Não → provisiona</b><span>arquitetura x86_64 only</span></div>
+        </div>
+        <div class="arrow">▼</div>
+        <div class="step"><b>Download pinado</b><span>release pública do fork MDMV</span></div>
+        <div class="arrow">▼</div>
+        <div class="step"><b>Verifica SHA-256</b><span>checksum commitado; nunca buscado em runtime</span></div>
+        <div class="arrow">▼</div>
+        <div class="step"><b>Extrai o ELF e instala</b><span>~/.local/bin/rclone · temp 0600 → rename atômico · 0755</span></div>
+        <div class="arrow">▼</div>
+        <div class="step install"><b>Daemon com /vfs/file-status</b><span>painel e overlays recebem estado por arquivo</span></div>
+      </div>
+      <div class="pin">
+        Pin atual: <code>v1.76.0-beta.10544.45a804510.001-vfs-file-status</code><br />
+        ZIP SHA-256: <code>7248173a06fc5bd455168f003f884f0fc64ae6e318c984069d8ae19c612358c9</code>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Por que o fork é o padrão</h2>
+      <table>
+        <thead><tr><th>Superfície</th><th>rclone stock</th><th>fork MDMV</th></tr></thead>
+        <tbody>
+          <tr><td class="k">vfs/file-status</td><td><span class="pill hold">method not found</span></td><td><span class="pill ok">responde</span></td></tr>
+          <tr><td class="k">status por arquivo</td><td><span class="pill hold">ausente</span></td><td><span class="pill ok">local/upload/bytes</span></td></tr>
+          <tr><td class="k">painel + overlays</td><td><span class="pill hold">Unavailable</span></td><td><span class="pill ok">estado canônico</span></td></tr>
+          <tr><td class="k">SHA-256 pinado</td><td>—</td><td><span class="pill ok">verificado</span></td></tr>
+        </tbody>
+      </table>
+      <div class="pin" style="margin-top:16px">
+        <b>Regra de segurança:</b> o binário é verificado contra o hash commitado antes de qualquer extração;
+        um arquivo adulterado falha com <code>ChecksumMismatch</code> e nada é instalado.
+      </div>
+      <div class="pin" style="margin-top:10px">
+        <b>Limite declarado:</b> o asset cobre linux/amd64; arquiteturas não publicadas retornam
+        <code>UnsupportedArch</code>.
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span><b>Fonte:</b> github.com/lfgranja/rclone/releases/tag/v1.76.0-beta.10544.45a804510.001-vfs-file-status</span>
+    <span>MDMV · rclone-desktop-integration</span>
+  </footer>
+</body>
+</html>
