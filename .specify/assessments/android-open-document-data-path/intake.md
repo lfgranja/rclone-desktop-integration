@@ -16,8 +16,8 @@
   `needs-clarification` como veredito; usar pesquisa em várias línguas e subagentes; permitir as
   URLs de pesquisa necessárias; decidir com motivos.
 - **Captura (estado do material)**: o texto do prompt colado está **truncado** no fim
-  (termina em "Exit por NC bloqueante: NC"); os arquivos remetidos
-  (`.omp/commands/speckit.assess.*.md`, `PROMPT_INTAKE.md`) não existem neste repositório.
+  (termina em "Exit por NC bloqueante: NC"); dos arquivos remetidos, `.omp/commands/speckit.assess.*.md` existem no repositório,
+  mas `PROMPT_INTAKE.md` não existe.
 
 ## Restate neutro
 

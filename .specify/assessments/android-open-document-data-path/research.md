@@ -59,6 +59,7 @@ DocumentsUI, empacotamento do `.so` Rust no APK do provider.
 3. Provar a inicialização idempotente do core no processo do provider sem Activity.
 4. Decidir a posse do engine: librclone in-process, daemon externo, ou transporte Go↔Rust.
 5. Confirmar Range por backend e o comportamento de clientes de mídia.
+6. Licença do Go runtime/AAR e superfície de credencial no processo do provider (não analisadas).
 
 ## Sources
 

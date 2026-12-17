@@ -23,7 +23,7 @@
 - `[EV]` o namespace `operations` registra `operations/getfile` com teto de 2 MiB por chamada
   (offset/count) e não há `operations/cat` no fonte.
 - `[EV]` existe `librclone/gomobile` no fork (rclone in-process no Android).
-- `[EV]` o provider pode ser iniciado pelo sistema sem a Activity; a porta `StatusSource` é
+- `[NV · doc]` o provider pode ser iniciado pelo sistema sem a Activity (comportamento documentado do ContentProvider, não exercitado neste host); a porta `StatusSource` é
   assíncrona e o JNI é síncrono (assess SAF, condição nomeada).
 - `[NV]` tamanho/RAM do AAR, suporte de Range por backend, comportamento de clientes de mídia,
   inicialização do núcleo sem Activity.

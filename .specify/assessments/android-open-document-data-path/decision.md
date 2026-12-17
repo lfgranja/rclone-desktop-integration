@@ -36,6 +36,8 @@
 | 7. Não fazer | AVOID | A | A | B | B | FR-020 fica incompleta. |
 | 8. Posse do engine (Go × Rust) | DEFER | M | M | A | A | Decisão separada; gatilho = resultado do spike C1. |
 
+V = viabilidade operacional-local · P = possibilidade/feasibility · D = desejabilidade/value · I = interesse/porteiro estratégico; A/M/B = alta/média/baixa.
+
 Mapeamento-padrão: ADAPT selecionadas ⇒ `go`; DEFER com gatilho não vencido ⇒ nota de defer;
 AVOID/REJECT ⇒ kill dos itens. O veredito geral é `go` condicional para os itens 1–2, com o item 8
 adiado; a divergência é justificada por C3 (o specify da ponte espera a decisão de engine).
