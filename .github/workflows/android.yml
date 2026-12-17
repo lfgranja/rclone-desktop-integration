@@ -1,0 +1,30 @@
+name: Android provider
+
+on:
+  push:
+    branches: ["dev", "main"]
+    paths: ["apps/android/**", ".github/workflows/android.yml"]
+  pull_request:
+    branches: ["dev", "main"]
+    paths: ["apps/android/**", ".github/workflows/android.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: gradle unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Show Java
+        run: java -version
+      - name: Unit tests
+        working-directory: apps/android
+        run: ./gradlew :provider:testDebugUnitTest --no-daemon --stacktrace
