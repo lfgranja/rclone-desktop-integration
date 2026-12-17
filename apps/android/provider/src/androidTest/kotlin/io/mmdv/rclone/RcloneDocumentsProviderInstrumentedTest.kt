@@ -32,7 +32,10 @@ class RcloneDocumentsProviderInstrumentedTest {
     private fun provider(bridge: StatusBridge): RcloneDocumentsProvider {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val provider = RcloneDocumentsProvider()
-        provider.attachInfo(context, ProviderInfo().apply { authority = "io.mmdv.rclone.test" })
+        provider.attachInfo(context, ProviderInfo().apply {
+            authority = "io.mmdv.rclone.test"
+            exported = true
+        })
         provider.bridge = bridge
         return provider
     }
