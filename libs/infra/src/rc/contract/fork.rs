@@ -11,24 +11,112 @@ use super::{
     state_for_key, STATE_KEYS,
 };
 
-/// Decodes the fork `paths`/`statuses` payload into canonical statuses.
+/// Decodes the fork payload into canonical statuses.
+///
+/// Two shapes are accepted, `paths` first (legacy: `paths[].statuses` with
+/// boolean flags), then `statuses` (current daemon: `statuses[]` with
+/// `path`, `local`, `upload`, `bytes` and an optional `error` object).
 ///
 /// # Errors
 ///
-/// Returns [`StatusError::InvalidConfig`] when `paths` is missing, an entry
-/// is not an object, `path` is not a string or `statuses` is not an object.
-/// Invalid `percentage` values are ignored, never rejected.
+/// Returns [`StatusError::InvalidConfig`] when neither array is present, an
+/// entry is not an object, `path` is not a string or a nested `statuses` is
+/// not an object. Invalid `percentage` values are ignored, never rejected.
 pub fn parse_fork(value: &Value) -> Result<Vec<PathStatus>, StatusError> {
-    let paths = value
-        .get("paths")
-        .and_then(Value::as_array)
-        .ok_or_else(|| invalid_config("fork payload must contain a 'paths' array"))?;
+    // Legacy fork shape: `paths[].statuses` with boolean flags.
+    if let Some(paths) = value.get("paths").and_then(Value::as_array) {
+        return paths
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| parse_entry(value, entry, index))
+            .collect();
+    }
+    // Current fork shape (rclone fork `vfs/file-status`): `statuses[]` with
+    // `path`, `local`, `upload`, `bytes` and an optional `error` object.
+    if let Some(statuses) = value.get("statuses").and_then(Value::as_array) {
+        return statuses
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| parse_current_entry(value, entry, index))
+            .collect();
+    }
+    Err(invalid_config(
+        "fork payload must contain a 'paths' or 'statuses' array",
+    ))
+}
 
-    paths
-        .iter()
-        .enumerate()
-        .map(|(index, entry)| parse_entry(value, entry, index))
-        .collect()
+/// Parses one entry of the current fork `statuses[]` payload.
+fn parse_current_entry(
+    root: &Value,
+    entry: &Value,
+    index: usize,
+) -> Result<PathStatus, StatusError> {
+    let context = format!("statuses[{index}]");
+    if !entry.is_object() {
+        return Err(invalid_config(format!("{context} must be an object")));
+    }
+
+    let path = required_string(entry, "path", &context)?;
+
+    if let Some(error) = entry.get("error") {
+        let code = error.get("code").and_then(Value::as_str).unwrap_or("");
+        let state = if code == "outside_any_mount" {
+            CanonicalState::Unmanaged
+        } else {
+            CanonicalState::Unavailable
+        };
+        return build_status(root, entry, Some(entry), path, state, None, &context);
+    }
+
+    let local = entry.get("local").and_then(Value::as_str).unwrap_or("");
+    let upload = entry.get("upload").and_then(Value::as_str).unwrap_or("");
+    let bytes = entry.get("bytes").cloned().unwrap_or(Value::Null);
+    let total_held = bytes.get("total_held").and_then(Value::as_u64);
+    let total_size = bytes.get("total_size").and_then(Value::as_u64);
+
+    let state = current_state(local, upload);
+    let progress = progress_from_bytes(state, total_held, total_size);
+
+    build_status(root, entry, Some(entry), path, state, progress, &context)
+}
+
+/// Maps the current fork `local`/`upload` vocabulary onto the canonical states.
+fn current_state(local: &str, upload: &str) -> CanonicalState {
+    match upload {
+        "uploading" => return CanonicalState::Uploading,
+        "awaiting_upload" => return CanonicalState::PendingUpload,
+        "upload_failed" => return CanonicalState::Error,
+        _ => {}
+    }
+    match local {
+        "fully_held" => CanonicalState::LocalAvailable,
+        "partly_held" => CanonicalState::Partial,
+        "download_failed" => CanonicalState::Error,
+        // The daemon reports a missing path as an `error` entry, so
+        // `not_held` means the file exists remotely even when the size is
+        // zero or not determinable (empty file, unknown node size).
+        "not_held" => CanonicalState::RemoteOnly,
+        _ => CanonicalState::Unavailable,
+    }
+}
+
+/// Derives upload progress only while the upload is actually running:
+/// staged bytes of a pending upload are not upload progress.
+fn progress_from_bytes(
+    state: CanonicalState,
+    total_held: Option<u64>,
+    total_size: Option<u64>,
+) -> Option<u8> {
+    if state != CanonicalState::Uploading {
+        return None;
+    }
+    let size = total_size?;
+    if size == 0 {
+        return None;
+    }
+    let held = total_held.unwrap_or(0).min(size);
+    let percentage = held.saturating_mul(100) / size;
+    Some(u8::try_from(percentage.min(100)).unwrap_or(100))
 }
 
 fn parse_entry(root: &Value, entry: &Value, index: usize) -> Result<PathStatus, StatusError> {
@@ -118,6 +206,62 @@ mod tests {
             state_from_statuses(&statuses, "test"),
             Ok(CanonicalState::Unavailable)
         );
+        Ok(())
+    }
+
+    #[test]
+    fn current_statuses_shape_maps_local_and_upload() -> Result<(), String> {
+        let value = json!({
+            "statuses": [
+                {"path": "/mnt/a/full.txt", "local": "fully_held", "upload": "not_tracked",
+                 "bytes": {"total_held": 10, "total_size": 10, "unbroken_run": 0}},
+                {"path": "/mnt/a/remote.txt", "local": "not_held", "upload": "not_tracked",
+                 "bytes": {"total_held": 0, "total_size": 42, "unbroken_run": 0}},
+                {"path": "/mnt/a/up.txt", "local": "partly_held", "upload": "uploading",
+                 "bytes": {"total_held": 25, "total_size": 100, "unbroken_run": 0}},
+                {"path": "/mnt/a/pending.txt", "local": "fully_held", "upload": "awaiting_upload",
+                 "bytes": {"total_held": 100, "total_size": 100, "unbroken_run": 0}},
+                {"path": "/mnt/a/failed.txt", "local": "fully_held", "upload": "upload_failed",
+                 "bytes": {"total_held": 1, "total_size": 2, "unbroken_run": 0}},
+                {"path": "/mnt/a/outside.txt",
+                 "error": {"code": "outside_any_mount", "message": "nope"}},
+                {"path": "/mnt/a/partial.txt", "local": "partly_held", "upload": "not_tracked",
+                 "bytes": {"total_held": 1, "total_size": 2, "unbroken_run": 0}},
+                {"path": "/mnt/a/download-failed.txt", "local": "download_failed",
+                 "upload": "not_tracked", "bytes": {}},
+                {"path": "/mnt/a/empty-remote.txt", "local": "not_held", "upload": "not_tracked",
+                 "bytes": {"total_held": 0, "total_size": 0, "unbroken_run": 0}},
+                {"path": "/mnt/a/underivable.txt", "local": "underivable",
+                 "upload": "not_tracked", "bytes": {}},
+                {"path": "/mnt/a/not-regular.txt", "local": "not_regular_file",
+                 "upload": "not_tracked", "bytes": {}},
+                {"path": "/mnt/a/not-found.txt",
+                 "error": {"code": "not_found", "message": "missing"}},
+            ]
+        });
+
+        let statuses = parse_fork(&value).map_err(|error| format!("{error:?}"))?;
+        let states: Vec<_> = statuses.iter().map(PathStatus::state).collect();
+        assert_eq!(
+            states,
+            [
+                CanonicalState::LocalAvailable,
+                CanonicalState::RemoteOnly,
+                CanonicalState::Uploading,
+                CanonicalState::PendingUpload,
+                CanonicalState::Error,
+                CanonicalState::Unmanaged,
+                CanonicalState::Partial,
+                CanonicalState::Error,
+                CanonicalState::RemoteOnly,
+                CanonicalState::Unavailable,
+                CanonicalState::Unavailable,
+                CanonicalState::Unavailable,
+            ]
+        );
+        assert_eq!(statuses[2].percentage(), Some(25));
+        assert_eq!(statuses[3].percentage(), None);
+        assert_eq!(statuses[0].percentage(), None);
         Ok(())
     }
 }

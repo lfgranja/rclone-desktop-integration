@@ -1,3 +1,31 @@
+## 2026-12-16 — probe de nuvem real (005/006)
+
+- **Evidência `[EV]`**: `onedrive:` acessível (`rclone lsd` exit 0; `about` = 1,005 TiB total / 102,9 GiB usados) e montável read-only com RC (`rclone mount ... --read-only --rc`; root listado), no host (rclone 1.75.2) e também com o pin do produto 1.76.1 (zip oficial, SHA-256 `76e009a1…` conferido contra `libs/infra/src/rc/provision.rs`). Nada foi escrito; mounts desfeitos com `fusermount -u`.
+- **Bloqueio `[NV]`**: `/vfs/file-status` responde 404 "couldn't find method" no stock; `rc/list` mostra 7 métodos VFS e nenhum de status, no 1.75.2 e no 1.76.1. O endpoint é do fork do rclone, cujo binário não existe neste host → cenário do produto BLOCKED até o SWE fornecer o fork (ou aceitar a parte read-only como fechamento parcial).
+- **Delta**: "remote de nuvem real" deixa de ser totalmente `[NV]` (acesso + mount read-only provados); a consulta de status do produto permanece `[NV]`. R4 não é inferido.
+
+## 2026-12-16 — sessão Orca real na 002 (a11y)
+
+- **Evidência `[EV]`**: app em `e024df6` no Chrome 159, sessão real do SWE (Wayland/KDE; Chrome em XWayland `:0`, consentida), Orca 50.3 com `--debug-file`, 16 paradas de Tab via Playwright/CDP no `/?mock=1`. Anúncios corretos de marcos (navegação, conteúdo principal, cabeçalho, painel, complementar, formulário, lista) e controles (tema, Atualizar, filtros com estado pressionado, Ping, remotes, campos e botões; "Pular" é a dispensa do OverlaySetup, o skip link não foi alcançado). O SWE julgou compreensível. Registro no Passo 4b de `.specify/validations/a11y-audit/evidence.md`.
+- **Delta**: a sessão com leitor de tela real da 002 vira `[EV]` com limites (uma rota, uma versão, Tab dirigido por CDP); exploração manual completa, temas não-Adwaita e list view seguem `[NV]`. R4 não é inferido.
+
+## 2026-12-16 — ciclo 203: auditoria de a11y mensurável (002)
+
+- **Evidência `[EV]`**: nos heads `origin/dev = 76143e3` (passos 1–2) e `8d5a2e0` (passo 3, teste novo), `contrast.spec.ts` + `accessibility.spec.ts` = 12/12 PASS (contraste AA dos tokens nos dois temas; axe zero violações no painel mock e em `/design-system`); testes de 320 px existentes = 2/2 PASS (painel e remotes); novo teste `design-system route has no horizontal overflow at 320px` PASS (adicionado em `apps/desktop/tests/e2e/design_system.spec.ts`). Registro completo em `.specify/validations/a11y-audit/`.
+- **Leitor de tela real**: BLOCKED na tentativa automatizada (Orca sob Xvfb + dbus + at-spi inicia, mas o `--debug-file` fica vazio; só erro de desligamento). Interpretar a fala exige sessão interativa do SWE.
+- **Delta**: contraste medido, reflow em 320 px e axe das duas rotas passam a `[EV]`; leitor de tela real, temas não-Adwaita e list view seguem `[NV]`. R4 não é inferido (política evidence-first do SWE, 2026-12-16).
+
+## 2026-12-16 — evidência de carga do Dolphin em janela GUI real (dolphin-gui-load)
+
+- **Evidência `[EV]`**: `scripts/ci/dolphin_overlay_validate.sh --gui` PASS neste host (Fedora 44; Dolphin 26.12.0; kf6-kio 6.33.0; Qt 6.11.3): build OK, mapeamento fresco 6/6 (incluindo path fora da raiz sem emblema), expirada 6/6, benchmark 0,63 µs/call (4 entradas) vs 0,69 µs/call (10k) e GUI real sob Xvfb com `control diff: 0` / `expired diff: 487.661` (Dolphin pinta e limpa os emblemas). Log completo e SHA-256 em `.specify/validations/dolphin-gui-load/evidence.md`.
+- **Delta**: o item `[NV]` "carga do `.so` do Dolphin em janela Dolphin real" passa a `[EV]` **neste host**; máquinas com outras combinações Qt/KF, temas não-Adwaita, list view e o plugin de ações no menu seguem `[NV]`. R4 não é inferido de teste local (política evidence-first do SWE, 2026-12-16).
+
+## 2026-12-16 — ciclo 200: conclusão do inventário legado (#1–#106)
+
+- **Release verificada `[EV]`**: promoção `0.0.11-alpha` mergeada pelo SWE (PR #630 → `26a99f1`); `release.yml` success (run 49778926686) com tag `v0.0.11-alpha` e assets `.deb` (4.579.158 B) + `.rpm` (4.584.404 B) publicados.
+- **Reconciliação `[EV]`**: as 74 issues da faixa #1–#106 conferidas contra `origin/dev` (caminhos + corpos). **61 fechadas** com evidência por issue — série T001–T009 shipped, empacotamento/extensões/testes entregues sob layouts shipped, bloco uv/Poetry/PyPI superseded pela árvore Tier D, duplicatas com ponteiro (#69/#80→#90, #79→#67). **13 mantidas estreitadas** com comentário datado (Win/mac #67/#93, plugins genéricos #90, CI #51/#55/#56, analytics #66, guarda-chuvas #61/#32/#33/#68, docs #25, selective-sync #5).
+- **Saldo**: tracker com 22 abertas no total — todas deferidas (plataforma/decisão SWE) ou reforço nomeado; o dever de classificação de inventário (§3.2) iniciado no ciclo 198 está concluído. Sem ciclo autônomo novo até gatilho real (Anexo F): candidatos restantes são decisões do SWE (R4, `pr181`, plataformas) ou reforços nomeados (#112/#117).
+
 ## 2026-12-16 — ciclo 199: preparação da promoção 0.0.11-alpha
 
 - **Topologia `[EV]`**: `origin/main` não era ancestral de `origin/dev` após o merge humano de #609 → reconciliação `main→dev` (PR #627, merge `8c4f304`, diff de conteúdo vazio, ACR correct, CI verde) restaurou a ancestralidade antes do bump (procedimento do repo).
