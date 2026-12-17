@@ -1,3 +1,7 @@
+import java.io.File
+import java.net.URI
+import java.security.MessageDigest
+
 plugins {
     id("com.android.library")
     id("org.jetbrains.kotlin.android")
@@ -22,6 +26,42 @@ android {
     }
 }
 
-dependencies {
-    testImplementation("junit:junit:4.13.2")
+val gomobileAar = layout.projectDirectory.file("libs/gomobile.aar")
+val gomobileAarUrl =
+    "https://github.com/lfgranja/rclone/releases/download/" +
+        "v1.76.0-beta.10544.45a804510.001-vfs-file-status/gomobile.aar"
+val gomobileAarSha256 = "5d4f42b25321665d4eecd6069ce81168e953eb9ebfb97be16d40f2f102e8b1cb"
+
+fun sha256(file: File): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+        val buffer = ByteArray(1 shl 16)
+        while (true) {
+            val read = input.read(buffer)
+            if (read <= 0) break
+            digest.update(buffer, 0, read)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }
+
+val downloadGomobileAar = tasks.register("downloadGomobileAar") {
+    val target = gomobileAar.asFile
+    outputs.file(target)
+    doLast {
+        if (target.exists() && sha256(target) == gomobileAarSha256) return@doLast
+        target.parentFile.mkdirs()
+        URI(gomobileAarUrl).toURL().openStream().use { input ->
+            target.outputStream().use { output -> input.copyTo(output) }
+        }
+        check(sha256(target) == gomobileAarSha256) { "gomobile AAR checksum mismatch" }
+    }
+}
+
+dependencies {
+    implementation(files(gomobileAar))
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20231013")
+}
+
+tasks.named("preBuild") { dependsOn(downloadGomobileAar) }
