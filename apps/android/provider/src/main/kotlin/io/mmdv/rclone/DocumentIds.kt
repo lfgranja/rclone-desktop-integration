@@ -17,8 +17,12 @@ object DocumentIds {
     private const val SEPARATOR = '|'
     private val REMOTE = Regex("[A-Za-z0-9._-]+")
 
+    /** Whether [remote] is in the conservative charset this contract exposes. */
+    fun isValidRemote(remote: String): Boolean =
+        REMOTE.matches(remote) && remote != "." && remote != ".."
+
     fun encode(remote: String, path: String): String {
-        require(validRemote(remote)) { "invalid remote name" }
+        require(isValidRemote(remote)) { "invalid remote name" }
         return remote + SEPARATOR + URLEncoder.encode(normalize(path), Charsets.UTF_8.name())
     }
 
@@ -26,7 +30,7 @@ object DocumentIds {
         val index = id.indexOf(SEPARATOR)
         if (index <= 0) return null
         val remote = id.substring(0, index)
-        if (!validRemote(remote)) return null
+        if (!isValidRemote(remote)) return null
         val encoded = id.substring(index + 1)
         val path = try {
             URLDecoder.decode(encoded, Charsets.UTF_8.name())
@@ -43,9 +47,6 @@ object DocumentIds {
         if (URLEncoder.encode(normalized, Charsets.UTF_8.name()) != encoded) return null
         return remote to normalized
     }
-
-    private fun validRemote(remote: String): Boolean =
-        REMOTE.matches(remote) && remote != "." && remote != ".."
 
     /** Confines a relative path to its root. */
     private fun normalize(path: String): String {

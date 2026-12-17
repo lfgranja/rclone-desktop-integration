@@ -1,6 +1,8 @@
 package io.mmdv.rclone
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -50,6 +52,14 @@ class DocumentIdsTest {
         assertNull(DocumentIds.decode("gdrive|%FF"))
         // A raw separator inside the path is not canonical (it encodes as %7C).
         assertNull(DocumentIds.decode("gdrive|a|b"))
+    }
+
+    @Test
+    fun remoteCharsetIsTheConservativeSubset() {
+        assertTrue(DocumentIds.isValidRemote("gdrive"))
+        for (bad in listOf("", ".", "..", "a b", "a/b", "a|b")) {
+            assertFalse(DocumentIds.isValidRemote(bad))
+        }
     }
 
     private fun assertThrows(block: () -> Unit) {

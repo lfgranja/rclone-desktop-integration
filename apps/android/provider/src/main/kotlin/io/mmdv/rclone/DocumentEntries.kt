@@ -10,6 +10,7 @@ data class DocumentEntry(
     val summary: String?,
     val stateKey: String?,
     val percentage: Int?,
+    val partial: Boolean,
 )
 
 /**
@@ -18,6 +19,9 @@ data class DocumentEntry(
  * tested on the JVM.
  */
 object DocumentEntries {
+    /** Remotes this contract can expose; anything else is skipped, not fatal. */
+    fun usableRemotes(remotes: List<String>): List<String> = remotes.filter(DocumentIds::isValidRemote)
+
     fun root(remote: String): DocumentEntry = document(
         remote = remote,
         path = "",
@@ -30,14 +34,18 @@ object DocumentEntries {
         path: String,
         isDirectory: Boolean,
         status: SafStatus?,
-    ): DocumentEntry = DocumentEntry(
-        documentId = DocumentIds.encode(remote, path),
-        displayName = path.substringAfterLast('/').ifEmpty { remote },
-        mimeType = if (isDirectory) Document.MIME_TYPE_DIR else "application/octet-stream",
-        summary = status?.let(::summary),
-        stateKey = status?.state?.key,
-        percentage = status?.percentage,
-    )
+    ): DocumentEntry {
+        val state = status?.state
+        return DocumentEntry(
+            documentId = DocumentIds.encode(remote, path),
+            displayName = path.substringAfterLast('/').ifEmpty { remote },
+            mimeType = if (isDirectory) Document.MIME_TYPE_DIR else "application/octet-stream",
+            summary = status?.let(::summary),
+            stateKey = state?.key,
+            percentage = status?.percentage,
+            partial = state == CanonicalState.PARTIAL,
+        )
+    }
 
     private fun summary(status: SafStatus): String =
         status.percentage?.let { "${status.state.key} $it%" } ?: status.state.key
