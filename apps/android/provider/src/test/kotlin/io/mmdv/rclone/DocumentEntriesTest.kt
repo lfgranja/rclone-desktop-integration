@@ -1,0 +1,54 @@
+package io.mmdv.rclone
+
+import android.provider.DocumentsContract.Document
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DocumentEntriesTest {
+    @Test
+    fun rootUsesTheRemoteAndAnEmptyPath() {
+        val root = DocumentEntries.root("gdrive")
+        assertEquals("gdrive", root.displayName)
+        assertEquals(Document.MIME_TYPE_DIR, root.mimeType)
+        assertEquals("gdrive" to "", DocumentIds.decode(root.documentId))
+        assertNull(root.summary)
+        assertNull(root.stateKey)
+        assertNull(root.percentage)
+    }
+
+    @Test
+    fun fileCarriesStatusAndUploadPercentage() {
+        val entry = DocumentEntries.document(
+            remote = "gdrive",
+            path = "Music/a.mp3",
+            isDirectory = false,
+            status = SafStatus(CanonicalState.UPLOADING, 75),
+        )
+        assertEquals("a.mp3", entry.displayName)
+        assertEquals("application/octet-stream", entry.mimeType)
+        assertEquals("uploading", entry.stateKey)
+        assertEquals(75, entry.percentage)
+        assertEquals("uploading 75%", entry.summary)
+        assertEquals("gdrive" to "Music/a.mp3", DocumentIds.decode(entry.documentId))
+    }
+
+    @Test
+    fun directoryCarriesTheDirectoryMime() {
+        val entry = DocumentEntries.document("gdrive", "Music", isDirectory = true, status = null)
+        assertEquals(Document.MIME_TYPE_DIR, entry.mimeType)
+        assertNull(entry.summary)
+    }
+
+    @Test
+    fun statusWithoutPercentageSummarizesTheState() {
+        val entry = DocumentEntries.document(
+            "gdrive",
+            "x",
+            isDirectory = false,
+            status = SafStatus(CanonicalState.REMOTE_ONLY, null),
+        )
+        assertEquals("remote_only", entry.summary)
+        assertNull(entry.percentage)
+    }
+}
