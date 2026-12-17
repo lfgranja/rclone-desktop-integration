@@ -2,7 +2,7 @@
 
 [package]
 name = "rclone-desktop"
-version = "0.0.11-alpha"
+version = "0.0.12-alpha"
 edition = "2021"
 publish = false
 
