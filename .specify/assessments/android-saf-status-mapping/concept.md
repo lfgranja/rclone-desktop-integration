@@ -34,13 +34,13 @@ se mostrar frágil no emulador. O provider nunca fala com rclone direto; ele lê
 | **C3. Root por estado** | estado sempre visível | duplica arquivos e não é um seletor de arquivos |
 
 **Escolha de desenho**: C1, com `COLUMN_TITLE` = nome do remote e um root especial somente se
-algum caso exigir. O root id deriva do remote id estável, nunca do nome de branch.
+algum caso exigir. O root id deriva do nome estável do remote em `RemoteConfig.name` (o mesmo que a GUI lista), não de índice transitório de UI.
 
 ## D. Abertura (`openDocument`)
 
 | Opção | Comportamento |
 |---|---|
-| **D1. Só cache** | arquivo `fully/partly held` abre; só-remoto devolve erro legível (“abra pelo app para baixar”) |
+| **D1. Só cache** | `fully_held` abre; `partly_held` e só-remoto devolvem erro legível (“abra pelo app para baixar”) — `FLAG_PARTIAL` marca o incompleto, que o picker não abre |
 | **D2. Download sob demanda** | provider aciona o rclone e espera; depende de primitiva de download por arquivo |
 
 **Escolha de desenho**: D1 nesta fatia (read-only, sem primitiva nova); D2 só com primitiva upstream provada.

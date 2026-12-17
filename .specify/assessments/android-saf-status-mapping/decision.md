@@ -14,15 +14,18 @@ spec 001; não cria spec nova nem altera FR-020/FR-021.
 |---|---|
 | `COLUMN_DISPLAY_NAME` | nome real do arquivo (inalterado) |
 | `COLUMN_SUMMARY` | texto humano localizado: `Em cache`, `Remoto`, `Parcial`, `Enviando 75%`, `Erro`, … |
-| `COLUMN_FLAGS` | bit `FLAG_PARTIAL` só para `Partial` |
-| `mdmv_state` | chave estável do estado canônico (`local_available`, `remote_only`, …) |
+| `COLUMN_FLAGS` | bit `FLAG_PARTIAL` só para `Partial` (documento incompleto: o picker não o abre) |
+| `mdmv_state` | chave exaustiva de `CanonicalState`, owned pelo bridge Android: `local_available`, `remote_only`, `partial`, `pending_upload`, `uploading`, `error`, `unavailable`, `disconnected`, `cache_restarting`, `unmanaged` |
 | `mdmv_percentage` | inteiro `0..=100` ou nulo (só `PendingUpload`/`Uploading`) |
-| `mdmv_observed_at` | epoch ms da observação |
-| `mdmv_stale` | `0`/`1` |
+| `mdmv_observed_at` | epoch ms de relógio de parede, convertido na fronteira do bridge (mesma convenção do `StatusDto`); `0` se o relógio faltar |
+| `mdmv_stale` | `0`/`1`: `1` quando o adaptador marca stale ou a observação não é corrente para `now` |
 
-O `proptest` de T034 prova: para todo estado em `CanonicalState::ALL` e percentual válido,
-`encode(state, percentage)` → colunas → `decode` devolve o mesmo par, com percentual só nos
-dois estados que o admitem.
+O `proptest` de T034 opera sobre o conjunto de pares **válidos**:
+`V = {(s, None) | s ∈ CanonicalState::ALL} ∪ {(s, Some(p)) | s ∈ {PendingUpload, Uploading}, 0 ≤ p ≤ 100}`
+(212 pares). `encode` normaliza par inválido para `(s, None)` pela regra do domínio
+(`with_observation` só retém percentual em estado de upload) e `decode` rejeita chave desconhecida.
+A propriedade prova `decode(encode(v)) = v` para todo `v ∈ V`; para par inválido prova a
+normalização declarada, não a identidade.
 
 ## Regras
 
@@ -32,7 +35,8 @@ dois estados que o admitem.
 - O bridge lê o estado atual a cada consulta; cache curto só para respeitar os 5 s.
 - Sem provider/roots, `ProviderAvailability` avisa a indisponibilidade e a GUI segue com remotes.
 - Percentual é clampado e só existe para `PendingUpload|Uploading` (regra do domínio).
-- `openDocument` de arquivo só-remoto falha com mensagem clara; nada de mount ou root.
+- `openDocument` abre somente `fully_held`; `partly_held` e só-remoto falham com mensagem clara
+  (o `FLAG_PARTIAL` marca o incompleto e o picker não o abre); nada de mount ou root.
 
 ## Condições e consequências
 
@@ -42,3 +46,6 @@ dois estados que o admitem.
   `[NV]` neste host. Nenhum device físico.
 - Se colunas customizadas não sobreviverem ao picker real, o fallback é A1 (só SUMMARY), sem
   mudar o modelo.
+- Ponte sob risco de ciclo de vida: o sistema pode iniciar o provider sem a activity do Tauri; o
+  bridge precisa inicializar headless (ou como serviço) e a porta `StatusSource` é assíncrona sobre
+  JNI síncrono. Se isso não fechar no emulador, B2 (socket) é o plano B declarado.

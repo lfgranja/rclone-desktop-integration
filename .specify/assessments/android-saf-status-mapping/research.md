@@ -8,7 +8,7 @@ Rótulos: `[NV · doc]` = lido na documentação oficial, não exercitado ao viv
 O provider implementa `queryRoots`, `queryDocument`, `queryChildDocuments`, `queryRecentDocuments`,
 `querySearchDocuments` e `openDocument`; é declarado no manifesto com a permissão
 `android.permission.MANAGE_DOCUMENTS` e o intent `android.content.action.DOCUMENTS_PROVIDER`
-`[NV · doc]` — https://developer.android.com/guide/topics/providers/document-provider
+`[NV · doc]` — https://developer.android.com/guide/topics/providers/create-document-provider
 
 Os roots devolvem `COLUMN_ROOT_ID`, `COLUMN_TITLE`, `COLUMN_FLAGS`, `COLUMN_MIME_TYPES` e afins;
 os documentos devolvem `COLUMN_DOCUMENT_ID`, `COLUMN_DISPLAY_NAME`, `COLUMN_SUMMARY`, `COLUMN_SIZE`,
@@ -18,12 +18,12 @@ https://developer.android.com/reference/android/provider/DocumentsContract.Docum
 **Fato de desenho**: não existe coluna padrão de “estado do rclone”. `COLUMN_SUMMARY` é texto
 livre exibido por alguns clientes; `COLUMN_FLAGS` tem bits padrão (ex.: `FLAG_PARTIAL`). Um
 provider pode incluir colunas extras no seu `Cursor`, mas clientes genéricos as ignoram
-`[NV · doc]` (comportamento de cada cliente não é garantido).
+`[INF]` (o picker do sistema usa as colunas padrão; comportamento de cada cliente não é garantido).
 
 ## 2. Tauri 2 em Android
 
 O Tauri 2 tem suporte mobile (Android/iOS), com projeto Android gerado no build e pré-requisitos
-de SDK/NDK `[NV · doc]` — https://v2.tauri.app/start/mobile/. Neste host não há SDK/NDK `[EV:
+de SDK/NDK `[NV · doc]` — https://v2.tauri.app/develop/ (pré-requisitos: https://v2.tauri.app/start/prerequisites/). Neste host não há SDK/NDK `[EV:
 `command -v sdkmanager` vazio]`; a venue de emulador foi provada em runner gratuito (ciclo 151,
 `.specify/validations/android-emulator-lab/`).
 
