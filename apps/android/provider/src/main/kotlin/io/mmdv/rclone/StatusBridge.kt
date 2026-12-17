@@ -4,11 +4,11 @@ package io.mmdv.rclone
 data class RemoteChild(val path: String, val isDirectory: Boolean)
 
 /**
- * Port between the SAF provider and the Rust status core.
+ * Port between the SAF provider and the status/byte source.
  *
- * Implementations read the same `StatusSource` the panel uses; they never
- * query rclone directly and never keep operational state of their own. The
- * JNI implementation is still pending; [UnavailableStatusBridge] is the
+ * Implementations read the same source the panel uses; they never query
+ * rclone directly and never keep operational state of their own. The JNI or
+ * gomobile implementation is still pending; [UnavailableStatusBridge] is the
  * honest degraded default.
  */
 interface StatusBridge {
@@ -23,6 +23,12 @@ interface StatusBridge {
 
     /** Children of a directory (empty for a file, a missing path or no source). */
     fun children(remote: String, path: String): List<RemoteChild>
+
+    /** Size in bytes, or `null` when the source cannot answer. */
+    fun size(remote: String, path: String): Long?
+
+    /** Up to [size] bytes at [offset], or `null` when unavailable. */
+    fun read(remote: String, path: String, offset: Long, size: Int): ByteArray?
 }
 
 object UnavailableStatusBridge : StatusBridge {
@@ -33,4 +39,8 @@ object UnavailableStatusBridge : StatusBridge {
     override fun isDirectory(remote: String, path: String): Boolean? = null
 
     override fun children(remote: String, path: String): List<RemoteChild> = emptyList()
+
+    override fun size(remote: String, path: String): Long? = null
+
+    override fun read(remote: String, path: String, offset: Long, size: Int): ByteArray? = null
 }
