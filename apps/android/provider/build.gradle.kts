@@ -47,6 +47,8 @@ fun sha256(file: File): String {
 
 val downloadGomobileAar = tasks.register("downloadGomobileAar") {
     val target = gomobileAar.asFile
+    inputs.property("url", gomobileAarUrl)
+    inputs.property("sha256", gomobileAarSha256)
     outputs.file(target)
     doLast {
         if (target.exists() && sha256(target) == gomobileAarSha256) return@doLast
@@ -59,7 +61,7 @@ val downloadGomobileAar = tasks.register("downloadGomobileAar") {
 }
 
 dependencies {
-    implementation(files(gomobileAar))
+    compileOnly(files(gomobileAar))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
 }

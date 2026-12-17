@@ -45,7 +45,7 @@ class RcloneStatusBridge(private val rpc: RcloneRpc) : StatusBridge {
     override fun children(remote: String, path: String): List<RemoteChild> =
         objects(
             "operations/list",
-            JSONObject().put("fs", remote).put("remote", path),
+            JSONObject().put("fs", fs(remote)).put("remote", path),
             "list",
         ).mapNotNull { item ->
             val child = item.optString("Path").trim('/')
@@ -61,13 +61,13 @@ class RcloneStatusBridge(private val rpc: RcloneRpc) : StatusBridge {
     override fun read(remote: String, path: String, offset: Long, size: Int): ByteArray? {
         if (size <= 0) return ByteArray(0)
         val params = JSONObject()
-            .put("fs", remote)
+            .put("fs", fs(remote))
             .put("remote", path)
             .put("offset", offset)
             .put("count", size)
             .put("base64", true)
         val output = call("operations/getfile", params.toString()) ?: return null
-        val encoded = JSONObject(output).optString("result")
+        val encoded = parse(output)?.optString("result") ?: return null
         return try {
             Base64.getDecoder().decode(encoded)
         } catch (_: IllegalArgumentException) {
@@ -78,15 +78,18 @@ class RcloneStatusBridge(private val rpc: RcloneRpc) : StatusBridge {
     private fun paths(path: String): JSONObject =
         JSONObject().put("paths", JSONArray().put(path))
 
+    /** rclone parses a colonless `fs` as a local path, so always qualify it. */
+    private fun fs(remote: String): String = if (remote.endsWith(":")) remote else "$remote:"
+
     private fun strings(method: String, params: String, key: String): List<String> {
         val output = call(method, params) ?: return emptyList()
-        val array = JSONObject(output).optJSONArray(key) ?: return emptyList()
+        val array = parse(output)?.optJSONArray(key) ?: return emptyList()
         return (0 until array.length()).mapNotNull { array.optString(it).takeIf(String::isNotEmpty) }
     }
 
     private fun objects(method: String, params: JSONObject, key: String): List<JSONObject> {
         val output = call(method, params.toString()) ?: return emptyList()
-        val array = JSONObject(output).optJSONArray(key) ?: return emptyList()
+        val array = parse(output)?.optJSONArray(key) ?: return emptyList()
         return (0 until array.length()).mapNotNull { array.optJSONObject(it) }
     }
 
@@ -109,12 +112,19 @@ class RcloneStatusBridge(private val rpc: RcloneRpc) : StatusBridge {
     }
 
     private fun percentage(bytes: JSONObject?, state: CanonicalState): Int? {
-        if (!state.isUpload) return null
+        if (state != CanonicalState.UPLOADING) return null
         val size = number(bytes, "total_size") ?: return null
         if (size <= 0) return null
         val held = (number(bytes, "total_held") ?: 0).coerceIn(0, size)
         return (held * 100 / size).toInt().coerceIn(0, 100)
     }
+
+    private fun parse(output: String): JSONObject? =
+        try {
+            JSONObject(output)
+        } catch (_: org.json.JSONException) {
+            null
+        }
 
     private fun number(obj: JSONObject?, key: String): Long? =
         (obj?.opt(key) as? Number)?.toLong()

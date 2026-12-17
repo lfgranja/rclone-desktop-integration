@@ -55,6 +55,25 @@ class RcloneStatusBridgeTest {
         assertEquals(true, params.contains("\"offset\":10"))
         assertEquals(true, params.contains("\"count\":5"))
         assertEquals(true, params.contains("\"base64\":true"))
+        assertEquals(true, params.contains("\"fs\":\"gdrive:\""))
+    }
+
+    @Test
+    fun pendingUploadCarriesNoPercentage() {
+        val status = bridge { _, _ ->
+            RpcResult("""{"statuses":[{"path":"/x","local":"fully_held","upload":"awaiting_upload","bytes":{"total_held":100,"total_size":100}}]}""", 200)
+        }
+        assertEquals(SafStatus(CanonicalState.PENDING_UPLOAD, null), status.status("gdrive", "x"))
+    }
+
+    @Test
+    fun malformedJsonAndBase64Degrade() {
+        val status = bridge { _, _ -> RpcResult("not json", 200) }
+        assertEquals(emptyList<String>(), status.remotes())
+        assertNull(status.status("gdrive", "x"))
+        assertNull(status.children("gdrive", "x").firstOrNull())
+        val badBase64 = bridge { _, _ -> RpcResult("""{"result":"%%%" }""", 200) }
+        assertNull(badBase64.read("gdrive", "x", 0, 4))
     }
 
     @Test
