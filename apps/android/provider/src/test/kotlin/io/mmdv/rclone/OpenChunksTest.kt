@@ -23,6 +23,15 @@ class OpenChunksTest {
     }
 
     @Test
+    fun copyChunkRespectsBufferAndRequest() {
+        val data = ByteArray(8)
+        assertEquals(4, OpenChunks.copyChunk(data, 0, ByteArray(8) { 1 }, requested = 4))
+        assertEquals(4, OpenChunks.copyChunk(data, 4, ByteArray(8) { 2 }, requested = 8))
+        assertEquals(0, OpenChunks.copyChunk(data, 8, ByteArray(8), requested = 4))
+        assertEquals(0, OpenChunks.copyChunk(data, 0, ByteArray(0), requested = 4))
+    }
+
+    @Test
     fun splitsAtTheTwoMiBCap() {
         val total = 5L * 1024 * 1024
         val plan = OpenChunks.readPlan(0, total.toInt(), total)
