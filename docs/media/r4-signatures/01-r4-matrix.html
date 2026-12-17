@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<title>R4 — assinaturas do SWE (ciclo 210)</title>
+<style>
+  :root {
+    --brand: #0077B6;
+    --brand-light: #38BDF8;
+    --accent: #F77F00;
+    --bg: #0B1220;
+    --panel: #111C2E;
+    --line: #23324A;
+    --text: #E6EDF7;
+    --muted: #93A4BC;
+    --ok: #34D399;
+    --hold: #FBBF24;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    width: 1400px; height: 900px; background: var(--bg); color: var(--text);
+    font-family: system-ui, "Noto Sans", "DejaVu Sans", sans-serif;
+    padding: 44px 56px; display: flex; flex-direction: column; gap: 26px;
+  }
+  header { display: flex; align-items: center; gap: 22px; }
+  header img { height: 46px; }
+  h1 { font-size: 34px; font-weight: 700; letter-spacing: -0.5px; }
+  .sub { color: var(--muted); font-size: 17px; margin-top: 4px; }
+  .date { margin-left: auto; color: var(--muted); font-size: 15px; text-align: right; }
+  .grid { display: grid; grid-template-columns: 470px 1fr; gap: 26px; flex: 1; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px 26px; }
+  .card h2 { font-size: 16px; text-transform: uppercase; letter-spacing: 1.4px; color: var(--brand-light); margin-bottom: 18px; }
+  .flow { display: flex; flex-direction: column; gap: 10px; }
+  .step { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #0E1726; }
+  .step b { display: block; font-size: 15px; }
+  .step span { color: var(--muted); font-size: 13px; }
+  .arrow { text-align: center; color: var(--brand-light); font-size: 18px; line-height: 10px; }
+  .note { margin-top: 18px; border-left: 3px solid var(--accent); padding: 10px 12px; color: var(--muted); font-size: 13px; background: #141E30; border-radius: 0 8px 8px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; padding: 0 10px 10px; }
+  td { padding: 9px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+  td.spec { font-family: "DejaVu Sans Mono", monospace; font-size: 14px; white-space: nowrap; }
+  .chip { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 700; }
+  .chip.ok { background: rgba(52,211,153,.14); color: var(--ok); border: 1px solid rgba(52,211,153,.35); }
+  .chip.hold { background: rgba(251,191,36,.12); color: var(--hold); border: 1px solid rgba(251,191,36,.35); }
+  .chip.new { background: rgba(56,189,248,.14); color: var(--brand-light); border: 1px solid rgba(56,189,248,.4); }
+  footer { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); padding-top: 14px; }
+  footer b { color: var(--text); }
+</style>
+</head>
+<body>
+  <header>
+    <img src="../mdmv-logo-white.svg" alt="MDMV" />
+    <div>
+      <h1>R4 — assinaturas do SWE</h1>
+      <div class="sub">Gate de validação da entrega · rclone-desktop-integration</div>
+    </div>
+    <div class="date">ciclo 210<br />2026-12-17</div>
+  </header>
+
+  <div class="grid">
+    <div class="card">
+      <h2>O caminho do gate</h2>
+      <div class="flow">
+        <div class="step"><b>validate.md + evidência [EV]</b><span>testes, labs, CI no head exato, ACR</span></div>
+        <div class="arrow">▼</div>
+        <div class="step"><b>Decisão explícita do SWE</b><span>R4 não é inferido de teste verde</span></div>
+        <div class="arrow">▼</div>
+        <div class="step"><b>R4 emitido com ressalvas nomeadas</b><span>cada [NV] permanece [NV] até evidência datada</span></div>
+        <div class="arrow">▼</div>
+        <div class="step"><b>release.md / R7</b><span>SemVer + changelog + rollback + comunicação</span></div>
+      </div>
+      <div class="note">A 001 permanece no R4-1 (P1+P3, 2026-12-09): o R4 completo dela depende de P1–P4 nas quatro plataformas, e P4 Android está em 0%.</div>
+    </div>
+
+    <div class="card">
+      <h2>Matriz assinada nesta decisão</h2>
+      <table>
+        <thead><tr><th>Spec</th><th>Estado</th><th>Ressalvas nomeadas (seguem em aberto)</th></tr></thead>
+        <tbody>
+          <tr><td class="spec">002 design-system</td><td><span class="chip new">R4 emitido</span></td><td>leitor de tela manual completo; temas não-Adwaita; list view</td></tr>
+          <tr><td class="spec">004 Nautilus emblemas</td><td><span class="chip new">R4 emitido</span></td><td>Nautilus em sandbox Ubuntu; temas não-Adwaita; list view</td></tr>
+          <tr><td class="spec">005 drive parity</td><td><span class="chip new">R4 emitido</span></td><td>menus nos dois managers com app aberto; broker sem credencial; Wayland real</td></tr>
+          <tr><td class="spec">006 max parity</td><td><span class="chip new">R4 emitido</span></td><td>cópia via broker nos dois managers; endpoints no daemon-alvo; cota/expiração só onde provadas; Wayland</td></tr>
+          <tr><td class="spec">007 instaladores</td><td><span class="chip new">R4 emitido</span></td><td><code>.rpm</code> limpo; Dolphin em 44/45 (GUI [EV] neste host); rerun por formato; release real em main</td></tr>
+          <tr><td class="spec">010 zero-terminal</td><td><span class="chip new">R4 formal</span></td><td>login OAuth real ponta-a-ponta [NV]</td></tr>
+          <tr><td class="spec">003 overlay Python</td><td><span class="chip ok">já aprovado</span></td><td>R4 + R7 emitidos (ciclo 090)</td></tr>
+          <tr><td class="spec">008 README · 009 first-run</td><td><span class="chip ok">já aprovados</span></td><td>veredito aprovado nos ciclos 179 / 188</td></tr>
+          <tr><td class="spec">001 produto</td><td><span class="chip hold">R4-1 mantido</span></td><td>P4 Android 0%; overlays Windows/macOS 0%</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <footer>
+    <span><b>Regra:</b> nenhum [NV] é promovido por inferência; a assinatura lista o que segue em aberto.</span>
+    <span>github.com/lfgranja/rclone-desktop-integration</span>
+  </footer>
+</body>
+</html>
