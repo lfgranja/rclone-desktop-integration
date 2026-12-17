@@ -23,6 +23,7 @@ android {
     }
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -64,6 +65,7 @@ dependencies {
     compileOnly(files(gomobileAar))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20231013")
+    testImplementation("org.robolectric:robolectric:4.14.1")
 }
 
 tasks.named("preBuild") { dependsOn(downloadGomobileAar) }
