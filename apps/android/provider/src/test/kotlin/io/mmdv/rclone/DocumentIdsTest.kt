@@ -25,21 +25,31 @@ class DocumentIdsTest {
         assertThrows { DocumentIds.encode("gdrive", "a\u0000b") }
         assertNull(DocumentIds.decode("gdrive|" + "%2Fetc%2Fpasswd"))
         assertNull(DocumentIds.decode("gdrive|a%2F..%2F..%2Fb"))
+        assertNull(DocumentIds.decode("gdrive|a%2F.%2Fb"))
+        assertNull(DocumentIds.decode("gdrive|a%00b"))
     }
 
     @Test
     fun rejectsUnsafeRemoteNames() {
-        assertThrows { DocumentIds.encode("a/b", "x") }
-        assertThrows { DocumentIds.encode("a|b", "x") }
-        assertThrows { DocumentIds.encode("", "x") }
+        for (remote in listOf("a/b", "a|b", "", ".", "..", "a b")) {
+            assertThrows { DocumentIds.encode(remote, "x") }
+            assertNull(DocumentIds.decode("$remote|x"))
+        }
     }
 
     @Test
-    fun rejectsMalformedIds() {
+    fun rejectsMalformedAndNonCanonicalIds() {
         assertNull(DocumentIds.decode(""))
         assertNull(DocumentIds.decode("gdrive"))
         assertNull(DocumentIds.decode("|path"))
         assertNull(DocumentIds.decode("gdrive|%zz"))
+        // %20 and + decode to the same space: only the canonical + is accepted.
+        assertNull(DocumentIds.decode("gdrive|a%20b"))
+        assertEquals("gdrive" to "a b", DocumentIds.decode("gdrive|a+b"))
+        // Invalid UTF-8 percent bytes are rejected, not replaced with U+FFFD.
+        assertNull(DocumentIds.decode("gdrive|%FF"))
+        // A raw separator inside the path is not canonical (it encodes as %7C).
+        assertNull(DocumentIds.decode("gdrive|a|b"))
     }
 
     private fun assertThrows(block: () -> Unit) {

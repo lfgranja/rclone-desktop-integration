@@ -6,16 +6,19 @@ import java.net.URLEncoder
 /**
  * Stable document ids for the SAF provider: `<remote>|<url-encoded path>`.
  *
- * The remote name is validated against rclone's remote-name charset and the
- * decoded path is confined to the remote root: no absolute path, no `..`, no
- * NUL and no empty segments. Decoding is fail-closed (returns `null`).
+ * The remote name is a deliberately conservative subset of rclone's names
+ * (`[A-Za-z0-9._-]`, excluding `.` and `..`) and the decoded path is confined
+ * to the remote root: no absolute path, no `..`, `.`, empty segment or NUL.
+ * Decoding is fail-closed (`null`) and only accepts ids [encode] could have
+ * produced, so aliasing (`+` vs `%20`) and invalid UTF-8 percent sequences are
+ * rejected instead of silently collapsed.
  */
 object DocumentIds {
     private const val SEPARATOR = '|'
     private val REMOTE = Regex("[A-Za-z0-9._-]+")
 
     fun encode(remote: String, path: String): String {
-        require(REMOTE.matches(remote)) { "invalid remote name" }
+        require(validRemote(remote)) { "invalid remote name" }
         return remote + SEPARATOR + URLEncoder.encode(normalize(path), Charsets.UTF_8.name())
     }
 
@@ -23,18 +26,26 @@ object DocumentIds {
         val index = id.indexOf(SEPARATOR)
         if (index <= 0) return null
         val remote = id.substring(0, index)
-        if (!REMOTE.matches(remote)) return null
+        if (!validRemote(remote)) return null
+        val encoded = id.substring(index + 1)
         val path = try {
-            URLDecoder.decode(id.substring(index + 1), Charsets.UTF_8.name())
+            URLDecoder.decode(encoded, Charsets.UTF_8.name())
         } catch (_: IllegalArgumentException) {
             return null
         }
-        return try {
-            remote to normalize(path)
+        val normalized = try {
+            normalize(path)
         } catch (_: IllegalArgumentException) {
-            null
+            return null
         }
+        // Canonical check: distinct ids that URLDecoder maps to one path, and
+        // invalid UTF-8 bytes it replaces with U+FFFD, are rejected here.
+        if (URLEncoder.encode(normalized, Charsets.UTF_8.name()) != encoded) return null
+        return remote to normalized
     }
+
+    private fun validRemote(remote: String): Boolean =
+        REMOTE.matches(remote) && remote != "." && remote != ".."
 
     /** Confines a relative path to its root. */
     private fun normalize(path: String): String {
