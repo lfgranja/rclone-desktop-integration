@@ -36,6 +36,15 @@ class SafStatusMapperTest {
     }
 
     @Test
+    fun localBytesOnlyForHeldStates() {
+        val withBytes = CanonicalState.entries.filter { it.hasLocalBytes }.toSet()
+        assertEquals(
+            setOf(CanonicalState.LOCAL_AVAILABLE, CanonicalState.PENDING_UPLOAD, CanonicalState.UPLOADING),
+            withBytes,
+        )
+    }
+
+    @Test
     fun validPairCountIs212() {
         val count = CanonicalState.entries.sumOf { if (it.isUpload) 102L else 1L }
         assertEquals(212L, count)

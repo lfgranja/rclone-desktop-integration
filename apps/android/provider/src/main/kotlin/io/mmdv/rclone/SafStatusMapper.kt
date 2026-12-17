@@ -20,6 +20,10 @@ enum class CanonicalState(val key: String) {
     val isUpload: Boolean
         get() = this == PENDING_UPLOAD || this == UPLOADING
 
+    /** Whether the document content is available locally. */
+    val hasLocalBytes: Boolean
+        get() = this == LOCAL_AVAILABLE || isUpload
+
     companion object {
         fun fromKey(key: String): CanonicalState? = entries.firstOrNull { it.key == key }
     }

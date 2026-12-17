@@ -3,10 +3,16 @@ package io.mmdv.rclone
 import android.database.Cursor
 import android.database.MatrixCursor
 import android.os.CancellationSignal
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
+import android.os.ProxyFileDescriptorCallback
+import android.os.storage.StorageManager
 import android.provider.DocumentsContract.Document
 import android.provider.DocumentsContract.Root
 import android.provider.DocumentsProvider
+import android.system.ErrnoException
+import android.system.OsConstants
 import java.io.FileNotFoundException
 
 /**
@@ -75,7 +81,38 @@ class RcloneDocumentsProvider : DocumentsProvider() {
         if (mode != "r") throw FileNotFoundException("read-only provider")
         val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
         val status = bridge.status(remote, path) ?: throw FileNotFoundException(documentId)
-        throw FileNotFoundException("opening is not wired yet (${status.state.key})")
+        if (!status.state.hasLocalBytes) {
+            throw FileNotFoundException("no local bytes for ${status.state.key}")
+        }
+        val total = bridge.size(remote, path) ?: throw FileNotFoundException("size unavailable")
+        val storage = context?.getSystemService(StorageManager::class.java)
+            ?: throw FileNotFoundException("storage service unavailable")
+        val thread = HandlerThread("saf-open").apply { start() }
+        val callback = object : ProxyFileDescriptorCallback() {
+            override fun onGetSize(): Long = total
+
+            override fun onRead(offset: Long, size: Int, data: ByteArray): Int {
+                var written = 0
+                for (chunk in OpenChunks.readPlan(offset, size, total)) {
+                    val bytes = bridge.read(remote, path, chunk.offset, chunk.size)
+                        ?: throw ErrnoException("onRead", OsConstants.EIO)
+                    val copy = minOf(bytes.size, chunk.size, data.size - written)
+                    bytes.copyInto(data, written, 0, copy)
+                    written += copy
+                    if (copy < chunk.size) break
+                }
+                return written
+            }
+
+            override fun onRelease() {
+                thread.quitSafely()
+            }
+        }
+        return storage.openProxyFileDescriptor(
+            ParcelFileDescriptor.MODE_READ_ONLY,
+            callback,
+            Handler(thread.looper),
+        )
     }
 
     private fun cursorOf(projection: Array<out String>?, entries: List<DocumentEntry>): Cursor {
