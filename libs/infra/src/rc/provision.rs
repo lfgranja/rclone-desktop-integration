@@ -315,13 +315,20 @@ mod tests {
         );
     }
 
+    /// The tag and the asset name must both carry the pinned version. The
+    /// checksum itself is network-only: the roadmap's download step proves
+    /// it, never this hermetic gate.
     #[test]
     fn download_url_matches_the_pinned_version() {
+        let version = format!("v{PINNED_VERSION}");
         assert!(
-            DOWNLOAD_URL.contains(PINNED_VERSION),
-            "pin and URL drifted apart: {PINNED_VERSION} vs {DOWNLOAD_URL}"
+            DOWNLOAD_URL.contains(&format!("/{version}/")),
+            "pin and URL tag drifted apart: {version} vs {DOWNLOAD_URL}"
         );
-        assert!(DOWNLOAD_URL.ends_with("-linux-amd64.zip"), "{DOWNLOAD_URL}");
+        assert!(
+            DOWNLOAD_URL.ends_with(&format!("rclone-{version}-linux-amd64.zip")),
+            "pin and asset name drifted apart: {version} vs {DOWNLOAD_URL}"
+        );
     }
 
     #[test]

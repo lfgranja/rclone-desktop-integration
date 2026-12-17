@@ -4,9 +4,10 @@
 MDMV que expõe `vfs/file-status` (release do ciclo 208). Consumidor: setup zero-terminal (spec 010).
 **Requisitos**: FR-001..FR-008 da spec 010 (provisionamento pinado, checksum, instalação atômica).
 **Pré-condições**: `origin/dev = 8995947`; release pública
-https://github.com/lfgranja/rclone/releases/tag/v1.76.0-beta.10453.0bc433564.fork-208 com o asset
-`rclone-v1.76.0-beta.10453.0bc433564.fork-208-linux-amd64.zip` (SHA-256
-`7248173a06fc5bd455168f003f884f0fc64ae6e318c984069d8ae19c612358c9`, verificado byte-a-byte no ciclo 208).
+https://github.com/lfgranja/rclone/releases/tag/v1.76.0-beta.10544.45a804510.001-vfs-file-status com o asset
+`rclone-v1.76.0-beta.10544.45a804510.001-vfs-file-status-linux-amd64.zip` (SHA-256
+`7248173a06fc5bd455168f003f884f0fc64ae6e318c984069d8ae19c612358c9`, verificado por download no ciclo 211).
+O release `v1.76.0-beta.10453.0bc433564.fork-208` é de um commit stub e está `[SUPERSEDED]`.
 **Superfícies**: Rust/CLI + download HTTP. Sem UI.
 **Rollback**: reverter o merge; o pin volta ao rclone oficial 1.76.1.
 
