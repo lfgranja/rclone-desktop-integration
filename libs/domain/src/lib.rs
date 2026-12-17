@@ -4,6 +4,7 @@
 //! This crate performs no IO and imports no rclone, RC, operating-system,
 //! persistence or SDK code. Keep it deterministic and platform independent.
 
+pub mod android;
 pub mod error;
 pub mod model;
 pub mod ports;
