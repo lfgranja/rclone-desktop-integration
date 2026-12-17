@@ -1,7 +1,8 @@
 //! Pinned per-user provisioning of the rclone binary (spec 010).
 //!
-//! The binary is downloaded from the official rclone distribution
-//! server at a **pinned** version, verified against the SHA-256
+//! The binary is downloaded from the pinned MDMV rclone fork release
+//! (it exposes the per-file `/vfs/file-status` RC method), verified
+//! against the SHA-256
 //! committed in this module, and installed under the user's local bin
 //! directory — no elevation, no unpinned "latest" channel. An already
 //! usable binary (provisioned per-user first, then the system PATH) is
@@ -14,14 +15,19 @@ use std::time::Duration;
 use rclone_domain::{BinaryProvisioner, ProvisionError};
 use sha2::Digest as _;
 
-/// Pinned rclone version provisioned by this adapter.
-pub const PINNED_VERSION: &str = "1.76.1";
-/// SHA-256 of `rclone-v1.76.1-linux-amd64.zip` from the official
-/// `SHA256SUMS` at implementation time (spec 010 spike, 2026-12-15).
-/// Bumping the pin means reviewing the new upstream checksum together
-/// with the version — never fetch the checksum at runtime.
-pub const PINNED_SHA256: &str = "76e009a1d5d9325eeec3f9e0f6140c48f7b06a8cc66cec4d8ce8f1024ffa6c31";
-const DOWNLOAD_URL: &str = "https://downloads.rclone.org/v1.76.1/rclone-v1.76.1-linux-amd64.zip";
+/// Pinned MDMV rclone fork version provisioned by this adapter.
+pub const PINNED_VERSION: &str = "1.76.0-beta.10544.45a804510.001-vfs-file-status";
+/// SHA-256 of the pinned fork release archive, taken from the published
+/// asset and re-verified byte-identical on download (2026-12-17).
+/// Bumping the pin means reviewing the new release checksum together
+/// with the version and commit provenance — never fetch the checksum at
+/// runtime.
+pub const PINNED_SHA256: &str = "7248173a06fc5bd455168f003f884f0fc64ae6e318c984069d8ae19c612358c9";
+const DOWNLOAD_URL: &str = concat!(
+    "https://github.com/lfgranja/rclone/releases/download/",
+    "v1.76.0-beta.10544.45a804510.001-vfs-file-status/",
+    "rclone-v1.76.0-beta.10544.45a804510.001-vfs-file-status-linux-amd64.zip",
+);
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(180);
 const MAX_BINARY_BYTES: u64 = 512 * 1024 * 1024;
 const MAX_ZIP_BYTES: u64 = 256 * 1024 * 1024;
@@ -306,6 +312,22 @@ mod tests {
         assert_eq!(
             extract_binary(cursor.get_ref()),
             Err(ProvisionError::ExtractFailed)
+        );
+    }
+
+    /// The tag and the asset name must both carry the pinned version. The
+    /// checksum itself is network-only: the roadmap's download step proves
+    /// it, never this hermetic gate.
+    #[test]
+    fn download_url_matches_the_pinned_version() {
+        let version = format!("v{PINNED_VERSION}");
+        assert!(
+            DOWNLOAD_URL.contains(&format!("/{version}/")),
+            "pin and URL tag drifted apart: {version} vs {DOWNLOAD_URL}"
+        );
+        assert!(
+            DOWNLOAD_URL.ends_with(&format!("rclone-{version}-linux-amd64.zip")),
+            "pin and asset name drifted apart: {version} vs {DOWNLOAD_URL}"
         );
     }
 
