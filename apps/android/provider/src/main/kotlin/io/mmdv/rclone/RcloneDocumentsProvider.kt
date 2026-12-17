@@ -1,0 +1,120 @@
+package io.mmdv.rclone
+
+import android.database.Cursor
+import android.database.MatrixCursor
+import android.os.CancellationSignal
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract.Document
+import android.provider.DocumentsContract.Root
+import android.provider.DocumentsProvider
+import java.io.FileNotFoundException
+
+/**
+ * Read-only SAF surface over the rclone remotes.
+ *
+ * Roots are one per remote, document ids are [DocumentIds] and every status
+ * comes from [StatusBridge] (never from rclone directly). Nothing here mounts
+ * or elevates privileges. Opening a document is not wired to the rclone data
+ * plane yet, so [openDocument] fails closed instead of pretending to serve
+ * bytes.
+ */
+class RcloneDocumentsProvider : DocumentsProvider() {
+    internal var bridge: StatusBridge = UnavailableStatusBridge
+
+    override fun onCreate(): Boolean = true
+
+    override fun queryRoots(projection: Array<out String>?): Cursor {
+        val cursor = MatrixCursor(projection?.map { it }?.toTypedArray() ?: ROOT_PROJECTION)
+        for (remote in bridge.remotes()) {
+            val root = DocumentEntries.root(remote)
+            cursor.newRow()
+                .add(Root.COLUMN_ROOT_ID, remote)
+                .add(Root.COLUMN_TITLE, root.displayName)
+                .add(Root.COLUMN_FLAGS, Root.FLAG_LOCAL_ONLY)
+                .add(Root.COLUMN_MIME_TYPES, "*/*")
+                .add(Root.COLUMN_AVAILABLE_BYTES, 0)
+                .add(Root.COLUMN_DOCUMENT_ID, root.documentId)
+        }
+        return cursor
+    }
+
+    override fun queryDocument(documentId: String, projection: Array<out String>?): Cursor {
+        val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
+        val entry = DocumentEntries.document(
+            remote = remote,
+            path = path,
+            isDirectory = path.isEmpty(),
+            status = bridge.status(remote, path),
+        )
+        return cursorOf(projection, listOf(entry))
+    }
+
+    override fun queryChildDocuments(
+        parentDocumentId: String,
+        projection: Array<out String>?,
+        sortOrder: String?,
+    ): Cursor {
+        val (remote, path) = DocumentIds.decode(parentDocumentId)
+            ?: throw FileNotFoundException(parentDocumentId)
+        val entries = bridge.children(remote, path).map { child ->
+            DocumentEntries.document(
+                remote = remote,
+                path = child.path,
+                isDirectory = child.isDirectory,
+                status = bridge.status(remote, child.path),
+            )
+        }
+        return cursorOf(projection, entries)
+    }
+
+    override fun openDocument(
+        documentId: String,
+        mode: String,
+        signal: CancellationSignal?,
+    ): ParcelFileDescriptor {
+        if (mode != "r") throw FileNotFoundException("read-only provider")
+        val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
+        val status = bridge.status(remote, path) ?: throw FileNotFoundException(documentId)
+        throw FileNotFoundException("opening is not wired yet (${status.state.key})")
+    }
+
+    private fun cursorOf(projection: Array<out String>?, entries: List<DocumentEntry>): Cursor {
+        val cursor = MatrixCursor(projection?.map { it }?.toTypedArray() ?: DOCUMENT_PROJECTION)
+        for (entry in entries) {
+            cursor.newRow()
+                .add(Document.COLUMN_DOCUMENT_ID, entry.documentId)
+                .add(Document.COLUMN_DISPLAY_NAME, entry.displayName)
+                .add(Document.COLUMN_MIME_TYPE, entry.mimeType)
+                .add(Document.COLUMN_FLAGS, 0)
+                .add(Document.COLUMN_SUMMARY, entry.summary)
+                .add(Document.COLUMN_LAST_MODIFIED, 0)
+                .add(COLUMN_STATE, entry.stateKey)
+                .add(COLUMN_PERCENTAGE, entry.percentage)
+        }
+        return cursor
+    }
+
+    private companion object {
+        const val COLUMN_STATE = "mdmv_state"
+        const val COLUMN_PERCENTAGE = "mdmv_percentage"
+
+        val ROOT_PROJECTION = arrayOf(
+            Root.COLUMN_ROOT_ID,
+            Root.COLUMN_TITLE,
+            Root.COLUMN_FLAGS,
+            Root.COLUMN_MIME_TYPES,
+            Root.COLUMN_AVAILABLE_BYTES,
+            Root.COLUMN_DOCUMENT_ID,
+        )
+        val DOCUMENT_PROJECTION = arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE,
+            Document.COLUMN_FLAGS,
+            Document.COLUMN_SUMMARY,
+            Document.COLUMN_LAST_MODIFIED,
+            COLUMN_STATE,
+            COLUMN_PERCENTAGE,
+        )
+    }
+}
