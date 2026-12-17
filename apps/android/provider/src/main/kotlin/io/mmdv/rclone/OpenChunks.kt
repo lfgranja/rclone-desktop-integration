@@ -24,4 +24,15 @@ object OpenChunks {
         }
         return plan
     }
+
+    /**
+     * Copies one bridge result into [data] at [written], never past the
+     * buffer or the requested chunk. Returns the number of bytes copied.
+     */
+    fun copyChunk(data: ByteArray, written: Int, bytes: ByteArray, requested: Int): Int {
+        if (written < 0 || written >= data.size || requested <= 0) return 0
+        val copy = minOf(bytes.size, requested, data.size - written)
+        bytes.copyInto(data, written, 0, copy)
+        return copy
+    }
 }

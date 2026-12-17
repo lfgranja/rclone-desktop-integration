@@ -27,7 +27,11 @@ interface StatusBridge {
     /** Size in bytes, or `null` when the source cannot answer. */
     fun size(remote: String, path: String): Long?
 
-    /** Up to [size] bytes at [offset], or `null` when unavailable. */
+    /**
+     * Up to [size] bytes of the **local copy** at [offset], or `null` when
+     * unavailable. A bridge must never serve remote bytes for a state admitted
+     * by `hasLocalBytes`.
+     */
     fun read(remote: String, path: String, offset: Long, size: Int): ByteArray?
 }
 

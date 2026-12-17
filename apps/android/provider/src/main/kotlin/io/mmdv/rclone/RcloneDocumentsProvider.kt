@@ -14,15 +14,15 @@ import android.provider.DocumentsProvider
 import android.system.ErrnoException
 import android.system.OsConstants
 import java.io.FileNotFoundException
+import java.io.IOException
 
 /**
  * Read-only SAF surface over the rclone remotes.
  *
  * Roots are one per remote, document ids are [DocumentIds] and every status
  * comes from [StatusBridge] (never from rclone directly). Nothing here mounts
- * or elevates privileges. Opening a document is not wired to the rclone data
- * plane yet, so [openDocument] fails closed instead of pretending to serve
- * bytes.
+ * or elevates privileges. [openDocument] streams through the bridge and fails
+ * closed when the source has no local bytes or cannot answer.
  */
 class RcloneDocumentsProvider : DocumentsProvider() {
     internal var bridge: StatusBridge = UnavailableStatusBridge
@@ -80,6 +80,7 @@ class RcloneDocumentsProvider : DocumentsProvider() {
     ): ParcelFileDescriptor {
         if (mode != "r") throw FileNotFoundException("read-only provider")
         val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
+        if (bridge.isDirectory(remote, path) == true) throw FileNotFoundException("directory")
         val status = bridge.status(remote, path) ?: throw FileNotFoundException(documentId)
         if (!status.state.hasLocalBytes) {
             throw FileNotFoundException("no local bytes for ${status.state.key}")
@@ -89,17 +90,19 @@ class RcloneDocumentsProvider : DocumentsProvider() {
             ?: throw FileNotFoundException("storage service unavailable")
         val thread = HandlerThread("saf-open").apply { start() }
         val callback = object : ProxyFileDescriptorCallback() {
-            override fun onGetSize(): Long = total
+            override fun onGetSize(): Long = total.coerceAtLeast(0)
 
             override fun onRead(offset: Long, size: Int, data: ByteArray): Int {
                 var written = 0
                 for (chunk in OpenChunks.readPlan(offset, size, total)) {
-                    val bytes = bridge.read(remote, path, chunk.offset, chunk.size)
+                    val requested = minOf(chunk.size, data.size - written)
+                    if (requested <= 0) break
+                    val bytes = bridge.read(remote, path, chunk.offset, requested)
                         ?: throw ErrnoException("onRead", OsConstants.EIO)
-                    val copy = minOf(bytes.size, chunk.size, data.size - written)
-                    bytes.copyInto(data, written, 0, copy)
+                    if (bytes.isEmpty()) throw ErrnoException("onRead", OsConstants.EIO)
+                    val copy = OpenChunks.copyChunk(data, written, bytes, requested)
                     written += copy
-                    if (copy < chunk.size) break
+                    if (copy < requested) break
                 }
                 return written
             }
@@ -108,11 +111,16 @@ class RcloneDocumentsProvider : DocumentsProvider() {
                 thread.quitSafely()
             }
         }
-        return storage.openProxyFileDescriptor(
-            ParcelFileDescriptor.MODE_READ_ONLY,
-            callback,
-            Handler(thread.looper),
-        )
+        return try {
+            storage.openProxyFileDescriptor(
+                ParcelFileDescriptor.MODE_READ_ONLY,
+                callback,
+                Handler(thread.looper),
+            )
+        } catch (error: IOException) {
+            thread.quitSafely()
+            throw error
+        }
     }
 
     private fun cursorOf(projection: Array<out String>?, entries: List<DocumentEntry>): Cursor {
