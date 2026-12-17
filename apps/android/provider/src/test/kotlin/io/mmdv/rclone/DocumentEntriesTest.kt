@@ -3,6 +3,7 @@ package io.mmdv.rclone
 import android.provider.DocumentsContract.Document
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DocumentEntriesTest {
@@ -38,6 +39,20 @@ class DocumentEntriesTest {
         val entry = DocumentEntries.document("gdrive", "Music", isDirectory = true, status = null)
         assertEquals(Document.MIME_TYPE_DIR, entry.mimeType)
         assertNull(entry.summary)
+    }
+
+    @Test
+    fun partialStateCarriesThePartialFlag() {
+        val entry = DocumentEntries.document("gdrive", "x", isDirectory = false, status = SafStatus(CanonicalState.PARTIAL, null))
+        assertTrue(entry.partial)
+    }
+
+    @Test
+    fun usableRemotesSkipsNamesOutsideTheCharset() {
+        assertEquals(
+            listOf("gdrive", "onedrive"),
+            DocumentEntries.usableRemotes(listOf("gdrive", "a b", ".", "..", "onedrive", "a/b")),
+        )
     }
 
     @Test

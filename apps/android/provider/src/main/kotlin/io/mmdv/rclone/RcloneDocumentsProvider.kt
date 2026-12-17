@@ -25,7 +25,7 @@ class RcloneDocumentsProvider : DocumentsProvider() {
 
     override fun queryRoots(projection: Array<out String>?): Cursor {
         val cursor = MatrixCursor(projection?.map { it }?.toTypedArray() ?: ROOT_PROJECTION)
-        for (remote in bridge.remotes()) {
+        for (remote in DocumentEntries.usableRemotes(bridge.remotes())) {
             val root = DocumentEntries.root(remote)
             cursor.newRow()
                 .add(Root.COLUMN_ROOT_ID, remote)
@@ -43,7 +43,7 @@ class RcloneDocumentsProvider : DocumentsProvider() {
         val entry = DocumentEntries.document(
             remote = remote,
             path = path,
-            isDirectory = path.isEmpty(),
+            isDirectory = bridge.isDirectory(remote, path) ?: path.isEmpty(),
             status = bridge.status(remote, path),
         )
         return cursorOf(projection, listOf(entry))
@@ -85,7 +85,7 @@ class RcloneDocumentsProvider : DocumentsProvider() {
                 .add(Document.COLUMN_DOCUMENT_ID, entry.documentId)
                 .add(Document.COLUMN_DISPLAY_NAME, entry.displayName)
                 .add(Document.COLUMN_MIME_TYPE, entry.mimeType)
-                .add(Document.COLUMN_FLAGS, 0)
+                .add(Document.COLUMN_FLAGS, if (entry.partial) Document.FLAG_PARTIAL else 0)
                 .add(Document.COLUMN_SUMMARY, entry.summary)
                 .add(Document.COLUMN_LAST_MODIFIED, 0)
                 .add(COLUMN_STATE, entry.stateKey)
