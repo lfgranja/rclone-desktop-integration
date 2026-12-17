@@ -2,6 +2,7 @@ package io.mmdv.rclone
 
 import android.provider.DocumentsContract.Document
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -45,6 +46,17 @@ class DocumentEntriesTest {
     fun partialStateCarriesThePartialFlag() {
         val entry = DocumentEntries.document("gdrive", "x", isDirectory = false, status = SafStatus(CanonicalState.PARTIAL, null))
         assertTrue(entry.partial)
+    }
+
+    @Test
+    fun nonPartialStatesDoNotCarryTheFlag() {
+        assertFalse(DocumentEntries.document("gdrive", "x", isDirectory = false, status = SafStatus(CanonicalState.UPLOADING, 50)).partial)
+        assertFalse(DocumentEntries.document("gdrive", "x", isDirectory = false, status = null).partial)
+    }
+
+    @Test
+    fun directoriesNeverCarryThePartialFlag() {
+        assertFalse(DocumentEntries.document("gdrive", "dir", isDirectory = true, status = SafStatus(CanonicalState.PARTIAL, null)).partial)
     }
 
     @Test

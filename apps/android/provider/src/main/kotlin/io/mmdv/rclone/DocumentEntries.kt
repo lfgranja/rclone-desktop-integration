@@ -43,7 +43,7 @@ object DocumentEntries {
             summary = status?.let(::summary),
             stateKey = state?.key,
             percentage = status?.percentage,
-            partial = state == CanonicalState.PARTIAL,
+            partial = !isDirectory && state == CanonicalState.PARTIAL,
         )
     }
 
