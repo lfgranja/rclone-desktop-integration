@@ -10,5 +10,5 @@
 ## Aprovação R4 (SWE) — 2026-12-17
 
 - **Decisão**: R4 emitido pelo SWE (operador) em 2026-12-17, na entrevista de clarify (opção A do item D8). Autoridade: constituição (gate R4) + `AGENTS.md`.
-- **Ressalvas nomeadas (condições em aberto, não bloqueiam esta assinatura)**: `.rpm` instala limpo; Dolphin em Fedora 44/45 (carga em janela GUI agora `[EV]` neste host Fedora 44; outras máquinas, temas e list view seguem `[NV]`); rerun anexa só o formato ausente; run real de release em `main`.
+- **Ressalvas nomeadas (condições em aberto, não bloqueiam esta assinatura)**: release publica `.deb`+`.rpm` na mesma tag; `.rpm` instala limpo; Dolphin em Fedora 44/45 (carga em janela GUI agora `[EV]` neste host Fedora 44; outras máquinas, temas e list view seguem `[NV]`); rerun anexa só o formato ausente; run real de release em `main`.
 - **Não inferido**: nenhuma aprovação além do R4 aqui assinado; os itens `[NV]` acima continuam `[NV]` até evidência datada.

@@ -10,7 +10,7 @@ CI GitHub. Sem superfície de UI de produto.
 |---|---|---|---|
 | S1 | `grep -l 'Aprovação R4 (SWE) — 2026-12-17' .specify/validations/*/validate.md` | 6 arquivos: design-system, nautilus-emblem-rendering, drive-parity-rclone, max-parity-experience-rclone, platform-installers, zero-terminal-setup | PASS |
 | S2 | `grep -c 'Aprovação R4 (SWE)' .specify/validations/rclone-desktop-integration/validate.md` | `0` (001 intocada; R4-1 preservado) | PASS |
-| S3 | Leitura dos blocos anexados | Nenhum `[NV]` foi declarado resolvido; cada bloco nomeia as ressalvas e diz que nada além do R4 é inferido | PASS |
+| S3 | Leitura dos blocos anexados | Nenhum `[NV]` é declarado resolvido; cada bloco nomeia as ressalvas espelhando o texto do próprio arquivo e diz que nada além do R4 é inferido (a nota do Dolphin cita evidência já registrada no `AGENTS.md`) | PASS |
 | S4 | `sh scripts/ci/docs_gates.sh` | sdd-completeness PASS (10 specs, 0 gaps); work-order-dag PASS; task-id-uniqueness PASS; converge-append-only PASS | PASS |
 | S5 | CI remoto no head final | docs-only path — verificado no PR antes do merge | no PR |
 | S6 | `node docs/media/render.mjs docs/media/r4-signatures <node_modules>` | `rendered 01-r4-matrix.png (1400x900)` | PASS |

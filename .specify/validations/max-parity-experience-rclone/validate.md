@@ -10,5 +10,5 @@
 ## Aprovação R4 (SWE) — 2026-12-17
 
 - **Decisão**: R4 emitido pelo SWE (operador) em 2026-12-17, na entrevista de clarify (opção A do item D8). Autoridade: constituição (gate R4) + `AGENTS.md`.
-- **Ressalvas nomeadas (condições em aberto, não bloqueiam esta assinatura)**: cópia via broker nos dois managers com o app aberto; endpoints novos contra o daemon-alvo; cota só onde o backend expõe; expiração de link só onde provada; Wayland real.
+- **Ressalvas nomeadas (condições em aberto, não bloqueiam esta assinatura)**: cópia via broker nos dois managers com o app aberto; painel de transferências/jobs sem pausa rotulada; endpoints novos contra o daemon-alvo; cota só onde o backend expõe; expiração de link só onde provada; Wayland real.
 - **Não inferido**: nenhuma aprovação além do R4 aqui assinado; os itens `[NV]` acima continuam `[NV]` até evidência datada.
