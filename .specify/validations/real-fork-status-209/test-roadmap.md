@@ -6,7 +6,7 @@ daemon do fork do rclone com um mount FUSE de verdade, e deixar isso como teste 
 **Requisitos**: FR-001/FR-008/FR-009; SC-004.
 **Pré-condições**: Linux com FUSE; `RCLONE_BIN` apontando para um binário do fork que exponha
 `vfs/file-status` (o release do fork do ciclo 208 está publicado em
-https://github.com/lfgranja/rclone/releases/tag/v1.76.0-beta.10453.0bc433564.fork-208).
+https://github.com/lfgranja/rclone/releases/tag/v1.76.0-beta.10544.45a804510.001-vfs-file-status).
 **Superfícies**: CLI/cargo + FUSE. Sem UI.
 **Rollback**: reverter o merge; o teste é `#[ignore]`, não altera o gate padrão.
 

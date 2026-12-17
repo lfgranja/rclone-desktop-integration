@@ -24,7 +24,7 @@ use std::task::{Context, Poll, Waker};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use rclone_domain::{BindMode, ManagedPath, RcClient, RcConfig};
+use rclone_domain::{BindMode, CanonicalState, ManagedPath, RcClient, RcConfig};
 use rclone_infra::{HttpRcClient, RcContractConfig};
 use tempfile::TempDir;
 
@@ -159,10 +159,16 @@ impl RealForkMount {
 
 impl Drop for RealForkMount {
     fn drop(&mut self) {
-        let _ = Command::new("fusermount")
-            .arg("-u")
-            .arg(self.mount_dir.path())
-            .status();
+        for tool in ["fusermount3", "fusermount"] {
+            if Command::new(tool)
+                .arg("-u")
+                .arg(self.mount_dir.path())
+                .status()
+                .is_ok()
+            {
+                break;
+            }
+        }
         if let Some(mut child) = self.child.take() {
             let _ = child.kill();
             let _ = child.wait();
@@ -200,7 +206,16 @@ fn real_fork_file_status_reports_mounted_file() {
     }
     let statuses = loop {
         match block_on(client.query_status(paths)) {
-            Ok(statuses) => break statuses,
+            // `Unmanaged` is also what a not-yet-registered mount answers, so
+            // keep polling until the path resolves to a real mounted state.
+            Ok(statuses)
+                if statuses
+                    .first()
+                    .is_some_and(|status| status.state() != CanonicalState::Unmanaged) =>
+            {
+                break statuses;
+            }
+            Ok(_) => {}
             Err(error) => {
                 if let Some(child) = mount.child.as_mut() {
                     if let Ok(Some(status)) = child.try_wait() {
@@ -212,11 +227,21 @@ fn real_fork_file_status_reports_mounted_file() {
                     "fork file-status did not answer within 15s: {error:?}; log: {}",
                     mount.log_tail()
                 );
-                thread::sleep(Duration::from_millis(100));
             }
         }
+        assert!(
+            Instant::now() < deadline,
+            "fork file-status did not resolve within 15s; log: {}",
+            mount.log_tail()
+        );
+        thread::sleep(Duration::from_millis(100));
     };
 
     assert_eq!(statuses.len(), 1, "{statuses:?}");
     assert_eq!(statuses[0].path(), &path, "{statuses:?}");
+    assert_eq!(
+        statuses[0].state(),
+        CanonicalState::RemoteOnly,
+        "{statuses:?}"
+    );
 }

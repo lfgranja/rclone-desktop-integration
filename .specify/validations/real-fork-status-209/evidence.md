@@ -49,7 +49,25 @@ O primeiro release do fork (tag `v1.76.0-beta.10453.0bc433564.fork-208`) foi con
 `0bc433564`, cujo handler `vfs/file-status` é um stub (sempre `outside_any_mount`). Ele foi
 marcado **SUPERSEDED** e o correto foi publicado a partir de `45a804510` (spec completa), com
 SHA-256 `7248173a06fc5bd455168f003f884f0fc64ae6e318c984069d8ae19c612358c9`, provado contra um
-mount local real.
+mount local real. Esse hash é do **zip publicado**; o binário local deste host é um rebuild separado
+(mesmo commit, bytes diferentes) e não deve ser comparado a ele.
 
 **ACR**: revisor independente em contexto limpo, sem a autoavaliação do autor; resultado no PR.
 **Rollback**: reverter o merge; o teste é `#[ignore]` e não altera o gate padrão.
+
+## ACR r1 (APPROVE, 0 blockers, 7 advisories) e correções
+
+- **A1**: `not_held` agora mapeia para `RemoteOnly` mesmo com `total_size = 0`/indeterminado (o
+  daemon só responde `not_held` para caminhos existentes; inexistente vem como `error.not_found`).
+- **A2**: o teste agora espera um estado resolvido (não `Unmanaged`) e assere `RemoteOnly`, então
+  um daemon stub falha em vez de passar; a corrida de registro do mount é retentada.
+- **A3**: progresso derivado só para `Uploading` (bytes estagiados de upload pendente não são
+  progresso de upload).
+- **A4**: testes unitários cobrem `partly_held`, `download_failed`, `not_held` com tamanho 0,
+  `underivable`, `not_regular_file` e erro não-`outside_any_mount`.
+- **A5**: doc comment do `parse_fork` atualizado (dois shapes, precedência).
+- **A6**: link do release no roteiro corrigido para o build da spec completa.
+- **A7**: `Drop` tenta `fusermount3` e cai para `fusermount`.
+
+Reexecução após as correções: `cargo clippy -p rclone-infra --all-targets --locked -- -D warnings` exit 0;
+`real_fork_file_status` com fork = 1 passed; com stock = 1 passed (skip); `contract::fork` = 2 passed.
