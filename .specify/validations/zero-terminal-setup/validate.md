@@ -2,6 +2,8 @@
 
 **Veredito**: aprovado para as tranches 1+2 · **Data**: 2026-12-15 · **Aprovado por**: orquestrador do ciclo 196 (autor) — revisão independente via ACR no PR (par autor→revisor registrado no ledger/PR)
 
+- **Atualização R4 (2026-12-17)**: **R4 emitido pelo SWE** com ressalvas nomeadas na seção "Aprovação R4 (SWE)" ao final; a linha de Status/Veredito acima é o estado anterior, preservado como histórico.
+
 ## Critérios
 
 | Critério | Resultado | Evidência |
@@ -18,3 +20,9 @@
 - Adoção de daemon manual por porta aceitando; credencial divergente emerge como 401 no caminho pronto.
 - Download ponta-a-ponta e render WebKitGTK reais: `[NV]` (rede/CI e registro de longa data do repo); spike + testes puros cobrem o mecanismo.
 - CI remoto do PR ainda não observado neste artefato (verde local ≠ verde remoto — a tríade do merge exige o check remoto no head exato, T008).
+
+## Aprovação R4 (SWE) — 2026-12-17
+
+- **Decisão**: R4 emitido pelo SWE (operador) em 2026-12-17, na entrevista de clarify (opção A do item D8). Autoridade: constituição (gate R4) + `AGENTS.md`.
+- **Ressalvas nomeadas (condições em aberto, não bloqueiam esta assinatura)**: login OAuth real ponta-a-ponta com provedor real `[NV]` (exige conta/client do operador); SC-005 segue PASS-mock/fake + spike.
+- **Não inferido**: nenhuma aprovação além do R4 aqui assinado; os itens `[NV]` acima continuam `[NV]` até evidência datada.
