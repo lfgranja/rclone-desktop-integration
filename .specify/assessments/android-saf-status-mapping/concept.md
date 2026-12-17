@@ -40,7 +40,7 @@ algum caso exigir. O root id deriva do nome estável do remote em `RemoteConfig.
 
 | Opção | Comportamento |
 |---|---|
-| **D1. Só cache** | `fully_held` abre; `partly_held` e só-remoto devolvem erro legível (“abra pelo app para baixar”) — `FLAG_PARTIAL` marca o incompleto, que o picker não abre |
+| **D1. Só cache** | `LocalAvailable`/`PendingUpload`/`Uploading` abrem; `Partial`, `RemoteOnly` e estados sem bytes locais devolvem erro legível (“abra pelo app para baixar”) — `FLAG_PARTIAL` marca o incompleto, que o picker não abre |
 | **D2. Download sob demanda** | provider aciona o rclone e espera; depende de primitiva de download por arquivo |
 
 **Escolha de desenho**: D1 nesta fatia (read-only, sem primitiva nova); D2 só com primitiva upstream provada.
