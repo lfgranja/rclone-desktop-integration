@@ -29,9 +29,7 @@ class MainActivity : Activity() {
                 } else {
                     remotes.joinToString("\n")
                 }
-            } catch (error: LinkageError) {
-                getString(R.string.engine_unavailable, "LinkageError")
-            } catch (error: RuntimeException) {
+            } catch (error: Throwable) {
                 getString(R.string.engine_unavailable, error.javaClass.simpleName)
             }
             runOnUiThread { view.text = text }

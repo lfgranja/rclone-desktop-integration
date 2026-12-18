@@ -10,11 +10,22 @@ import org.mmdv.rclone.gomobile.Gomobile
  */
 class GomobileRpc : RcloneRpc {
     init {
-        Gomobile.rcloneInitialize()
+        initializeEngine()
     }
 
     override fun call(method: String, params: String): RpcResult {
         val result = Gomobile.rcloneRPC(method, params)
         return RpcResult(result.output, result.status.toInt())
+    }
+
+    private companion object {
+        // librclone.Initialize is not idempotent (it restarts logging,
+        // installs the config file and starts accounting every call), so
+        // the Go side is initialized exactly once per process.
+        private val engine: Unit by lazy { Gomobile.rcloneInitialize() }
+
+        fun initializeEngine() {
+            engine
+        }
     }
 }
