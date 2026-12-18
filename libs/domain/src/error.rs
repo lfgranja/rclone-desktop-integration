@@ -173,4 +173,9 @@ pub enum OAuthError {
     /// drive over it instead of rewriting its section.
     #[error("oauth wizard remote name already exists")]
     NameExists,
+    /// The daemon's fixed OAuth callback port (53682) is taken by
+    /// another process or blocked, so the browser flow can never
+    /// complete. No alternative port exists.
+    #[error("oauth callback port unavailable")]
+    PortUnavailable,
 }

@@ -26,9 +26,9 @@
 
 ## Phase 4: US2 (P1) — OAuth interrompido recuperável
 
-- [ ] T012 [US2] Detectar 53682 ocupada (D5) e mapear para `oauth_port_unavailable` + testes com fake RC
+- [x] T012 [US2] Detectar 53682 ocupada (D5) e mapear para `oauth_port_unavailable` + testes com fake RC [EV 2026-12-17: `OAuthError::PortUnavailable` (domínio) → `oauth_port_unavailable` (bridge) → vocabulário TS; classificação pura testada em 4 casos (porta estrangeira+fluxo parado ⇒ porta; daemon dono da porta ⇒ transport; sem holder ⇒ transport; só transport é reclassificado); infra 197/197, Tauri 122/122, frontend 44/44]
 - [ ] T013 [P] [US2] `RemoteManager.svelte`/`remotes.svelte.ts`: exibir `authUrl` como texto copiável quando `open_failed`
-- [ ] T014 [US2] Cleanup no timeout: `oauthstop` + remoção do remote parcial, idempotente + testes
+- [ ] T014 [US2] Cleanup no timeout: `oauthstop` + remoção do remote parcial, idempotente + testes (código entregue em 2026-12-17: `wizard_status` faz teardown simétrico antes de reportar falha; teste alvo do caminho de falha ainda pendente)
 - [ ] T015 [US2] Cleanup no fechamento com fluxo ativo, com teto e sem bloquear a janela + teste
 - [ ] T016 [P] [US2] Testes de orientação por código (unit) e e2e mock de `open_failed`/porta ocupada
 - [ ] T017 [US2] Rodar o Independent Test da US2 e registrar evidência

@@ -114,6 +114,7 @@ const WIZARD_CODES = new Set([
   'not_running',
   'unsupported_step',
   'auth_url_unavailable',
+  'oauth_port_unavailable',
   'transport',
   'failed',
   'name_exists',

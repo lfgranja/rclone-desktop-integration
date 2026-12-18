@@ -1466,7 +1466,7 @@ impl OAuthWizard for HttpRcClient {
             if let Some(outcome) = Self::oauth_result_peek(&result_slot) {
                 return match outcome {
                     Ok(()) => Err(OAuthError::AuthUrlUnavailable),
-                    Err(error) => Err(error),
+                    Err(error) => Err(self.oauth_failure(error)),
                 };
             }
             match self.oauth_status_url() {
@@ -1485,11 +1485,10 @@ impl OAuthWizard for HttpRcClient {
 
     async fn wizard_status(&self) -> Result<WizardStatus, OAuthError> {
         std::future::ready(()).await;
-        // Peek + take under the session lock in one acquisition, so a
-        // cancel/restart between the two can never report the old
-        // flow's outcome against the new session (B4).
-        {
-            let mut session = self
+        // Peek under the session lock only; the lock is released before
+        // any further RC call (teardown/port classification).
+        let outcome = {
+            let session = self
                 .oauth_session
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -1501,13 +1500,20 @@ impl OAuthWizard for HttpRcClient {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .clone();
-            if let Some(outcome) = outcome {
-                *session = None;
-                return Ok(match outcome {
-                    Ok(()) => WizardStatus::Done,
-                    Err(_) => WizardStatus::Failed,
-                });
-            }
+            outcome
+        };
+        if let Some(outcome) = outcome {
+            // Symmetric teardown before reporting (spec 011 US2): stop the
+            // daemon-side flow and remove the half-created section on
+            // failure (timeout included); on success the remote is kept.
+            let _ = self.wizard_cancel_inner();
+            return match outcome {
+                Ok(()) => Ok(WizardStatus::Done),
+                Err(error) => match self.oauth_failure(error) {
+                    OAuthError::PortUnavailable => Err(OAuthError::PortUnavailable),
+                    _ => Ok(WizardStatus::Failed),
+                },
+            };
         }
         match self.oauth_status_url()? {
             Some(url) => Ok(WizardStatus::Running {
@@ -1681,6 +1687,35 @@ impl HttpRcClient {
             None => Ok(None),
         }
     }
+
+    /// Pure classification of a wizard failure (spec 011 US2): a generic
+    /// transport error while the fixed callback port is held by another
+    /// process and the daemon's own flow is stopped points at the port,
+    /// not the network. rclone offers no alternative port.
+    fn classify_oauth_failure(
+        error: OAuthError,
+        port_held: bool,
+        flow_stopped: bool,
+    ) -> OAuthError {
+        if matches!(error, OAuthError::Transport) && port_held && flow_stopped {
+            OAuthError::PortUnavailable
+        } else {
+            error
+        }
+    }
+
+    fn oauth_port_held_by_other() -> bool {
+        std::net::TcpStream::connect_timeout(
+            &std::net::SocketAddr::from(([127, 0, 0, 1], 53682)),
+            std::time::Duration::from_millis(200),
+        )
+        .is_ok()
+    }
+
+    fn oauth_failure(&self, error: OAuthError) -> OAuthError {
+        let flow_stopped = matches!(self.oauth_status_url(), Ok(None));
+        Self::classify_oauth_failure(error, Self::oauth_port_held_by_other(), flow_stopped)
+    }
 }
 
 #[cfg(test)]
@@ -1848,6 +1883,32 @@ mod wizard_tests {
         assert_eq!(
             wizard_answer("some_state", "unknown_question", &params),
             None
+        );
+    }
+
+    #[test]
+    fn oauth_failure_is_classified_as_port_unavailable_only_on_a_foreign_stopped_port() {
+        use super::HttpRcClient;
+        use rclone_domain::OAuthError;
+
+        assert_eq!(
+            HttpRcClient::classify_oauth_failure(OAuthError::Transport, true, true),
+            OAuthError::PortUnavailable
+        );
+        assert_eq!(
+            HttpRcClient::classify_oauth_failure(OAuthError::Transport, true, false),
+            OAuthError::Transport,
+            "a running daemon webserver owns the port; it is not a foreign holder"
+        );
+        assert_eq!(
+            HttpRcClient::classify_oauth_failure(OAuthError::Transport, false, true),
+            OAuthError::Transport,
+            "no holder on the port means the failure is not the port"
+        );
+        assert_eq!(
+            HttpRcClient::classify_oauth_failure(OAuthError::NameExists, true, true),
+            OAuthError::NameExists,
+            "only generic transport failures are reclassified"
         );
     }
 }

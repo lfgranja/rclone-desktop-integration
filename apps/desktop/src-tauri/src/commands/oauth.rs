@@ -35,6 +35,7 @@ fn oauth_error_code(error: &OAuthError) -> &'static str {
         OAuthError::AuthUrlUnavailable => "auth_url_unavailable",
         OAuthError::Transport => "transport",
         OAuthError::NameExists => "name_exists",
+        OAuthError::PortUnavailable => "oauth_port_unavailable",
     }
 }
 
