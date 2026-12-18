@@ -50,6 +50,28 @@ test.describe('first-run setup diagnostics (mock client)', () => {
     await expect(page.getByTestId('first-run-setup')).toContainText('Feche e reabra o app');
   });
 
+  test('keeps the diagnostics panel out of the rail track and centered', async ({ page }) => {
+    for (const width of [1160, 800]) {
+      await page.setViewportSize({ width, height: 928 });
+      await openSetupPanel(page);
+      // clientWidth excludes a classic scrollbar, so the symmetry check is not
+      // shifted by the panel being taller than the viewport.
+      const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
+
+      const box = await page.locator('main.workspace--setup').boundingBox();
+      if (!box) throw new Error('workspace--setup not rendered');
+
+      // Regression: the ≤1180px media rule redefined `.frame` after
+      // `.frame--setup` and squeezed the pre-flight into the 248px rail track.
+      expect(box.width, `workspace width at ${width}px`).toBeGreaterThan(600);
+      // The design cap is 46rem (736px): an upper bound catches a full-bleed
+      // regression that the symmetry check alone would accept.
+      expect(box.width, `workspace max width at ${width}px`).toBeLessThanOrEqual(737);
+      const rightMargin = clientWidth - box.x - box.width;
+      expect(Math.abs(box.x - rightMargin), `centering at ${width}px`).toBeLessThanOrEqual(2);
+    }
+  });
+
   test('setup surface has no axe violations', async ({ page }) => {
     await openSetupPanel(page);
     await page.getByTestId('first-run-setup-checks').waitFor();
