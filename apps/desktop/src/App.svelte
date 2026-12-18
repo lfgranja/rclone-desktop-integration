@@ -373,6 +373,7 @@
         remove: (name) => mockRemotesClient.remove(name),
         setConnectFailure: (message) => mockRemotesClient.setConnectFailure(message),
         setDisconnectFailure: (message) => mockRemotesClient.setDisconnectFailure(message),
+        setWizardFailure: (code) => mockRemotesClient.setWizardFailure(code),
         connect: (name) => mockRemotesClient.connect(name),
         disconnect: (name) => mockRemotesClient.disconnect(name),
       };

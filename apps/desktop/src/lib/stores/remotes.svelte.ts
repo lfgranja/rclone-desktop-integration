@@ -46,6 +46,7 @@ export interface RemotesPanelMock {
   remove(name: string): Promise<void>;
   setConnectFailure(message: string | null): void;
   setDisconnectFailure(message: string | null): void;
+  setWizardFailure(code: string | null): void;
   connect(name: string): Promise<void>;
   disconnect(name: string): Promise<string>;
 }
