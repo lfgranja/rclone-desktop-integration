@@ -14,6 +14,11 @@ android {
     defaultConfig {
         minSdk = 26
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The AAR carries several ABIs; package only the one under test
+        // (-PtargetAbi=arm64-v8a on a device, x86_64 on the emulator).
+        ndk {
+            abiFilters += providers.gradleProperty("targetAbi").getOrElse("x86_64")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -69,6 +74,8 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.14.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
+    // The test APK is an application, so it may package the AAR native library.
+    androidTestImplementation(files(gomobileAar))
 }
 
 tasks.named("preBuild") { dependsOn(downloadGomobileAar) }
