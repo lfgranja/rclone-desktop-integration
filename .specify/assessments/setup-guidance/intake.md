@@ -1,6 +1,6 @@
 # Idea Intake: condução guiada do setup e ciclo de vida do daemon no rcloneDI
 
-- **Slug**: setup-guidance-and-daemon-lifecycle
+- **Slug**: setup-guidance
 - **Created**: 2026-12-17
 - **Source**: mensagem do operador nesta sessão (diretivas em bracket anexadas a 4 linhas citadas da resposta anterior) + prompt de ciclo completo de assess v1.3 colado
 - **Type**: enhancement

@@ -2,7 +2,7 @@
 
 **Branch**: `feature/011-setup-guidance` | **Date**: 2026-12-17 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `specs/011-setup-guidance/spec.md` + R1 `.specify/assessments/setup-guidance-and-daemon-lifecycle/decision.md`
+**Input**: Feature specification from `specs/011-setup-guidance/spec.md` + R1 `.specify/assessments/setup-guidance/decision.md`
 
 ## Summary
 

@@ -1,11 +1,11 @@
 # Decision: condução guiada do setup e pergunta de persistência do daemon
 
-- **Slug**: setup-guidance-and-daemon-lifecycle
+- **Slug**: setup-guidance
 - **Decided**: 2026-12-17
 - **Verdict**: go
 - **Go scope**: conditional
 - **Artifacts reviewed**: intake.md | research.md | problem.md | concept.md
-- **Concept**: `.specify/assessments/setup-guidance-and-daemon-lifecycle/concept.md@2026-12-17`
+- **Concept**: `.specify/assessments/setup-guidance/concept.md@2026-12-17`
 
 ## Scorecard
 

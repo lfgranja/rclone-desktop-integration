@@ -1,6 +1,6 @@
 # Concept: condução guiada do setup e pergunta de persistência do daemon
 
-- **Slug**: setup-guidance-and-daemon-lifecycle
+- **Slug**: setup-guidance
 - **Created**: 2026-12-17
 - **Recommended option**: A
 

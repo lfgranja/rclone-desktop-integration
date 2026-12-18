@@ -1,6 +1,6 @@
 # Problem Definition: becos sem saída no setup e destino incerto do daemon
 
-- **Slug**: setup-guidance-and-daemon-lifecycle
+- **Slug**: setup-guidance
 - **Created**: 2026-12-17
 - **Inputs used**: intake.md | research.md | user input (diretivas do operador)
 

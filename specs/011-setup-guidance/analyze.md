@@ -1,6 +1,6 @@
 # Analyze: consistência spec ↔ plan ↔ tasks
 
-**Feature**: setup-guidance-and-daemon-lifecycle · **Date**: 2026-12-17 · **Modo**: read-only sobre o código-fonte (só este artefato em `.specify/`/specs)
+**Feature**: setup-guidance · **Date**: 2026-12-17 · **Modo**: read-only sobre o código-fonte (só este artefato em `.specify/`/specs)
 
 ## Cobertura requisito → tarefa
 

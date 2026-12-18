@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: Assessment `setup-guidance-and-daemon-lifecycle` (`Verdict: go`, `Go scope: conditional`, decisão de 2026-12-17) + diretivas do operador: "orientar/guia a configuração corretamente ao invés de falhar e sair" e "perguntar se deseja persistir ao fechar ou não".
+**Input**: Assessment `setup-guidance` (`Verdict: go`, `Go scope: conditional`, decisão de 2026-12-17) + diretivas do operador: "orientar/guia a configuração corretamente ao invés de falhar e sair" e "perguntar se deseja persistir ao fechar ou não".
 
 ## Clarifications
 
@@ -130,5 +130,5 @@ Como pessoa que subiu o daemon nesta sessão, ao fechar a janela quero ser pergu
 ## Contexto e Orçamento *(padrão do hub MDMV — documental)*
 
 - **Appetite**: small (Option A do concept; budget, não estimativa).
-- **R1**: `.specify/assessments/setup-guidance-and-daemon-lifecycle/decision.md` (`Verdict: go`, `Go scope: conditional`, 7 condições).
+- **R1**: `.specify/assessments/setup-guidance/decision.md` (`Verdict: go`, `Go scope: conditional`, 7 condições).
 - **R4/R7**: ao fim do ciclo, `validate.md` e `release.md` próprios.

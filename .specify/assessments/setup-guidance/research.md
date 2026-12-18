@@ -1,6 +1,6 @@
 # Idea Research: condução guiada do setup e ciclo de vida do daemon no rcloneDI
 
-- **Slug**: setup-guidance-and-daemon-lifecycle
+- **Slug**: setup-guidance
 - **Created**: 2026-12-17
 - **Evidence confidence (overall)**: medium
 
@@ -90,7 +90,7 @@ V=viabilidade operacional-local · P=possibilidade/feasibility · D=desejabilida
 ## Sources
 
 Locais (lidos pelos subagentes de evidência em 2026-12-17):
-- `.specify/assessments/setup-guidance-and-daemon-lifecycle/sources/{persistencia-daemon,systemd-ausente,oauth-guiado,restricoes-e-premortem}.md`
+- `.specify/assessments/setup-guidance/sources/{persistencia-daemon,systemd-ausente,oauth-guiado,restricoes-e-premortem}.md`
 - `specs/010-zero-terminal-setup/{spec,plan,tasks,converge,analyze,clarify}.md`; `.specify/validations/zero-terminal-setup/validate.md`
 - `.specify/assessments/zero-terminal-setup-ui/{decision.md,sources/oauth-guiado.md}`
 - `libs/infra/src/rc/{daemon.rs,http_client.rs,provision.rs}`; `libs/domain/src/{model.rs,error.rs,ports.rs}`; `libs/infra/src/storage/file_state_store.rs`

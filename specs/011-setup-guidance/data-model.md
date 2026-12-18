@@ -1,6 +1,6 @@
 # Data Model (Phase 1)
 
-**Feature**: setup-guidance-and-daemon-lifecycle · **Date**: 2026-12-17
+**Feature**: setup-guidance · **Date**: 2026-12-17
 
 Nenhum dado é persistido por esta feature. As entidades abaixo são de runtime (memória) e de contrato IPC.
 

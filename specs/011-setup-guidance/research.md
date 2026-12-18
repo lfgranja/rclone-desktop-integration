@@ -1,8 +1,8 @@
 # Phase 0 Research: decisões de implementação
 
-**Feature**: setup-guidance-and-daemon-lifecycle · **Date**: 2026-12-17
+**Feature**: setup-guidance · **Date**: 2026-12-17
 
-Base de evidência: `.specify/assessments/setup-guidance-and-daemon-lifecycle/{research.md,decision.md}` (R1). Este arquivo registra apenas as escolhas de implementação que o plano precisava resolver.
+Base de evidência: `.specify/assessments/setup-guidance/{research.md,decision.md}` (R1). Este arquivo registra apenas as escolhas de implementação que o plano precisava resolver.
 
 ## Decisões
 

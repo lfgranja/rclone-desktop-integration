@@ -1,6 +1,6 @@
 # Quickstart: validação manual e automatizada
 
-**Feature**: setup-guidance-and-daemon-lifecycle · **Date**: 2026-12-17
+**Feature**: setup-guidance · **Date**: 2026-12-17
 
 ## Pré-requisitos
 
