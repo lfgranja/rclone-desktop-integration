@@ -22,7 +22,7 @@
 - [x] T008 [P] [US1] Affordance de copiar para os comandos manuais existentes (`FirstRunSetup.svelte`) [EV 2026-12-17: `first-run-setup-copy` + ícone `copy`; svelte-check 0 erros; vitest do componente 6/6 e suíte 219/219 na worktree `setup-guidance`]
 - [x] T009 [US1] `setup.rs`/`daemon.rs`: nunca devolver `ok:true` no stop sem evidência (porta aceitando + systemd inacessível ⇒ `systemd_unavailable`) + testes Rust [EV 2026-12-17: `stop_supervised_with(..., systemd_available, port_accepting)`; testes novos "unknown supervisor on an accepting port is not success" e "nothing on the port ⇒ not_running"; crate Tauri 122/122]
 - [x] T010 [P] [US1] Testes vitest/e2e mock do cenário `systemdAvailable=false` e do falso sucesso corrigido [EV 2026-12-18: e2e `systemd_unavailable_setup.spec.ts` (check indisponível, sem oferta de subir daemon, bloco manual com copiar); falso sucesso coberto por teste Rust de `stop_supervised_with`; 3 e2e passed]
-- [ ] T011 [US1] Rodar o Independent Test da US1 e registrar evidência
+- [x] T011 [US1] Rodar o Independent Test da US1 e registrar evidência [EV 2026-12-18: forma automatizada: e2e `systemd_unavailable_setup` (ação não ofertada, manual copiável) + teste Rust `stop_supervised_with` (sem falso sucesso); variante em janela Tauri real permanece `[NV]`]
 
 ## Phase 4: US2 (P1) — OAuth interrompido recuperável
 
@@ -31,7 +31,7 @@
 - [x] T014 [US2] Cleanup no timeout: `oauthstop` + remoção do remote parcial, idempotente + testes [EV 2026-12-17: `wizard_status` faz teardown simétrico antes de reportar falha; teste de integração `wizard_failed_flow_stops_the_oauth_server_and_removes_the_partial_remote` (fake RC) 7/7 no arquivo; infra 198/198]
 - [x] T015 [US2] Cleanup no fechamento com fluxo ativo, com teto e sem bloquear a janela + teste [EV 2026-12-17: handler `Destroyed` cancela o wizard via `block_on_poll_for(2s)` nos dois modos (pré-flight/pronto); helper com 2 testes (None após orçamento, Some quando pronto); crate Tauri verde]
 - [x] T016 [P] [US2] Testes de orientação por código (unit) e e2e mock de `open_failed`/porta ocupada [EV 2026-12-18: `oauth_guidance.ts` exaustivo com 3 testes unit; e2e `oauth_wizard_guidance.spec.ts` 2/2 (porta 53682 nomeada com fallback; URL copiável após `open_failed`)]
-- [ ] T017 [US2] Rodar o Independent Test da US2 e registrar evidência
+- [x] T017 [US2] Rodar o Independent Test da US2 e registrar evidência [EV 2026-12-18: forma automatizada: `oauth_guidance` unit 3, e2e `oauth_wizard_guidance` 2 (porta ocupada e open_failed) e `wizard_failed_flow_stops...` no fake RC; janela real e login real permanecem `[NV]`]
 
 ## Phase 5: US3 (P2) — Pergunta de fechamento do daemon
 

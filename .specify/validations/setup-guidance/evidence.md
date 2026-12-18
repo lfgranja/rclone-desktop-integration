@@ -38,6 +38,8 @@ Head: `69936bd` (worktree `setup-guidance`).
 | 16 | Round-trip real do evento/modal na janela Tauri | não executado nesta sessão | `[NV]` | — |
 | 17 | `npx playwright test tests/e2e/oauth_wizard_guidance.spec.ts` | 2 passed: `oauth_port_unavailable` mostra 53682 + fallback manual; após `open_failed` a URL segue copiável com orientação | PASS | terminal |
 | 18 | `npx playwright test tests/e2e/systemd_unavailable_setup.spec.ts tests/e2e/oauth_wizard_guidance.spec.ts` | 3 passed: systemd indisponível não oferta subir daemon e mantém o comando manual copiável | PASS | terminal |
+| 19 | Independent Test US1 (T011) | coberto na forma automatizada pelos passos 18 e 6; variante em janela real: `[NV]` | PASS (parcial) | terminal |
+| 20 | Independent Test US2 (T017) | coberto na forma automatizada pelos passos 2, 17 e pelo teste do teardown no fake RC; janela real e login real: `[NV]` | PASS (parcial) | terminal |
 
 ## Notas
 
