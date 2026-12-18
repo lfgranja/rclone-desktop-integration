@@ -1,3 +1,10 @@
+## 2026-12-18 — ciclo 230: ponte de bytes Go no Android (openDocument)
+
+- **Evidência `[EV]`**: PR #688 mergeado em `dev` (`a6ccbce`, 2026-12-18T12:12:07Z) após CI verde no head `6d17bc1` (heavy gate, satellite gate, gradle unit tests) e ACR independente em 2 rodadas (r1 `CHANGES` → correções; r2 `PASS`, sem high/medium aberto). No device 2201117TY (Android 13, arm64) `:provider:connectedDebugAndroidTest -PtargetAbi=arm64-v8a` = 5/5 PASS em duas rodadas consecutivas, incluindo `openDocumentServesBytesThroughTheGoEngine` (bytes reais servidos pelo proxy-FD do provider a partir de um remote memory semeado no mesmo processo do engine Go). Registro completo em `.specify/validations/android-gomobile-bridge-230/`.
+- **Mudança de comportamento**: `openDocument` não exige mais status VFS (`hasLocalBytes`) para abrir; fail-closed permanece por modo, diretório, size ausente/negativo e leitura nula/vazia. `size()`/`isDirectory()` rejeitam diretório e entries sem Size válido. O provider liga o `GomobileStatusBridge` no `onCreate` com fallback honesto (`UnavailableStatusBridge`) quando a lib nativa não está empacotada.
+- **Status por arquivo no Android**: segue `defer` (decisão C3). Gatilho revalidado nesta data por leitura do fonte do fork (`fix/vfs-file-status-required`): VFS sem mount point nunca responde a host path ("Never synthesize a point for a VFS whose mount point is null" → `outside_any_mount`), e não há método RC de status independente de mount → gatilho não atingido.
+- **Delta**: FR-020 (abertura real de arquivo no Android) vira `[EV]` no device para o caminho Go in-process; DocumentsUI interativa e per-file status seguem `[NV]`/deferidos. R4 não é inferido.
+
 ## 2026-12-16 — probe de nuvem real (005/006)
 
 - **Evidência `[EV]`**: `onedrive:` acessível (`rclone lsd` exit 0; `about` = 1,005 TiB total / 102,9 GiB usados) e montável read-only com RC (`rclone mount ... --read-only --rc`; root listado), no host (rclone 1.75.2) e também com o pin do produto 1.76.1 (zip oficial, SHA-256 `76e009a1…` conferido contra `libs/infra/src/rc/provision.rs`). Nada foi escrito; mounts desfeitos com `fusermount -u`.
