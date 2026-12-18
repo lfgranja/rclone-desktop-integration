@@ -630,4 +630,34 @@ describe('remotes store OAuth wizard (spec 010 tranche 2)', () => {
     await store.refreshOAuthWizard();
     expect(store.remotes.map((remote) => remote.name)).toEqual(['drive4']);
   });
+
+  it('keeps the authorization URL after a failed wizard so it can still be copied', async () => {
+    const statuses = [
+      { status: 'failed' as const, authUrl: null, code: 'open_failed' },
+    ];
+    const store = createRemotesStore({
+      lifecycles: async () => [],
+      remove: async () => {},
+      create: async () => {},
+      update: async () => {},
+      connect: async () => {},
+      disconnect: async () => '/mnt/rclone/mock',
+      wizardStart: async () => ({
+        status: 'running' as const,
+        authUrl: 'http://127.0.0.1:53682/auth?state=keep',
+        code: 'started',
+      }),
+      wizardStatus: async () =>
+        statuses.shift() ?? { status: 'failed' as const, authUrl: null, code: 'open_failed' },
+      wizardCancel: async () => ({ ok: true, code: 'cancelled' }),
+      openAuthUrl: async () => ({ ok: false, code: 'open_failed' }),
+    });
+    await store.startOAuthWizard({ name: 'gdrive', provider: 'drive', parameters: {} });
+    expect(store.wizardAuthUrl).toBe('http://127.0.0.1:53682/auth?state=keep');
+
+    await store.refreshOAuthWizard();
+    expect(store.wizardPhase).toBe('failed');
+    expect(store.wizardError).toBe('open_failed');
+    expect(store.wizardAuthUrl).toBe('http://127.0.0.1:53682/auth?state=keep');
+  });
 });

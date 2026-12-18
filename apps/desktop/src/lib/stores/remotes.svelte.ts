@@ -560,7 +560,8 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
         } else if (result.status === 'failed') {
           wizardPhase = 'failed';
           wizardError = result.code;
-          wizardAuthUrl = null;
+          // Keep the last auth URL: after `open_failed` the user can still
+          // copy it and open the page manually (spec 011 US2).
         } else {
           wizardPhase = 'idle';
           wizardAuthUrl = null;
@@ -568,7 +569,8 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       } catch (cause) {
         wizardPhase = 'failed';
         wizardError = wizardFailureText(cause);
-        wizardAuthUrl = null;
+        // Same as above: the URL is loopback state, not a secret, and it
+        // is the only way out when the browser cannot be opened.
       } finally {
         wizardInFlight = null;
       }
