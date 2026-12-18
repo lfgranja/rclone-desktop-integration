@@ -39,7 +39,16 @@ export interface SetupStore {
 declare global {
   interface Window {
     __setupPanel?: SetupPanelMock;
+    __closePrompt?: ClosePromptMock;
   }
+}
+
+/** Mock seam for the daemon close question (spec 011 T020); mock mode only. */
+export interface ClosePromptMock {
+  /** Opens the modal as the window event would. */
+  open(): void;
+  /** Last decision answered in mock mode: true = keep, false = stop. */
+  decision(): boolean | null;
 }
 
 /** Deterministic diagnostics for mock mode: ready unless seeded otherwise. */

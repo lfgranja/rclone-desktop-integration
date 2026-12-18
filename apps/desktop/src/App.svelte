@@ -106,8 +106,14 @@
 
   let closeQuestionOpen = $state(false);
   let closeQuestionBusy = $state(false);
+  let closeDecisionRecorded = $state<boolean | null>(null);
 
   async function resolveCloseQuestion(keepDaemon: boolean) {
+    if (isMock) {
+      closeDecisionRecorded = keepDaemon;
+      closeQuestionOpen = false;
+      return;
+    }
     closeQuestionBusy = true;
     try {
       await resolveCloseDecision(keepDaemon);
@@ -343,6 +349,12 @@
   // silently falls back to them.
   onMount(() => {
     if (isMock) {
+      window.__closePrompt = {
+        open: () => {
+          closeQuestionOpen = true;
+        },
+        decision: () => closeDecisionRecorded,
+      };
       const panel: StatusPanelMock = {
         setStatuses: (statuses) => mockStatusClient.setStatuses(statuses),
         setDelay: (ms) => mockStatusClient.setDelay(ms),
