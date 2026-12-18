@@ -40,6 +40,10 @@
     "specs/010-zero-terminal-setup/converge.md": {
       "bytes": 3111,
       "sha256": "e6bc461399bf57447b7fa0c82b4dfc9b17f4cffdb64c60b8cf2d441b5168c2d1"
+    },
+    "specs/011-setup-guidance/converge.md": {
+      "bytes": 2009,
+      "sha256": "af96cd9624c02a16c4ff4c31aa7ded02c6764ccd47981599ce70160963360122"
     }
   },
   "schema_version": "087.1.0"

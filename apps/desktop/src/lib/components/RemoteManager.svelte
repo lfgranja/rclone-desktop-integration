@@ -2,6 +2,7 @@
   import type { RemotesStore } from '../stores/remotes.svelte';
   import type { RemoteLifecycle } from '../api/remotes';
   import Icon from '../design/Icon.svelte';
+  import { oauthErrorText } from '../remotes/oauth_guidance';
 
   interface Props {
     store: RemotesStore;
@@ -102,6 +103,18 @@
     }
     parametersError = null;
     await store.startOAuthWizard({ name, provider, parameters });
+  }
+
+  let copiedAuthUrl = $state(false);
+
+  async function copyAuthUrl(): Promise<void> {
+    if (store.wizardAuthUrl === null) return;
+    try {
+      await navigator.clipboard.writeText(store.wizardAuthUrl);
+      copiedAuthUrl = true;
+    } catch {
+      copiedAuthUrl = false;
+    }
   }
 
   async function submitEdit(): Promise<void> {
@@ -254,8 +267,20 @@
 
           {#if store.wizardError !== null}
             <p class="m-0 text-danger" role="alert" data-testid="remote-oauth-error">
-              A autorização falhou ({store.wizardError}).
+              A autorização falhou: {oauthErrorText(store.wizardError)}.
             </p>
+          {/if}
+
+          {#if store.wizardAuthUrl !== null}
+            <pre class="m-0 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[var(--ds-radius-md)] border border-border bg-elevated p-3 text-[length:var(--ds-text-code)] text-text" data-testid="remote-oauth-auth-url"><code>{store.wizardAuthUrl}</code></pre>
+            <button
+              type="button"
+              class="ds-button ds-button--ghost justify-self-start min-h-11"
+              data-testid="remote-oauth-copy"
+              onclick={() => void copyAuthUrl()}
+            >
+              {copiedAuthUrl ? 'URL copiada' : 'Copiar URL de autorização'}
+            </button>
           {/if}
 
           <p class="m-0 text-text-muted">

@@ -31,6 +31,9 @@ describe('FirstRunSetup', () => {
     expect(body).toContain('chmod 600 "$RCLONE_CREDENTIAL_ROOT/rclone-rc"');
     expect(body).toContain('rclone rcd --rc-addr 127.0.0.1:5572');
     expect(body).toContain('data-testid="first-run-setup-recheck"');
+    // Spec 011: every manual command block is copyable from the window.
+    expect(body).toContain('data-testid="first-run-setup-copy"');
+    expect(body).toContain('Copiar comando');
     // Spec 010: the GUI offers the fix for each resolvable item; the
     // daemon start stays hidden until binary+credential+endpoint hold.
     expect(body).toContain('data-testid="first-run-setup-action-binary"');
@@ -109,6 +112,28 @@ describe('FirstRunSetup', () => {
     expect(body).toContain('data-testid="first-run-setup-ready"');
     expect(body).toContain('data-testid="first-run-setup-action-daemon-start"');
     expect(body).toContain('Subir daemon');
+  });
+
+  it('does not offer starting the daemon when systemd is unavailable', async () => {
+    const diagnostics: SetupDiagnostics = {
+      ready: false,
+      family: 'fedora',
+      checks: [
+        { id: 'rclone_binary', status: 'ok' },
+        { id: 'credential_env', status: 'ok' },
+        { id: 'credential_file', status: 'ok' },
+        { id: 'endpoint', status: 'ok' },
+        { id: 'daemon_port', status: 'refused' },
+        { id: 'systemd', status: 'unavailable' },
+      ],
+    };
+    const { body } = render(FirstRunSetup, {
+      props: { setup: await storeWith(diagnostics) },
+    });
+
+    expect(body).toContain('Systemd de usuário');
+    expect(body).toContain('Indisponível');
+    expect(body).not.toContain('first-run-setup-action-daemon-start');
   });
 
   it('offers stopping the supervised daemon while the port accepts and the panel is not ready', async () => {

@@ -2,6 +2,7 @@
   import Icon from '../design/Icon.svelte';
   import type { SetupDiagnostics } from '../api/setup';
   import type { SetupStore } from '../stores/setup.svelte';
+  import { ACTION_ERROR_TEXT } from '../setup/guidance';
 
   interface Props {
     setup: SetupStore;
@@ -15,6 +16,7 @@
     credential_file: 'Arquivo de credencial (rclone-rc)',
     endpoint: 'Endpoint do RC',
     daemon_port: 'Daemon escutando na porta',
+    systemd: 'Systemd de usuário',
   };
 
   const STATUS_TEXT: Record<string, string> = {
@@ -30,6 +32,7 @@
     invalid: 'Endpoint inválido',
     accepting: 'Porta aceitando conexão',
     refused: 'Nada escutando na porta',
+    unavailable: 'Indisponível',
     unknown: 'Não verificado',
   };
 
@@ -101,22 +104,18 @@
         statusOf(diagnostics, 'endpoint') === 'invalid'),
   );
 
-  const ACTION_ERROR_TEXT: Record<string, string> = {
-    no_root: 'nenhuma raiz de credencial pôde ser resolvida',
-    already_exists: 'a credencial já existe e não será sobrescrita',
-    io_failed: 'o app não conseguiu escrever no disco',
-    download_failed: 'a rede não entregou o download pinado',
-    checksum_mismatch: 'o download não bateu com o checksum pinado — nada foi instalado',
-    extract_failed: 'o arquivo baixado não pôde ser extraído',
-    unsupported_arch: 'não há binário pinado para esta arquitetura',
-    binary_missing: 'o rclone ainda não está instalado',
-    credential_unavailable: 'a credencial válida ainda não existe',
-    endpoint_invalid: 'o endpoint do RC é inválido',
-    systemd_unavailable: 'o systemd de usuário não está acessível nesta máquina',
-    unit_write_failed: 'a unidade do daemon não pôde ser escrita',
-    start_failed: 'o daemon supervisionado não subiu',
-    stop_failed: 'o daemon supervisionado não parou',
-  };
+  let copiedTitle = $state<string | null>(null);
+
+  async function copyBlock(block: CommandBlock) {
+    try {
+      await navigator.clipboard.writeText(block.lines.join('\n'));
+      copiedTitle = block.title;
+    } catch {
+      // Clipboard may be unavailable (permissions/headless): the command
+      // stays selectable text, so no extra error surface is added.
+      copiedTitle = null;
+    }
+  }
 
   // The bridge enforces the same preconditions; the start button only
   // appears when they already hold so the panel never offers a doomed
@@ -125,7 +124,10 @@
     diagnostics !== null &&
       statusOf(diagnostics, 'rclone_binary') === 'ok' &&
       statusOf(diagnostics, 'credential_file') === 'ok' &&
-      statusOf(diagnostics, 'endpoint') === 'ok',
+      statusOf(diagnostics, 'endpoint') === 'ok' &&
+      // Absent check = older bridge; never block on it. Present and
+      // unavailable = do not offer a doomed action (spec 011 US1).
+      statusOf(diagnostics, 'systemd') !== 'unavailable',
   );
 </script>
 
@@ -246,6 +248,15 @@
         <div data-testid="first-run-setup-block">
           <h2 class="m-0 mb-1 text-[length:var(--ds-text-small)] text-text">{block.title}</h2>
           <pre class="m-0 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-[var(--ds-radius-md)] border border-border bg-elevated p-3 text-[length:var(--ds-text-code)] text-text"><code>{block.lines.join('\n')}</code></pre>
+          <button
+            type="button"
+            class="ds-button ds-button--ghost min-h-11 mt-2"
+            data-testid="first-run-setup-copy"
+            onclick={() => void copyBlock(block)}
+          >
+            <Icon name={copiedTitle === block.title ? 'check' : 'copy'} size={16} />
+            {copiedTitle === block.title ? 'Copiado' : 'Copiar comando'}
+          </button>
         </div>
       {/each}
     {/if}

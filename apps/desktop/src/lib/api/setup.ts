@@ -45,6 +45,7 @@ const STATUSES_BY_ID: Readonly<Record<string, ReadonlySet<string>>> = {
   ]),
   endpoint: new Set(['ok', 'invalid']),
   daemon_port: new Set(['accepting', 'refused', 'unknown']),
+  systemd: new Set(['ok', 'unavailable']),
 };
 
 const EXPECTED_IDS = Object.keys(STATUSES_BY_ID);
@@ -125,10 +126,11 @@ const OK_ACTION_CODES = new Set([
   'not_running',
   'cancelled',
   'opened',
+  'kept',
 ]);
 
 /** Codes the bridge may return with `ok: false` (spec 010). */
-const ERROR_ACTION_CODES = new Set([
+export const ERROR_ACTION_CODES = [
   'no_root',
   'already_exists',
   'io_failed',
@@ -146,7 +148,9 @@ const ERROR_ACTION_CODES = new Set([
   'stop_failed',
   'invalid_url',
   'open_failed',
-]);
+] as const;
+
+const ERROR_ACTION_CODE_SET = new Set<string>(ERROR_ACTION_CODES);
 
 /**
  * Validates an untrusted setup-action payload over IPC. The code must
@@ -161,7 +165,7 @@ export function validateSetupAction(value: unknown): SetupAction {
   if (typeof ok !== 'boolean' || typeof code !== 'string') {
     throw new Error('invalid setup action payload');
   }
-  const allowed = ok ? OK_ACTION_CODES : ERROR_ACTION_CODES;
+  const allowed = ok ? OK_ACTION_CODES : ERROR_ACTION_CODE_SET;
   if (!allowed.has(code)) {
     throw new Error('invalid setup action payload');
   }
@@ -170,6 +174,15 @@ export function validateSetupAction(value: unknown): SetupAction {
 
 async function runSetupAction(command: string): Promise<SetupAction> {
   return validateSetupAction(await invoke<unknown>(command));
+}
+
+/**
+ * Answers the window-close question (spec 011 FR-006): keep the session
+ * daemon running until logout or stop it now. The bridge destroys the
+ * window afterwards, so the prevented close completes.
+ */
+export async function resolveCloseDecision(keepDaemon: boolean): Promise<SetupAction> {
+  return validateSetupAction(await invoke<unknown>('resolve_close_decision', { keepDaemon }));
 }
 
 /** Generates the RC credential through the bridge (spec 010 FR-002). */

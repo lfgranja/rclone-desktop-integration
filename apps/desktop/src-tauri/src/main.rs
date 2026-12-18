@@ -16,6 +16,8 @@ mod commands;
 mod dto;
 mod state;
 
+use tauri::{Emitter, Manager};
+
 use commands::oauth::{
     oauth_wizard_cancel, oauth_wizard_start, oauth_wizard_status, open_oauth_url,
 };
@@ -31,14 +33,43 @@ use commands::remotes::{
     unmount_remote, update_remote,
 };
 use commands::setup::{
-    endpoint_ready, setup_diagnostics, setup_generate_credential, setup_provision_binary,
-    setup_start_daemon, setup_stop_daemon, stop_daemon_started_this_session,
+    endpoint_ready, resolve_close_decision, session_daemon_started, setup_diagnostics,
+    setup_generate_credential, setup_provision_binary, setup_start_daemon, setup_stop_daemon,
+    stop_daemon_started_this_session,
 };
 use commands::status::{discover_paths, query_status};
 use state::{
-    block_on_poll, refresh_republisher, AppState, ErasedRcClient, ErasedStatusSource,
-    UnavailableStatusSource,
+    block_on_poll, block_on_poll_for, refresh_republisher, AppState, ErasedRcClient,
+    ErasedStatusSource, UnavailableStatusSource,
 };
+
+/// Shared window hooks for both startup modes (spec 010 FR-004, spec 011
+/// FR-006/T015): ask before stopping a daemon this session started, and
+/// cancel an active OAuth flow with a bounded budget on destroy.
+fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    match event {
+        tauri::WindowEvent::CloseRequested { api, .. } => {
+            // Only a daemon this session started is asked about;
+            // adopted/manual daemons are never prompted nor stopped.
+            if session_daemon_started() {
+                api.prevent_close();
+                let _ = window.emit("daemon-close-question", ());
+            }
+        }
+        tauri::WindowEvent::Destroyed => {
+            stop_daemon_started_this_session();
+            // Best effort with a short cap: never hang the close on a
+            // stuck daemon.
+            if let Some(wizard) = window.app_handle().state::<AppState>().oauth_wizard() {
+                let _ = block_on_poll_for(
+                    wizard.wizard_cancel_erased(),
+                    std::time::Duration::from_secs(2),
+                );
+            }
+        }
+        _ => {}
+    }
+}
 
 /// Resolves the shipped credential contract (`rclone-rc` as UTF-8
 /// `username:password`, no trimming) under the effective credential
@@ -102,17 +133,14 @@ fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
     .with_mount_root(PathBuf::from(mount_root));
     tauri::Builder::default()
         .manage(state)
-        .on_window_event(|_window, event| {
-            if matches!(event, tauri::WindowEvent::Destroyed) {
-                stop_daemon_started_this_session();
-            }
-        })
+        .on_window_event(handle_window_event)
         .invoke_handler(tauri::generate_handler![
             setup_diagnostics,
             setup_generate_credential,
             setup_provision_binary,
             setup_start_daemon,
-            setup_stop_daemon
+            setup_stop_daemon,
+            resolve_close_decision
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)
@@ -211,11 +239,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     tauri::Builder::default()
         .manage(state)
-        .on_window_event(|_window, event| {
-            if matches!(event, tauri::WindowEvent::Destroyed) {
-                stop_daemon_started_this_session();
-            }
-        })
+        .on_window_event(handle_window_event)
         .invoke_handler(tauri::generate_handler![
             query_status,
             discover_paths,
@@ -245,6 +269,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             setup_provision_binary,
             setup_start_daemon,
             setup_stop_daemon,
+            resolve_close_decision,
             oauth_wizard_start,
             oauth_wizard_status,
             oauth_wizard_cancel,

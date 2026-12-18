@@ -21,6 +21,8 @@ use rclone_infra::{
     CredentialCheck, CredentialWriteError, PinnedProvisioner, SystemdUserDaemon,
 };
 
+use tauri::Manager;
+
 use crate::dto::{SetupActionDto, SetupCheckDto, SetupDiagnosticsDto};
 
 const DEFAULT_ENDPOINT: &str = "http://127.0.0.1:5572";
@@ -86,6 +88,14 @@ pub fn setup_diagnostics_impl() -> SetupDiagnosticsDto {
             SetupCheckDto {
                 id: "daemon_port",
                 status: daemon_status(&probe_target),
+            },
+            SetupCheckDto {
+                id: "systemd",
+                status: if SystemdUserDaemon::systemd_available() {
+                    "ok"
+                } else {
+                    "unavailable"
+                },
             },
         ],
     }
@@ -232,6 +242,12 @@ fn take_session_daemon_started() -> bool {
     SESSION_DAEMON_STARTED.swap(false, std::sync::atomic::Ordering::SeqCst)
 }
 
+/// Whether this session started the supervised daemon (read-only peek;
+/// the close question uses it without consuming the flag).
+pub fn session_daemon_started() -> bool {
+    SESSION_DAEMON_STARTED.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// Stops the supervised daemon iff this session started it. Called by
 /// the window-close hook in both startup modes; a no-op otherwise, so
 /// a manual or adopted daemon is never stopped by app shutdown.
@@ -287,29 +303,72 @@ async fn stop_daemon_impl() -> SetupActionDto {
     // Stopping addresses the generated unit by name only; the binary
     // and credential root stored in the supervisor go unused on this
     // path, so inert placeholders stand in when they do not resolve.
+    let endpoint = current_endpoint();
+    let (_, targets) = endpoint_probe(&endpoint);
+    let port_accepting = daemon_status(&targets) == "accepting";
     let supervisor = SystemdUserDaemon::new(
         find_binary().unwrap_or_else(|| PathBuf::from("rclone")),
         effective_credential_root().unwrap_or_default(),
-        current_endpoint(),
+        endpoint,
     );
-    let result = stop_supervised_with(&supervisor).await;
+    let result = stop_supervised_with(
+        &supervisor,
+        SystemdUserDaemon::systemd_available(),
+        port_accepting,
+    )
+    .await;
     if result.ok {
         clear_session_daemon_started();
     }
     result
 }
 
-async fn stop_supervised_with<S: DaemonSupervisor + ?Sized>(supervisor: &S) -> SetupActionDto {
+async fn stop_supervised_with<S: DaemonSupervisor + ?Sized>(
+    supervisor: &S,
+    systemd_available: bool,
+    port_accepting: bool,
+) -> SetupActionDto {
     // Honest idempotence: when no supervised daemon is running there
     // was nothing to stop — report that instead of a false "stopped"
-    // (an adopted manual daemon on the port stays untouched).
+    // (an adopted manual daemon on the port stays untouched). If the
+    // port accepts but systemd cannot be queried, the state is unknown:
+    // name that instead of claiming `not_running` (spec 011 US1).
     if !supervisor.is_running().await {
+        if port_accepting && !systemd_available {
+            return action(false, "systemd_unavailable");
+        }
         return action(true, "not_running");
     }
     match supervisor.stop().await {
         Ok(()) => action(true, "stopped"),
         Err(error) => action(false, daemon_code(&error)),
     }
+}
+
+/// Resolves the window-close question (spec 011 FR-006): keep the daemon
+/// this session started running until logout, or stop it now. "Keep" only
+/// clears the session flag (the unit is never enabled for login and the
+/// choice is not persisted); the next app open adopts the daemon by port.
+/// The window is destroyed afterwards so the prevented close completes.
+#[tauri::command]
+pub async fn resolve_close_decision(app: tauri::AppHandle, keep_daemon: bool) -> SetupActionDto {
+    let result = resolve_close_action(keep_daemon).await;
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.destroy();
+    }
+    result
+}
+
+async fn resolve_close_action(keep_daemon: bool) -> SetupActionDto {
+    if keep_daemon {
+        clear_session_daemon_started();
+        return action(true, "kept");
+    }
+    let result = stop_daemon_impl().await;
+    // One attempt only: a failed stop must not be retried by the
+    // Destroyed hook and delay the close.
+    clear_session_daemon_started();
+    result
 }
 
 /// Whether the endpoint satisfies the strict startup contract the
@@ -665,7 +724,7 @@ mod tests {
             }
         );
         assert_eq!(
-            block_on_poll(stop_supervised_with(&ok)),
+            block_on_poll(stop_supervised_with(&ok, true, true)),
             SetupActionDto {
                 ok: true,
                 code: "stopped"
@@ -684,7 +743,7 @@ mod tests {
             }
         );
         assert_eq!(
-            block_on_poll(stop_supervised_with(&failing)),
+            block_on_poll(stop_supervised_with(&failing, true, true)),
             SetupActionDto {
                 ok: false,
                 code: "stop_failed"
@@ -696,12 +755,28 @@ mod tests {
             running: false,
         };
         assert_eq!(
-            block_on_poll(stop_supervised_with(&idle)),
+            block_on_poll(stop_supervised_with(&idle, true, true)),
             SetupActionDto {
                 ok: true,
                 code: "not_running"
             },
             "stopping an idle supervisor must not claim a daemon was stopped"
+        );
+        assert_eq!(
+            block_on_poll(stop_supervised_with(&idle, false, true)),
+            SetupActionDto {
+                ok: false,
+                code: "systemd_unavailable"
+            },
+            "an unqueryable supervisor on an accepting port is unknown, not success"
+        );
+        assert_eq!(
+            block_on_poll(stop_supervised_with(&idle, false, false)),
+            SetupActionDto {
+                ok: true,
+                code: "not_running"
+            },
+            "with nothing on the port there is genuinely nothing to stop"
         );
     }
 
@@ -715,6 +790,25 @@ mod tests {
         assert!(!take_session_daemon_started());
         mark_session_daemon_started();
         clear_session_daemon_started();
+        assert!(!take_session_daemon_started());
+
+        // The close question's "keep" branch (spec 011 FR-006) clears the
+        // flag without touching systemd, so the Destroyed hook will not
+        // stop the daemon afterwards.
+        mark_session_daemon_started();
+        assert!(session_daemon_started());
+        assert!(
+            session_daemon_started(),
+            "the close gate must peek, not consume the ownership flag"
+        );
+        let kept = crate::state::block_on_poll(resolve_close_action(true));
+        assert_eq!(
+            kept,
+            SetupActionDto {
+                ok: true,
+                code: "kept"
+            }
+        );
         assert!(!take_session_daemon_started());
     }
 
@@ -743,6 +837,7 @@ mod tests {
             ),
             ("endpoint", &["ok", "invalid"]),
             ("daemon_port", &["accepting", "refused", "unknown"]),
+            ("systemd", &["ok", "unavailable"]),
         ];
         let dto = setup_diagnostics_impl();
         assert_eq!(dto.checks.len(), ALLOWED.len());
