@@ -24,6 +24,8 @@ class GomobileStatusBridgeInstrumentedTest {
         )
         assertEquals(200, created.status)
         try {
+            val listed = rpc.call("operations/list", """{"fs":"bridgeprobe:","remote":""}""")
+            println("DEBUG LIST status=${listed.status} out=${listed.output}")
             val bridge = GomobileStatusBridge(rpc)
             assertEquals(payload.size.toLong(), bridge.size("bridgeprobe", "bridge-probe.txt"))
             assertArrayEquals(payload, bridge.read("bridgeprobe", "bridge-probe.txt", 0, payload.size))
