@@ -43,6 +43,34 @@ use state::{
     ErasedStatusSource, UnavailableStatusSource,
 };
 
+/// Shared window hooks for both startup modes (spec 010 FR-004, spec 011
+/// FR-006/T015): ask before stopping a daemon this session started, and
+/// cancel an active OAuth flow with a bounded budget on destroy.
+fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    match event {
+        tauri::WindowEvent::CloseRequested { api, .. } => {
+            // Only a daemon this session started is asked about;
+            // adopted/manual daemons are never prompted nor stopped.
+            if session_daemon_started() {
+                api.prevent_close();
+                let _ = window.emit("daemon-close-question", ());
+            }
+        }
+        tauri::WindowEvent::Destroyed => {
+            stop_daemon_started_this_session();
+            // Best effort with a short cap: never hang the close on a
+            // stuck daemon.
+            if let Some(wizard) = window.app_handle().state::<AppState>().oauth_wizard() {
+                let _ = block_on_poll_for(
+                    wizard.wizard_cancel_erased(),
+                    std::time::Duration::from_secs(2),
+                );
+            }
+        }
+        _ => {}
+    }
+}
+
 /// Resolves the shipped credential contract (`rclone-rc` as UTF-8
 /// `username:password`, no trimming) under the effective credential
 /// root (spec 010 Q1: `RCLONE_CREDENTIAL_ROOT` when set and non-empty,
@@ -105,29 +133,7 @@ fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
     .with_mount_root(PathBuf::from(mount_root));
     tauri::Builder::default()
         .manage(state)
-        .on_window_event(|window, event| match event {
-            tauri::WindowEvent::CloseRequested { api, .. } => {
-                // Only a daemon this session started is asked about;
-                // adopted/manual daemons are never prompted nor stopped
-                // (spec 011 FR-006).
-                if session_daemon_started() {
-                    api.prevent_close();
-                    let _ = window.emit("daemon-close-question", ());
-                }
-            }
-            tauri::WindowEvent::Destroyed => {
-                stop_daemon_started_this_session();
-                // Best effort with a short cap: never hang the close on a
-                // stuck daemon (spec 011 T015).
-                if let Some(wizard) = window.app_handle().state::<AppState>().oauth_wizard() {
-                    let _ = block_on_poll_for(
-                        wizard.wizard_cancel_erased(),
-                        std::time::Duration::from_secs(2),
-                    );
-                }
-            }
-            _ => {}
-        })
+        .on_window_event(handle_window_event)
         .invoke_handler(tauri::generate_handler![
             setup_diagnostics,
             setup_generate_credential,
@@ -233,29 +239,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     tauri::Builder::default()
         .manage(state)
-        .on_window_event(|window, event| match event {
-            tauri::WindowEvent::CloseRequested { api, .. } => {
-                // Only a daemon this session started is asked about;
-                // adopted/manual daemons are never prompted nor stopped
-                // (spec 011 FR-006).
-                if session_daemon_started() {
-                    api.prevent_close();
-                    let _ = window.emit("daemon-close-question", ());
-                }
-            }
-            tauri::WindowEvent::Destroyed => {
-                stop_daemon_started_this_session();
-                // Best effort with a short cap: never hang the close on a
-                // stuck daemon (spec 011 T015).
-                if let Some(wizard) = window.app_handle().state::<AppState>().oauth_wizard() {
-                    let _ = block_on_poll_for(
-                        wizard.wizard_cancel_erased(),
-                        std::time::Duration::from_secs(2),
-                    );
-                }
-            }
-            _ => {}
-        })
+        .on_window_event(handle_window_event)
         .invoke_handler(tauri::generate_handler![
             query_status,
             discover_paths,

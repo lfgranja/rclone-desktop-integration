@@ -612,7 +612,9 @@ pub(crate) fn block_on_poll<F: Future>(future: F) -> F::Output {
 /// Like [`block_on_poll`] but gives up after `budget`. Teardown paths
 /// (window close) must not delay the exit indefinitely on a stuck
 /// daemon: abandoning the future drops the in-flight socket (spec 011
-/// T015, best effort).
+/// T015, best effort). Used by the binary target's window hook; dead in
+/// the lib target.
+#[allow(dead_code)]
 pub(crate) fn block_on_poll_for<F: Future>(future: F, budget: Duration) -> Option<F::Output> {
     let deadline = std::time::Instant::now() + budget;
     let waker = std::task::Waker::noop();
