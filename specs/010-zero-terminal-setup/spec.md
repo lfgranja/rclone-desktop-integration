@@ -70,6 +70,10 @@ Como pessoa que conecta uma conta nova, quero criar o remote de um provedor OAut
 - **FR-007** *(tranche 2)*: A criação guiada de remote OAuth roda pela GUI via wizard assíncrono do RC (criação com `opt`, abertura do browser, polling de estado e cancelamento limpos), sem colar segredo como caminho primário e sem timeout curto matar o fluxo; provedores de credencial são formulários com pré-condições nomeadas por provedor.
 - **FR-008**: O painel comunica cada falha de provisão/supervisão com código fechado e a saída honesta correspondente (comando de distro quando aplicável), incluindo checksum divergente, rede indisponível, arquitetura não suportada, `systemd --user` indisponível e porta 53682 ocupada/bloqueada (código fechado + fallback manual nomeado). Conflito de credencial divergente com daemon manual é limitação registrada no edge correspondente, não sondada.
 
+### Emenda (spec 011, 2026-12-17)
+
+Substitui as cláusulas de FR-004 e SC-002 sobre o fechamento: com daemon iniciado nesta sessão, o app pergunta ao fechar se ele deve continuar até o logout (default **parar**); "manter" o deixa rodando até o logout e a unit segue **nunca** habilitada para login; daemon adotado/manual nunca é perguntado nem parado. A escolha não é persistida (nenhuma chave nova de `Preference`) e nenhum spawn alternativo é introduzido. Referência: `specs/011-setup-guidance/spec.md` (FR-006–FR-008) e `Verdict: go` condicional em `.specify/assessments/setup-guidance-and-daemon-lifecycle/decision.md`.
+
 ### Key Entities
 
 - **Provisão de binário**: versão pinada + SHA-256 commitados (constantes no adapter), destino per-user, verificação obrigatória pré-instalação.

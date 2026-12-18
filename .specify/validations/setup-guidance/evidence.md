@@ -25,6 +25,18 @@ Head: `fcebcc0` + working tree (worktree `setup-guidance`) · Toolchain Rust 1.1
 | 10 | vitest alvo (guidance, FirstRunSetup, api setup, setup store) | 4 arquivos, 21/21 | PASS | terminal |
 | 11 | Janela real: systemd ausente, copiar comando, parada do daemon | não executado nesta sessão | `[NV]` | — |
 
+## Rodada 3 (2026-12-17) — US3 modal + e2e
+
+Head: `69936bd` (worktree `setup-guidance`).
+
+| Passo | Comando/ação | Saída observada | PASS/FAIL | Captura |
+|---|---|---|---|---|
+| 12 | `cargo test` crate Tauri (após wrapper AppHandle) | 38 + 39 + bins, 0 failed | PASS | terminal |
+| 13 | `svelte-check` | 0 erros, 0 avisos | PASS | terminal |
+| 14 | `npx playwright test tests/e2e/daemon_close_prompt.spec.ts` | 1 passed (manter ⇒ true; parar ⇒ false; texto sem promessa de login) | PASS | terminal |
+| 15 | Gating real (pergunta só com daemon iniciado nesta sessão; adoção na abertura seguinte; adotado sem pergunta) | coberto só por código/teste Rust do ramo manter; sem teste do handler | `[NV]` | — |
+| 16 | Round-trip real do evento/modal na janela Tauri | não executado nesta sessão | `[NV]` | — |
+
 ## Notas
 
 - O `node_modules` compartilhado do checkout principal apresentou `devalue` ausente; o incremento usou `npm ci` próprio na worktree (isolado, sem tocar no alheio).
