@@ -41,6 +41,14 @@ Head: `69936bd` (worktree `setup-guidance`).
 | 19 | Independent Test US1 (T011) | coberto na forma automatizada pelos passos 18 e 6; variante em janela real: `[NV]` | PASS (parcial) | terminal |
 | 20 | Independent Test US2 (T017) | coberto na forma automatizada pelos passos 2, 17 e pelo teste do teardown no fake RC; janela real e login real: `[NV]` | PASS (parcial) | terminal |
 
+## Rodada 4 (2026-12-18) — gate completo (T024)
+
+| Passo | Comando | Saída observada | PASS/FAIL | Captura |
+|---|---|---|---|---|
+| 21 | `bash verify.sh` (CARGO_TARGET_DIR do principal) | `EXIT=1`; `sdd-completeness: FAIL (spec_dirs=11 gaps=1 baselined=0 strict_from=88)`; `011-setup-guidance: assessment, release` | FAIL estrutural (esperado com o ciclo incompleto) | log `/tmp/opencode/verify-011.log` |
+
+Causa: `scripts/ci/check_sdd_completeness.py` exige, por slug exato do diretório da spec (`setup-guidance`), pastas irmãs em `.specify/assessments/`, `.specify/validations/` e `.specify/releases/`. Existem validação (`setup-guidance`) e assessment sob outro slug (`setup-guidance-and-daemon-lifecycle`), sem release. O gate para antes dos estágios pesados, então o restante do `verify.sh` segue não executado nesta rodada. Próximo passo para destravar: reconciliar o slug do assessment e produzir `release.md` ao fim do ciclo (T025) — não preencher artefato de release antes de o ciclo fechar.
+
 ## Notas
 
 - O `node_modules` compartilhado do checkout principal apresentou `devalue` ausente; o incremento usou `npm ci` próprio na worktree (isolado, sem tocar no alheio).
