@@ -1,3 +1,9 @@
+## 2026-12-18 — release 0.0.13-alpha publicado (promoção #692)
+
+- **Evidência `[EV]`**: o SWE mesclou o PR de promoção #692 em 2026-12-18T13:46:12Z (`origin/main = 2bc6c45`); o `release.yml` (run 50308120913, success, 5m0s) publicou a tag `v0.0.13-alpha` às 13:51:08Z com os dois assets: `rclone-desktop-integration_0.0.13-alpha_amd64.deb` (4.613.204 B) e `rclone-desktop-integration-0.0.13-alpha-1.x86_64.rpm` (4.619.185 B). Conteúdo da release: série SAF Android (spec 001 P4, #644–#688), C3 (#687), setup guidance 011 (#684), bump (#690).
+- **Topologia**: pós-promoção o merge `2bc6c45` está só em `main`; este PR reconcilia `main → dev` (fast-forward possível) para restaurar `main` como ancestral de `dev` antes da próxima promoção.
+- **Delta**: a release `0.0.13-alpha` passa de preparada a publicada e verificada; R4 completo da 001 e os `validate.md` restantes seguem decisão do SWE. R4 não é inferido.
+
 ## 2026-12-18 — ciclo 230: ponte de bytes Go no Android (openDocument)
 
 - **Evidência `[EV]`**: PR #688 mergeado em `dev` (`a6ccbce`, 2026-12-18T12:12:07Z) após CI verde no head `6d17bc1` (heavy gate, satellite gate, gradle unit tests) e ACR independente em 2 rodadas (r1 `CHANGES` → correções; r2 `PASS`, sem high/medium aberto). No device 2201117TY (Android 13, arm64) `:provider:connectedDebugAndroidTest -PtargetAbi=arm64-v8a` = 5/5 PASS em duas rodadas consecutivas, incluindo `openDocumentServesBytesThroughTheGoEngine` (bytes reais servidos pelo proxy-FD do provider a partir de um remote memory semeado no mesmo processo do engine Go). Registro completo em `.specify/validations/android-gomobile-bridge-230/`.
