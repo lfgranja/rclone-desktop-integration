@@ -12,8 +12,8 @@
 ## Phase 2: Foundational (BLOQUEIA todas as histórias)
 
 - [x] T003 Adicionar `systemdAvailable: boolean` ao `SetupDiagnosticsDto` (Rust DTO + validação em `apps/desktop/src/lib/api/setup.ts`) com testes de contrato [EV 2026-12-17: implementado como check `systemd` (`ok|unavailable`) no diagnóstico em vez de campo booleano — segue o padrão fechado dos demais checks e a validação `STATUSES_BY_ID`; `cargo test` do crate Tauri 122/122, clippy limpo]
-- [ ] T004 Adicionar `oauth_port_unavailable` ao vocabulário fechado de erro de remote OAuth (`libs/domain/src/error.rs`) e à validação do frontend, exportando a lista de códigos para o teste de exaustividade
-- [ ] T005 Criar o scaffold de `resolve_close_decision` + evento `daemon-close-question` com as três registrações (main.rs, build.rs, capabilities) e atualizar o guardião de paridade de handlers (dois modos)
+- [x] T004 Adicionar `oauth_port_unavailable` ao vocabulário fechado de erro de remote OAuth (`libs/domain/src/error.rs`) e à validação do frontend, exportando a lista de códigos para o teste de exaustividade [EV 2026-12-18: `OAuthError::PortUnavailable` (domínio), mapa no bridge, `WIZARD_ERROR_CODES` exportado e coberto em `oauth_guidance.spec.ts`; commit `e3d73ad`]
+- [x] T005 Criar o scaffold de `resolve_close_decision` + evento `daemon-close-question` com as três registrações (main.rs, build.rs, capabilities) e atualizar o guardião de paridade de handlers (dois modos) [EV 2026-12-18: comando registrado nos dois modos (`main.rs`), `AppManifest` e capability; guardião de oauth segue verde; commits `ec4083c`/`a21c619`]
 - [ ] T006 Criar o `GuidanceMap` fechado no frontend (`Record<Code, {whatHappened, nextStep}>`) com teste unitário que enumera 100% do vocabulário exportado
 
 ## Phase 3: US1 (P1) — Systemd ausente conduzido e parada honesta
