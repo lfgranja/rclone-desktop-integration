@@ -31,6 +31,9 @@ describe('FirstRunSetup', () => {
     expect(body).toContain('chmod 600 "$RCLONE_CREDENTIAL_ROOT/rclone-rc"');
     expect(body).toContain('rclone rcd --rc-addr 127.0.0.1:5572');
     expect(body).toContain('data-testid="first-run-setup-recheck"');
+    // Spec 011: every manual command block is copyable from the window.
+    expect(body).toContain('data-testid="first-run-setup-copy"');
+    expect(body).toContain('Copiar comando');
     // Spec 010: the GUI offers the fix for each resolvable item; the
     // daemon start stays hidden until binary+credential+endpoint hold.
     expect(body).toContain('data-testid="first-run-setup-action-binary"');

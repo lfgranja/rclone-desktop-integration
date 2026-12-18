@@ -6,6 +6,7 @@
     Clock,
     Cloud,
     CloudOff,
+    Copy,
     ExternalLink,
     File,
     Filter,
@@ -39,6 +40,7 @@
   // original custom path below. Unknown names fall back to `info`, as before.
   const LUCIDE: Record<string, typeof Info> = {
     check: Check,
+    copy: Copy,
     upload: Upload,
     clock: Clock,
     layers: Layers,

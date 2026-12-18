@@ -128,7 +128,7 @@ const OK_ACTION_CODES = new Set([
 ]);
 
 /** Codes the bridge may return with `ok: false` (spec 010). */
-const ERROR_ACTION_CODES = new Set([
+export const ERROR_ACTION_CODES = [
   'no_root',
   'already_exists',
   'io_failed',
@@ -146,7 +146,9 @@ const ERROR_ACTION_CODES = new Set([
   'stop_failed',
   'invalid_url',
   'open_failed',
-]);
+] as const;
+
+const ERROR_ACTION_CODE_SET = new Set<string>(ERROR_ACTION_CODES);
 
 /**
  * Validates an untrusted setup-action payload over IPC. The code must
@@ -161,7 +163,7 @@ export function validateSetupAction(value: unknown): SetupAction {
   if (typeof ok !== 'boolean' || typeof code !== 'string') {
     throw new Error('invalid setup action payload');
   }
-  const allowed = ok ? OK_ACTION_CODES : ERROR_ACTION_CODES;
+  const allowed = ok ? OK_ACTION_CODES : ERROR_ACTION_CODE_SET;
   if (!allowed.has(code)) {
     throw new Error('invalid setup action payload');
   }

@@ -19,7 +19,7 @@
 ## Phase 3: US1 (P1) — Systemd ausente conduzido e parada honesta
 
 - [ ] T007 [US1] `FirstRunSetup.svelte`/`setup.svelte.ts`: refletir `systemdAvailable=false` (ação desabilitada com causa) e reavaliar na reverificação
-- [ ] T008 [P] [US1] Affordance de copiar para os comandos manuais existentes (`FirstRunSetup.svelte`)
+- [x] T008 [P] [US1] Affordance de copiar para os comandos manuais existentes (`FirstRunSetup.svelte`) [EV 2026-12-17: `first-run-setup-copy` + ícone `copy`; svelte-check 0 erros; vitest do componente 6/6 e suíte 219/219 na worktree `setup-guidance`]
 - [ ] T009 [US1] `setup.rs`/`daemon.rs`: nunca devolver `ok:true` no stop sem evidência (porta aceitando + systemd inacessível ⇒ `systemd_unavailable`) + testes Rust
 - [ ] T010 [P] [US1] Testes vitest/e2e mock do cenário `systemdAvailable=false` e do falso sucesso corrigido
 - [ ] T011 [US1] Rodar o Independent Test da US1 e registrar evidência
