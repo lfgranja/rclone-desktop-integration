@@ -15,7 +15,7 @@ class GomobileStatusBridgeInstrumentedTest {
     fun readsARealFileThroughTheGoEngine() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val payload = "librclone byte path".encodeToByteArray()
-        File(context.cacheDir, "bridge-probe.txt").writeBytes(payload)
+        val probe = File(context.cacheDir, "bridge-probe.txt").apply { writeBytes(payload) }
 
         // On-the-fly connection string: the local backend takes its root from
         // the fs string after `:local:`, not from a config `root` parameter
@@ -29,5 +29,6 @@ class GomobileStatusBridgeInstrumentedTest {
             payload.copyOfRange(3, 10),
             bridge.read(remote, "bridge-probe.txt", 3, 7),
         )
+        probe.delete()
     }
 }

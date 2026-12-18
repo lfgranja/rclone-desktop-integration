@@ -94,7 +94,8 @@ class RcloneDocumentsProvider : DocumentsProvider() {
         if (bridge.isDirectory(remote, path) == true) throw FileNotFoundException("directory")
         // Bytes come from the engine (`operations/getfile`), independent of
         // VFS status; fail closed only when size/bytes cannot be answered.
-        val total = bridge.size(remote, path) ?: throw FileNotFoundException("size unavailable")
+        val total = bridge.size(remote, path)?.takeIf { it >= 0 }
+            ?: throw FileNotFoundException("size unavailable")
         val storage = context?.getSystemService(StorageManager::class.java)
             ?: throw FileNotFoundException("storage service unavailable")
         val thread = HandlerThread("saf-open").apply { start() }

@@ -7,6 +7,10 @@
 | S2b | mesma S2a após acrescentar asserções diagnósticas list/getfile crus + size/read do bridge antes do `openDocument` | `BUILD SUCCESSFUL in 1m 44s` | PASS [EV] 2026-12-18 |
 | S2c | repetição imediata da S2a | `BUILD SUCCESSFUL in 1m 37s`; XML `tests=5 failures=0`: `librcloneLoadsAndAnswersRpc`, `readsARealFileThroughTheGoEngine`, `proxyFileDescriptorServesLocalBytes`, `openWithoutSizeFailsClosed`, `openDocumentServesBytesThroughTheGoEngine` | PASS [EV] 2026-12-18 |
 | S3 | host: `rclone rcd` temporário, `config/create` type=memory + `operations/copyfile` (srcFs=/ → dst bridgeprobe:bucket/bridge-probe.txt) + `operations/list`/`getfile` | list `Size: 19`; getfile offset=3 count=7 → `cmNsb25lIA==` (“rclone ”) | PASS [EV] 2026-12-18 |
+| S4 | ACR rodada 1 (revisor independente, contexto limpo) no PR #688 | `ACR VERDICT: CHANGES` — high: diretório podia ser aberto como arquivo (size ignorava IsDir/Size<0); medium: teste Go mascarava cold-open; lows de cleanup/dedup | CHANGES [EV] 2026-12-18 |
+| S5 | correções ACR + unit tests (`GomobileStatusBridgeTest` novo: size rejeita dir, Size<0, sem Size, ausente, erro; isDirectory via listing) | `./gradlew :provider:testDebugUnitTest` BUILD SUCCESSFUL | PASS [EV] 2026-12-18 |
+| S6 | diagnóstico temporário no device (2 fixtures: main-first vs proxy-first; outputs crus de getfile) | fixture C (main primeiro): raw 200, proxy OK; fixture D (proxy primeiro): EIO e raw seguintes `status=500 "didn't find section in config file (\"diagD\")"` — cache de config do engine não vê seção recém-criada no caminho com fs-string juntada do getfile (list funcionava via Fs em cache). Job async descartado: fonte `jobs.NewJob` roda inline sem `_async` | diagnóstico [EV] 2026-12-18 |
+| S7 | fixture final: settle por polling de list (Size) + polling do próprio getfile até 200/payload (≤10s), depois openDocument via proxy-FD | 2 rodadas seguidas: `BUILD SUCCESSFUL`; XML `tests=5 failures=0` (inclui `openDocumentServesBytesThroughTheGoEngine`) | PASS [EV] 2026-12-18 |
 
 ## Achados que mudaram o código
 
@@ -16,5 +20,6 @@
 
 ## Ressalvas
 
-- S2a falhou uma vez com EIO no proxy-FD; S2b/S2c passaram com as pré-asserções de bridge (que aquecem list/getfile no mesmo processo). Causa-raiz do flake `[INF]`: cache de Fs/memory em aquecimento entre `copyfile` e o primeiro read via proxy-FD. Não houve terceira falha; registrado para não esconder a primeira rodada.
+- S2a falhou com EIO no proxy-FD. A causa-raiz foi depois isolada no diagnóstico S6 [EV]: `operations/getfile` sobre um remote nomeado criado microssegundos antes pode responder 500 `didn't find section in config file` (cache de config do engine atrás da escrita da seção), enquanto `operations/list` responde via Fs já em cache. O settle final (S7) aguarda o próprio getfile ficar legível antes de abrir — preparação de fixture declarada, não warm-up silencioso; o primeiro getfile executado pela thread do proxy-FD continua sendo o exercitado no `openDocument`. Remotes reais pré-existem no arquivo de config (carregados no initialize; cycle 228 provou `config/listremotes` 200 no device), então o artefato é do fixture que cria o remote no mesmo instante do uso.
+- Rodadas S2 com `INSTALL_FAILED_USER_RESTRICTED` (confirmação de install USB no aparelho) não são falhas de teste; foram repetidas após autorização no aparelho.
 - Status por arquivo segue deferido (gatilho C3); DocumentsUI interativa `[NV]`.
