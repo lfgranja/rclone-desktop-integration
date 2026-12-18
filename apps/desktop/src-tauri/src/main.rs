@@ -16,6 +16,8 @@ mod commands;
 mod dto;
 mod state;
 
+use tauri::Manager;
+
 use commands::oauth::{
     oauth_wizard_cancel, oauth_wizard_start, oauth_wizard_status, open_oauth_url,
 };
@@ -36,8 +38,8 @@ use commands::setup::{
 };
 use commands::status::{discover_paths, query_status};
 use state::{
-    block_on_poll, refresh_republisher, AppState, ErasedRcClient, ErasedStatusSource,
-    UnavailableStatusSource,
+    block_on_poll, block_on_poll_for, refresh_republisher, AppState, ErasedRcClient,
+    ErasedStatusSource, UnavailableStatusSource,
 };
 
 /// Resolves the shipped credential contract (`rclone-rc` as UTF-8
@@ -102,9 +104,17 @@ fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
     .with_mount_root(PathBuf::from(mount_root));
     tauri::Builder::default()
         .manage(state)
-        .on_window_event(|_window, event| {
+        .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
                 stop_daemon_started_this_session();
+                // Best effort with a short cap: never hang the close on a
+                // stuck daemon (spec 011 T015).
+                if let Some(wizard) = window.app_handle().state::<AppState>().oauth_wizard() {
+                    let _ = block_on_poll_for(
+                        wizard.wizard_cancel_erased(),
+                        std::time::Duration::from_secs(2),
+                    );
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![
@@ -211,9 +221,17 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     tauri::Builder::default()
         .manage(state)
-        .on_window_event(|_window, event| {
+        .on_window_event(|window, event| {
             if matches!(event, tauri::WindowEvent::Destroyed) {
                 stop_daemon_started_this_session();
+                // Best effort with a short cap: never hang the close on a
+                // stuck daemon (spec 011 T015).
+                if let Some(wizard) = window.app_handle().state::<AppState>().oauth_wizard() {
+                    let _ = block_on_poll_for(
+                        wizard.wizard_cancel_erased(),
+                        std::time::Duration::from_secs(2),
+                    );
+                }
             }
         })
         .invoke_handler(tauri::generate_handler![

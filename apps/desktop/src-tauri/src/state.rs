@@ -609,6 +609,28 @@ pub(crate) fn block_on_poll<F: Future>(future: F) -> F::Output {
     }
 }
 
+/// Like [`block_on_poll`] but gives up after `budget`. Teardown paths
+/// (window close) must not delay the exit indefinitely on a stuck
+/// daemon: abandoning the future drops the in-flight socket (spec 011
+/// T015, best effort).
+pub(crate) fn block_on_poll_for<F: Future>(future: F, budget: Duration) -> Option<F::Output> {
+    let deadline = std::time::Instant::now() + budget;
+    let waker = std::task::Waker::noop();
+    let mut context = std::task::Context::from_waker(waker);
+    let mut future: Pin<Box<F>> = Box::pin(future);
+    loop {
+        match future.as_mut().poll(&mut context) {
+            std::task::Poll::Ready(output) => return Some(output),
+            std::task::Poll::Pending => {
+                if std::time::Instant::now() >= deadline {
+                    return None;
+                }
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        }
+    }
+}
+
 /// Builds the broker's post-refresh hook (spec 005, T006): after a
 /// successful `REFRESH`, re-query the refreshed path through the same
 /// status service and republish the projection with the **shared**
@@ -641,4 +663,26 @@ pub(crate) fn refresh_republisher(
             .into_statuses();
         let _published = publisher.publish(&statuses, now);
     })
+}
+
+#[cfg(test)]
+mod teardown_tests {
+    use super::block_on_poll_for;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn bounded_poll_returns_none_after_the_budget() {
+        let started = Instant::now();
+        let output = block_on_poll_for(std::future::pending::<()>(), Duration::from_millis(20));
+        assert_eq!(output, None);
+        assert!(started.elapsed() >= Duration::from_millis(20));
+    }
+
+    #[test]
+    fn bounded_poll_returns_ready_output() {
+        assert_eq!(
+            block_on_poll_for(std::future::ready(7u8), Duration::from_secs(1)),
+            Some(7)
+        );
+    }
 }
