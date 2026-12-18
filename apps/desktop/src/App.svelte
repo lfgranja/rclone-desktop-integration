@@ -674,14 +674,18 @@
   }
 
   /* Spec 009 pre-flight: a single centered column for the diagnostics
-     panel — the three-column frame would squeeze it into the rail track. */
-  .frame--setup {
+     panel — the three-column frame would squeeze it into the rail track.
+     Two classes on purpose: the responsive `.frame` rules below (≤1180px,
+     ≤820px) override the bare `.frame--setup` by source order. */
+  .frame.frame--setup {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
   }
 
   .workspace--setup {
     width: min(100%, 46rem);
+    /* Centers in the flex-column frame at ≤820px too (justify-items is grid-only). */
+    margin-inline: auto;
   }
 
   .rail {

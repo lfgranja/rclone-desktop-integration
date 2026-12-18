@@ -50,6 +50,22 @@ test.describe('first-run setup diagnostics (mock client)', () => {
     await expect(page.getByTestId('first-run-setup')).toContainText('Feche e reabra o app');
   });
 
+  test('keeps the diagnostics panel out of the rail track and centered', async ({ page }) => {
+    for (const width of [1160, 800]) {
+      await page.setViewportSize({ width, height: 928 });
+      await openSetupPanel(page);
+
+      const box = await page.locator('main.workspace--setup').boundingBox();
+      if (!box) throw new Error('workspace--setup not rendered');
+
+      // Regression: the ≤1180px media rule redefined `.frame` after
+      // `.frame--setup` and squeezed the pre-flight into the 248px rail track.
+      expect(box.width, `workspace width at ${width}px`).toBeGreaterThan(600);
+      const rightMargin = width - box.x - box.width;
+      expect(Math.abs(box.x - rightMargin), `centering at ${width}px`).toBeLessThanOrEqual(2);
+    }
+  });
+
   test('setup surface has no axe violations', async ({ page }) => {
     await openSetupPanel(page);
     await page.getByTestId('first-run-setup-checks').waitFor();
