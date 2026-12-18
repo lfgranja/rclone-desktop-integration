@@ -29,6 +29,6 @@ jobs:
           java-version: '21'
       - name: Show Java
         run: java -version
-      - name: Unit tests
+      - name: Unit tests and app assembly
         working-directory: apps/android
-        run: ./gradlew :provider:testDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew :provider:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
