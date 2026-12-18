@@ -17,24 +17,17 @@ class GomobileStatusBridgeInstrumentedTest {
         val payload = "librclone byte path".encodeToByteArray()
         File(context.cacheDir, "bridge-probe.txt").writeBytes(payload)
 
-        val rpc = GomobileRpc()
-        val created = rpc.call(
-            "config/create",
-            """{"name":"bridgeprobe","type":"local","parameters":{"root":"${context.cacheDir.absolutePath}"}}""",
+        // On-the-fly connection string: the local backend takes its root from
+        // the fs string after `:local:`, not from a config `root` parameter
+        // (a named local remote ignores `parameters.root` and roots at cwd).
+        val remote = ":local:${context.cacheDir.absolutePath}"
+
+        val bridge = GomobileStatusBridge(GomobileRpc())
+        assertEquals(payload.size.toLong(), bridge.size(remote, "bridge-probe.txt"))
+        assertArrayEquals(payload, bridge.read(remote, "bridge-probe.txt", 0, payload.size))
+        assertArrayEquals(
+            payload.copyOfRange(3, 10),
+            bridge.read(remote, "bridge-probe.txt", 3, 7),
         )
-        assertEquals(200, created.status)
-        try {
-            val listed = rpc.call("operations/list", """{"fs":"bridgeprobe:","remote":""}""")
-            println("DEBUG LIST status=${listed.status} out=${listed.output}")
-            val bridge = GomobileStatusBridge(rpc)
-            assertEquals(
-                "list=${listed.status}:${listed.output}",
-                payload.size.toLong(),
-                bridge.size("bridgeprobe", "bridge-probe.txt"),
-            )
-            assertArrayEquals(payload, bridge.read("bridgeprobe", "bridge-probe.txt", 0, payload.size))
-        } finally {
-            rpc.call("config/delete", """{"name":"bridgeprobe"}""")
-        }
     }
 }

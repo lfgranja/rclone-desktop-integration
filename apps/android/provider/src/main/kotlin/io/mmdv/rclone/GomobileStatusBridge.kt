@@ -42,5 +42,5 @@ class GomobileStatusBridge(private val rpc: RcloneRpc = GomobileRpc()) : StatusB
     override fun read(remote: String, path: String, offset: Long, size: Int): ByteArray? =
         delegate.read(remote, path, offset, size)
 
-    private fun fs(remote: String): String = if (remote.endsWith(":")) remote else "$remote:"
+    private fun fs(remote: String): String = if (remote.contains(':')) remote else "$remote:"
 }

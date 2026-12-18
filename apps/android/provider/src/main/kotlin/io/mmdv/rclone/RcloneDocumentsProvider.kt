@@ -22,12 +22,23 @@ import java.io.IOException
  * Roots are one per remote, document ids are [DocumentIds] and every status
  * comes from [StatusBridge] (never from rclone directly). Nothing here mounts
  * or elevates privileges. [openDocument] streams through the bridge and fails
- * closed when the source has no local bytes or cannot answer.
+ * closed when the bridge cannot answer size or bytes; it does not require a
+ * VFS status (assessment `android-open-document-data-path`, decision line 68:
+ * opening must not depend on VFS state).
  */
 class RcloneDocumentsProvider : DocumentsProvider() {
     internal var bridge: StatusBridge = UnavailableStatusBridge
 
-    override fun onCreate(): Boolean = true
+    override fun onCreate(): Boolean {
+        // Real engine when the native library is packaged; the honest
+        // degraded default remains when it is not (e.g. JVM unit tests).
+        bridge = try {
+            GomobileStatusBridge()
+        } catch (_: LinkageError) {
+            UnavailableStatusBridge
+        }
+        return true
+    }
 
     override fun queryRoots(projection: Array<out String>?): Cursor {
         val cursor = MatrixCursor(projection?.map { it }?.toTypedArray() ?: ROOT_PROJECTION)
@@ -81,10 +92,8 @@ class RcloneDocumentsProvider : DocumentsProvider() {
         if (mode != "r") throw FileNotFoundException("read-only provider")
         val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
         if (bridge.isDirectory(remote, path) == true) throw FileNotFoundException("directory")
-        val status = bridge.status(remote, path) ?: throw FileNotFoundException(documentId)
-        if (!status.state.hasLocalBytes) {
-            throw FileNotFoundException("no local bytes for ${status.state.key}")
-        }
+        // Bytes come from the engine (`operations/getfile`), independent of
+        // VFS status; fail closed only when size/bytes cannot be answered.
         val total = bridge.size(remote, path) ?: throw FileNotFoundException("size unavailable")
         val storage = context?.getSystemService(StorageManager::class.java)
             ?: throw FileNotFoundException("storage service unavailable")

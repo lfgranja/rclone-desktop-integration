@@ -7,9 +7,9 @@ data class RemoteChild(val path: String, val isDirectory: Boolean)
  * Port between the SAF provider and the status/byte source.
  *
  * Implementations read the same source the panel uses; they never query
- * rclone directly and never keep operational state of their own. The JNI or
- * gomobile implementation is still pending; [UnavailableStatusBridge] is the
- * honest degraded default.
+ * rclone directly and never keep operational state of their own. The gomobile
+ * implementation is [GomobileStatusBridge]; [UnavailableStatusBridge] is the
+ * honest degraded default when the native engine is not packaged.
  */
 interface StatusBridge {
     /** Remotes configured in rclone, used as SAF roots. */
@@ -28,9 +28,9 @@ interface StatusBridge {
     fun size(remote: String, path: String): Long?
 
     /**
-     * Up to [size] bytes of the **local copy** at [offset], or `null` when
-     * unavailable. A bridge must never serve remote bytes for a state admitted
-     * by `hasLocalBytes`.
+     * Up to [size] bytes at [offset] through the engine (`operations/getfile`
+     * on Android), or `null` when unavailable. Serving bytes is independent
+     * of VFS status (open-document decision, line 68); failure stays closed.
      */
     fun read(remote: String, path: String, offset: Long, size: Int): ByteArray?
 }

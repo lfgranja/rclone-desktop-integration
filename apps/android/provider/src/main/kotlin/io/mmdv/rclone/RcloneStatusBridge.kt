@@ -78,8 +78,12 @@ class RcloneStatusBridge(private val rpc: RcloneRpc) : StatusBridge {
     private fun paths(path: String): JSONObject =
         JSONObject().put("paths", JSONArray().put(path))
 
-    /** rclone parses a colonless `fs` as a local path, so always qualify it. */
-    private fun fs(remote: String): String = if (remote.endsWith(":")) remote else "$remote:"
+    /**
+     * rclone parses a colonless `fs` as a local path, so qualify bare remote
+     * names with `:`. Strings that already carry one (`name:`, `name:/subdir`,
+     * on-the-fly `:local:/path`) are passed through unchanged.
+     */
+    private fun fs(remote: String): String = if (remote.contains(':')) remote else "$remote:"
 
     private fun strings(method: String, params: String, key: String): List<String> {
         val output = call(method, params) ?: return emptyList()
