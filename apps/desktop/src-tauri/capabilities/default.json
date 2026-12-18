@@ -34,6 +34,7 @@
     "allow-setup-provision-binary",
     "allow-setup-start-daemon",
     "allow-setup-stop-daemon",
+    "allow-resolve-close-decision",
     "allow-oauth-wizard-start",
     "allow-oauth-wizard-status",
     "allow-oauth-wizard-cancel",

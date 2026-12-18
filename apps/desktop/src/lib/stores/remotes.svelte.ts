@@ -46,6 +46,8 @@ export interface RemotesPanelMock {
   remove(name: string): Promise<void>;
   setConnectFailure(message: string | null): void;
   setDisconnectFailure(message: string | null): void;
+  setWizardFailure(code: string | null): void;
+  setOpenFailure(code: string | null): void;
   connect(name: string): Promise<void>;
   disconnect(name: string): Promise<string>;
 }
@@ -131,6 +133,7 @@ export class MockRemotesClient implements RemotesClient {
   #wizardName: string | null = null;
   #wizardPolls = 0;
   #wizardFailure: string | null = null;
+  #openFailure: string | null = null;
 
   setRemotes(remotes: RemoteLifecycleEntry[]): void {
     this.#remotes = cloneRemotes(remotes);
@@ -163,6 +166,11 @@ export class MockRemotesClient implements RemotesClient {
   /** Makes wizardStart report the given closed code as failed (test seam). */
   setWizardFailure(code: string | null): void {
     this.#wizardFailure = code;
+  }
+
+  /** Makes openAuthUrl report the given closed code as failed (test seam). */
+  setOpenFailure(code: string | null): void {
+    this.#openFailure = code;
   }
 
   async lifecycles(): Promise<RemoteLifecycleEntry[]> {
@@ -267,6 +275,9 @@ export class MockRemotesClient implements RemotesClient {
   }
 
   async openAuthUrl(url: string): Promise<{ ok: boolean; code: string }> {
+    if (this.#openFailure !== null) {
+      return { ok: false, code: this.#openFailure };
+    }
     if (!url.startsWith('http://127.0.0.1:53682/') || /\s/.test(url)) {
       return { ok: false, code: 'invalid_url' };
     }
@@ -560,7 +571,8 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
         } else if (result.status === 'failed') {
           wizardPhase = 'failed';
           wizardError = result.code;
-          wizardAuthUrl = null;
+          // Keep the last auth URL: after `open_failed` the user can still
+          // copy it and open the page manually (spec 011 US2).
         } else {
           wizardPhase = 'idle';
           wizardAuthUrl = null;
@@ -568,7 +580,8 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       } catch (cause) {
         wizardPhase = 'failed';
         wizardError = wizardFailureText(cause);
-        wizardAuthUrl = null;
+        // Same as above: the URL is loopback state, not a secret, and it
+        // is the only way out when the browser cannot be opened.
       } finally {
         wizardInFlight = null;
       }

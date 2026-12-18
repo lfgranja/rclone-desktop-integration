@@ -107,17 +107,19 @@ export interface OAuthWizardState {
 
 const WIZARD_STATUSES = new Set(['idle', 'running', 'done', 'failed']);
 
-const WIZARD_CODES = new Set([
-  'started',
-  'ok',
+/** Codes the wizard may return as failures (closed, spec 010/011). */
+export const WIZARD_ERROR_CODES = [
   'already_running',
   'not_running',
   'unsupported_step',
   'auth_url_unavailable',
+  'oauth_port_unavailable',
   'transport',
   'failed',
   'name_exists',
-]);
+] as const;
+
+const WIZARD_CODES = new Set<string>(['started', 'ok', ...WIZARD_ERROR_CODES]);
 
 /**
  * Validates an untrusted wizard payload over IPC: closed status/code
