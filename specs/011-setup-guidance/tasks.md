@@ -21,7 +21,7 @@
 - [x] T007 [US1] `FirstRunSetup.svelte`/`setup.svelte.ts`: refletir `systemdAvailable=false` (ação desabilitada com causa) e reavaliar na reverificação [EV 2026-12-17: `canStartDaemon` exige `statusOf('systemd') !== 'unavailable'`; rótulo "Systemd de usuário"/"Indisponível"; teste de componente com 6 checks não oferta `daemon-start`; svelte-check 0]
 - [x] T008 [P] [US1] Affordance de copiar para os comandos manuais existentes (`FirstRunSetup.svelte`) [EV 2026-12-17: `first-run-setup-copy` + ícone `copy`; svelte-check 0 erros; vitest do componente 6/6 e suíte 219/219 na worktree `setup-guidance`]
 - [x] T009 [US1] `setup.rs`/`daemon.rs`: nunca devolver `ok:true` no stop sem evidência (porta aceitando + systemd inacessível ⇒ `systemd_unavailable`) + testes Rust [EV 2026-12-17: `stop_supervised_with(..., systemd_available, port_accepting)`; testes novos "unknown supervisor on an accepting port is not success" e "nothing on the port ⇒ not_running"; crate Tauri 122/122]
-- [ ] T010 [P] [US1] Testes vitest/e2e mock do cenário `systemdAvailable=false` e do falso sucesso corrigido
+- [x] T010 [P] [US1] Testes vitest/e2e mock do cenário `systemdAvailable=false` e do falso sucesso corrigido [EV 2026-12-18: e2e `systemd_unavailable_setup.spec.ts` (check indisponível, sem oferta de subir daemon, bloco manual com copiar); falso sucesso coberto por teste Rust de `stop_supervised_with`; 3 e2e passed]
 - [ ] T011 [US1] Rodar o Independent Test da US1 e registrar evidência
 
 ## Phase 4: US2 (P1) — OAuth interrompido recuperável
