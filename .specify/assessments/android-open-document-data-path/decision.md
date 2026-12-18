@@ -56,3 +56,17 @@ com condição e a NC-4 é este veredito.
 - Sucesso: arquivo em cache aberto no emulador sem listener; estado headless coerente.
 - Unknowns carregados: AAR/APK, timeout do DocumentsUI, Range por backend, empacotamento do `.so`,
   posse do engine.
+
+## Resolução C3 (2026-12-18, após C1/C2 no device)
+
+**Evidência `[EV]`**: o AAR multi-ABI carregou `libgojni.so` no processo do provider (2201117TY, Android 13, arm64) e `config/listremotes` respondeu 200 via `RcloneRPC` (PR #686). O `librclone` não inicia servidor RC nem instância VFS; `/vfs/file-status` só reporta caminhos de mounts VFS registrados (probe de 2026-12-16: stock e pin sem mount respondem `outside_any_mount`).
+
+**Decisão**:
+
+- **Engine do provider Android = Go in-process (`librclone`)**. A ponte JNI para o núcleo Rust **não** é necessária no provider: o mapeamento canônico já é espelhado e testado em Kotlin (`SafStatusMapper`), com `libs/domain/src/android.rs` como contrato de referência. O núcleo Rust permanece a autoridade do desktop.
+- **Status por arquivo no Android = `defer`** com gatilho mensurável: quando o fork expuser uma forma de criar/registrar instância VFS sem mount nativo (ou um método RC de status que não dependa de mount), reabrir. Até lá o provider apresenta `Unmanaged`/`Unavailable` honestamente e **não** finge estado.
+- **Abertura de arquivo**: pode usar `operations/getfile` do engine Go (teto de 2 MiB por chamada, offset/count) via `openProxyFileDescriptor`; não depende de status. O gate de abertura não deve exigir estado VFS.
+
+**Consequência para o specify**: `StatusBridge` tende a virar `DataBridge` (bytes/size) sobre `GomobileRpc`; a UI de status Android fica fora até o gatilho. Sem duplicar o mapeamento canônico: o contrato Rust é a referência e o Kotlin é o espelho testado.
+
+**Matriz C3**: item 8 (posse do engine) era `DEFER`; com a evidência passa a `ADAPT` para Go in-process no provider, e o status vira `DEFER` com gatilho. V = M (cabe no provider), P = A (carregou no device), D = M (status ainda ausente), I = A.
