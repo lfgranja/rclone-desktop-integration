@@ -87,6 +87,7 @@ struct FakeState {
     delay_first_create: bool,
     delayed_done: bool,
     delay_entered: bool,
+    fail_oauth_do: bool,
     requests: Vec<String>,
 }
 
@@ -143,6 +144,8 @@ impl Fake {
                     "500 Internal Server Error",
                     r#"{"error":"oauth authentication was cancelled"}"#,
                 )
+            } else if state.fail_oauth_do {
+                http_response("500 Internal Server Error", r#"{"error":"oauth failed"}"#)
             } else {
                 http_response("200 OK", "{}")
             }
@@ -382,4 +385,45 @@ fn wizard_second_start_during_drive_is_refused() {
     let url = first.join().expect("first start thread");
     assert_eq!(url.expect("first start"), FAKE_AUTH_URL);
     block_on(client.wizard_cancel()).expect("cleanup cancel");
+}
+
+#[test]
+fn wizard_failed_flow_stops_the_oauth_server_and_removes_the_partial_remote() {
+    let fake = Arc::new(Fake {
+        state: Mutex::new(FakeState {
+            fail_oauth_do: true,
+            ..FakeState::default()
+        }),
+        released: Condvar::new(),
+    });
+    let client = client(serve(Arc::clone(&fake)));
+
+    block_on(client.wizard_start("drive6", "drive", &empty_params())).expect("wizard start");
+    let mut final_status = None;
+    for _ in 0..80 {
+        match block_on(client.wizard_status()) {
+            Ok(WizardStatus::Running { .. }) => thread::sleep(Duration::from_millis(100)),
+            Ok(status) => {
+                final_status = Some(status);
+                break;
+            }
+            // Port classification when the host happens to hold 53682;
+            // the cleanup assertions below still apply.
+            Err(_) => break,
+        }
+    }
+    if let Some(status) = final_status {
+        assert_eq!(status, WizardStatus::Failed);
+    }
+    let recorded = fake.state.lock().expect("fake lock").requests.clone();
+    assert!(
+        recorded
+            .iter()
+            .any(|r| r.contains("POST /config/oauthstop")),
+        "a failed flow must stop the daemon-side OAuth server (spec 011 US2)"
+    );
+    assert!(
+        recorded.iter().any(|r| r.contains("POST /config/delete")),
+        "a failed flow must remove the half-created remote (spec 011 US2)"
+    );
 }
