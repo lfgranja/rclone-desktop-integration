@@ -36,3 +36,9 @@ cache do app de teste.
 - S3–S6: PASS (`OK (1 test)`; DocumentsUI navegou `uiprobe → bucket → ui-probe.txt`; ContentResolver leu os bytes exatos).
 - S7: PASS (`OK (1 test)`, 89 s) com `opt.nonInteractive=true`; a 1ª tentativa falhou no fallback OAuth interativo (webserver 53682), não no token (token válido provado no host, 143 entradas).
 - V0: emulador local `mdmv35` crashou (SIGSEGV) neste host → venue device físico.
+
+## Contrato do driver (para reproduzir)
+
+- O teste de resolver aguarda por até 180s o marcador `ui-wait-done` em `files/` do app (criado por quem dirige a DocumentsUI: `adb shell touch /sdcard/Android/data/io.mmdv.rclone.test/files/ui-wait-done`); após o prazo ele prossegue mesmo sem o marcador.
+- O teste de nuvem só executa quando `files/cloud-section.ini` existe (seção INI de um remote; empurrada por `adb shell run-as io.mmdv.rclone.test tee files/cloud-section.ini < seção`), usa `opt.nonInteractive=true` (o fallback OAuth interativo falha no device: webserver em 127.0.0.1:53682 sem permissão) e apaga a seção no `finally`.
+- Os testes são puláveis por `Assume` (sem seção de nuvem; sem arquivo pequeno na raiz); `OK (1 test)` pode mascarar um skip intencional.

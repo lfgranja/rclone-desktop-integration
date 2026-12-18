@@ -74,7 +74,7 @@ class DocumentsUiBridgeInstrumentedTest {
             }
 
             val resolver: ContentResolver = context.contentResolver
-            val authority = "io.mmdv.rclone.cloudtest"
+            val authority = "io.mmdv.rclone.documents"
             val roots = resolver.query(
                 Uri.parse("content://$authority/root"),
                 arrayOf(
@@ -94,7 +94,7 @@ class DocumentsUiBridgeInstrumentedTest {
             val fileId = DocumentIds.encode("uiprobe", "bucket/ui-probe.txt")
             val uri = DocumentsContract.buildDocumentUri(authority, fileId)
             val bytes = resolver.openInputStream(uri)?.use { it.readBytes() }
-            assertEquals(payload.decodeToString(), bytes?.decodeToString())
+            org.junit.Assert.assertArrayEquals(payload, bytes)
 
             val document = resolver.query(
                 uri,
@@ -120,47 +120,51 @@ class DocumentsUiBridgeInstrumentedTest {
     /**
      * Proves a real cloud file is served by the provider when the operator
      * supplies a cloud config section at `filesDir/cloud-section.ini`
-     * (INI `key=value` lines, never printed). The section is pushed through
-     * `run-as` by the driver script and deleted afterwards.
+     * (INI `key=value` lines, never printed). The driver pushes it through
+     * `run-as` and the test deletes it in `finally`.
+     *
+     * `opt.nonInteractive` is load-bearing on Android: when the engine wants
+     * to refresh/re-authorize interactively it tries to bind the OAuth
+     * webserver on 127.0.0.1:53682, which fails on the device ("socket:
+     * permission denied"); nonInteractive turns that into returned
+     * questions/error instead of a crash path.
      */
     @Test
     fun cloudFileThroughTheProviderWhenCloudSectionIsProvided() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val section = File(context.filesDir, "cloud-section.ini")
         org.junit.Assume.assumeTrue("cloud section not provided", section.exists())
-
-        val props = section.readLines()
-            .map(String::trim)
-            .filter { it.contains('=') && !it.startsWith('#') && !it.startsWith(';') }
-            .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
-        val type = props["type"] ?: error("cloud section without type")
-        val parameters = org.json.JSONObject()
-        props.filterKeys { it != "type" }.forEach { (key, value) -> parameters.put(key, value) }
-
         val rpc = GomobileRpc()
-        val created = rpc.call(
-            "config/create",
-            org.json.JSONObject()
-                .put("name", "cloudprobe")
-                .put("type", type)
-                .put("parameters", parameters)
-                .put("opt", org.json.JSONObject().put("nonInteractive", true))
-                .toString(),
-        )
-        // Never embed the raw output: it can echo the parameters (token).
-        val createError = try {
-            org.json.JSONObject(created.output).optString("error")
-        } catch (_: org.json.JSONException) {
-            "unparseable"
-        }
-        assertEquals("create failed: $createError", 200, created.status)
         try {
+            val props = section.readLines()
+                .map(String::trim)
+                .filter { it.contains('=') && !it.startsWith('#') && !it.startsWith(';') }
+                .associate { it.substringBefore('=').trim() to it.substringAfter('=').trim() }
+            val type = props["type"] ?: error("cloud section without type")
+            val parameters = org.json.JSONObject()
+            props.filterKeys { it != "type" }.forEach { (key, value) -> parameters.put(key, value) }
+
+            val created = rpc.call(
+                "config/create",
+                org.json.JSONObject()
+                    .put("name", "cloudprobe")
+                    .put("type", type)
+                    .put("parameters", parameters)
+                    .put("opt", org.json.JSONObject().put("nonInteractive", true))
+                    .toString(),
+            )
+            // Never embed the raw output: it can echo the parameters (token).
+            val createError = try {
+                org.json.JSONObject(created.output).optString("error")
+            } catch (_: org.json.JSONException) {
+                "unparseable"
+            }
+            assertEquals("create failed: $createError", 200, created.status)
+
             var bestPath: String? = null
             var bestSize = Long.MAX_VALUE
-            var lastList = ""
             for (attempt in 0 until 120) {
                 val listed = rpc.call("operations/list", """{"fs":"cloudprobe:","remote":""}""")
-                lastList = listed.output
                 val list = try {
                     org.json.JSONObject(listed.output).optJSONArray("list")
                 } catch (_: org.json.JSONException) {
@@ -188,7 +192,7 @@ class DocumentsUiBridgeInstrumentedTest {
                 if (bestPath != null) break
                 Thread.sleep(500)
             }
-            org.junit.Assume.assumeTrue("no small file: $lastList", bestPath != null)
+            org.junit.Assume.assumeTrue("no small file in the cloud root listing", bestPath != null)
             val path: String = bestPath ?: return
             val size: Long = bestSize
 
@@ -202,7 +206,12 @@ class DocumentsUiBridgeInstrumentedTest {
                     .put("base64", true)
                     .toString(),
             )
-            assertEquals("getfile: ${direct.output}", 200, direct.status)
+            val directError = try {
+                org.json.JSONObject(direct.output).optString("error")
+            } catch (_: org.json.JSONException) {
+                "unparseable"
+            }
+            assertEquals("getfile failed: ${directError.take(160)}", 200, direct.status)
             val expected = java.util.Base64.getDecoder()
                 .decode(org.json.JSONObject(direct.output).getString("result"))
 
@@ -213,8 +222,7 @@ class DocumentsUiBridgeInstrumentedTest {
             } finally {
                 descriptor.close()
             }
-            assertEquals("path=$path size=$size served=${served.size}", expected.size, served.size)
-            assertEquals(expected.decodeToString(), served.decodeToString())
+            org.junit.Assert.assertArrayEquals("path=$path size=$size", expected, served)
         } finally {
             rpc.call("config/delete", """{"name":"cloudprobe"}""")
             section.delete()
