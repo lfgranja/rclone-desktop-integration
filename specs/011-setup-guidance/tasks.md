@@ -30,7 +30,7 @@
 - [ ] T013 [P] [US2] `RemoteManager.svelte`/`remotes.svelte.ts`: exibir `authUrl` como texto copiável quando `open_failed`
 - [x] T014 [US2] Cleanup no timeout: `oauthstop` + remoção do remote parcial, idempotente + testes [EV 2026-12-17: `wizard_status` faz teardown simétrico antes de reportar falha; teste de integração `wizard_failed_flow_stops_the_oauth_server_and_removes_the_partial_remote` (fake RC) 7/7 no arquivo; infra 198/198]
 - [x] T015 [US2] Cleanup no fechamento com fluxo ativo, com teto e sem bloquear a janela + teste [EV 2026-12-17: handler `Destroyed` cancela o wizard via `block_on_poll_for(2s)` nos dois modos (pré-flight/pronto); helper com 2 testes (None após orçamento, Some quando pronto); crate Tauri verde]
-- [ ] T016 [P] [US2] Testes de orientação por código (unit) e e2e mock de `open_failed`/porta ocupada
+- [ ] T016 [P] [US2] Testes de orientação por código (unit) e e2e mock de `open_failed`/porta ocupada (unit entregue em 2026-12-17: `oauth_guidance.ts` exaustivo via `satisfies` + 3 testes; e2e dos dois cenários pendente)
 - [ ] T017 [US2] Rodar o Independent Test da US2 e registrar evidência
 
 ## Phase 5: US3 (P2) — Pergunta de fechamento do daemon

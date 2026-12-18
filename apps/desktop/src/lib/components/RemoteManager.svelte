@@ -2,6 +2,7 @@
   import type { RemotesStore } from '../stores/remotes.svelte';
   import type { RemoteLifecycle } from '../api/remotes';
   import Icon from '../design/Icon.svelte';
+  import { oauthErrorText } from '../remotes/oauth_guidance';
 
   interface Props {
     store: RemotesStore;
@@ -87,21 +88,6 @@
 
   let oauthPrecondition = $derived(OAUTH_PRECONDITIONS[provider.trim().toLowerCase()] ?? null);
   let wizardActive = $derived(store.wizardPhase === 'starting' || store.wizardPhase === 'running');
-
-  // Closed guidance per OAuth code (spec 011 FR-004): the backend never
-  // sends free-form detail, so the human text lives here, keyed by code.
-  const OAUTH_ERROR_TEXT: Record<string, string> = {
-    already_running: 'já existe uma autorização em andamento',
-    not_running: 'nenhuma autorização está em andamento',
-    unsupported_step:
-      'este provedor pediu um passo que o wizard não sabe responder — use o fallback manual',
-    auth_url_unavailable: 'o daemon não expôs uma URL de autorização utilizável',
-    transport: 'o daemon não respondeu de forma utilizável',
-    name_exists: 'já existe um remote com este nome',
-    open_failed: 'o navegador não abriu — copie a URL abaixo e abra manualmente',
-    oauth_port_unavailable:
-      'a porta 53682 está ocupada ou bloqueada — libere a porta/firewall ou use o fallback manual',
-  };
 
   $effect(() => {
     if (!wizardActive) return;
@@ -281,7 +267,7 @@
 
           {#if store.wizardError !== null}
             <p class="m-0 text-danger" role="alert" data-testid="remote-oauth-error">
-              A autorização falhou: {OAUTH_ERROR_TEXT[store.wizardError] ?? store.wizardError}.
+              A autorização falhou: {oauthErrorText(store.wizardError)}.
             </p>
           {/if}
 
