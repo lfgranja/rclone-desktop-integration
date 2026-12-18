@@ -16,6 +16,16 @@ interface RcloneRpc {
 }
 
 /**
+ * rclone parses a colonless `fs` as a local path, so qualify bare remote
+ * names with `:`. Strings that already carry a colon (`name:`, `name:/subdir`,
+ * on-the-fly `:local:/path`) pass through unchanged. The SAF provider's
+ * [DocumentIds] gate already restricts remote names, so passthrough is only
+ * reachable by direct bridge callers (such as tests).
+ */
+internal fun qualifiedFs(remote: String): String =
+    if (remote.contains(':')) remote else "$remote:"
+
+/**
  * [StatusBridge] over the in-process rclone RC.
  *
  * Every value comes from rclone itself; nothing is cached here. [read] serves
@@ -78,8 +88,8 @@ class RcloneStatusBridge(private val rpc: RcloneRpc) : StatusBridge {
     private fun paths(path: String): JSONObject =
         JSONObject().put("paths", JSONArray().put(path))
 
-    /** rclone parses a colonless `fs` as a local path, so always qualify it. */
-    private fun fs(remote: String): String = if (remote.endsWith(":")) remote else "$remote:"
+    /** rclone parses a colonless `fs` as a local path, so qualify it. */
+    private fun fs(remote: String): String = qualifiedFs(remote)
 
     private fun strings(method: String, params: String, key: String): List<String> {
         val output = call(method, params) ?: return emptyList()

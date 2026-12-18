@@ -78,9 +78,11 @@ class RcloneDocumentsProviderTest {
     }
 
     @Test
-    fun openRejectsStatesWithoutLocalBytes() {
-        val bridge = FakeBridge(statuses = mapOf("gdrive|x" to SafStatus(CanonicalState.REMOTE_ONLY, null)))
-        val provider = provider(bridge)
+    fun openFailsClosedWhenSizeUnavailable() {
+        // Bytes no longer gate on VFS status (open-document decision, line
+        // 68); the fail-closed gate is an unanswerable size. The default
+        // FakeBridge reports no size for any path.
+        val provider = provider(FakeBridge())
         assertThrows(FileNotFoundException::class.java) {
             provider.openDocument(DocumentIds.encode("gdrive", "x"), "r", null)
         }
