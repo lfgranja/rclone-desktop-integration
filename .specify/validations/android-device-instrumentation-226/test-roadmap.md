@@ -7,4 +7,4 @@
 | S1 | `./gradlew :provider:connectedDebugAndroidTest` | 2 testes PASS no device | sim (exige instalação liberada no aparelho) |
 | S2 | Ler o FD aberto | bytes = conteúdo do bridge fake | sim |
 
-**Bloqueio observado**: `INSTALL_FAILED_USER_RESTRICTED` (instalação negada pelo aparelho). Ação do SWE: habilitar "Instalar via USB" / aprovar o diálogo. `preserved-unmerged` até lá.
+**Resultado**: PASS no device real em 2026-12-17 (ver evidence.md).

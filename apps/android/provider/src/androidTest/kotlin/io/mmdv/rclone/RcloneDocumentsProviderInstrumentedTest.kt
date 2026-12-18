@@ -35,6 +35,9 @@ class RcloneDocumentsProviderInstrumentedTest {
         provider.attachInfo(context, ProviderInfo().apply {
             authority = "io.mmdv.rclone.test"
             exported = true
+            grantUriPermissions = true
+            readPermission = android.Manifest.permission.MANAGE_DOCUMENTS
+            writePermission = android.Manifest.permission.MANAGE_DOCUMENTS
         })
         provider.bridge = bridge
         return provider
