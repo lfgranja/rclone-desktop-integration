@@ -17,7 +17,7 @@ O sintoma não reproduz mais: em 1160 e 800px o workspace de setup mede 736px e 
 | Reprodução (pré-fix) | mock `?mock=1&setup=1` @1160×928, medição | fail (esperado) | workspace 248px; painel 174×2635px |
 | Reprodução (pós-fix) | mesma medição @1300/1160/800 | pass | workspace 736px, centralizado nas três larguras |
 | Testes novos/atualizados | `npm --prefix apps/desktop run test:e2e -- tests/e2e/first_run_setup.spec.ts` | pass | 4/4, incluindo a regressão nova |
-| Regressão | `npm --prefix apps/desktop run test:e2e` | pass | 65/65 (head de `App.svelte` igual ao atual) |
+| Regressão | `npm --prefix apps/desktop run test:e2e` | pass | 66/66 no `verify.sh`, incluindo a regressão nova |
 | Unitários | `npm --prefix apps/desktop run test:unit` | pass | 226/226 |
 | Lint / type-check | `npm --prefix apps/desktop run check` | pass | 0 erros, 0 avisos |
 

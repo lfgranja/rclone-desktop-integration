@@ -24,7 +24,7 @@ Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` → `StatusService`
 
 `shell_integration/` has split coverage: the Python extension (`nautilus/`, Nautilus/Nemo/Caja) is in `verify.sh` (34 pinned tests); the Dolphin C++ plugins (`dolphin/`) run only in CI/release via containerized `scripts/ci/dolphin_build.sh`, default base `fedora:44` (oldest supported Qt 6.11 — a `fedora:45`-built `.so` silently requires Qt ≥ 6.12 at load). Never expect local `verify.sh` to prove Dolphin.
 
-`.specify/queue/worktrees/` holds real git worktrees for queued SDD items (`git worktree list` shows them) — don't edit them unless working that item.
+`.specify/queue/worktrees/` holds real git worktrees while SDD items are queued (`git worktree list` shows them when present) — don't edit them unless working that item.
 
 ## Traps
 
@@ -65,7 +65,7 @@ Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` → `StatusService`
 - `App.svelte` auto-refreshes status, remotes and transfers every 2s; overlay availability is fetched once and re-read via setup-change callbacks.
 - Paths come from `?paths=` (comma-separated, deduped, order-preserved via `lib/paths.ts`); URL updates use `history.replaceState`.
 - API clients in `lib/api/*.ts` validate untrusted Tauri payloads (shape/state/generation/percentage/stale/observedAt) before returning; don't trust `invoke` results blindly.
-- Styling: `--ds-*` tokens only (`lib/styles/tokens.css`) — no raw hex, no parallel palette, no new font. Tailwind v4 and `lucide-svelte` are wired; shadcn-svelte components are not (ADR 0007 debt 4). `lib/components` panels carry no scoped CSS (utilities); `App.svelte` and `lib/design/*` may keep their own styles.
+- Styling: `--ds-*` tokens only (`lib/styles/tokens.css`) — no raw hex, no parallel palette, no new font. Tailwind v4 is wired (theme + utilities layers only, **no preflight/reset by design**) and so is `lucide-svelte`; shadcn-svelte components are not (ADR 0007 debt 4). `lib/components` panels carry no scoped CSS (utilities); `App.svelte` and `lib/design/*` may keep their own styles. Keep 44px targets, visible focus and `prefers-reduced-motion`. The only `localStorage` keys are `vfs-observatory-theme` and the overlay-setup dismissal.
 - `svelte.config.js` must keep adapter-static `fallback: 'index.html'` or the release binary dies with "asset not found: index.html".
 - Playwright runs on `127.0.0.1:4173` with `reuseExistingServer: true`: a squatter on that port makes e2e silently run against the wrong app. Kill it first. (Tauri dev uses Vite's 5173.)
 

@@ -26,4 +26,4 @@ O assessment foi registrado depois do fix, por backfill do fluxo de bug (`.speci
 - `npm --prefix apps/desktop run test:e2e -- tests/e2e/first_run_setup.spec.ts` → 4 passed.
 - `npm --prefix apps/desktop run check` → 0 errors, 0 warnings.
 - `npm --prefix apps/desktop run test:unit` → 226 passed.
-- `npm --prefix apps/desktop run test:e2e` → 65 passed (antes da inclusão do teste novo; o head de `App.svelte` era o mesmo).
+- `npm --prefix apps/desktop run test:e2e` → 66 passed (`verify.sh`, já com o teste novo).
