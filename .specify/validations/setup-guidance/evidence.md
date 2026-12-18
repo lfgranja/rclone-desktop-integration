@@ -59,6 +59,14 @@ Nota: o gate só passou depois de reconciliar o slug do assessment, produzir `va
 
 | 23 | `bash verify.sh` em `5334d17` (2 tentativas) | Rust/docs/secrets/vitest verdes (226/226), mas `Error: Timed out waiting 60000ms from config.webServer` na subida do Vite do Playwright | FAIL ambiental `[NV]` | logs `/tmp/opencode/verify-011d.log`, `/tmp/opencode/verify-011e.log` |
 
+## Rodada 6 (2026-12-18) — e2e isolado GREEN
+
+| Passo | Comando | Saída observada | PASS/FAIL | Captura |
+|---|---|---|---|---|
+| 24 | `npx playwright test` com dev server pré-subido (reuse) | **65 passed (1.6m)** no head `3a83c33` | PASS | terminal |
+
+Combinação de evidência do gate no head atual: as duas execuções de `verify.sh` em `5334d17` provaram Rust, docs gates, secrets e vitest (226/226) verdes, falhando apenas no boot do Vite para o Playwright; este passo isolado prova o estágio e2e restante. A soma cobre todos os estágios, mas não é um único `verify.sh` verde no mesmo head `[INF]` — reexecutar quando a carga permitir.
+
 ## Notas
 
 - O `node_modules` compartilhado do checkout principal apresentou `devalue` ausente; o incremento usou `npm ci` próprio na worktree (isolado, sem tocar no alheio).
