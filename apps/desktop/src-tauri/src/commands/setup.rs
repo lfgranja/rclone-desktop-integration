@@ -240,6 +240,12 @@ fn take_session_daemon_started() -> bool {
     SESSION_DAEMON_STARTED.swap(false, std::sync::atomic::Ordering::SeqCst)
 }
 
+/// Whether this session started the supervised daemon (read-only peek;
+/// the close question uses it without consuming the flag).
+pub fn session_daemon_started() -> bool {
+    SESSION_DAEMON_STARTED.load(std::sync::atomic::Ordering::SeqCst)
+}
+
 /// Stops the supervised daemon iff this session started it. Called by
 /// the window-close hook in both startup modes; a no-op otherwise, so
 /// a manual or adopted daemon is never stopped by app shutdown.
@@ -335,6 +341,23 @@ async fn stop_supervised_with<S: DaemonSupervisor + ?Sized>(
         Ok(()) => action(true, "stopped"),
         Err(error) => action(false, daemon_code(&error)),
     }
+}
+
+/// Resolves the window-close question (spec 011 FR-006): keep the daemon
+/// this session started running until logout, or stop it now. "Keep" only
+/// clears the session flag (the unit is never enabled for login and the
+/// choice is not persisted); the next app open adopts the daemon by port.
+#[tauri::command]
+pub async fn resolve_close_decision(keep_daemon: bool) -> SetupActionDto {
+    if keep_daemon {
+        clear_session_daemon_started();
+        return action(true, "kept");
+    }
+    let result = stop_daemon_impl().await;
+    // One attempt only: a failed stop must not be retried by the
+    // Destroyed hook and delay the close.
+    clear_session_daemon_started();
+    result
 }
 
 /// Whether the endpoint satisfies the strict startup contract the
@@ -756,6 +779,20 @@ mod tests {
         assert!(!take_session_daemon_started());
         mark_session_daemon_started();
         clear_session_daemon_started();
+        assert!(!take_session_daemon_started());
+
+        // The close question's "keep" branch (spec 011 FR-006) clears the
+        // flag without touching systemd, so the Destroyed hook will not
+        // stop the daemon afterwards.
+        mark_session_daemon_started();
+        let kept = crate::state::block_on_poll(resolve_close_decision(true));
+        assert_eq!(
+            kept,
+            SetupActionDto {
+                ok: true,
+                code: "kept"
+            }
+        );
         assert!(!take_session_daemon_started());
     }
 

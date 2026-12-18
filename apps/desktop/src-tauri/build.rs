@@ -31,6 +31,7 @@ fn main() {
             "setup_provision_binary",
             "setup_start_daemon",
             "setup_stop_daemon",
+            "resolve_close_decision",
             "oauth_wizard_start",
             "oauth_wizard_status",
             "oauth_wizard_cancel",

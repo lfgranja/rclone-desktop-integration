@@ -16,7 +16,7 @@ mod commands;
 mod dto;
 mod state;
 
-use tauri::Manager;
+use tauri::{Emitter, Manager};
 
 use commands::oauth::{
     oauth_wizard_cancel, oauth_wizard_start, oauth_wizard_status, open_oauth_url,
@@ -33,8 +33,9 @@ use commands::remotes::{
     unmount_remote, update_remote,
 };
 use commands::setup::{
-    endpoint_ready, setup_diagnostics, setup_generate_credential, setup_provision_binary,
-    setup_start_daemon, setup_stop_daemon, stop_daemon_started_this_session,
+    endpoint_ready, resolve_close_decision, session_daemon_started, setup_diagnostics,
+    setup_generate_credential, setup_provision_binary, setup_start_daemon, setup_stop_daemon,
+    stop_daemon_started_this_session,
 };
 use commands::status::{discover_paths, query_status};
 use state::{
@@ -104,8 +105,17 @@ fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
     .with_mount_root(PathBuf::from(mount_root));
     tauri::Builder::default()
         .manage(state)
-        .on_window_event(|window, event| {
-            if matches!(event, tauri::WindowEvent::Destroyed) {
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                // Only a daemon this session started is asked about;
+                // adopted/manual daemons are never prompted nor stopped
+                // (spec 011 FR-006).
+                if session_daemon_started() {
+                    api.prevent_close();
+                    let _ = window.emit("daemon-close-question", ());
+                }
+            }
+            tauri::WindowEvent::Destroyed => {
                 stop_daemon_started_this_session();
                 // Best effort with a short cap: never hang the close on a
                 // stuck daemon (spec 011 T015).
@@ -116,13 +126,15 @@ fn run_preflight(mount_root: &str) -> Result<(), Box<dyn Error>> {
                     );
                 }
             }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             setup_diagnostics,
             setup_generate_credential,
             setup_provision_binary,
             setup_start_daemon,
-            setup_stop_daemon
+            setup_stop_daemon,
+            resolve_close_decision
         ])
         .run(tauri::generate_context!())
         .map_err(Into::into)
@@ -221,8 +233,17 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     tauri::Builder::default()
         .manage(state)
-        .on_window_event(|window, event| {
-            if matches!(event, tauri::WindowEvent::Destroyed) {
+        .on_window_event(|window, event| match event {
+            tauri::WindowEvent::CloseRequested { api, .. } => {
+                // Only a daemon this session started is asked about;
+                // adopted/manual daemons are never prompted nor stopped
+                // (spec 011 FR-006).
+                if session_daemon_started() {
+                    api.prevent_close();
+                    let _ = window.emit("daemon-close-question", ());
+                }
+            }
+            tauri::WindowEvent::Destroyed => {
                 stop_daemon_started_this_session();
                 // Best effort with a short cap: never hang the close on a
                 // stuck daemon (spec 011 T015).
@@ -233,6 +254,7 @@ fn main() -> Result<(), Box<dyn Error>> {
                     );
                 }
             }
+            _ => {}
         })
         .invoke_handler(tauri::generate_handler![
             query_status,
@@ -263,6 +285,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             setup_provision_binary,
             setup_start_daemon,
             setup_stop_daemon,
+            resolve_close_decision,
             oauth_wizard_start,
             oauth_wizard_status,
             oauth_wizard_cancel,
