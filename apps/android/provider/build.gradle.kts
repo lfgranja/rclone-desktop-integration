@@ -31,8 +31,8 @@ android {
 val gomobileAar = layout.projectDirectory.file("libs/gomobile.aar")
 val gomobileAarUrl =
     "https://github.com/lfgranja/rclone/releases/download/" +
-        "v1.76.0-beta.10544.45a804510.001-vfs-file-status/gomobile.aar"
-val gomobileAarSha256 = "5d4f42b25321665d4eecd6069ce81168e953eb9ebfb97be16d40f2f102e8b1cb"
+        "v1.76.0-beta.10544.45a804510.001-vfs-file-status/gomobile-multi.aar"
+val gomobileAarSha256 = "062f981a3dcf28697b55e80f99617cec188ed46f4cbcf12119dee3783c5e144b"
 
 fun sha256(file: File): String {
     val digest = MessageDigest.getInstance("SHA-256")
