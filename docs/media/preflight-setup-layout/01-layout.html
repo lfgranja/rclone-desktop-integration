@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pré-flight: antes × depois</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 38px; margin: 24px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 16px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .cols { display: flex; gap: 22px; margin-top: 22px; }
+  .card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+  .card h2 { font-size: 19px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .bad { background: rgba(248,113,113,.14); color: var(--bad); }
+  .good { background: rgba(16,185,129,.14); color: var(--ok); }
+  .muted { color: var(--muted); font-size: 13.5px; margin: 2px 0 12px; }
+  .win { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; height: 190px; position: relative; }
+  .bar { height: 22px; background: #0A101C; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 8px; gap: 5px; }
+  .dot { width: 6px; height: 6px; border-radius: 99px; background: #334155; }
+  .bar span { margin-left: 8px; font-size: 9px; color: var(--muted); }
+  .area { position: absolute; top: 22px; left: 0; right: 0; bottom: 0; }
+  .rail { position: absolute; left: 0; top: 0; bottom: 0; width: 120px; background: rgba(0,119,182,.10); border-right: 1px dashed var(--brand); }
+  .mini { position: absolute; left: 10px; top: 12px; width: 84px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 6px; font-size: 7.5px; line-height: 1.35; color: var(--muted); }
+  .mini b { color: var(--text); font-size: 8.5px; display: block; margin-bottom: 4px; }
+  .wide { position: absolute; left: 50%; transform: translateX(-50%); top: 12px; width: 355px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-size: 8.5px; line-height: 1.45; color: var(--muted); }
+  .wide b { color: var(--text); font-size: 10px; display: block; margin-bottom: 5px; }
+  .measure { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; }
+  .pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--muted); }
+  .pill.badp { border-color: rgba(248,113,113,.5); color: var(--bad); }
+  .pill.goodp { border-color: rgba(16,185,129,.5); color: var(--ok); }
+  .note { margin-top: 12px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .note b { color: var(--text); }
+  .bottom { margin-top: 20px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--orange); border-radius: 12px; padding: 14px 18px; font-size: 14px; line-height: 1.55; color: var(--muted); }
+  .bottom b { color: var(--text); }
+  .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 13px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · bug preflight-setup-layout</span>
+</header>
+
+<h1>Pré-flight: antes × depois</h1>
+<p class="sub">Janela <b>1160×928</b> · mock <span class="mono">?mock=1&amp;setup=1</span> · medidas de 2026-12-18 · esquema fora de escala</p>
+
+<div class="cols">
+  <section class="card">
+    <h2>Antes <span class="tag bad">BUG</span></h2>
+    <p class="muted">O frame volta a ter 2 colunas em ≤1180px; o painel cai na faixa da rail.</p>
+    <div class="win">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>rclone-desktop-integration</span></div>
+      <div class="area">
+        <div class="rail"></div>
+        <div class="mini"><b>Diagnóstico de primeira execução</b>O app ainda não pode abrir o painel principal porque falta alguma pré-condição do RC autenticado em loopback…</div>
+      </div>
+    </div>
+    <div class="measure">
+      <span class="pill badp">main = 248px (= rail)</span>
+      <span class="pill badp">painel 174×2635px</span>
+    </div>
+    <p class="note"><b>Efeito:</b> texto quebrado palavra a palavra, conteúdo cortado na borda inferior, janela quase toda vazia.</p>
+  </section>
+
+  <section class="card">
+    <h2>Depois <span class="tag good">FIX</span></h2>
+    <p class="muted">Coluna única; o workspace ocupa até 46rem e fica centralizado.</p>
+    <div class="win">
+      <div class="bar"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>rclone-desktop-integration</span></div>
+      <div class="area">
+        <div class="wide"><b>Diagnóstico de primeira execução</b>O app ainda não pode abrir o painel principal porque falta alguma pré-condição do RC autenticado em loopback. Quando a própria janela pode resolver — obter o rclone, gerar a credencial ou subir/parar o daemon supervisionado — use o botão ao lado do item.</div>
+      </div>
+    </div>
+    <div class="measure">
+      <span class="pill goodp">main = 736px (46rem)</span>
+      <span class="pill goodp">centralizado em 1300/1160/800px</span>
+    </div>
+    <p class="note"><b>Efeito:</b> leitura normal em parágrafos, ações alinhadas, sem corte.</p>
+  </section>
+</div>
+
+<div class="bottom">
+  <b>Causa:</b> <span class="mono">@media (max-width:1180px) { .frame { … } }</span> vem depois de <span class="mono">.frame--setup</span> no CSS e tem a mesma especificidade — vence por ordem.
+  <b>Correção:</b> <span class="mono">.frame.frame--setup</span> (0,2,0) + <span class="mono">margin-inline:auto</span> em <span class="mono">.workspace--setup</span> (cobre o flex-column em ≤820px).
+</div>
+</body>
+</html>
