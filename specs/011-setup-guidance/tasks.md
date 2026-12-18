@@ -1,0 +1,61 @@
+# Tasks: Condução guiada do setup e persistência opcional do daemon
+
+**Input**: `specs/011-setup-guidance/{spec.md,plan.md,research.md,data-model.md,contracts/}`
+**Prerequisites**: R1 `decision.md` (`Verdict: go`, `Go scope: conditional`, 7 condições)
+**Tests**: obrigatórios (TDD) em cada história.
+
+## Phase 1: Setup
+
+- [ ] T001 Confirmar worktree própria `feature/011-setup-guidance` sobre `origin/dev` e `check-prerequisites.sh --json --paths-only` verde [EV]
+- [ ] T002 Registrar no ledger a unidade `active` com paths_claimed e heartbeat
+
+## Phase 2: Foundational (BLOQUEIA todas as histórias)
+
+- [ ] T003 Adicionar `systemdAvailable: boolean` ao `SetupDiagnosticsDto` (Rust DTO + validação em `apps/desktop/src/lib/api/setup.ts`) com testes de contrato
+- [ ] T004 Adicionar `oauth_port_unavailable` ao vocabulário fechado de erro de remote OAuth (`libs/domain/src/error.rs`) e à validação do frontend, exportando a lista de códigos para o teste de exaustividade
+- [ ] T005 Criar o scaffold de `resolve_close_decision` + evento `daemon-close-question` com as três registrações (main.rs, build.rs, capabilities) e atualizar o guardião de paridade de handlers (dois modos)
+- [ ] T006 Criar o `GuidanceMap` fechado no frontend (`Record<Code, {whatHappened, nextStep}>`) com teste unitário que enumera 100% do vocabulário exportado
+
+## Phase 3: US1 (P1) — Systemd ausente conduzido e parada honesta
+
+- [ ] T007 [US1] `FirstRunSetup.svelte`/`setup.svelte.ts`: refletir `systemdAvailable=false` (ação desabilitada com causa) e reavaliar na reverificação
+- [ ] T008 [P] [US1] Affordance de copiar para os comandos manuais existentes (`FirstRunSetup.svelte`)
+- [ ] T009 [US1] `setup.rs`/`daemon.rs`: nunca devolver `ok:true` no stop sem evidência (porta aceitando + systemd inacessível ⇒ `systemd_unavailable`) + testes Rust
+- [ ] T010 [P] [US1] Testes vitest/e2e mock do cenário `systemdAvailable=false` e do falso sucesso corrigido
+- [ ] T011 [US1] Rodar o Independent Test da US1 e registrar evidência
+
+## Phase 4: US2 (P1) — OAuth interrompido recuperável
+
+- [ ] T012 [US2] Detectar 53682 ocupada (D5) e mapear para `oauth_port_unavailable` + testes com fake RC
+- [ ] T013 [P] [US2] `RemoteManager.svelte`/`remotes.svelte.ts`: exibir `authUrl` como texto copiável quando `open_failed`
+- [ ] T014 [US2] Cleanup no timeout: `oauthstop` + remoção do remote parcial, idempotente + testes
+- [ ] T015 [US2] Cleanup no fechamento com fluxo ativo, com teto e sem bloquear a janela + teste
+- [ ] T016 [P] [US2] Testes de orientação por código (unit) e e2e mock de `open_failed`/porta ocupada
+- [ ] T017 [US2] Rodar o Independent Test da US2 e registrar evidência
+
+## Phase 5: US3 (P2) — Pergunta de fechamento do daemon
+
+- [ ] T018 [US3] Backend: `CloseRequested` + `prevent_close` só com posse `started-this-session`, evento ao frontend, `resolve_close_decision` (manter/parar) + testes Rust
+- [ ] T019 [US3] Frontend: modal acessível (foco, 44px, default parar, texto "até o logout") + wiring + testes vitest
+- [ ] T020 [P] [US3] e2e mock: pergunta só quando iniciado nesta sessão; manter ⇒ adoção na abertura seguinte; parar/default ⇒ encerrado; adotado ⇒ sem pergunta
+- [ ] T021 [US3] Emenda FR-004/SC-002 da spec 010 (via PR, texto no corpo) e ajustar testes que fixavam "sempre parar"
+- [ ] T022 [US3] Rodar o Independent Test da US3 e registrar evidência
+
+## Phase 6: Polish
+
+- [ ] T023 Atualizar `README.md` stale ("never installs anything, starts the daemon, or writes the credential") para o comportamento real pós-010/011
+- [ ] T024 Rodar o gate completo (`verify.sh` + 4 checks do crate Tauri + e2e) e colar saídas
+- [ ] T025 `converge.md` (append-only), `validate.md` (R4) e `release.md` (R7) com SemVer/changelog/rollback
+
+## Dependencies
+
+- Phase 2 bloqueia Phases 3–5.
+- T005 bloqueia T018–T020.
+- T021 depende de T018–T019.
+- T024 depende de todas as histórias.
+
+## Parallel examples
+
+- T008 e T010 em paralelo com T007/T009 (arquivos distintos).
+- T013 e T016 em paralelo com T012/T014/T015.
+- T020 em paralelo com T018/T019 somente após T005.
