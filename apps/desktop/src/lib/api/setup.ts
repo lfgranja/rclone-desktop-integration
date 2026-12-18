@@ -45,6 +45,7 @@ const STATUSES_BY_ID: Readonly<Record<string, ReadonlySet<string>>> = {
   ]),
   endpoint: new Set(['ok', 'invalid']),
   daemon_port: new Set(['accepting', 'refused', 'unknown']),
+  systemd: new Set(['ok', 'unavailable']),
 };
 
 const EXPECTED_IDS = Object.keys(STATUSES_BY_ID);

@@ -4,13 +4,13 @@
 
 ## `setup_diagnostics() -> SetupDiagnosticsDto`
 
-Acréscimo de contrato (compatível, campo novo):
+Acréscimo de contrato (compatível, check novo na lista fechada):
 
 ```json
-{ "systemdAvailable": true }
+{ "id": "systemd", "status": "ok" }
 ```
 
-- `systemdAvailable=false` ⇒ a UI mostra a causa e o caminho manual (comando copiável), e a ação de subir daemon fica desabilitada.
+- `systemd: unavailable` ⇒ a UI mostra a causa e o caminho manual (comando copiável), e a ação de subir daemon não é ofertada.
 - A sonda é a mesma do adapter (`systemctl --user show-environment`), sem novo comando IPC.
 
 ## `setup_start_daemon() -> SetupActionDto`

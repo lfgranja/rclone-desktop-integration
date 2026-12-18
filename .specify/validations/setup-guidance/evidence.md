@@ -11,7 +11,21 @@ Head: `1cb6eb6` · Data: 2026-12-17 · Ambiente: worktree `.specify/queue/worktr
 | 5 | Systemd ausente na UI | depende de T003/T007 (Rust) | `[NV]` | — |
 | 6 | OAuth `oauth_port_unavailable` / authUrl copiável | depende de T012/T013 | `[NV]` | — |
 
+## Rodada 2 (2026-12-17) — slice Rust da US1 (T003/T007/T009)
+
+Head: `fcebcc0` + working tree (worktree `setup-guidance`) · Toolchain Rust 1.100.0 · Target reutilizado do checkout principal para builds incrementais.
+
+| Passo | Comando/ação | Saída observada | PASS/FAIL | Captura |
+|---|---|---|---|---|
+| 5 | `cargo fmt --all -- --check` e `cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml -- --check` | sem diff | PASS | terminal |
+| 6 | `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` | 122 passed; 0 failed (12 binários) | PASS | terminal |
+| 7 | `cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets --locked -- -D warnings` | `Finished` sem warnings | PASS | terminal |
+| 8 | `cargo nextest run -p rclone-infra --locked` (CARGO_TARGET_DIR do principal) | 196 passed, 7 skipped | PASS | terminal |
+| 9 | `npm run check` | `svelte-check found 0 errors and 0 warnings` | PASS | terminal |
+| 10 | vitest alvo (guidance, FirstRunSetup, api setup, setup store) | 4 arquivos, 21/21 | PASS | terminal |
+| 11 | Janela real: systemd ausente, copiar comando, parada do daemon | não executado nesta sessão | `[NV]` | — |
+
 ## Notas
 
 - O `node_modules` compartilhado do checkout principal apresentou `devalue` ausente; o incremento usou `npm ci` próprio na worktree (isolado, sem tocar no alheio).
-- Nenhuma mudança de comportamento em runtime foi declarada além do bloco de orientação e do botão de copiar.
+- Nenhuma mudança de comportamento em runtime foi declarada além do bloco de orientação, do botão de copiar, do check `systemd` no diagnóstico e da parada honesta do daemon.

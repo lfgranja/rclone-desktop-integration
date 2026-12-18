@@ -54,6 +54,7 @@ export function mockSetupDiagnostics(ready: boolean): SetupDiagnostics {
         { id: 'credential_file', status: 'ok' },
         { id: 'endpoint', status: 'ok' },
         { id: 'daemon_port', status: 'accepting' },
+        { id: 'systemd', status: 'ok' },
       ],
     };
   }
@@ -66,6 +67,7 @@ export function mockSetupDiagnostics(ready: boolean): SetupDiagnostics {
       { id: 'credential_file', status: 'env_missing' },
       { id: 'endpoint', status: 'ok' },
       { id: 'daemon_port', status: 'refused' },
+      { id: 'systemd', status: 'ok' },
     ],
   };
 }

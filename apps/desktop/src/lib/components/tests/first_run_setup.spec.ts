@@ -114,6 +114,28 @@ describe('FirstRunSetup', () => {
     expect(body).toContain('Subir daemon');
   });
 
+  it('does not offer starting the daemon when systemd is unavailable', async () => {
+    const diagnostics: SetupDiagnostics = {
+      ready: false,
+      family: 'fedora',
+      checks: [
+        { id: 'rclone_binary', status: 'ok' },
+        { id: 'credential_env', status: 'ok' },
+        { id: 'credential_file', status: 'ok' },
+        { id: 'endpoint', status: 'ok' },
+        { id: 'daemon_port', status: 'refused' },
+        { id: 'systemd', status: 'unavailable' },
+      ],
+    };
+    const { body } = render(FirstRunSetup, {
+      props: { setup: await storeWith(diagnostics) },
+    });
+
+    expect(body).toContain('Systemd de usuário');
+    expect(body).toContain('Indisponível');
+    expect(body).not.toContain('first-run-setup-action-daemon-start');
+  });
+
   it('offers stopping the supervised daemon while the port accepts and the panel is not ready', async () => {
     const diagnostics: SetupDiagnostics = {
       ready: false,

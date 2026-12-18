@@ -11,16 +11,16 @@
 
 ## Phase 2: Foundational (BLOQUEIA todas as histórias)
 
-- [ ] T003 Adicionar `systemdAvailable: boolean` ao `SetupDiagnosticsDto` (Rust DTO + validação em `apps/desktop/src/lib/api/setup.ts`) com testes de contrato
+- [x] T003 Adicionar `systemdAvailable: boolean` ao `SetupDiagnosticsDto` (Rust DTO + validação em `apps/desktop/src/lib/api/setup.ts`) com testes de contrato [EV 2026-12-17: implementado como check `systemd` (`ok|unavailable`) no diagnóstico em vez de campo booleano — segue o padrão fechado dos demais checks e a validação `STATUSES_BY_ID`; `cargo test` do crate Tauri 122/122, clippy limpo]
 - [ ] T004 Adicionar `oauth_port_unavailable` ao vocabulário fechado de erro de remote OAuth (`libs/domain/src/error.rs`) e à validação do frontend, exportando a lista de códigos para o teste de exaustividade
 - [ ] T005 Criar o scaffold de `resolve_close_decision` + evento `daemon-close-question` com as três registrações (main.rs, build.rs, capabilities) e atualizar o guardião de paridade de handlers (dois modos)
 - [ ] T006 Criar o `GuidanceMap` fechado no frontend (`Record<Code, {whatHappened, nextStep}>`) com teste unitário que enumera 100% do vocabulário exportado
 
 ## Phase 3: US1 (P1) — Systemd ausente conduzido e parada honesta
 
-- [ ] T007 [US1] `FirstRunSetup.svelte`/`setup.svelte.ts`: refletir `systemdAvailable=false` (ação desabilitada com causa) e reavaliar na reverificação
+- [x] T007 [US1] `FirstRunSetup.svelte`/`setup.svelte.ts`: refletir `systemdAvailable=false` (ação desabilitada com causa) e reavaliar na reverificação [EV 2026-12-17: `canStartDaemon` exige `statusOf('systemd') !== 'unavailable'`; rótulo "Systemd de usuário"/"Indisponível"; teste de componente com 6 checks não oferta `daemon-start`; svelte-check 0]
 - [x] T008 [P] [US1] Affordance de copiar para os comandos manuais existentes (`FirstRunSetup.svelte`) [EV 2026-12-17: `first-run-setup-copy` + ícone `copy`; svelte-check 0 erros; vitest do componente 6/6 e suíte 219/219 na worktree `setup-guidance`]
-- [ ] T009 [US1] `setup.rs`/`daemon.rs`: nunca devolver `ok:true` no stop sem evidência (porta aceitando + systemd inacessível ⇒ `systemd_unavailable`) + testes Rust
+- [x] T009 [US1] `setup.rs`/`daemon.rs`: nunca devolver `ok:true` no stop sem evidência (porta aceitando + systemd inacessível ⇒ `systemd_unavailable`) + testes Rust [EV 2026-12-17: `stop_supervised_with(..., systemd_available, port_accepting)`; testes novos "unknown supervisor on an accepting port is not success" e "nothing on the port ⇒ not_running"; crate Tauri 122/122]
 - [ ] T010 [P] [US1] Testes vitest/e2e mock do cenário `systemdAvailable=false` e do falso sucesso corrigido
 - [ ] T011 [US1] Rodar o Independent Test da US1 e registrar evidência
 

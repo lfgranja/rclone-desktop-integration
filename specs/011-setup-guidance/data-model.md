@@ -9,10 +9,10 @@ Nenhum dado é persistido por esta feature. As entidades abaixo são de runtime 
 | Campo | Tipo | Regra |
 |---|---|---|
 | `rcloneAvailable` / `credentialState` / `endpointState` / `daemonState` / `portState` | existentes | inalterados |
-| `systemdAvailable` | `bool` (novo) | derivado de `systemctl --user show-environment`; nunca contém caminho de segredo |
-| `actions` | lista fechada | a ação de subir daemon só aparece habilitada com `systemdAvailable = true` |
+| `systemd` | `ok` \| `unavailable` (novo check) | derivado de `systemctl --user show-environment`; nunca contém caminho de segredo |
+| `actions` | lista fechada | a ação de subir daemon só aparece habilitada com `systemd = ok` |
 
-**Invariantes**: sem bytes de segredo; `systemdAvailable=false` nunca leva a segunda tentativa automática.
+**Invariantes**: sem bytes de segredo; `systemd = unavailable` nunca leva a segunda tentativa automática.
 
 ## SetupActionCode (vocabulário fechado)
 

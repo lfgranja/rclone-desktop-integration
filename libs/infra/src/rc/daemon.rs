@@ -160,6 +160,14 @@ impl SystemdUserDaemon {
             Err(error) => Err(error),
         }
     }
+
+    /// Whether a user systemd manager answers on this host. The setup
+    /// panel uses it to avoid offering a daemon action that cannot work
+    /// here, instead of repeating the same named failure (spec 011 US1).
+    #[must_use]
+    pub fn systemd_available() -> bool {
+        Self::manager_reachable().is_ok()
+    }
 }
 
 impl DaemonSupervisor for SystemdUserDaemon {
