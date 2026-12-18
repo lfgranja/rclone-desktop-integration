@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>DocumentsUI interativa e arquivo real pelo provider SAF</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 26px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 176px; height: 50px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  h1 { font-size: 38px; margin: 26px 0 6px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 17px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: center; gap: 10px; margin-top: 26px; }
+  .node {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 16px; font-size: 15px; color: var(--text);
+  }
+  .node small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .node.hi { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+  .arrow { color: var(--accent); font-size: 22px; }
+  .cols { display: flex; gap: 18px; margin-top: 24px; align-items: stretch; }
+  .shots { display: flex; gap: 14px; }
+  .shot {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px; text-align: center;
+  }
+  .shot img { width: 200px; height: 444px; border-radius: 8px; display: block; }
+  .shot span { color: var(--muted); font-size: 12.5px; display: block; margin-top: 8px; }
+  .card {
+    flex: 1; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 18px 20px;
+  }
+  .card h2 { font-size: 18px; margin: 0 0 8px; }
+  code, .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13.8px; line-height: 1.5; }
+  li { margin-bottom: 6px; }
+  li b { color: var(--text); font-weight: 600; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; margin-right: 5px; }
+  .ev { background: rgba(16,185,129,.15); color: var(--ok); }
+  .nv { background: rgba(247,127,0,.15); color: var(--orange); }
+  .path {
+    display: block; margin: 8px 0 4px; padding: 7px 10px; background: var(--inner);
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--accent); font-size: 13px;
+  }
+  footer {
+    display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px;
+    margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">MDMV · Android SAF · DocumentsUI</span>
+</header>
+<h1>DocumentsUI interativa e arquivo real pelo provider</h1>
+<p class="sub">Device físico <b>2201117TY</b> (Android 13, arm64) · APK de teste <span class="mono">io.mmdv.rclone.test</span> · capturas reais redigidas (avatar removido) · 2026-12-18.</p>
+
+<div class="flow">
+  <div class="node hi">DocumentsUI<small>picker do sistema</small></div>
+  <span class="arrow">→</span>
+  <div class="node">DocumentsProvider<small>:provider (SAF read-only)</small></div>
+  <span class="arrow">→</span>
+  <div class="node">StatusBridge<small>GomobileStatusBridge</small></div>
+  <span class="arrow">→</span>
+  <div class="node">engine Go<small>librclone in-process</small></div>
+</div>
+
+<div class="cols">
+  <div class="shots">
+    <div class="shot"><img src="assets/step1-root.png" alt="root uiprobe"><span>DocumentosUI → raiz <b>uiprobe</b></span></div>
+    <div class="shot"><img src="assets/step2-bucket.png" alt="bucket listing"><span>→ <b>bucket</b> → <b>ui-probe.txt</b></span></div>
+  </div>
+
+  <div class="card">
+    <h2>Evidência [EV]</h2>
+    <span class="path">am instrument · DocumentsUiBridgeInstrumentedTest</span>
+    <ul>
+      <li><span class="tag ev">[EV]</span><b>Interactive browsing</b>: DocumentsUI listou o provider e navegou <span class="mono">uiprobe → bucket → ui-probe.txt</span> (dumps uiautomator + capturas acima).</li>
+      <li><span class="tag ev">[EV]</span><b>Resolver path</b>: <span class="mono">OK (1 test)</span> — query de roots contém <span class="mono">uiprobe</span>; <span class="mono">openInputStream</span> do documento devolveu os bytes exatos pelo proxy-FD.</li>
+      <li><span class="tag ev">[EV]</span><b>Cloud file</b>: <span class="mono">OK (1 test)</span> (89s) — provider serviu os mesmos bytes que o <span class="mono">operations/getfile</span> do engine para um arquivo real do OneDrive; token movido por pipe, nunca exibido.</li>
+    </ul>
+    <h2 style="margin-top:14px">Fronteira</h2>
+    <ul>
+      <li><span class="tag nv">[NV]</span>Status por arquivo no Android segue <b>deferido</b> (decisão C3): o fork não expõe VFS sem mount nem status RC independente de mount; a UI mostra <span class="mono">Unmanaged</span> honestamente.</li>
+      <li><span class="tag nv">[NV]</span>Caminho de escrita (provider é read-only por contrato).</li>
+    </ul>
+  </div>
+</div>
+
+<footer>
+  <span>rclone-desktop-integration · <a href="https://github.com/lfgranja/rclone-desktop-integration">github.com/lfgranja/rclone-desktop-integration</a></span>
+  <span>docs/media/android-documentsui-236/01-documentsui.html · render determinístico 1400×900 · 2026-12-18</span>
+</footer>
+</body>
+</html>
