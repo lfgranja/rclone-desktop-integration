@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Consolidação dos docs de estado herdados</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 44px 56px 28px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 180px; height: 51px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  h1 { font-size: 42px; margin: 32px 0 6px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 18px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 18px; margin-top: 34px; }
+  .card {
+    flex: 1; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px 22px; min-height: 400px;
+  }
+  .card h2 { font-size: 20px; margin: 0 0 6px; }
+  .num {
+    display: inline-flex; width: 32px; height: 32px; border-radius: 999px;
+    background: var(--brand); color: #fff; font-weight: 700;
+    align-items: center; justify-content: center; margin-right: 10px;
+  }
+  code, .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+  li b { color: var(--text); font-weight: 600; }
+  li { margin-bottom: 7px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+  .ev { background: rgba(16,185,129,.15); color: var(--ok); }
+  .nv { background: rgba(247,127,0,.15); color: var(--orange); }
+  .path {
+    display: block; margin: 10px 0 6px; padding: 8px 10px; background: var(--inner);
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--accent); font-size: 13.5px;
+  }
+  .rule {
+    margin-top: 26px; background: var(--inner); border-left: 4px solid var(--orange);
+    border-radius: 10px; padding: 14px 20px; color: var(--muted); font-size: 16px;
+  }
+  .rule b { color: var(--text); }
+  footer {
+    display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px;
+    margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">MDMV · consolidação de trabalho herdado</span>
+</header>
+<h1>Docs de estado herdados → PR</h1>
+<p class="sub">Base <b>origin/dev = 47e0f7c</b> · recebidos não commitados no checkout principal · preservados os snapshots <span class="mono">[EV]</span> datados do autor · mídia com identidade MDMV.</p>
+
+<div class="flow">
+  <div class="card">
+    <h2><span class="num">1</span>O que foi herdado</h2>
+    <span class="path">main checkout · não commitado</span>
+    <ul>
+      <li><b>AGENTS.md</b> (+23/−5): provider SAF Android em <span class="mono">apps/android</span>, contrato <span class="mono">libs/domain/src/android.rs</span>, worktrees de fila, prosa legada (QWEN/LLXPRT/WORKFLOW), comandos do Gradle e decisão C3.</li>
+      <li><b>OBJETIVO.md</b> e <b>ROADMAP.md</b>: atualização datada de estado — P4 Android de 0% para ~50%, topologia pós-#643 e device físico usado.</li>
+      <li><b>-.en.vtt</b>: legenda baixada, alheia ao projeto → excluída localmente via <span class="mono">.git/info/exclude</span>, não commitada.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>Como foi consolidado</h2>
+    <span class="path">worktree própria · docs/235-inherited-status-docs</span>
+    <ul>
+      <li>Diff exportado do checkout compartilhado e aplicado por <span class="mono">git apply</span> na worktree nova (nenhum path alheio foi revertido ou limpo).</li>
+      <li>Snapshots datados do autor <b>preservados</b>; o estado corrente vive em <span class="mono">STATE.md</span> (topo) e no corpo do PR.</li>
+      <li>Tríade: CI no head exato + ACR independente + merge em <span class="mono">dev</span>.</li>
+      <li>Depois do merge, o checkout principal é sincronizado e os paths herdados deixam de aparecer como modificados.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>Fronteira dos números</h2>
+    <span class="path">[EV] · 2026-12-18</span>
+    <ul>
+      <li><span class="tag ev">[EV]</span><b>release 0.0.13-alpha</b> publicada: tag em 13:51:08Z com <span class="mono">.deb</span> e <span class="mono">.rpm</span>.</li>
+      <li><span class="tag ev">[EV]</span><b>main = 2bc6c45</b>, <b>dev = 47e0f7c</b> e <span class="mono">main ⊂ dev</span> restaurado (#693).</li>
+      <li><span class="tag nv">[NV]</span>DocumentsUI interativa · status por arquivo (defer C3) · arquivo de nuvem pelo provider.</li>
+      <li><b>P4 ~50%</b> (docs do ROADMAP) mede a user story Android inteira (falta app instalável, escrita e UI de status); o <b>~90%</b> do relatório de ciclo mede o SAF read-only. Denominadores diferentes, ambos registrados.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="rule"><b>Regra:</b> trabalho herdado é assumido <b>preservando o histórico do autor; nada é revertido no checkout compartilhado antes do merge, e nenhum path alheio é apagado.</div>
+
+<footer>
+  <span>rclone-desktop-integration · <a href="https://github.com/lfgranja/rclone-desktop-integration">github.com/lfgranja/rclone-desktop-integration</a></span>
+  <span>docs/media/0-0-13-inherited-docs/01-inherited-docs.html · render determinístico 1400×900 · 2026-12-18</span>
+</footer>
+</body>
+</html>
