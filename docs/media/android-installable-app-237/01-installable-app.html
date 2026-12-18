@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>App Android instalável para o provider SAF</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 26px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 176px; height: 50px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  h1 { font-size: 34px; margin: 18px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 17px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .node {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 16px; font-size: 15px; color: var(--text);
+  }
+  .node small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .node.hi { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+  .arrow { color: var(--accent); font-size: 22px; }
+  .cols { display: flex; gap: 18px; margin-top: 16px; align-items: stretch; }
+  .shot {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px; text-align: center;
+  }
+  .shot img { width: 180px; height: 400px; border-radius: 8px; display: block; }
+  .shot span { color: var(--muted); font-size: 12.5px; display: block; margin-top: 8px; }
+  .card {
+    flex: 1; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 14px; padding: 14px 18px;
+  }
+  .card h2 { font-size: 18px; margin: 0 0 8px; }
+  code, .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  ul { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  li { margin-bottom: 6px; }
+  li b { color: var(--text); font-weight: 600; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; margin-right: 5px; }
+  .ev { background: rgba(16,185,129,.15); color: var(--ok); }
+  .nv { background: rgba(247,127,0,.15); color: var(--orange); }
+  .path {
+    display: block; margin: 8px 0 4px; padding: 7px 10px; background: var(--inner);
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--accent); font-size: 13px;
+  }
+  footer {
+    display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px;
+    margin-top: 20px; border-top: 1px solid var(--line); padding-top: 12px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">MDMV · Android · app instalável</span>
+</header>
+<h1>App Android instalável para o provider SAF</h1>
+<p class="sub">Fecha o gap <b>“só a library :provider existe”</b> · módulo <span class="mono">:app</span> empacota provider + engine · device 2201117TY (Android 13, arm64) · 2026-12-18.</p>
+
+<div class="flow">
+  <div class="node hi">:app<small>application · APK</small></div>
+  <span class="arrow">→</span>
+  <div class="node">:provider<small>SAF · compileOnly AAR</small></div>
+  <span class="arrow">→</span>
+  <div class="node">gomobile AAR<small>librclone · arm64/x86_64</small></div>
+  <span class="arrow">→</span>
+  <div class="node">engine Go<small>in-process</small></div>
+</div>
+
+<div class="cols">
+  <div class="shot"><img src="assets/app-main.png" alt="app rclone no device"><span>app real instalado abrindo no device</span></div>
+
+  <div class="card">
+    <h2>Evidência [EV]</h2>
+    <span class="path">worktree android-app-237 · base acf47ae</span>
+    <ul>
+      <li><span class="tag ev">[EV]</span><b>Build</b>: <span class="mono">:app:assembleDebug -PtargetAbi=arm64-v8a</span> → <span class="mono">BUILD SUCCESSFUL</span>, APK 102,3 MB com o AAR nativo.</li>
+      <li><span class="tag ev">[EV]</span><b>Install</b>: <span class="mono">adb install</span> → <span class="mono">Success</span> (após remover o APK de teste, que disputa a autoridade <span class="mono">io.mmdv.rclone.documents</span>).</li>
+      <li><span class="tag ev">[EV]</span><b>Provider registrado</b>: <span class="mono">dumpsys package io.mmdv.rclone</span> → <span class="mono">Provider{… io.mmdv.rclone/.RcloneDocumentsProvider}</span>.</li>
+      <li><span class="tag ev">[EV]</span><b>Engine responde</b>: a atividade mostra <span class="mono">rclone</span> e a mensagem honesta de zero remotes (captura ao lado).</li>
+      <li><span class="tag nv">[NV]</span>Distribuição (Play/F-Droid/assinatura de release) e UI de configuração de remotes no app: próximos slices.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>Contrato que o desenho preserva</h2>
+    <ul>
+      <li><b>O provider não empacota o AAR</b> (<span class="mono">compileOnly</span>); quem empacota é o app instalável.</li>
+      <li><b>Mesmo filtro de ABI</b> por instalação (<span class="mono">-PtargetAbi</span>).</li>
+      <li><b>Read-only SAF</b>: o provider só fala com <span class="mono">StatusBridge</span>; o app só exibe o estado honesto do engine.</li>
+      <li><b>CI Android</b> passa a rodar <span class="mono">:app:assembleDebug</span> junto de <span class="mono">:provider:testDebugUnitTest</span>.</li>
+    </ul>
+  </div>
+</div>
+
+<footer>
+  <span>rclone-desktop-integration · <a href="https://github.com/lfgranja/rclone-desktop-integration">github.com/lfgranja/rclone-desktop-integration</a></span>
+  <span>docs/media/android-installable-app-237/01-installable-app.html · render determinístico 1400×900 · 2026-12-18</span>
+</footer>
+</body>
+</html>

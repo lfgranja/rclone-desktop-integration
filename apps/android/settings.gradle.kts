@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "mmdv-rclone-android"
 include(":provider")
+include(":app")
