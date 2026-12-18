@@ -796,6 +796,11 @@ mod tests {
         // flag without touching systemd, so the Destroyed hook will not
         // stop the daemon afterwards.
         mark_session_daemon_started();
+        assert!(session_daemon_started());
+        assert!(
+            session_daemon_started(),
+            "the close gate must peek, not consume the ownership flag"
+        );
         let kept = crate::state::block_on_poll(resolve_close_action(true));
         assert_eq!(
             kept,
