@@ -36,7 +36,7 @@ Head: `69936bd` (worktree `setup-guidance`).
 | 14 | `npx playwright test tests/e2e/daemon_close_prompt.spec.ts` | 1 passed (manter ⇒ true; parar ⇒ false; texto sem promessa de login) | PASS | terminal |
 | 15 | Gating real (pergunta só com daemon iniciado nesta sessão; adoção na abertura seguinte; adotado sem pergunta) | coberto só por código/teste Rust do ramo manter; sem teste do handler | `[NV]` | — |
 | 16 | Round-trip real do evento/modal na janela Tauri | não executado nesta sessão | `[NV]` | — |
-| 17 | `npx playwright test tests/e2e/oauth_wizard_guidance.spec.ts` | 1 passed: `oauth_port_unavailable` mostra 53682 + fallback manual | PASS | terminal |
+| 17 | `npx playwright test tests/e2e/oauth_wizard_guidance.spec.ts` | 2 passed: `oauth_port_unavailable` mostra 53682 + fallback manual; após `open_failed` a URL segue copiável com orientação | PASS | terminal |
 
 ## Notas
 
