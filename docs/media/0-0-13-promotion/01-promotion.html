@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Promoção 0.0.13-alpha</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 44px 56px 28px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 180px; height: 51px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  h1 { font-size: 42px; margin: 32px 0 6px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 18px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 18px; margin-top: 34px; }
+  .card {
+    flex: 1; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 20px 22px; min-height: 360px;
+  }
+  .card h2 { font-size: 20px; margin: 0 0 6px; }
+  .num {
+    display: inline-flex; width: 32px; height: 32px; border-radius: 999px;
+    background: var(--brand); color: #fff; font-weight: 700;
+    align-items: center; justify-content: center; margin-right: 10px;
+  }
+  code, .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+  li b { color: var(--text); font-weight: 600; }
+  li { margin-bottom: 7px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+  .ev { background: rgba(16,185,129,.15); color: var(--ok); }
+  .nv { background: rgba(247,127,0,.15); color: var(--orange); }
+  .path {
+    display: block; margin: 10px 0 6px; padding: 8px 10px; background: var(--inner);
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--accent); font-size: 13.5px;
+  }
+  .rule {
+    margin-top: 26px; background: var(--inner); border-left: 4px solid var(--orange);
+    border-radius: 10px; padding: 14px 20px; color: var(--muted); font-size: 16px;
+  }
+  .rule b { color: var(--text); }
+  footer {
+    display: flex; justify-content: space-between; color: var(--muted); font-size: 12.5px;
+    margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px;
+  }
+  footer a { color: var(--accent); text-decoration: none; }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">MDMV · release 0.0.13-alpha</span>
+</header>
+<h1>Promoção <span class="mono">dev → main</span></h1>
+<p class="sub">Base <b>origin/dev = 7408261</b> · bump 0.0.13-alpha nos três sítios vivos · tag e assets criados pelo <span class="mono">release.yml</span> após o merge do SWE.</p>
+
+<div class="flow">
+  <div class="card">
+    <h2><span class="num">1</span>O que entra</h2>
+    <span class="path">dev..main · desde v0.0.12-alpha</span>
+    <ul>
+      <li><b>Provider SAF Android</b> (spec 001 P4) — contrato Rust + espelho Kotlin, DocumentsProvider, ids endurecidos, política de disponibilidade (#644–#658)</li>
+      <li><b>AAR gomobile multi-ABI</b> arm64+x86_64, SHA-256 pinado, carga no device real (#685, #686)</li>
+      <li><b>C3</b>: engine Go no provider; status por arquivo deferido com gatilho (#687)</li>
+      <li><b>Ciclo 230</b>: ponte Go + <span class="mono">openDocument</span> sem gate VFS (#688)</li>
+      <li><b>Reconciliação</b> main→dev (#657) · <b>bump</b> (#690) · <b>STATE</b> (#689) · <b>setup guidance</b> (#684)</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">2</span>Evidência</h2>
+    <ul>
+      <li><span class="tag ev">[EV]</span><b>Device 2201117TY</b> (Android 13, arm64): 5/5 instrumentados, duas rodadas consecutivas no head <span class="mono">6d17bc1</span>, incluindo leitura real pelo proxy FD</li>
+      <li><span class="tag ev">[EV]</span><b>CI verde</b> por PR no head exato (heavy gate, satellite, gradle)</li>
+      <li><span class="tag ev">[EV]</span><b>ACR independente</b> PASS em #657, #688 (r2), #689, #690</li>
+      <li><span class="tag nv">[NV]</span>DocumentsUI interativa</li>
+      <li><span class="tag nv">[NV]</span>Status por arquivo no Android (defer C3)</li>
+      <li><span class="tag nv">[NV]</span>Arquivo de nuvem real aberto pelo provider</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2><span class="num">3</span>Fluxo da promoção</h2>
+    <span class="path">agente prepara · SWE decide</span>
+    <ul>
+      <li><b>dev</b> <span class="mono">7408261</span> → PR de promoção (agente)</li>
+      <li><b>CI babysitado</b> até GREEN no head exato</li>
+      <li><b>ACR independente</b> no PR</li>
+      <li><b>Escalonamento ao SWE</b> com o pacote completo</li>
+      <li><b>SWE mescla</b> → <span class="mono">release.yml</span> → tag <span class="mono">v0.0.13-alpha</span> + .deb/.rpm</li>
+    </ul>
+  </div>
+</div>
+
+<div class="rule"><b>Fronteira:</b> o agente nunca mescla <span class="mono">main</span> nem executa deploy. O PR verde e escalado é a entrega; o merge em <span class="mono">main</span> é decisão do SWE.</div>
+
+<footer>
+  <span>rclone-desktop-integration · <a href="https://github.com/lfgranja/rclone-desktop-integration">github.com/lfgranja/rclone-desktop-integration</a></span>
+  <span>docs/media/0-0-13-promotion/01-promotion.html · render determinístico 1400×900 · 2026-12-18</span>
+</footer>
+</body>
+</html>
