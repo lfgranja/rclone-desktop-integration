@@ -7,4 +7,4 @@
 | S1 | `./gradlew :provider:connectedDebugAndroidTest` | `GomobileRpcInstrumentedTest` PASS no device arm64 | sim (instalação do device precisa estar liberada) |
 | S2 | Leitura do resultado | `status=200` e `remotes` no JSON | sim |
 
-**Bloqueio:** `INSTALL_FAILED_USER_RESTRICTED` intermitente no aparelho; `preserved-unmerged` até liberação estável.
+**Resultado:** PASS no device em 2026-12-18 (ver evidence.md).
