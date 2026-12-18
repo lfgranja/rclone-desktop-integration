@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
+  import { listen } from '@tauri-apps/api/event';
   import BrandMark from './lib/design/BrandMark.svelte';
   import Icon from './lib/design/Icon.svelte';
   import ThemeToggle from './lib/design/ThemeToggle.svelte';
@@ -10,6 +11,7 @@
   import OverlayHosts from './lib/components/OverlayHosts.svelte';
   import PathManager from './lib/components/PathManager.svelte';
   import FirstRunSetup from './lib/components/FirstRunSetup.svelte';
+  import DaemonClosePrompt from './lib/components/DaemonClosePrompt.svelte';
   import { createTauriStatusClient, discoverPaths } from './lib/api/tauri';
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
   import {
@@ -79,6 +81,7 @@
   } from './lib/stores/overlay_availability.svelte';
   import {
     fetchSetupDiagnostics,
+    resolveCloseDecision,
     runSetupGenerateCredential,
     runSetupProvisionBinary,
     runSetupStartDaemon,
@@ -100,6 +103,21 @@
   const params =
     typeof window === 'undefined' ? new URLSearchParams() : new URLSearchParams(window.location.search);
   const isMock = params.get('mock') === '1';
+
+  let closeQuestionOpen = $state(false);
+  let closeQuestionBusy = $state(false);
+
+  async function resolveCloseQuestion(keepDaemon: boolean) {
+    closeQuestionBusy = true;
+    try {
+      await resolveCloseDecision(keepDaemon);
+      closeQuestionOpen = false;
+    } catch {
+      // Fixed secret-free failure from the bridge: keep the question open.
+    } finally {
+      closeQuestionBusy = false;
+    }
+  }
 
   const mockStatusClient = new MockStatusClient();
   const statusClient: StatusClient = isMock ? mockStatusClient : createTauriStatusClient();
@@ -439,6 +457,19 @@
       mainCleanup?.();
     };
   });
+
+  // The daemon close question is a window-level event (spec 011 FR-006):
+  // mock mode never talks to Tauri, so Playwright stays unaffected.
+  onMount(() => {
+    if (isMock) return;
+    let unlisten: (() => void) | undefined;
+    void listen('daemon-close-question', () => {
+      closeQuestionOpen = true;
+    }).then((fn) => {
+      unlisten = fn;
+    });
+    return () => unlisten?.();
+  });
 </script>
 
 <svelte:head>
@@ -612,6 +643,12 @@
   {/if}
 </div>
 {/if}
+
+<DaemonClosePrompt
+  open={closeQuestionOpen}
+  busy={closeQuestionBusy}
+  onresolve={(keep) => void resolveCloseQuestion(keep)}
+/>
 
 <style>
   .frame {

@@ -126,6 +126,7 @@ const OK_ACTION_CODES = new Set([
   'not_running',
   'cancelled',
   'opened',
+  'kept',
 ]);
 
 /** Codes the bridge may return with `ok: false` (spec 010). */
@@ -173,6 +174,15 @@ export function validateSetupAction(value: unknown): SetupAction {
 
 async function runSetupAction(command: string): Promise<SetupAction> {
   return validateSetupAction(await invoke<unknown>(command));
+}
+
+/**
+ * Answers the window-close question (spec 011 FR-006): keep the session
+ * daemon running until logout or stop it now. The bridge destroys the
+ * window afterwards, so the prevented close completes.
+ */
+export async function resolveCloseDecision(keepDaemon: boolean): Promise<SetupAction> {
+  return validateSetupAction(await invoke<unknown>('resolve_close_decision', { keepDaemon }));
 }
 
 /** Generates the RC credential through the bridge (spec 010 FR-002). */

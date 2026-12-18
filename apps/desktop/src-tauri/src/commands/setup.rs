@@ -21,6 +21,8 @@ use rclone_infra::{
     CredentialCheck, CredentialWriteError, PinnedProvisioner, SystemdUserDaemon,
 };
 
+use tauri::Manager;
+
 use crate::dto::{SetupActionDto, SetupCheckDto, SetupDiagnosticsDto};
 
 const DEFAULT_ENDPOINT: &str = "http://127.0.0.1:5572";
@@ -347,8 +349,17 @@ async fn stop_supervised_with<S: DaemonSupervisor + ?Sized>(
 /// this session started running until logout, or stop it now. "Keep" only
 /// clears the session flag (the unit is never enabled for login and the
 /// choice is not persisted); the next app open adopts the daemon by port.
+/// The window is destroyed afterwards so the prevented close completes.
 #[tauri::command]
-pub async fn resolve_close_decision(keep_daemon: bool) -> SetupActionDto {
+pub async fn resolve_close_decision(app: tauri::AppHandle, keep_daemon: bool) -> SetupActionDto {
+    let result = resolve_close_action(keep_daemon).await;
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.destroy();
+    }
+    result
+}
+
+async fn resolve_close_action(keep_daemon: bool) -> SetupActionDto {
     if keep_daemon {
         clear_session_daemon_started();
         return action(true, "kept");
@@ -785,7 +796,7 @@ mod tests {
         // flag without touching systemd, so the Destroyed hook will not
         // stop the daemon afterwards.
         mark_session_daemon_started();
-        let kept = crate::state::block_on_poll(resolve_close_decision(true));
+        let kept = crate::state::block_on_poll(resolve_close_action(true));
         assert_eq!(
             kept,
             SetupActionDto {

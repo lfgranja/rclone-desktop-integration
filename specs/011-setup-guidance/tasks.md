@@ -35,8 +35,8 @@
 
 ## Phase 5: US3 (P2) — Pergunta de fechamento do daemon
 
-- [ ] T018 [US3] Backend: `CloseRequested` + `prevent_close` só com posse `started-this-session`, evento ao frontend, `resolve_close_decision` (manter/parar) + testes Rust
-- [ ] T019 [US3] Frontend: modal acessível (foco, 44px, default parar, texto "até o logout") + wiring + testes vitest
+- [x] T018 [US3] Backend: `CloseRequested` + `prevent_close` só com posse `started-this-session`, evento ao frontend, `resolve_close_decision` (manter/parar) + testes Rust [EV 2026-12-17: handler nos dois modos; comando com AppHandle destrói a janela após responder; "manter" limpa a flag (Destroyed não para), "parar" delega ao stop; teste do ramo manter no teste da flag; crate Tauri 38+39 verdes]
+- [x] T019 [US3] Frontend: modal acessível (foco, 44px, default parar, texto "até o logout") + wiring + testes vitest [EV 2026-12-17: `DaemonClosePrompt.svelte` (alertdialog, botões stop/keep, min-h-11); listener `daemon-close-question` só fora do mock; `resolveCloseDecision` validada; 2 testes SSR; svelte-check 0]
 - [ ] T020 [P] [US3] e2e mock: pergunta só quando iniciado nesta sessão; manter ⇒ adoção na abertura seguinte; parar/default ⇒ encerrado; adotado ⇒ sem pergunta
 - [ ] T021 [US3] Emenda FR-004/SC-002 da spec 010 (via PR, texto no corpo) e ajustar testes que fixavam "sempre parar"
 - [ ] T022 [US3] Rodar o Independent Test da US3 e registrar evidência
