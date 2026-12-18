@@ -27,7 +27,7 @@
 ## Phase 4: US2 (P1) — OAuth interrompido recuperável
 
 - [x] T012 [US2] Detectar 53682 ocupada (D5) e mapear para `oauth_port_unavailable` + testes com fake RC [EV 2026-12-17: `OAuthError::PortUnavailable` (domínio) → `oauth_port_unavailable` (bridge) → vocabulário TS; classificação pura testada em 4 casos (porta estrangeira+fluxo parado ⇒ porta; daemon dono da porta ⇒ transport; sem holder ⇒ transport; só transport é reclassificado); infra 197/197, Tauri 122/122, frontend 44/44]
-- [ ] T013 [P] [US2] `RemoteManager.svelte`/`remotes.svelte.ts`: exibir `authUrl` como texto copiável quando `open_failed`
+- [x] T013 [P] [US2] `RemoteManager.svelte`/`remotes.svelte.ts`: exibir `authUrl` como texto copiável quando `open_failed` [EV 2026-12-18: URL preservada em `failed` e bloco `<pre>` + botão copiar no `RemoteManager`; e2e `oauth_wizard_guidance` 2º teste passa]
 - [x] T014 [US2] Cleanup no timeout: `oauthstop` + remoção do remote parcial, idempotente + testes [EV 2026-12-17: `wizard_status` faz teardown simétrico antes de reportar falha; teste de integração `wizard_failed_flow_stops_the_oauth_server_and_removes_the_partial_remote` (fake RC) 7/7 no arquivo; infra 198/198]
 - [x] T015 [US2] Cleanup no fechamento com fluxo ativo, com teto e sem bloquear a janela + teste [EV 2026-12-17: handler `Destroyed` cancela o wizard via `block_on_poll_for(2s)` nos dois modos (pré-flight/pronto); helper com 2 testes (None após orçamento, Some quando pronto); crate Tauri verde]
 - [x] T016 [P] [US2] Testes de orientação por código (unit) e e2e mock de `open_failed`/porta ocupada [EV 2026-12-18: `oauth_guidance.ts` exaustivo com 3 testes unit; e2e `oauth_wizard_guidance.spec.ts` 2/2 (porta 53682 nomeada com fallback; URL copiável após `open_failed`)]
@@ -43,7 +43,7 @@
 
 ## Phase 6: Polish
 
-- [ ] T023 Atualizar `README.md` stale ("never installs anything, starts the daemon, or writes the credential") para o comportamento real pós-010/011
+- [x] T023 Atualizar `README.md` stale ("never installs anything, starts the daemon, or writes the credential") para o comportamento real pós-010/011 [EV 2026-12-18: README descreve as ações in-app e o limite de não parar daemon que não subiu; commit `9e0a593`]
 - [x] T024 Rodar o gate completo (`verify.sh` + 4 checks do crate Tauri + e2e) e colar saídas [EV 2026-12-18: `bash verify.sh` **PASS** (EXIT=0) no head `764b0aa` com todos os estágios, 65 e2e e secrets 0 achados; crate Tauri: `cargo test` 38+39 verdes, `clippy --all-targets -D warnings` limpo, `fmt --check` limpo]
 - [ ] T025 `converge.md` (append-only), `validate.md` (R4) e `release.md` (R7) com SemVer/changelog/rollback
 

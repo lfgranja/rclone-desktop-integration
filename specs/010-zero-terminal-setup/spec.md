@@ -72,7 +72,7 @@ Como pessoa que conecta uma conta nova, quero criar o remote de um provedor OAut
 
 ### Emenda (spec 011, 2026-12-17)
 
-Substitui as cláusulas de FR-004 e SC-002 sobre o fechamento: com daemon iniciado nesta sessão, o app pergunta ao fechar se ele deve continuar até o logout (default **parar**); "manter" o deixa rodando até o logout e a unit segue **nunca** habilitada para login; daemon adotado/manual nunca é perguntado nem parado. A escolha não é persistida (nenhuma chave nova de `Preference`) e nenhum spawn alternativo é introduzido. Referência: `specs/011-setup-guidance/spec.md` (FR-006–FR-008) e `Verdict: go` condicional em `.specify/assessments/setup-guidance-and-daemon-lifecycle/decision.md`.
+Substitui as cláusulas de FR-004 e SC-002 sobre o fechamento: com daemon iniciado nesta sessão, o app pergunta ao fechar se ele deve continuar até o logout (default **parar**); "manter" o deixa rodando até o logout e a unit segue **nunca** habilitada para login; daemon adotado/manual nunca é perguntado nem parado. A escolha não é persistida (nenhuma chave nova de `Preference`) e nenhum spawn alternativo é introduzido. Referência: `specs/011-setup-guidance/spec.md` (FR-006–FR-008) e `Verdict: go` condicional em `.specify/assessments/setup-guidance/decision.md`.
 
 ### Key Entities
 

@@ -1485,10 +1485,11 @@ impl OAuthWizard for HttpRcClient {
 
     async fn wizard_status(&self) -> Result<WizardStatus, OAuthError> {
         std::future::ready(()).await;
-        // Peek under the session lock only; the lock is released before
-        // any further RC call (teardown/port classification).
-        let outcome = {
-            let session = self
+        // Peek + take in ONE acquisition (B4): a concurrent wizard_start
+        // cannot slip in between observing the outcome and tearing the
+        // flow down. Cleanup runs after the lock is released.
+        let finished = {
+            let mut session = self
                 .oauth_session
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
@@ -1500,13 +1501,18 @@ impl OAuthWizard for HttpRcClient {
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .clone();
-            outcome
+            outcome.and_then(|outcome| session.take().map(|flow| (flow, outcome)))
         };
-        if let Some(outcome) = outcome {
-            // Symmetric teardown before reporting (spec 011 US2): stop the
-            // daemon-side flow and remove the half-created section on
-            // failure (timeout included); on success the remote is kept.
-            let _ = self.wizard_cancel_inner();
+        if let Some((flow, outcome)) = finished {
+            // Symmetric teardown (spec 011 US2): stop the daemon-side flow
+            // and remove the half-created section on failure (timeout
+            // included); on success the remote is kept.
+            let body =
+                serde_json::to_vec(&serde_json::json!({})).map_err(|_| OAuthError::Transport)?;
+            let _ = self.config_request("/config/oauthstop", &body);
+            if flow.created.load(std::sync::atomic::Ordering::SeqCst) && outcome != Ok(()) {
+                self.wizard_cleanup(&flow.name);
+            }
             return match outcome {
                 Ok(()) => Ok(WizardStatus::Done),
                 Err(error) => match self.oauth_failure(error) {
