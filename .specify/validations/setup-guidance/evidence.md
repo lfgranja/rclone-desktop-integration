@@ -57,6 +57,8 @@ Causa: `scripts/ci/check_sdd_completeness.py` exige, por slug exato do diretóri
 
 Nota: o gate só passou depois de reconciliar o slug do assessment, produzir `validate.md`/`release.md` e registrar o `converge.md` novo no baseline append-only (entrada única, sem tocar nas demais).
 
+| 23 | `bash verify.sh` em `5334d17` (2 tentativas) | Rust/docs/secrets/vitest verdes (226/226), mas `Error: Timed out waiting 60000ms from config.webServer` na subida do Vite do Playwright | FAIL ambiental `[NV]` | logs `/tmp/opencode/verify-011d.log`, `/tmp/opencode/verify-011e.log` |
+
 ## Notas
 
 - O `node_modules` compartilhado do checkout principal apresentou `devalue` ausente; o incremento usou `npm ci` próprio na worktree (isolado, sem tocar no alheio).

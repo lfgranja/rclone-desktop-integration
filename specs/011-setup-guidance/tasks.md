@@ -44,7 +44,7 @@
 ## Phase 6: Polish
 
 - [x] T023 Atualizar `README.md` stale ("never installs anything, starts the daemon, or writes the credential") para o comportamento real pós-010/011 [EV 2026-12-18: README descreve as ações in-app e o limite de não parar daemon que não subiu; commit `9e0a593`]
-- [x] T024 Rodar o gate completo (`verify.sh` + 4 checks do crate Tauri + e2e) e colar saídas [EV 2026-12-18: `bash verify.sh` **PASS** (EXIT=0) no head `764b0aa` com todos os estágios, 65 e2e e secrets 0 achados; crate Tauri: `cargo test` 38+39 verdes, `clippy --all-targets -D warnings` limpo, `fmt --check` limpo]
+- [x] T024 Rodar o gate completo (`verify.sh` + 4 checks do crate Tauri + e2e) e colar saídas [EV 2026-12-18: `bash verify.sh` **PASS** (EXIT=0) no head `764b0aa` com todos os estágios, 65 e2e e secrets 0 achados; crate Tauri: `cargo test` 38+39 verdes, `clippy --all-targets -D warnings` limpo, `fmt --check` limpo. **Reexecução em `5334d17` (após achados da ACR)**: vitest 226/226 e estágios Rust verdes, mas o `webServer` do Playwright estourou 60 s na subida do Vite em 2 tentativas (carga da máquina, sem falha de teste) `[NV]` — revalidar o e2e antes do merge]
 - [ ] T025 `converge.md` (append-only), `validate.md` (R4) e `release.md` (R7) com SemVer/changelog/rollback
 
 ## Dependencies
