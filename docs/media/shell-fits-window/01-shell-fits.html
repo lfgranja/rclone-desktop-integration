@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Shell cabe na janela</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 36px; margin: 20px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .pair { display: flex; gap: 20px; margin-top: 18px; }
+  .shot { flex: 1; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .shot img { display: block; height: 310px; width: auto; margin: 0 auto; border-radius: 6px; }
+  .shot h2 { font-size: 14px; margin: 2px 4px 8px; display: flex; align-items: center; gap: 8px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .bad { background: rgba(248,113,113,.14); color: #F87171; }
+  .good { background: rgba(16,185,129,.14); color: var(--ok); }
+  .cap { color: var(--muted); font-size: 11px; margin: 6px 4px 2px; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 12.5px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); }
+  td b { color: var(--text); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .bad { color: #F87171; font-weight: 700; }
+  .foot { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 12px 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · shell · 2026-12-19</span>
+</header>
+
+<h1>O shell cabe na janela</h1>
+<p class="sub">Janela Tauri real <b>1024×768</b> · mesma rota e mesmo fork · antes × depois do fix</p>
+
+<div class="pair">
+  <figure class="shot">
+    <h2>Antes <span class="tag bad">ESCAPA</span></h2>
+    <img src="assets/before.png" alt="Janela do app antes: a página inteira cresce muito além da janela e o conteúdo é cortado embaixo">
+    <figcaption class="cap">página 1761px numa janela de 768px</figcaption>
+  </figure>
+  <figure class="shot">
+    <h2>Depois <span class="tag good">CABE</span></h2>
+    <img src="assets/after.png" alt="Janela do app depois: rail fixa, painel principal e coluna lateral com rolagem interna própria">
+    <figcaption class="cap">página 768px = janela; colunas rolam dentro</figcaption>
+  </figure>
+</div>
+
+<table>
+  <tr><th>Leitura</th><th>Antes (1024×768)</th><th>Depois (1024×768)</th></tr>
+  <tr><td>Altura da página</td><td class="bad">1761px</td><td class="ok">768px (= janela)</td></tr>
+  <tr><td>Coluna principal</td><td>793px sem rolagem própria</td><td>512px visíveis · 793px rolam dentro</td></tr>
+  <tr><td>Coluna lateral</td><td>968px sem rolagem própria</td><td>256px visíveis · 1587px rolam dentro</td></tr>
+  <tr><td>Em 1160×928</td><td class="bad">2577px</td><td class="ok">928px (= janela)</td></tr>
+</table>
+
+<div class="foot">
+  <b>Causa:</b> em ≤1180px a coluna lateral caía na segunda linha do grid e a página inteira crescia; <b>fix:</b> frame em <code>100dvh</code> com <code>overflow: hidden</code>, colunas com rolagem própria e filhos com <code>flex-shrink: 0</code> (o Svelte podava o seletor sem <code>:global</code>). <b>Prova:</b> <code>paths.spec</code> 4/4 · e2e 66/66 · unit 226/226 · svelte-check 0/0.
+</div>
+</body>
+</html>
