@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Captura real da janela (Tauri/WebKitGTK)</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 38px; margin: 22px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .cols { display: flex; gap: 24px; margin-top: 20px; align-items: flex-start; }
+  .shot { flex: 0 0 700px; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .cap { color: var(--muted); font-size: 12px; margin: 8px 2px 0; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .side { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .box h2 { font-size: 15px; margin: 0 0 6px; color: var(--text); }
+  .box p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .box b { color: var(--text); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--orange); font-weight: 700; }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+  .foot { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 12px 18px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · captura real · promoção 2026-12-18</span>
+</header>
+
+<h1>Janela real do app (Tauri/WebKitGTK)</h1>
+<p class="sub">commit <b>0b3fbc7</b> · janela 1024×768 · Xvfb 1600×1200 · sandbox sem rede, sem bus e sem display do operador</p>
+
+<div class="cols">
+  <figure class="shot">
+    <img src="assets/preflight-real-window.png" alt="Janela do app mostrando o painel de diagnóstico de primeira execução centralizado e legível">
+    <figcaption class="cap">rota /?setup (pré-flight, sem credencial) · janela Tauri 1024×768 · bwrap+Xvfb · commit 0b3fbc7</figcaption>
+  </figure>
+
+  <div class="side">
+    <div class="box">
+      <h2>O que a captura prova</h2>
+      <p>Janela <b>1024×768</b> (abaixo de 1180): o painel de pré-flight aparece <b>centralizado</b>, com <code>main.workspace--setup = 736px</code> (46rem) e o painel em 668px. Antes do fix, nessa mesma faixa o workspace media <span class="warn">248px</span> (coluna da rail) e o painel <span class="warn">174px</span>.</p>
+    </div>
+    <div class="box">
+      <h2>Como foi capturada</h2>
+      <p>Binário debug do Tauri + <code>dist/</code> servido no devUrl, tudo dentro de <code>bwrap --unshare-all</code>: sem <code>/run</code>, sem DBUS da sessão, <code>XDG_RUNTIME_DIR</code> e <code>/dev/shm</code> próprios, <code>DISPLAY=:99</code> de um Xvfb interno. Nada foi exibido na tela do operador.</p>
+    </div>
+    <div class="box">
+      <h2>Limites</h2>
+      <p>É a UI real renderizada pelo WebKitGTK num display virtual, sem window manager e com software GL. Não cobre interação com mouse/teclado nem o backend RC de um daemon real.</p>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Venue:</b> display virtual (headless → Xvfb), autorizado pela ordem de venues do padrão de mídia. <b>Identidade:</b> logo MDMV, tokens de marca. <b>Redação:</b> a captura não expõe credencial nem dado pessoal.
+</div>
+</body>
+</html>
