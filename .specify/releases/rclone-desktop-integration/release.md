@@ -107,3 +107,5 @@ Lista explícita do que ainda precisa acontecer — nenhum item abaixo foi execu
 
 - Nenhum `git add`/`commit`/`push`, build, lint, teste, formatador, gate, deploy, issue, PR, check remoto ou publicação foi executado para produzir este documento; o único path escrito é este `release.md`.
 - Nenhuma captura de tela, log de terminal, hash, contagem de teste, ID de issue/PR ou status de check remoto foi inventado; todo estado remoto permanece `[NV]`.
+
+- **Status (2026-12-19, SWE)**: superseded pelo release train do produto (`v0.0.x-alpha`, R7 único). Documento preservado como registro histórico; a spec 003 mantém o único R7 por spec.

@@ -20,3 +20,5 @@
 
 - PR didático com as seções do Anexo D; resumo no corpo do PR #684 e nos issues da spec.
 - `[NV]`: publicação da release, bundles `.deb`/`.rpm`, deploy em produção (competência humana). Nada disso foi executado por agente.
+
+- **Status (2026-12-19, SWE)**: superseded pelo release train do produto (`v0.0.x-alpha`, R7 único). Documento preservado como registro histórico; a spec 003 mantém o único R7 por spec.

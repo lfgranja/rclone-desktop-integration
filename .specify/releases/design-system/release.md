@@ -31,3 +31,5 @@ Reverter o merge da feature; não há migração de dados, schema ou estado oper
 ## R7
 
 Não emitido. A release depende de R4 aprovado, gate verde no head exato, SemVer/changelog ligando FR/T/bug, rollback e comunicação — e de decisão humana.
+
+- **Status (2026-12-19, SWE)**: superseded pelo release train do produto (`v0.0.x-alpha`, R7 único). Documento preservado como registro histórico; a spec 003 mantém o único R7 por spec.
