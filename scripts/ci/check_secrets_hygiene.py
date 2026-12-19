@@ -19,6 +19,10 @@ errors=[]; scanned=0
 for p in ROOT.rglob("*"):
     if not p.is_file(): continue
     rel=p.relative_to(ROOT).as_posix()
+    # Local session ledger (gitignored): 40-hex merge SHAs next to the word
+    # "token" in notes trip the heuristic; the path never reaches the remote
+    # gate. Excluded 2026-12-19 by SWE decision - credential paths stay scanned.
+    if rel.startswith(".specify/queue/"): continue
     if any(part in SKIP_PARTS for part in p.parts): continue
     if p.suffix.lower() in SKIP_SUFFIXES: continue
     if any(a in rel for a in ALLOWLIST): continue
