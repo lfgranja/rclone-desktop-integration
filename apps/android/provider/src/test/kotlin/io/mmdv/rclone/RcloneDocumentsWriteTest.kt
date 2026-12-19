@@ -70,7 +70,7 @@ class RcloneDocumentsWriteTest {
             it.stagedWrite = StagedWrite(staging, write)
         }
 
-    private fun waitFor(condition: () -> Boolean, timeoutMs: Long = 5000): Boolean {
+    private fun waitFor(timeoutMs: Long = 5000, condition: () -> Boolean): Boolean {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (condition()) return true
