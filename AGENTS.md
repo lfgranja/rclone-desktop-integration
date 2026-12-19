@@ -1,6 +1,6 @@
 # Repository Guidelines
 
-Linux desktop GUI for rclone: Tauri 2 + Svelte 5 (SvelteKit static SPA) in `apps/desktop`, a read-only Android SAF `DocumentsProvider` in `apps/android` (Kotlin/Gradle), shell integrations in `shell_integration/`. Status/overlay views are read-only; remote create/update/remove/mount and broker actions (refresh, public-link, download-copy) mutate through rclone's RC API, while overlay install/remove are local file-copy Tauri commands.
+Linux desktop GUI for rclone: Tauri 2 + Svelte 5 (SvelteKit static SPA) in `apps/desktop`, an Android SAF `DocumentsProvider` in `apps/android` (Kotlin/Gradle, staged write path over the in-process engine), shell integrations in `shell_integration/`. Status/overlay views are read-only; remote create/update/remove/mount and broker actions (refresh, public-link, download-copy) mutate through rclone's RC API, while overlay install/remove are local file-copy Tauri commands.
 
 Specs live in `specs/` (001 product, 002 design system, 003–011 feature specs); Android SAF work is assessment-driven (`.specify/assessments/android-*` + `.specify/validations/android-*`), not a numbered spec. In `.specify/memory/STATE.md` only the top block is current. `OBJETIVO.md`/`ROADMAP.md` are product intent, non-normative.
 
@@ -74,7 +74,7 @@ Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` → `StatusService`
 - Separate Gradle build (AGP 8.7.3, Kotlin 2.0.21, `compileSdk 35`, `minSdk 26`, Java 17 target; CI JDK 21), not covered by `verify.sh`. CI is `.github/workflows/android.yml`, path-filtered to `apps/android/**`.
 - `provider/libs/gomobile.aar` is not committed: `downloadGomobileAar` fetches the pinned AAR and enforces SHA-256 `062f981a…`. It is `compileOnly` in the provider (the `:app` module packages it) — don't switch to `implementation` or commit the AAR.
 - Filter ABI per install: `-PtargetAbi=arm64-v8a` on a device, default `x86_64` for the emulator (unfiltered test APK ~260 MB fails to install).
-- Read-only SAF (`MANAGE_DOCUMENTS`), one root per remote, talking only to `StatusBridge` (never rclone directly). Status travels in custom columns `mdmv_state`/`mdmv_percentage`; `libs/domain/src/android.rs` is the Rust reference, Kotlin `SafStatusMapper` the tested mirror (proptest) — no third mapping.
+- SAF (`MANAGE_DOCUMENTS`), one root per remote, talking only to `StatusBridge`/`WriteBridge` (never rclone directly). Writes are staged on private storage and fail closed: the destination is only touched when the upload succeeds, and an FD closed without bytes never truncates it. Status travels in custom columns `mdmv_state`/`mdmv_percentage`; `libs/domain/src/android.rs` is the Rust reference, Kotlin `SafStatusMapper` the tested mirror (proptest) - no third mapping.
 - Engine decision (C3): Go in-process (`librclone`) in the provider; the JNI/Rust bridge is not needed there. Per-file status is `defer` with a named trigger — show `Unmanaged`/`Unavailable` honestly, never fake state.
 - Instrumented tests need a device with USB install allowed; CI never runs them.
 
