@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Registro de [NV] · 2026-12-19</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 38px; margin: 24px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 16px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .cols { display: flex; gap: 22px; margin-top: 24px; align-items: flex-start; }
+  .card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 22px; min-height: 440px; }
+  .card h2 { font-size: 19px; margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+  .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+  .ev { background: rgba(16,185,129,.14); color: var(--ok); }
+  .nv { background: rgba(247,127,0,.14); color: var(--orange); }
+  ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  li { margin-bottom: 10px; }
+  li b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+  .foot { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 14px 18px; font-size: 14px; color: var(--muted); line-height: 1.55; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · registro de [NV] · 2026-12-19</span>
+</header>
+
+<h1>Registro de [NV]: o que fechou</h1>
+<p class="sub">Nenhum item promovido por inferência · cada fechamento aponta para o <b>evidence.md</b> versionado</p>
+
+<div class="cols">
+  <section class="card">
+    <h2>Fechados <span class="tag ev">[EV]</span></h2>
+    <ul>
+      <li><b>Contrato do fork contra daemon real</b> (cliente RC + parser): suíte 6/6 e <code>/vfs/file-status</code> em mount FUSE real. <code>.specify/validations/fork-contract-real-daemon/</code></li>
+      <li><b>Fork real no app</b>: janela Tauri real (webview em Xvfb) consultou o daemon do fork e exibiu <code>REMOTEONLY</code> mapeado de <code>not_held</code>. <code>.specify/validations/tauri-fork-window/</code> · PR #712</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2>Seguem [NV] <span class="tag nv">[NV]</span></h2>
+    <ul>
+      <li><b>Interação real de mouse/teclado</b> na janela Tauri (a renderização é provada; a interação não).</li>
+      <li><b>Dolphin</b> em outros temas, list view e outros Qt/KDE.</li>
+      <li><b>Status por arquivo no Android</b> (defer com gatilho C3).</li>
+      <li><b>Escrita em backends de nuvem reais</b> (a validação de escrita foi no device com backend local).</li>
+      <li><b>Status do produto em remote de nuvem</b> (<code>/vfs/file-status</code> é só do fork).</li>
+    </ul>
+  </section>
+</div>
+
+<div class="foot">
+  <b>Regra:</b> <code>[NV]</code> nunca vira <code>[EV]</code> por raciocínio. Um item só sai da lista quando há comando executado, saída observada e data registrados no <code>evidence.md</code> correspondente. <b>Venue:</b> o fechamento no app usou display virtual (Xvfb) em sandbox isolado; o do cliente RC rodou headless, sem display.
+</div>
+</body>
+</html>
