@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.16-alpha] — 2026-12-19
+
+Shell do desktop ajustado à janela (PR #714): o frame passa a ocupar exatamente `100dvh` com rolagem interna por coluna (`workspace` e `aside`) em vez de a página inteira crescer — em 1024×768 a página media 1761px e em 1160×928, 2577px; agora igual à janela, com todos os painéis alcançáveis por rolagem própria. Corrige também o encolhimento dos painéis dentro da coluna lateral (`flex-shrink: 0` via `:global`, achado pelo `paths.spec`). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.16-alpha` é criada pelo workflow de release na promoção a `main`.
+
 ## [0.0.15-alpha] — 2026-12-19
 
 Escrita SAF no provider Android (spec 012, PR #707): `createDocument`, `deleteDocument`, `renameDocument` e `openDocument` para `"w"`/`"wt"` sobre o engine Go in-process, com staging privado e fail-closed — o destino só muda quando o upload conclui, FD fechado sem bytes nunca trunca, cancelamento aborta a escrita e há uma escrita por documento. Validação instrumentada no device 2201117TY registrada em `.specify/validations/android-write/evidence.md` (suíte instrumentada verde: 0 failed, 1 skipped, incluindo os três de escrita contra o engine real). Registro das decisões de 2026-12-19 (PR #705): R4 completo da spec 001 aprovado com ressalvas nomeadas, R7 do produto unificado no release train, overlays Windows/macOS em defer com gatilho de venue, e o contrato do fork provado no cliente contra fork + daemon reais (suíte de integração 6/6 e `/vfs/file-status` respondendo em mount FUSE). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.15-alpha` é criada pelo workflow de release na promoção a `main`.
