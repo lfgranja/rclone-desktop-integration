@@ -66,7 +66,11 @@ class StagedWrite(
             } catch (_: IOException) {
                 // A failing close still lets the upload decide the outcome.
             }
-            val uploaded = bridge.upload(remote, path, staging)
+            val uploaded = try {
+                bridge.upload(remote, path, staging)
+            } catch (_: Throwable) {
+                false
+            }
             staging.delete()
             onDone(this)
             return uploaded

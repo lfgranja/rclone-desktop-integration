@@ -2,6 +2,7 @@ package io.mmdv.rclone
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -11,10 +12,12 @@ import java.nio.file.Files
 class StagedWriteTest {
     private class FakeWriteBridge(var uploadResult: Boolean = true) : WriteBridge {
         val uploads = mutableListOf<String>()
+        var throwOnUpload = false
 
         override fun createDirectory(remote: String, path: String): Boolean = true
 
         override fun upload(remote: String, path: String, source: File): Boolean {
+            if (throwOnUpload) error("engine unavailable")
             if (!uploadResult) return false
             uploads += "$remote|$path|${source.readText()}"
             return true
@@ -76,7 +79,18 @@ class StagedWriteTest {
         assertEquals(CanonicalState.PENDING_UPLOAD, staged.statusOf("gdrive|x.txt")?.state)
         first.cancel()
         // After the first closes, the document is free again.
-        staged.begin("gdrive|x.txt", "gdrive", "x.txt")?.cancel()
+        val second = staged.begin("gdrive|x.txt", "gdrive", "x.txt")
+        assertNotNull(second)
+        second?.cancel()
+    }
+
+    @Test
+    fun aThrowingBridgeStillReleasesTheDocument() {
+        val bridge = FakeWriteBridge().apply { throwOnUpload = true }
+        val staged = StagedWrite(staging(), bridge)
+        val session = staged.begin("gdrive|x.txt", "gdrive", "x.txt")!!
+        assertFalse(session.commit())
+        assertNull(staged.statusOf("gdrive|x.txt"))
     }
 
     @Test

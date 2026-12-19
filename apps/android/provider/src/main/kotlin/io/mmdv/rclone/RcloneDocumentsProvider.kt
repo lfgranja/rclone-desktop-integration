@@ -16,6 +16,7 @@ import android.system.OsConstants
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * SAF surface over the rclone remotes: read through [StatusBridge] and write
@@ -100,7 +101,7 @@ class RcloneDocumentsProvider : DocumentsProvider() {
         mode: String,
         signal: CancellationSignal?,
     ): ParcelFileDescriptor {
-        if (mode == "w" || mode == "wt") return openDocumentForWrite(documentId)
+        if (mode == "w" || mode == "wt") return openDocumentForWrite(documentId, signal)
         if (mode != "r") throw FileNotFoundException("mode not supported")
         val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
         if (bridge.isDirectory(remote, path) == true) throw FileNotFoundException("directory")
@@ -169,6 +170,7 @@ class RcloneDocumentsProvider : DocumentsProvider() {
     override fun deleteDocument(documentId: String) {
         val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
         if (path.isEmpty()) throw FileNotFoundException("root")
+        if (stagedWrite?.statusOf(documentId) != null) throw FileNotFoundException("document busy")
         val deleted = if (bridge.isDirectory(remote, path) == true) {
             writeBridge.deleteDirectory(remote, path)
         } else {
@@ -180,6 +182,8 @@ class RcloneDocumentsProvider : DocumentsProvider() {
     override fun renameDocument(documentId: String, displayName: String): String {
         val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
         if (path.isEmpty()) throw FileNotFoundException("root")
+        if (stagedWrite?.statusOf(documentId) != null) throw FileNotFoundException("document busy")
+        if (bridge.isDirectory(remote, path) == true) throw FileNotFoundException("directory rename not supported")
         val name = validName(displayName) ?: throw IllegalArgumentException("invalid display name")
         val parent = path.substringBeforeLast('/', "")
         val target = if (parent.isEmpty()) name else "$parent/$name"
@@ -196,7 +200,10 @@ class RcloneDocumentsProvider : DocumentsProvider() {
         return if (parentPath.isEmpty()) childPath.isNotEmpty() else childPath.startsWith("$parentPath/")
     }
 
-    private fun openDocumentForWrite(documentId: String): ParcelFileDescriptor {
+    private fun openDocumentForWrite(
+        documentId: String,
+        signal: CancellationSignal?,
+    ): ParcelFileDescriptor {
         val (remote, path) = DocumentIds.decode(documentId) ?: throw FileNotFoundException(documentId)
         if (path.isEmpty() || bridge.isDirectory(remote, path) == true) {
             throw FileNotFoundException("directory")
@@ -206,12 +213,25 @@ class RcloneDocumentsProvider : DocumentsProvider() {
         val pipe = ParcelFileDescriptor.createPipe()
         val reader = pipe[0]
         val writer = pipe[1]
+        val cancelled = AtomicBoolean(false)
+        signal?.setOnCancelListener {
+            cancelled.set(true)
+            session.cancel()
+            try {
+                reader.close()
+            } catch (_: IOException) {
+                // The reader may already be closed by the worker.
+            }
+        }
         Thread({
             val committed = try {
-                ParcelFileDescriptor.AutoCloseInputStream(reader).use { input ->
+                val copied = ParcelFileDescriptor.AutoCloseInputStream(reader).use { input ->
                     input.copyTo(session.output)
                 }
-                session.commit()
+                // An FD closed without a single byte never truncates the
+                // destination (spec 012 edge case); a cancelled write never
+                // commits partial content.
+                !cancelled.get() && copied > 0L && session.commit()
             } catch (_: Throwable) {
                 false
             }
@@ -234,8 +254,11 @@ class RcloneDocumentsProvider : DocumentsProvider() {
         val isRoot = DocumentIds.decode(entry.documentId)?.second?.isEmpty() ?: true
         if (entry.mimeType == Document.MIME_TYPE_DIR) flags = flags or Document.FLAG_DIR_SUPPORTS_CREATE
         if (!isRoot) {
-            flags = flags or Document.FLAG_SUPPORTS_RENAME or Document.FLAG_SUPPORTS_DELETE
-            if (entry.mimeType != Document.MIME_TYPE_DIR) flags = flags or Document.FLAG_SUPPORTS_WRITE
+            flags = flags or Document.FLAG_SUPPORTS_DELETE
+            // movefile is file-only: a directory is never advertised as renamable.
+            if (entry.mimeType != Document.MIME_TYPE_DIR) {
+                flags = flags or Document.FLAG_SUPPORTS_RENAME or Document.FLAG_SUPPORTS_WRITE
+            }
         }
         return flags
     }

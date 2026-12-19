@@ -147,6 +147,40 @@ class RcloneDocumentsWriteTest {
     }
 
     @Test
+    fun closingWithoutBytesNeverTouchesTheDestination() {
+        val write = FakeWriteBridge()
+        val provider = provider(write = write)
+        val id = DocumentIds.encode("gdrive", "x.txt")
+        provider.openDocument(id, "w", null).close()
+        assertTrue(waitFor { provider.stagedWrite?.statusOf(id) == null })
+        assertTrue(write.uploads.isEmpty())
+    }
+
+    @Test
+    fun directoryRenameIsRefusedAndADeleteDuringAWriteIsBusy() {
+        val write = FakeWriteBridge()
+        val provider = provider(FakeBridge(dirs = setOf("gdrive|d")), write)
+        assertThrows(FileNotFoundException::class.java) {
+            provider.renameDocument(DocumentIds.encode("gdrive", "d"), "e")
+        }
+        val id = DocumentIds.encode("gdrive", "x.txt")
+        val session = provider.stagedWrite!!.begin(id, "gdrive", "x.txt")!!
+        assertThrows(FileNotFoundException::class.java) { provider.deleteDocument(id) }
+        session.cancel()
+    }
+
+    @Test
+    fun isChildDocumentDoesNotMatchSiblingPrefixes() {
+        val provider = provider()
+        assertFalse(
+            provider.isChildDocument(
+                DocumentIds.encode("gdrive", "dir"),
+                DocumentIds.encode("gdrive", "dir2/a.txt"),
+            ),
+        )
+    }
+
+    @Test
     fun openDocumentForWriteRefusesDirectoriesAndUnsupportedModes() {
         val provider = provider(FakeBridge(dirs = setOf("gdrive|d")))
         assertThrows(FileNotFoundException::class.java) {
