@@ -12,3 +12,5 @@
 - **Superfície**: `apps/desktop/src-tauri/tauri.conf.json`, `apps/desktop/src-tauri/Cargo.toml` e a entrada `rclone-desktop` do `Cargo.lock` sincronizados em `0.0.6-alpha`; `CHANGELOG.md` com a entrada `[0.0.6-alpha]` ligando FR-001..FR-003/T001–T006 e o achado `Qt_6.12` do ciclo 149. Roadmap e evidência dos gates em `.specify/validations/platform-installers/{test-roadmap-bump-006.md,evidence.md}`.
 - **Comunicação**: entrada de CHANGELOG + corpo do PR de promoção (assets esperados, riscos e rollback). Sem anúncio externo.
 - **Rollback**: reverter o bump devolve `0.0.5-alpha` e nada é tagueado/anexado por ele; se a release `v0.0.6-alpha` já existir e um formato falhar, rerun no mesmo SHA reconstrói e anexa só o ausente (gate por formato), sem tocar o asset já publicado.
+
+- **Status (2026-12-19, SWE)**: superseded pelo release train do produto (`v0.0.x-alpha`, R7 único). Documento preservado como registro histórico; a spec 003 mantém o único R7 por spec.

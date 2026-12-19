@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Decisões de 2026-12-19</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 38px; margin: 22px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 16px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 22px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; min-height: 150px; }
+  .card h2 { font-size: 15px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+  .id { display: inline-flex; min-width: 28px; height: 24px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 12px; }
+  .card p { margin: 0 0 6px; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
+  .card p b { color: var(--text); }
+  .card .ev { font-size: 11px; color: var(--accent); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .foot { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 12px 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · decisões 2026-12-19</span>
+</header>
+
+<h1>Decisões de 2026-12-19</h1>
+<p class="sub">Entrevista do SWE · <b>6 decisões</b> · nenhuma altera runtime; cada uma aponta para o artefato que a registra</p>
+
+<div class="grid">
+  <section class="card">
+    <h2><span class="id">D1</span> R4 da spec 001</h2>
+    <p><b>Emitir o R4 completo agora, com ressalvas nomeadas.</b> SC parcialmente atendidos (002/003/005/007) são declarados como tal, não promovidos.</p>
+    <div class="ev">.specify/validations/rclone-desktop-integration/validate.md</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="id">D2</span> R7 por spec</h2>
+    <p><b>R7 do produto = release train</b> (<code>v0.0.x-alpha</code>). Os 10 release.md por spec ficam superseded; a 003 mantém o único R7 por spec.</p>
+    <div class="ev">.specify/releases/*/release.md</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="id">D3</span> Windows / macOS</h2>
+    <p><b>Defer formal com gatilho de venue.</b> Sem máquina/runner Windows ou macOS não há evidência possível; a promessa SC-002 fica nomeada como aberta.</p>
+    <div class="ev">OBJETIVO §10 · ROADMAP M2</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="id">D4</span> Android: escrita</h2>
+    <p><b>Escrever a spec da escrita</b> (próximo ciclo, via funil de assess: R1 exige decision.md com go). O status por arquivo segue deferido com gatilho.</p>
+    <div class="ev">spec 012 (a criar)</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="id">D5</span> [NV] do fork</h2>
+    <p><b>Fechado no cliente contra o fork real + daemon real</b>: SHA pinado conferido, suíte de integração 6/6, <code>/vfs/file-status</code> em mount FUSE.</p>
+    <div class="ev">.specify/validations/fork-contract-real-daemon/</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="id">D6</span> Scan de segredos</h2>
+    <p><b><code>.specify/queue/</code> excluído do scan</b> (ledger local gitignored, SHAs de merge ao lado da palavra "token"). Caminhos de credencial seguem escaneados.</p>
+    <div class="ev">scripts/ci/check_secrets_hygiene.py</div>
+  </section>
+</div>
+
+<div class="foot">
+  <b>Disciplina:</b> nenhum <code>[NV]</code> vira <code>[EV]</code> por inferência. D1 aceita o que está provado e nomeia o que não está; D5 prova só o cliente RC/parser contra o daemon real (a janela Tauri real segue <code>[NV]</code>); D3 registra a ausência de venue em vez de prometer.
+</div>
+</body>
+</html>

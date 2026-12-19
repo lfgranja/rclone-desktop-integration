@@ -23,3 +23,5 @@ Reverter o commit do PR (ou restaurar o `README.md` anterior via `git checkout <
 ## Comunicação
 
 Descrição do PR (template Anexo D) com contexto, mudanças, testes (roteiro + evidence), riscos/rollback e a seção `## Issues addressed by this PR` com a chave R6 completa.
+
+- **Status (2026-12-19, SWE)**: superseded pelo release train do produto (`v0.0.x-alpha`, R7 único). Documento preservado como registro histórico; a spec 003 mantém o único R7 por spec.
