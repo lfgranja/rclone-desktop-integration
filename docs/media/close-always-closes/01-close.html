@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fechar sempre fecha</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 36px; margin: 22px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
+  .node { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-height: 110px; }
+  .node h3 { font-size: 13.5px; margin: 0 0 6px; }
+  .node p { margin: 0; font-size: 11.5px; line-height: 1.4; color: var(--muted); }
+  .node p b { color: var(--text); }
+  .arrow { color: var(--accent); font-size: 18px; font-weight: 700; }
+  .cols { display: flex; gap: 20px; margin-top: 18px; }
+  .box { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .box h2 { font-size: 15px; margin: 0 0 8px; }
+  .box ul { margin: 0; padding-left: 16px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .box li { margin-bottom: 5px; }
+  .box li b { color: var(--text); }
+  .bad { color: var(--bad); font-weight: 700; }
+  .ok { color: var(--ok); font-weight: 700; }
+  .warn { color: var(--orange); font-weight: 700; }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+  .foot { margin-top: 18px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 12px 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · correção · fechar</span>
+</header>
+
+<h1>Fechar sempre fecha</h1>
+<p class="sub">Bug reportado: o "X" da janela e o da barra de tarefas não fechavam o app · <b>2ª tentativa sempre fecha</b></p>
+
+<div class="flow">
+  <div class="node">
+    <h3>1 · X (janela ou barra)</h3>
+    <p>O Tauri entrega <code>CloseRequested</code>.</p>
+  </div>
+  <span class="arrow">→</span>
+  <div class="node">
+    <h3>2 · Daemon da sessão?</h3>
+    <p>Não → <b>fecha</b>. Sim → a 1ª vez pergunta "manter ou parar".</p>
+  </div>
+  <span class="arrow">→</span>
+  <div class="node">
+    <h3>3 · Pergunta pendente?</h3>
+    <p><b>2ª tentativa fecha mesmo assim</b> (novo). Antes ficava presa para sempre.</p>
+  </div>
+  <span class="arrow">→</span>
+  <div class="node">
+    <h3>4 · Resolve / Destroy</h3>
+    <p>Manter = daemon fica · parar = daemon da sessão é parado · destroy fecha a janela.</p>
+  </div>
+</div>
+
+<div class="cols">
+  <div class="box">
+    <h2>O defeito</h2>
+    <ul>
+      <li><code>prevent_close()</code> sem fallback: se o frontend não responder, <span class="bad">a janela nunca fecha</span>.</li>
+      <li>No binário instalado do operador, os comandos IPC (<code>resolve_close_decision</code>) nem existem → presa.</li>
+      <li>Correção: <code>should_hold_close()</code> com <code>AtomicBool</code> - só a <b>primeira</b> tentativa é retida.</li>
+    </ul>
+  </div>
+  <div class="box">
+    <h2>Provas</h2>
+    <ul>
+      <li><code>a_second_close_request_always_closes</code> <span class="ok">PASS</span></li>
+      <li><code>adopted_daemons_never_hold_the_close</code> <span class="ok">PASS</span></li>
+      <li>crate Tauri: 41 testes da bin + fmt e clippy <code>-D warnings</code> limpos.</li>
+      <li><span class="warn">[NV]</span> interação real de janela no device/desktop: o comportamento do X é verificado por teste de unidade da decisão, não por clique real.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Recomendação ao operador:</b> o binário instalado atual é um build local sem dono de pacote (erros de IPC) - reinstale o pacote oficial <code>v0.0.15-alpha</code> (ou <code>v0.0.16-alpha</code> quando publicar) para o fechamento normal voltar a funcionar; esta correção entra na próxima release.
+</div>
+</body>
+</html>
