@@ -665,12 +665,19 @@
 />
 
 <style>
+  .workspace > :global(*),
+  .aside > :global(*) {
+    flex-shrink: 0;
+  }
+
   .frame {
     display: grid;
     grid-template-columns: var(--ds-rail-width) minmax(0, 1fr) var(--ds-aside-width);
-    min-height: 100dvh;
+    grid-template-rows: minmax(0, 1fr);
+    height: 100dvh;
     max-width: var(--ds-content-max);
     margin: 0 auto;
+    overflow: hidden;
   }
 
   /* Spec 009 pre-flight: a single centered column for the diagnostics
@@ -679,6 +686,7 @@
      ≤820px) override the bare `.frame--setup` by source order. */
   .frame.frame--setup {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     justify-items: center;
   }
 
@@ -808,6 +816,8 @@
   .workspace {
     display: flex;
     min-width: 0;
+    min-height: 0;
+    overflow-y: auto;
     flex-direction: column;
     gap: var(--ds-space-5);
     padding: clamp(1.25rem, 3.2vw, 2.75rem);
@@ -875,6 +885,8 @@
 
   .aside {
     display: flex;
+    min-height: 0;
+    overflow-y: auto;
     flex-direction: column;
     gap: var(--ds-space-4);
     padding: var(--ds-space-6) var(--ds-space-4) var(--ds-space-6) var(--ds-space-2);
@@ -922,6 +934,7 @@
   @media (max-width: 1180px) {
     .frame {
       grid-template-columns: var(--ds-rail-width) minmax(0, 1fr);
+      grid-template-rows: minmax(0, 2fr) minmax(0, 1fr);
     }
 
     .aside {
