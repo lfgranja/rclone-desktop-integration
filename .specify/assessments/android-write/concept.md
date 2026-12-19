@@ -1,7 +1,8 @@
 # Concept: Android write path no provider SAF
 
-- **Slug**: android-write-path
+- **Slug**: android-write
 - **Created**: 2026-12-19
+- **Recommended option**: Option A
 
 ## Options
 

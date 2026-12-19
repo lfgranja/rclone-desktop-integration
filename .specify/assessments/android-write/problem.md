@@ -1,7 +1,8 @@
 # Problem Definition: Android write path no provider SAF
 
-- **Slug**: android-write-path
+- **Slug**: android-write
 - **Created**: 2026-12-19
+- **Inputs used**: intake.md · research.md
 
 ## Problem Statement
 

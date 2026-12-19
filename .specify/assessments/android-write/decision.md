@@ -1,6 +1,6 @@
 # Decision: Android write path no provider SAF
 
-- **Slug**: android-write-path
+- **Slug**: android-write
 - **Decided**: 2026-12-19
 - **Verdict**: go
 - **Go scope**: conditional
@@ -25,8 +25,9 @@
 
 `go` condicional: o problema é real e verificado, a arquitetura permite (chamada RC genérica já usada pela leitura), e o risco é mitigável pela estratégia de staging com fail-closed. As condições são verificáveis no specify/implement e nunca são presumidas.
 
-## Handoff to specify
+## If go — Handoff to /speckit.specify
 
+- **Concept**: Option A — SAF write over RC operations with staged content writes.
 - **Problem**: o provider SAF Android não permite alterar arquivos; falta criar/editar/renomear/apagar.
 - **Chosen approach**: Option A — metadados por operações RC, conteúdo por staging + upload no fechamento.
 - **In scope / out of scope**: SAF write (create/delete/rename/open "w"/isChild) e colunas de estado honestas · fora: sync, conflitos, upload em background, UI de status, outras plataformas.

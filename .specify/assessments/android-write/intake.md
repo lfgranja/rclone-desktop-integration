@@ -1,6 +1,6 @@
 # Idea Intake: Android write path no provider SAF
 
-- **Slug**: android-write-path
+- **Slug**: android-write
 - **Created**: 2026-12-19
 - **Source**: decisão D4 do SWE (entrevista de 2026-12-19) + repo `apps/android/`
 - **Type**: new-capability
