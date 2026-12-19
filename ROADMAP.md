@@ -34,6 +34,8 @@ O progresso abaixo deriva de `spec.md`/`tasks.md`, do código mergeado e dos run
 
 **Decisões 2026-12-19 [TRANS, SWE, entrevista]:** R4 completo da 001 aprovado com ressalvas nomeadas (`.specify/validations/rclone-desktop-integration/validate.md`); R7 do produto = release train (release.md por spec encerrados como superseded; a 003 mantém o único R7 por spec); overlays Windows/macOS em defer formal com gatilho de venue; escrita Android vira spec própria (próximo ciclo); `[NV]` do fork no cliente fechado contra o fork real + daemon real (`.specify/validations/fork-contract-real-daemon/evidence.md`); `.specify/queue/` (ledger local gitignored) excluído do scan de segredos. Release corrente `v0.0.14-alpha`; contagens no fonte: 50 JVM + 7 instrumentados `@Test`.
 
+**Atualização 2026-12-19 (pós-#712) [EV]:** o `[NV]` "fork-contract paths against a real daemon in the app" foi fechado no recorte da janela Tauri em display virtual: o app real (webview) consultou o daemon real do fork com mount FUSE e exibiu `REMOTEONLY` mapeado de `not_held` (`.specify/validations/tauri-fork-window/evidence.md`, PR #712). Release corrente `v0.0.15-alpha` (#710). Seguem `[NV]`: interação real de mouse/teclado, Dolphin em outros temas/Qt, status por arquivo no Android, escrita em backends de nuvem.
+
 ## 2. Progresso por trilha
 
 | Trilha | % | O que está pronto | Gap principal |
