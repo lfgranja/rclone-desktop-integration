@@ -60,12 +60,13 @@
       <li><b>Dolphin</b> em outros temas, list view e outros Qt/KDE.</li>
       <li><b>Status por arquivo no Android</b> (defer com gatilho C3).</li>
       <li><b>Escrita em backends de nuvem reais</b> (a validação de escrita foi no device com backend local).</li>
+      <li><b>Status do produto em remote de nuvem</b> (<code>/vfs/file-status</code> é só do fork).</li>
     </ul>
   </section>
 </div>
 
 <div class="foot">
-  <b>Regra:</b> <code>[NV]</code> nunca vira <code>[EV]</code> por raciocínio. Um item só sai da lista quando há comando executado, saída observada e data registrados no <code>evidence.md</code> correspondente. <b>Venue:</b> os fechamentos acima usaram display virtual e sandbox isolado, sem janela na tela do operador.
+  <b>Regra:</b> <code>[NV]</code> nunca vira <code>[EV]</code> por raciocínio. Um item só sai da lista quando há comando executado, saída observada e data registrados no <code>evidence.md</code> correspondente. <b>Venue:</b> o fechamento no app usou display virtual (Xvfb) em sandbox isolado; o do cliente RC rodou headless, sem display.
 </div>
 </body>
 </html>
