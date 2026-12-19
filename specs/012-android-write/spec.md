@@ -73,9 +73,9 @@ Durante a gravação de um documento, as colunas canônicas de estado mostram o 
 - **FR-003**: O provider MUST implementar `renameDocument` de arquivos e diretórios, preservando o confinamento à raiz do remote.
 - **FR-004**: O provider MUST implementar `openDocument` para os modos de escrita suportados (`"w"`, `"wt"`, `"wa"` quando aplicável), entregando um descritor de escrita; o conteúdo MUST ser concluído no fechamento do descritor.
 - **FR-005**: O provider MUST implementar `isChildDocument` de forma consistente com a hierarquia listada.
-- **FR-006**: `openDocument "w"` sobre arquivo existente MUST NOT alterar o destino antes da conclusão do upload; a política de sobrescrita MUST ser explícita no `clarify` (aberta: NC-1).
+- **FR-006**: `openDocument "w"` sobre arquivo existente MUST NOT alterar o destino antes da conclusão do upload; a política de sobrescrita MUST ficar explícita: `[NEEDS CLARIFICATION: overwrite/conflict policy for openDocument "w"]`.
 - **FR-007**: Qualquer falha de escrita MUST ser fail-closed: o destino permanece intacto e o erro é reportado ao SAF.
-- **FR-008**: As colunas `mdmv_state`/`mdmv_percentage` MUST refletir upload apenas quando houver upload real, com percentual em `0..=100`, e MUST NOT inventar estado quando o fonte não souber.
+- **FR-008**: As colunas `mdmv_state`/`mdmv_percentage` MUST refletir upload apenas quando houver upload real, com percentual em `0..=100`, e MUST NOT inventar estado quando o fonte não souber. O estado de upload MUST vir da escrita em voo do próprio provider, nunca do status VFS por arquivo: a decisão C3 (status por arquivo deferido) permanece intacta.
 - **FR-009**: Escritas MUST ser serializadas por documento (nunca duas no mesmo path ao mesmo tempo).
 - **FR-010**: O provider MUST NOT guardar credenciais nem estado operacional: toda operação passa pelo engine em processo.
 - **FR-011**: A validação de ids/paths de escrita MUST ser a mesma da leitura (confinamento à raiz, sem alias, UTF-8 válido).
@@ -85,8 +85,8 @@ Durante a gravação de um documento, as colunas canônicas de estado mostram o 
 
 - **RemoteRoot**: um root SAF por remote configurado; a raiz de confinamento de todo id.
 - **DocumentId**: id opaco endurecido que resolve para (remote, path) sob a mesma validação da leitura.
-- **StagedWrite**: uma escrita em andamento — arquivo de staging privado, destino, job do engine e estado observável.
-- **CanonicalStatus**: as colunas `mdmv_state`/`mdmv_percentage` derivadas do contrato `libs/domain/src/android.rs`.
+- **Escrita em andamento**: uma gravação aberta por documento, com destino e estado observável; o conteúdo só se torna visível no destino quando a gravação conclui.
+- **Estado canônico exibido**: as colunas `mdmv_state`/`mdmv_percentage` que espelham o contrato de status Android (dez estados; percentual só em upload).
 
 ## Success Criteria *(mandatory)*
 
@@ -96,7 +96,7 @@ Durante a gravação de um documento, as colunas canônicas de estado mostram o 
 - **SC-002**: Falha injetada no meio de uma escrita deixa o arquivo original byte-idêntico (teste determinístico, não só inspeção).
 - **SC-003**: Zero segredos no provider e nenhuma credencial em log/erro (varredura + revisão).
 - **SC-004**: Nenhuma operação fora da raiz do remote é aceita, provado com ids forjados.
-- **SC-005**: Nenhum percentual é reportado fora de estados de upload (proptest sobre os dez estados canônicos).
+- **SC-005**: Nenhum percentual é reportado fora de estados de upload (teste de propriedade sobre os dez estados canônicos).
 - **SC-006**: A suíte JVM fica verde e os caminhos críticos têm teste instrumentado no device antes do merge da implementação.
 
 ## Assumptions
