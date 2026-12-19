@@ -55,11 +55,11 @@
   <div class="side">
     <div class="box">
       <h2>O que a captura prova</h2>
-      <p>Janela <b>1024×768</b> (abaixo de 1180): o painel de pré-flight aparece <b>centralizado</b>, com <code>main.workspace--setup = 736px</code> (46rem) e o painel em 668px. Antes do fix, nessa mesma faixa o workspace media <span class="warn">248px</span> (coluna da rail) e o painel <span class="warn">174px</span>.</p>
+      <p>Janela <b>1024×768</b> (abaixo de 1180): o painel de pré-flight aparece <b>centralizado</b>, com <code>main.workspace--setup = 736px</code> (46rem) e o painel em ~670px (border-box). Antes do fix, na mesma faixa: em 1160px o workspace media <span class="warn">248px</span> (coluna da rail) e o painel <span class="warn">174px</span>; em 1024px o painel ficaria em ~182px.</p>
     </div>
     <div class="box">
       <h2>Como foi capturada</h2>
-      <p>Binário debug do Tauri + <code>dist/</code> servido no devUrl, tudo dentro de <code>bwrap --unshare-all</code>: sem <code>/run</code>, sem DBUS da sessão, <code>XDG_RUNTIME_DIR</code> e <code>/dev/shm</code> próprios, <code>DISPLAY=:99</code> de um Xvfb interno. Nada foi exibido na tela do operador.</p>
+      <p>Binário debug do Tauri + <code>dist/</code> servido no devUrl, tudo dentro de <code>bwrap --unshare-all</code>: sem <code>/run</code>, sem bus de sessão do operador (D-Bus privado iniciado dentro), <code>XDG_RUNTIME_DIR</code> e <code>/dev/shm</code> próprios, <code>DISPLAY=:99</code> de um Xvfb interno. Nada foi exibido na tela do operador.</p>
     </div>
     <div class="box">
       <h2>Limites</h2>
@@ -69,7 +69,7 @@
 </div>
 
 <div class="foot">
-  <b>Venue:</b> display virtual (headless → Xvfb), autorizado pela ordem de venues do padrão de mídia. <b>Identidade:</b> logo MDMV, tokens de marca. <b>Redação:</b> a captura não expõe credencial nem dado pessoal.
+  <b>Venue:</b> display virtual (Xvfb), sem janela na tela do operador. <b>Identidade:</b> logo MDMV, tokens de marca. <b>Redação:</b> a captura não expõe credencial nem dado pessoal.
 </div>
 </body>
 </html>
