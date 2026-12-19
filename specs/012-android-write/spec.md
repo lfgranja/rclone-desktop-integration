@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/012-android-write`
 **Created**: 2026-12-19
 **Status**: Draft
-**Input**: Decisão D4 do SWE (2026-12-19): abrir spec própria para escrita no provider SAF Android, a partir do assess `.specify/assessments/android-write-path/` (Verdict: go condicional).
+**Input**: Decisão D4 do SWE (2026-12-19): abrir spec própria para escrita no provider SAF Android, a partir do assess `.specify/assessments/android-write/` (Verdict: go condicional).
 
 ## User Scenarios & Testing *(mandatory)*
 

@@ -26,4 +26,4 @@ Add write operations to the Android SAF provider so files under the rclone remot
 - [NEEDS CLARIFICATION: streaming write through the engine vs staged (temp file → upload) and its fail-closed semantics?]
 - [NEEDS CLARIFICATION: overwrite/conflict policy for `openDocument "w"` on an existing file?]
 - [NEEDS CLARIFICATION: what the `mdmv_state`/`mdmv_percentage` columns show during an upload, honestly?]
-- [NEEDS CLARIFICATION: device venue for the instrumented tests (2201117TY is connected via adb)?]
+- [NEEDS CLARIFICATION: device venue for the instrumented tests (2201117TY was connected on 2026-12-18; current presence `[NV]`)?]
