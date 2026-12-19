@@ -3,8 +3,8 @@
 - **Slug**: `rclone-desktop-integration`
 - **Data**: 2026-11-28
 - **Diretório da funcionalidade**: `specs/001-rclone-desktop-integration/`
-- **Status**: **R4-1 aprovado com ressalva pelo SWE (2026-12-09); R4 completo pendente**
-- **Resultado da validação de entrega (R4)**: R4 completo não emitido. O estágio **R4-1** (P1 painel + P3 remotes, desktop Linux) foi **aprovado pelo SWE** em 2026-12-09 com ressalva explícita registrada abaixo; nenhuma aprovação além do R4-1 é inferida.
+- **Status**: **R4-1 aprovado com ressalva pelo SWE (2026-12-09); R4 completo aprovado em 2026-12-19 (ver seção final)**
+- **Resultado da validação de entrega (R4)**: R4 completo não emitido até 2026-12-19; o estágio **R4-1** (P1 painel + P3 remotes, desktop Linux) foi **aprovado pelo SWE** em 2026-12-09 com ressalva explícita registrada abaixo. *(Superado: R4 completo aprovado com ressalvas em 2026-12-19, seção final.)*
 
 Este artefato descreve o que será validado e o que já foi observado no ciclo de especificação. Os passos de produção ainda não executados — 1, 2, 5, 7 e 9–16 (Rust/`nextest` de EXPECT RED, `proptest`, Vitest, Playwright, overlays por SO, FUSE, Android SAF e gates de implementação) — estão `[NV]`; os passos 0, 3, 4, 6 e 8 e as portarias R1/R3/R6 têm captura `[EV]` em `evidence.md` (R6 em A8 e em `.specify/validations/rclone-desktop-integration/r6-mapping.md`). **Exceção:** o passo 7 do auto-refresh tem evidência dedicada em `.specify/validations/panel-auto-refresh/evidence.md` (Vitest 15/15 e Playwright 6/6 no ciclo 027); o ledger principal permanece histórico `[NV]` para o ciclo anterior. O `[EV]` do passo 4 cobre apenas os testes inline std-only creditados a T011 (#107); T010 (#104) e T028 (#124) são parciais `[NV]` por faltar `proptest`/`tempfile` e RED capturado. A tabela completa de capturas está em `evidence.md`; o roteiro em `test-roadmap.md`.
 
@@ -104,6 +104,8 @@ Nenhuma violação nova de princípio MUST ou ADR foi introduzida no planejament
 
 ## Bloqueios para R4
 
+> **Superado em 2026-12-19:** o R4 completo foi aprovado com ressalvas (seção final); a lista abaixo é registro histórico de 2026-11/12.
+
 1. **Execução parcial**: na wave de especificação nada foi executado; nos ciclos 002, 003 e 004, `verify.sh`, conformidade ADAPT, invariantes, degradação simulada e persistência segura passaram (`evidence.md` A3/A10/A15/A19), mas `EXPECT RED`, `proptest`, Playwright, supply-chain, FUSE real, instalação limpa, matriz de SO/FUSE e instrumentação SAF seguem `[NV]` nos passos 1, 2, 5, 7 e 9–16.
 2. **EXPECT RED não capturado**: sem as saídas RED anteriores à implementação (T005/T006/T008/T010/T014/T015/T016/T020/T021/T027/T028/T031/T033/T034), não há Base para reivindicar GREEN.
 3. **ADAPT executado, upstream pendente**: 20/20 nos dois formatos PASS `[EV]` (`evidence.md` A10); a resposta do @ncw na issue #8779 permanece `[NV]`. A troca de contrato é suportada por configuração externa, sem diferença observável no relatório de conformidade.
@@ -134,7 +136,7 @@ Adendo append-only de consolidação: reúne, por critério de sucesso, a melhor
 | SC-007 | 10k entradas/200 visíveis, p95 ≤5s, ≤4 consultas/ciclo | `BatchCoalescer` (≤50/lote, ≤4 ciclos) coberto por testes determinísticos (os proptest de lote seguem `[NV]`, `evidence.md` A15/A16); fixture 10000/200 do lab probe (ciclo 023, A76) | `PARCIAL` — a regra de lotes é `[EV]`; p95 com RC real: `[NV]` |
 | SC-008 | P1–P4 sem regressão em 3 execuções consecutivas após cada entrega | `verify.sh` verde em dezenas de merges consecutivos (P1/P3 escopo: workspace 167, Tauri 51, Vitest 82, Playwright 37 — reexecutados no ciclo 048: 167/167+3 skipped, 51/51) | `PARCIAL` — P2/P4 fora da suíte (não implementados); contagem formal de 3× por entrega: `[NV]` |
 
-**Leitura para a decisão R4**: 2 SCs atendidos no escopo literal (SC-004 contrato, SC-006 segurança/varredura), 4 parciais com evidência real acumulada (SC-001, SC-005, SC-007, SC-008), 2 `[NV]` por superfície inteira ausente (SC-002 plataformas/gerenciadores, SC-003 overlays). Esta matriz substitui, para fins de decisão atual, as linhas históricas de status por SC acima onde divergirem. O que converteria cada `[NV]` em `[EV]`: SC-001 — harness p95 com mudança real no VFS (≥3 repetições) + overlay P2; SC-002 — matriz de execução em macOS/Windows/Android + contratos Nemo/Nautilus/Dolphin; SC-003 — 100 cenários de contrato de overlay por plataforma desktop; SC-005 — acumular ≥5 instalações limpas nas demais plataformas e computar a mediana por plataforma (Ubuntu 24.04 já atendida: mediana CI 56,5s, n=8); SC-007 — medição de p95 com RC real no fixture 10k/200; SC-008 — três execuções formais da suíte P1–P4 por entrega. Nenhum exige retrabalho de código exceto P2/P4 (implementação) e daemon fork (ambiente). **O R4 continua pendente de aprovação do SWE**; este adendo não o emite.
+**Leitura para a decisão R4**: 2 SCs atendidos no escopo literal (SC-004 contrato, SC-006 segurança/varredura), 4 parciais com evidência real acumulada (SC-001, SC-005, SC-007, SC-008), 2 `[NV]` por superfície inteira ausente (SC-002 plataformas/gerenciadores, SC-003 overlays). Esta matriz substitui, para fins de decisão atual, as linhas históricas de status por SC acima onde divergirem. O que converteria cada `[NV]` em `[EV]`: SC-001 — harness p95 com mudança real no VFS (≥3 repetições) + overlay P2; SC-002 — matriz de execução em macOS/Windows/Android + contratos Nemo/Nautilus/Dolphin; SC-003 — 100 cenários de contrato de overlay por plataforma desktop; SC-005 — acumular ≥5 instalações limpas nas demais plataformas e computar a mediana por plataforma (Ubuntu 24.04 já atendida: mediana CI 56,5s, n=8); SC-007 — medição de p95 com RC real no fixture 10k/200; SC-008 — três execuções formais da suíte P1–P4 por entrega. Nenhum exige retrabalho de código exceto P2/P4 (implementação) e daemon fork (ambiente). **O R4 continua pendente de aprovação do SWE** até 2026-12-19 *(superado: R4 aprovado com ressalvas em 2026-12-19, seção final)*; este adendo não o emite.
 
 ## Consolidação R4-1 — painel + remotes no desktop Linux (2026-12-09)
 
@@ -179,3 +181,28 @@ data. Isso destrava R7 para o núcleo verificado sem declarar o que não existe.
 - **Ressalva explícita (registrada conforme confirmação do SWE)**:
   > Aprovação R4-1 (SWE, 2026-12-09): aprovado o estágio R4-1 (painel + remotes no desktop Linux). Ressalva explícita: SC-001 tem p95 2.15 s em amostra estável de 10 (2.10 s em 12) via projeção; uma transição de 5.89 s foi observada em corrida anterior, acima do limite pontual de 5 s. A medição longa deixou de estar `blocked` com a estabilização do instrumento. SC-002/SC-003, P4, upstream real, axe/FUSE e release/deploy permanecem fora do R4-1. R4 completo segue pendente.
 - **Limites**: esta aprovação não cobre SC-002/SC-003, P4 Android, upstream real (#8779), axe/FUSE real, release/deploy, nem o R4 completo. O cabeçalho foi atualizado apenas para refletir esta decisão do SWE; nenhum agente aprovou a própria saída.
+
+## Aprovação R4 (SWE, 2026-12-19) — append-only
+
+- **Decisão**: `[TRANS]` SWE decidiu na sessão de 2026-12-19: "Emitir o R4 completo agora, com ressalvas" (entrevista de decisão; opção recomendada). Este adendo registra a decisão; nenhum agente aprova a própria saída.
+- **Escopo aprovado**: R4 completo da spec 001, com as ressalvas nomeadas abaixo. Não declara `[NV]` como `[EV]`.
+
+| Critério | Evidência observada | Resultado |
+|---|---|---|
+| SC-001 — painel ≤5 s | R4-1 (2026-12-09): p95 2,15 s n=10 (2,10 s n=12); uma transição de 5,89 s observada em corrida anterior | **ATENDIDO com ressalva** (herdada do R4-1) |
+| SC-002 — 4/4 plataformas, 3/3 gerenciadores Linux | Linux: Nautilus/Nemo/Caja/Dolphin entregues; Windows/macOS 0% | **NÃO ATENDIDO** — ressalva 1 |
+| SC-003 — p95 overlay ≤5 s | Contrato de decisão de overlay testado; medição real de convergência `[NV]` | **PARCIAL** — ressalva 1 |
+| SC-004 — contrato duplo 20/20 | `run_conformance both_contracts_converge_on_twenty_canonical_statuses` PASS; fork real + daemon real provados no cliente em 2026-12-19 (`.specify/validations/fork-contract-real-daemon/evidence.md`) | **ATENDIDO** |
+| SC-005 — instalação limpa | Ubuntu 24.04: mediana 56,5 s, n=8, 8/8 sem intervenção; demais plataformas `[NV]` | **PARCIAL** |
+| SC-006 — loopback/auth, zero segredos | Matriz de bind/auth + `real_rcd_wrong_password_is_unauthorized`; `check_secrets.sh` PASS (2026-12-19) | **ATENDIDO** |
+| SC-007 — lotes e consultas | `wire_batching_ten_thousand_paths_is_four_requests` PASS; p95 real `[NV]` | **PARCIAL** |
+| SC-008 — regressão tripla | Workflow de regressão existe; três execuções consecutivas no head atual `[NV]` | **ATENDIDO em head anterior; por entrega `[NV]`** |
+
+**Ressalvas nomeadas (condições da aprovação):**
+
+1. **SC-002/SC-003**: superfícies Windows/macOS 0% (defer formal decidido em 2026-12-19 com gatilho de venue) e p95 real de overlay não medido.
+2. **P4 Android**: provider SAF read-only provado no device; **escrita e UI de status por arquivo pendentes** (defer com gatilho).
+3. **Runtime `[NV]`**: janela Tauri/WebKitGTK real além do smoke; Dolphin em outros temas/list view/Qt variado; status de remote de nuvem pelo produto com binário stock; leitor de tela manual.
+4. **SC-005/SC-007**: amostras não estatísticas (p95 `[NV]`).
+
+**Limites**: esta aprovação fecha o R4 formal no escopo acima; não promove nenhum `[NV]` a `[EV]`, não substitui a validação de runtime e não autoriza release sem R7 do train. O cabeçalho do documento permanece com o histórico do R4-1; esta seção é o registro do R4 completo.

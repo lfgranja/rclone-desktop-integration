@@ -25,3 +25,5 @@ Reverter o merge do PR em `dev` (commit de revert) restaura o painel somente-lei
 ## Comunicação
 
 Descrição do PR (template Anexo D) com contexto, mudanças, testes (roteiro + evidence), capturas antes/depois, riscos/rollback e a seção `## Issues addressed by this PR` com as chaves R6 completas.
+
+- **Status (2026-12-19, SWE)**: superseded pelo release train do produto (`v0.0.x-alpha`, R7 único). Documento preservado como registro histórico; a spec 003 mantém o único R7 por spec.

@@ -32,6 +32,8 @@ O progresso abaixo deriva de `spec.md`/`tasks.md`, do código mergeado e dos run
 
 **Atualização 2026-12-18 [EV, pós-#695/#696, leitura git/GitHub]:** checkout local em `dev = 178027b` (merge do #696), sincronizado com `origin/dev` (0/0); `origin/main` é ancestral de `origin/dev` de novo (#693; `main` 12 commits atrás). O módulo Android `:app` instalável foi mergeado (#696), superando o "só a library `:provider` existe" da fase M4, e a DocumentsUI interativa foi provada no device no ciclo 236 (#695; `.specify/validations/android-documentsui-236/`). PRs abertos: nenhum; CI recente: sem falhas (apenas cancelamentos por supersessão) — estado vivo da leitura de 2026-12-18, `[NV]` fora do tree. Seguem em falta: escrita e UI de status por arquivo no Android, Explorer/Finder Sync, R4 completo da 001, R7 por spec e os `[NV]` de runtime.
 
+**Decisões 2026-12-19 [TRANS, SWE, entrevista]:** R4 completo da 001 aprovado com ressalvas nomeadas (`.specify/validations/rclone-desktop-integration/validate.md`); R7 do produto = release train (release.md por spec encerrados como superseded; a 003 mantém o único R7 por spec); overlays Windows/macOS em defer formal com gatilho de venue; escrita Android vira spec própria (próximo ciclo); `[NV]` do fork no cliente fechado contra o fork real + daemon real (`.specify/validations/fork-contract-real-daemon/evidence.md`); `.specify/queue/` (ledger local gitignored) excluído do scan de segredos. Release corrente `v0.0.14-alpha`; contagens no fonte: 50 JVM + 7 instrumentados `@Test`.
+
 ## 2. Progresso por trilha
 
 | Trilha | % | O que está pronto | Gap principal |
