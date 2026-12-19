@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Release 0.0.15-alpha</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 38px; margin: 24px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 16px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; gap: 20px; margin-top: 26px; }
+  .card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-height: 400px; }
+  .card h2 { font-size: 19px; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
+  .num { display: inline-flex; width: 30px; height: 30px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 15px; }
+  ul { margin: 8px 0 0; padding-left: 16px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  li { margin-bottom: 7px; }
+  li b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12.5px; color: var(--accent); }
+  .box { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+  .box b { color: var(--text); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .foot { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 14px 18px; font-size: 13.5px; color: var(--muted); line-height: 1.55; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · release 0.0.15-alpha</span>
+</header>
+
+<h1>Release 0.0.15-alpha</h1>
+<p class="sub"><b>bump + CHANGELOG</b> no PR para <code>dev</code> · <code>main = f104b42</code> · a tag nasce só na promoção <code>dev → main</code></p>
+
+<div class="flow">
+  <section class="card">
+    <h2><span class="num">1</span> O que publica</h2>
+    <ul>
+      <li><b>Escrita SAF no Android</b> — create/delete/rename/open-w com staging fail-closed (spec 012, #707)</li>
+      <li><b>Validado no device</b> 2201117TY: 0 failed, 1 skipped (inclui escrita real pelo engine)</li>
+      <li><b>Decisões de 2026-12-19</b> — R4 da 001, R7 = train, defer Win/mac, fork real provado (#705)</li>
+      <li><b>Spec 012</b> completa com plan/tasks/checklist/validate/release (#706)</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Os três sítios do bump</h2>
+    Equivalem-se e movem juntos:
+    <div class="box">
+      <b>1.</b> <code>apps/desktop/src-tauri/tauri.conf.json</code><br>
+      <b>2.</b> <code>apps/desktop/src-tauri/Cargo.toml</code><br>
+      <b>3.</b> <code>apps/desktop/src-tauri/Cargo.lock</code> (entrada <code>rclone-desktop</code>)<br>
+      <b>+</b> <code>CHANGELOG.md</code> com a entrada da versão
+    </div>
+    <ul>
+      <li>O <code>release.yml</code> lê a versão de <code>tauri.conf.json</code>.</li>
+      <li><code>cargo check --locked</code> verde: lock consistente com o bump.</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> O caminho</h2>
+    <ul>
+      <li><b>Este PR</b> → <code>dev</code> (gate + ACR)</li>
+      <li><b>Promoção</b> <code>dev → main</code> → CI babysittado até verde</li>
+      <li><b>Merge do SWE</b> em <code>main</code> <span class="ok">(Tier 4)</span> dispara o <code>release.yml</code></li>
+      <li><b>release.yml</b> → tag <code>v0.0.15-alpha</code> + <code>.deb</code>/<code>.rpm</code> por formato</li>
+    </ul>
+  </section>
+</div>
+
+<div class="foot">
+  <b>Estado:</b> <code>v0.0.14-alpha</code> segue sendo a release corrente até a promoção. <b>Fronteira:</b> o agente prepara o bump e babysitta a promoção; nunca mescla <code>main</code> nem executa deploy. Rollback: reverter o merge de promoção em <code>main</code>; a tag anterior permanece.
+</div>
+</body>
+</html>
