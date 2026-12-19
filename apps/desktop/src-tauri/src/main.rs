@@ -2,7 +2,7 @@
 
 use std::error::Error;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use rclone_domain::{AuthProvider, BindMode, CredentialRef, PathClassifier, RcClient, RcConfig};
@@ -43,6 +43,18 @@ use state::{
     ErasedStatusSource, UnavailableStatusSource,
 };
 
+/// Pending "keep or stop the daemon?" question from a close request.
+static CLOSE_QUESTION_PENDING: AtomicBool = AtomicBool::new(false);
+
+/// Whether this close request must be intercepted to ask about the daemon.
+///
+/// The first request asks; a second one while the question is still pending
+/// closes anyway, so a lost frontend answer (crashed webview, stale IPC) can
+/// never leave the window unclosable. Adopted or manual daemons never hold.
+fn should_hold_close(session_started: bool, pending: &AtomicBool) -> bool {
+    session_started && !pending.swap(true, Ordering::SeqCst)
+}
+
 /// Shared window hooks for both startup modes (spec 010 FR-004, spec 011
 /// FR-006/T015): ask before stopping a daemon this session started, and
 /// cancel an active OAuth flow with a bounded budget on destroy.
@@ -51,7 +63,7 @@ fn handle_window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
         tauri::WindowEvent::CloseRequested { api, .. } => {
             // Only a daemon this session started is asked about;
             // adopted/manual daemons are never prompted nor stopped.
-            if session_daemon_started() {
+            if should_hold_close(session_daemon_started(), &CLOSE_QUESTION_PENDING) {
                 api.prevent_close();
                 let _ = window.emit("daemon-close-question", ());
             }
@@ -281,7 +293,20 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{contract_from_explicit, RcContractConfig};
+    use super::{contract_from_explicit, should_hold_close, RcContractConfig};
+    use std::sync::atomic::AtomicBool;
+
+    #[test]
+    fn a_second_close_request_always_closes() {
+        let pending = AtomicBool::new(false);
+        assert!(should_hold_close(true, &pending));
+        assert!(!should_hold_close(true, &pending));
+    }
+
+    #[test]
+    fn adopted_daemons_never_hold_the_close() {
+        assert!(!should_hold_close(false, &AtomicBool::new(false)));
+    }
 
     #[test]
     fn contract_selection_prefers_explicit_env_then_provisioned() {
