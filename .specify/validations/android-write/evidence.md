@@ -6,11 +6,11 @@
 
 ## Resultado `[EV]`
 
-`BUILD SUCCESSFUL in 4m41s` · **11 testes na suíte: 10 executados, 1 skipped, 0 failed** no device (contagem do próprio Gradle: `Finished 11 tests`, `10/10 completed (1 skipped) (0 failed)`).
+`BUILD SUCCESSFUL in 4m41s` · **10 testes na suíte: 1 skipped, 0 failed** no device (Gradle: `Starting 10 tests`, `Tests 10/10 completed. (1 skipped) (0 failed)`; a linha `Finished 11 tests` do Gradle não corresponde a testes distintos e não é usada como contagem).
 
 - Novos: `writeThroughTheProviderLandsOnTheRemote`, `emptyClosePreservesTheExistingContent`, `renameAndDeleteThroughTheProvider` — todos PASS contra o engine Go real e um remote `memory` criado por RC.
 - Skipped: `cloudFileThroughTheProviderWhenCloudSectionIsProvided` (sem seção de nuvem configurada no ambiente de teste).
-- Existentes: os 7 testes anteriores da suíte seguem verdes (a rodada prévia, sem os novos, terminou com 1 skipped).
+- Existentes: os testes de leitura anteriores seguem verdes (a rodada prévia, sem os novos, também teve 1 skipped e 0 failed).
 
 ## O que a validação encontrou (e corrigiu no teste, não no produto)
 
