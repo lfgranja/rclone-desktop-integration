@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Promoção dev → main · 2026-12-18</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 38px; margin: 24px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 16px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; gap: 20px; margin-top: 26px; }
+  .card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-height: 420px; }
+  .card h2 { font-size: 19px; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
+  .num { display: inline-flex; width: 30px; height: 30px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 15px; }
+  ul { margin: 8px 0 0; padding-left: 16px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  li { margin-bottom: 7px; }
+  li b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12.5px; color: var(--accent); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; margin-left: 6px; }
+  .ev { background: rgba(16,185,129,.15); color: var(--ok); }
+  .nv { background: rgba(247,127,0,.15); color: var(--orange); }
+  .foot { margin-top: 22px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 14px 18px; font-size: 14px; color: var(--muted); line-height: 1.55; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · promoção dev → main</span>
+</header>
+
+<h1>Promoção dev → main · 2026-12-18</h1>
+<p class="sub"><b>19 commits</b> em <code>dev</code> desde <code>v0.0.13-alpha</code>, antes deste PR (leitura de 2026-12-18) · <code>main = 2bc6c45</code> · agente prepara e babysitta; o merge é do SWE e dispara o deploy</p>
+
+<div class="flow">
+  <section class="card">
+    <h2><span class="num">1</span> O que entra</h2>
+    <ul>
+      <li><b>Android SAF (P4)</b> — DocumentsUI interativa e arquivo de nuvem real pelo provider no device (<code>#695</code>)</li>
+      <li><b>Módulo <code>:app</code> instalável</b> empacotando provider + engine Go, com init única por processo (<code>#696</code>)</li>
+      <li><b>Topologia</b> — reconciliação <code>main → dev</code> (<code>#693</code>) e consolidação de estado herdado com mídia (<code>#694</code>)</li>
+      <li><b>Este ciclo</b> (<code>#697</code>) — fix do pré-flight, registro do bug, AGENTS/OBJETIVO/ROADMAP, mídia</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Evidência</h2>
+    <ul>
+      <li><b>Device</b> 2201117TY (Android 13, arm64): DocumentsUI interativa, openDocument por proxy FD, gomobile/RPC <span class="tag ev">[EV]</span></li>
+      <li><b>CI</b> verde por PR (heavy gate; gradle unit tests nos PRs Android) <span class="tag ev">[EV]</span></li>
+      <li><b>Release</b> <code>v0.0.13-alpha</code> publicada com <code>.deb</code> + <code>.rpm</code> <span class="tag ev">[EV]</span></li>
+      <li><b>ACR</b> independente em cada PR (achados e correções registrados nos PRs)</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> O que NÃO entra</h2>
+    <ul>
+      <li>Escrita e UI de status por arquivo no Android <span class="tag nv">[NV]</span></li>
+      <li>Overlays Windows (Explorer) e macOS (Finder Sync) — 0%</li>
+      <li>R4 completo da spec 001 (só R4-1) e R7 por spec (só a 003)</li>
+      <li>Bump/CHANGELOG: decisão do SWE na promoção</li>
+    </ul>
+  </section>
+</div>
+
+<div class="foot">
+  <b>Fronteira Tier 4:</b> o agente nunca mescla <code>main</code> nem executa deploy. Este PR é preparado, revisado por ACR e babysittado até o verde; o merge do SWE em <code>main</code> dispara o <code>release.yml</code> (tag lida de <code>tauri.conf.json</code>, gate por formato, build antes de criar a release). Rollback: reverter o merge de promoção em <code>main</code>; a tag anterior permanece.
+</div>
+</body>
+</html>

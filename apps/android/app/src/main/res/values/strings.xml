@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">rclone</string>
+    <string name="loading">Consultando o engine…</string>
+    <string name="engine_unavailable">Engine indisponível: %1$s</string>
+    <string name="no_remotes">Nenhum remote configurado.\nO provider SAF aparece na DocumentsUI com uma raiz por remote.</string>
+</resources>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fix, provas e registro</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 38px; margin: 24px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 16px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; gap: 20px; margin-top: 24px; }
+  .card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-height: 380px; }
+  .card h2 { font-size: 19px; margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
+  .num { display: inline-flex; width: 30px; height: 30px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 15px; }
+  .card p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+  .card p b { color: var(--text); }
+  code, .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12.5px; color: var(--accent); }
+  ul { margin: 8px 0 0; padding-left: 16px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+  li { margin-bottom: 6px; }
+  li b { color: var(--text); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .box { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+  .foot { margin-top: 22px; display: flex; gap: 18px; align-items: stretch; }
+  .reg { flex: 2; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--ok); border-radius: 12px; padding: 14px 18px; font-size: 14px; color: var(--muted); line-height: 1.55; }
+  .reg b { color: var(--text); }
+  .risk { flex: 1; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--orange); border-radius: 12px; padding: 14px 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+  .risk b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · fix(desktop)</span>
+</header>
+
+<h1>Fix, provas e registro</h1>
+<p class="sub">bug <b>preflight-setup-layout</b> · severidade medium · 2026-12-18 · Result: <span class="ok">verified</span></p>
+
+<div class="flow">
+  <section class="card">
+    <h2><span class="num">1</span> Reprodução</h2>
+    <p>App instalado, janela 1160×928: painel espremido à esquerda. Reproduzido no código atual em mock.</p>
+    <div class="box">
+      <p><code>npm --prefix apps/desktop run dev -- --port 4173</code><br>
+      <code>?mock=1&amp;setup=1</code> @ 1160×928</p>
+    </div>
+    <ul>
+      <li><b>main.workspace--setup</b> = 248px (largura da rail)</li>
+      <li><b>painel</b> = 174 × 2635px</li>
+      <li>computado: <b>grid-template-columns: 248px 912px</b></li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Correção</h2>
+    <p>Duas regras em <code>apps/desktop/src/App.svelte</code>, sem tocar em mais nada:</p>
+    <div class="box">
+      <p><code>.frame--setup</code> → <code>.frame.frame--setup</code><br>
+      especificidade (0,2,0) vence o media query</p>
+      <p><code>.workspace--setup { margin-inline: auto }</code><br>
+      centraliza também no flex-column ≤820px</p>
+    </div>
+    <ul>
+      <li><b>Regressão:</b> e2e novo em <code>first_run_setup.spec.ts</code> (1160 e 800px; largura &gt; 600 e margens simétricas)</li>
+    </ul>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> Verificação</h2>
+    <div class="box">
+      <p>1300/1160/800px → <b>736px centralizado</b><br>
+      <span class="ok">first_run_setup 4/4</span> · <span class="ok">e2e 65/65</span><br>
+      <span class="ok">unit 226/226</span> · <span class="ok">svelte-check 0/0</span></p>
+    </div>
+    <ul>
+      <li>medido, não inferido: bounding boxes em 3 larguras</li>
+      <li>axe da superfície de setup segue zero violações</li>
+    </ul>
+  </section>
+</div>
+
+<div class="foot">
+  <div class="reg">
+    <b>Registro:</b> <span class="mono">.specify/bugs/preflight-setup-layout/</span> — <b>assessment</b> (valid · medium) → <b>fix</b> (applied) → <b>test</b> (verified).
+    O fluxo não existia no repo; o registro foi gravado na mesma sessão, lastreado nas medidas e nas suítes acima.
+  </div>
+  <div class="risk">
+    <b>Riscos residuais:</b> janela Tauri real (WebKitGTK) não exercitada — prova em mock no mesmo viewport; binário instalado só recebe o fix após rebuild/reinstall.
+  </div>
+</div>
+</body>
+</html>

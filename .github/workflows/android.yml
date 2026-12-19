@@ -1,4 +1,4 @@
-name: Android provider
+name: Android
 
 on:
   push:
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   test:
-    name: gradle unit tests
+    name: gradle unit tests and app assembly
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -29,6 +29,6 @@ jobs:
           java-version: '21'
       - name: Show Java
         run: java -version
-      - name: Unit tests
+      - name: Unit tests and app assembly
         working-directory: apps/android
-        run: ./gradlew :provider:testDebugUnitTest --no-daemon --stacktrace
+        run: ./gradlew :provider:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
