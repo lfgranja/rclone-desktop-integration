@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Janela Tauri real × fork real</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 40px 56px 24px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 36px; margin: 22px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .cols { display: flex; gap: 24px; margin-top: 20px; align-items: flex-start; }
+  .shot { flex: 0 0 680px; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .cap { color: var(--muted); font-size: 12px; margin: 8px 2px 0; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .side { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+  .box { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .box h2 { font-size: 15px; margin: 0 0 6px; color: var(--text); }
+  .box p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  .box b { color: var(--text); }
+  .ok { color: var(--ok); font-weight: 700; }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+  .foot { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 12px 18px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · evidência · janela Tauri × fork</span>
+</header>
+
+<h1>Janela Tauri real × fork real</h1>
+<p class="sub">webview real em Xvfb · daemon real do fork pinado · mount FUSE real · <b>REMOTEONLY</b> mapeado do <code>not_held</code></p>
+
+<div class="cols">
+  <figure class="shot">
+    <img src="assets/tauri-fork-window.png" alt="Janela do app mostrando o painel de arquivos monitorados com o estado REMOTEONLY para um arquivo do mount do fork">
+    <figcaption class="cap">rota /?paths=/var/tmp/fork/app-probe/mnt/panel.txt · janela Tauri 1024×768 · bwrap --share-net + Xvfb · app a8ec929</figcaption>
+  </figure>
+
+  <div class="side">
+    <div class="box">
+      <h2>O que a captura prova</h2>
+      <p>A UI real consulta <code>/vfs/file-status</code> no <b>daemon real do fork</b> e exibe <b>REMOTEONLY</b> ("O arquivo existe apenas no remote"): o <code>local: not_held</code> do fork atravessa parser, contrato canônico e painel. Nada de mock: o fork foi baixado da release pinada e o SHA-256 conferido.</p>
+    </div>
+    <div class="box">
+      <h2>Isolamento</h2>
+      <p>App em <code>bwrap</code> com Xvfb próprio, D-Bus privado, <code>HOME</code>/<code>XDG_RUNTIME_DIR</code>/<code>/dev/shm</code> próprios. A rede é a do host <b>apenas</b> para o RC em loopback (<code>127.0.0.1:5599</code>); display, bus e sessão do operador não são acessíveis.</p>
+    </div>
+    <div class="box">
+      <h2>Limites</h2>
+      <p>Display virtual com GL por software: sem interação real de mouse/teclado. Backend local por FUSE; remotes de nuvem seguem <code>[NV]</code>.</p>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Disciplina:</b> a evidência completa (comando, saída e limites) está em <code>.specify/validations/tauri-fork-window/evidence.md</code>. O <code>[NV]</code> fechado aqui é "fork-contract paths against a real daemon <b>in the app</b>", no recorte da janela virtual; nada além disso é promovido.
+</div>
+</body>
+</html>
