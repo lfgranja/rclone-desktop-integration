@@ -55,7 +55,7 @@
 </header>
 
 <h1>42 commits promovidos: o que o funil decidiu e o que foi implementado</h1>
-<p class="sub">PR <b>#732</b> · <code>dev 99fe250 → main</code> · merge em <b>main</b> é do SWE e dispara o deploy</p>
+<p class="sub">PR <b>#732</b> · <code>dev 99fe250 → main caa65a1</code> · mesclado pelo SWE em 2026-12-20 (o merge dispara o deploy)</p>
 
 <div class="cols">
   <div class="left">
@@ -74,11 +74,11 @@
       </div>
       <div class="theme">
         <h2>Validações de plataforma</h2>
-        <p>Dolphin real (menu, list view pela UI, tema alternativo), janela Tauri sob Xvfb com input XTest, escrita SAF Android em nuvem real.</p>
+        <p>Dolphin real (menu de ações, list view pela UI, estilo Fusion do widget Qt), janela Tauri sob Xvfb com input XTest, escrita SAF Android em nuvem real.</p>
       </div>
       <div class="theme">
-        <h2>Correções de UI</h2>
-        <p>Setup no rail estreito (#697), shell cabe na janela com scroll por coluna (#714), segundo pedido de fechamento sempre fecha (#716).</p>
+        <h2>Reconciliação e release train</h2>
+        <p>Merge de <code>main</code> de volta em <code>dev</code> (#720) antes da promoção: nada de <code>main</code> se perde no caminho.</p>
       </div>
       <div class="theme">
         <h2>Fronteira</h2>
@@ -97,9 +97,9 @@
     </div>
     <div class="chips">
       <span class="chip c-ok">CI do #732: 7 checks verdes · CLEAN</span>
-      <span class="chip c-ok">main ancestral de dev [EV]</span>
+      <span class="chip c-ok">dev contido em main [EV]</span>
       <span class="chip c-ok">verify.sh PASS local [EV]</span>
-      <span class="chip c-warn">versão: 0.0.16-alpha já tagueada</span>
+      <span class="chip c-info">versão no merge: 0.0.16-alpha</span>
       <span class="chip c-info">[NV] UI de status por arquivo no Android</span>
     </div>
   </div>
@@ -113,7 +113,7 @@
 </div>
 
 <div class="foot">
-  <b>O que resta ao SWE:</b> decidir o bump de versão antes do merge (<code>dev</code> e <code>main</code> estão em <code>0.0.16-alpha</code>, tag já publicada; <code>release.yml</code> tageia a partir de <code>tauri.conf.json</code>) e mesclar o #732 em <code>main</code>.
+  <b>Estado:</b> #732 mesclado em <code>main</code> pelo SWE (caa65a1); <code>release.yml</code> dispara no push para <code>main</code> e tageia a partir de <code>tauri.conf.json</code>. Página é um retrato do pacote de promoção preparado neste ciclo.
 </div>
 </body>
 </html>
