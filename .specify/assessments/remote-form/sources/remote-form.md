@@ -50,5 +50,5 @@ Vazamento por prefill; OAuth quebrado por pergunta não tratada; falso sucesso d
 - [S5] Remote setup: https://rclone.org/remote_setup/
 - [S6] config create/update docs: https://rclone.org/commands/rclone_config_create/ · https://rclone.org/commands/rclone_config_update/
 - [S7] Repo (read-only): `RemoteManager.svelte`, `remotes.svelte.ts`, `api/remotes.ts`, `commands/{remotes,oauth}.rs`, `rc/http_client.rs`, `domain/{model,ports}.rs`
-- [S8] Assessments do repo: `.specify/assessments/{remote-form,intake; setup-guidance/decision; zero-terminal-setup-ui/sources/oauth-guiado; mount-options/sources/mount-options; feature-scan-20261220/research}.md`
+- [S8] Assessments do repo: `.specify/assessments/remote-form/intake.md`, `setup-guidance/decision.md`, `zero-terminal-setup-ui/sources/oauth-guiado.md`, `feature-scan-20261220/research.md`
 - [S9] rclone `fs/config/rc.go` (master): https://raw.githubusercontent.com/rclone/rclone/master/fs/config/rc.go

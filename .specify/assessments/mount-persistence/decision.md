@@ -10,6 +10,7 @@
   3. Stale mount via `fusermount -uz` só com revisão de segurança (novo spawn).
   4. Reconciliar sem desmontar com uploads pendentes; unmount manual é respeitado.
   5. Sem `enable` da unit e sem autostart nesta fatia.
+  6. Sonda ao vivo do fork confirma `mount/mount` e `mount/listmounts` antes de implementar (mesma condição comum às demais ideias).
 - **Artifacts reviewed**: intake.md · research.md · problem.md · concept.md
 
 ## Scorecard
