@@ -21,3 +21,12 @@
 
 - Backend `memory` no device real; backends de nuvem reais seguem `[NV]` para a escrita.
 - O `[NV]` de janela Tauri/Dolphin não é afetado por esta rodada.
+
+## 2026-12-20 — backend de nuvem real `[EV]`
+
+- O operador forneceu `cloud-section.ini` (credenciais de um remote real) no diretório privado do app de teste no 2201117TY; o arquivo **não** é versionado nem lido pelo agente.
+- Comando: `adb shell am instrument -w -e class 'io.mmdv.rclone.DocumentsUiBridgeInstrumentedTest#cloudFileThroughTheProviderWhenCloudSectionIsProvided' io.mmdv.rclone.test/androidx.test.runner.AndroidJUnitRunner`.
+- Saída: `OK (1 test)` em 89,6 s, no device 2201117TY (Android 13, arm64).
+- O teste cria o remote `cloudprobe` a partir da seção e copia/abre um arquivo pelo provider contra o backend real, comparando com `operations/getfile`.
+- Nota de método: executado via `am instrument` direto porque o `connectedDebugAndroidTest` do Gradle desinstala o APK de teste ao final (levando o `files/cloud-section.ini`). A suíte Gradle completa segue verde (10/10, 1 skipped, 0 failed) na leitura de 2026-12-20.
+- Limpeza pendente do operador: `adb shell rm /data/local/tmp/cloud-section.ini` e remoção do arquivo em `files/` após a validação.
