@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Funil de assess · onda 2</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 36px 56px 20px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 34px; margin: 16px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .cols { display: flex; gap: 16px; margin-top: 18px; }
+  .card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card h2 { font-size: 16px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+  .n { display: inline-flex; min-width: 24px; height: 22px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 11px; }
+  .verdict { display: inline-block; margin: 4px 0 8px; padding: 1px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(16,185,129,.14); color: var(--ok); }
+  .verdict.cond { background: rgba(247,127,0,.14); color: var(--orange); }
+  .card p { margin: 0 0 5px; font-size: 11.5px; line-height: 1.42; color: var(--muted); }
+  .card p b { color: var(--text); }
+  .stages { display: flex; gap: 4px; margin-top: 8px; }
+  .st { font-size: 9.5px; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .st.done { border-color: rgba(16,185,129,.5); color: var(--ok); }
+  .foot { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 10px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 11px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · funil de assess · onda 2 · 2026-12-20</span>
+</header>
+
+<h1>Funil de assess · onda 2</h1>
+<p class="sub">3 ideias completas (<b>intake → research → problem → concept → decide</b>) · pesquisas independentes em subagentes · nenhuma etapa pulada</p>
+
+<div class="cols">
+  <section class="card">
+    <h2><span class="n">4</span> transfer-history</h2>
+    <span class="verdict cond">GO · condicional</span>
+    <p><b>O que é:</b> histórico da sessão do rclone (nome/tamanho/tempos, deduplicado) + painel de jobs one-shot.</p>
+    <p><b>Por que não persistente:</b> o buffer do rclone é volátil (100 por grupo, sem cursor) e persistir no app colide com a constituição VII / ADR 0008.</p>
+    <p><b>Condições:</b> sonda do fork · parse tolerante + dedupe · zero poll de <code>job/list</code>.</p>
+    <div class="stages"><span class="st done">intake</span><span class="st done">research</span><span class="st done">problem</span><span class="st done">concept</span><span class="st done">decide</span></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">5</span> mount-persistence</h2>
+    <span class="verdict cond">GO · condicional (estreito)</span>
+    <p><b>O que é:</b> perfil de mounts + reconciliação na abertura do app (sem autostart nesta fatia).</p>
+    <p><b>Discriminador:</b> persistir = reconstruir; quem é o ator persistente? O RC não tem mount persistente (<code>daemon</code> rejeitado; <code>liveMounts</code> em memória).</p>
+    <p><b>Condições:</b> ADR do artefato · mount root gravável · stale mount com revisão de segurança · nunca desmontar com uploads.</p>
+    <div class="stages"><span class="st done">intake</span><span class="st done">research</span><span class="st done">problem</span><span class="st done">concept</span><span class="st done">decide</span></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">6</span> remote-form</h2>
+    <span class="verdict cond">GO · condicional</span>
+    <p><b>O que é:</b> formulário tipado no criar a partir de <code>config/providers</code>; editar segue bruto ("em branco = manter") e o OAuth segue no wizard.</p>
+    <p><b>Por que estreito:</b> <code>config/get</code> devolve senha obscurada e token em claro; o wizard só responde 3 perguntas fixas.</p>
+    <p><b>Condições:</b> sonda do fork · <code>Sensitive</code> e <code>IsPassword</code> mascarados e nunca preenchidos · editor bruto mantido.</p>
+    <div class="stages"><span class="st done">intake</span><span class="st done">research</span><span class="st done">problem</span><span class="st done">concept</span><span class="st done">decide</span></div>
+  </section>
+</div>
+
+<div class="foot">
+  <b>Progresso da umbrella:</b> 6/10 ideias com funil completo (ondas 1–2; a onda 1 está em branch próprio, #727); faltam 4 (remote-operations, file-tools, rc-capabilities, bwlimit). <b>Disciplina:</b> todas as decisões são <code>go</code> condicional com condições verificáveis; nenhum <code>[NV]</code> promovido. <b>Evidência:</b> <code>.specify/assessments/{transfer-history,mount-persistence,remote-form}/</code>.
+</div>
+</body>
+</html>
