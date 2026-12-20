@@ -454,3 +454,52 @@ fn real_rcd_failed_copy_appears_as_failed() {
         "the failure stays reported after the daemon would expire the job"
     );
 }
+
+#[test]
+#[ignore = "requires the real rclone binary (RCLONE_BIN or PATH); runs in CI"]
+fn real_rcd_vfs_health_reads_stats_and_disk_for_a_mount() {
+    use rclone_domain::VfsCacheMode;
+
+    // A plain RC mount has no VFS cache (cache mode defaults to off); the
+    // disk-cache branch is covered by fixtures and the fork probe evidence.
+    let rcd = start_rcd();
+    let client = rcd.client(PASS);
+    let data = tempdir().expect("tempdir for local remote root");
+    let mnt = tempdir().expect("tempdir for mount point");
+    let root = data.path().to_string_lossy().into_owned();
+    let mount_point = mnt.path().to_string_lossy().into_owned();
+
+    block_on(client.add_remote(&RemoteConfig::new(
+        "probe013",
+        "local",
+        params(&[("root", &root)]),
+    )))
+    .expect("create local remote on real rcd");
+
+    if block_on(client.mount_remote("probe013", &mount_point)).is_err() {
+        // No FUSE in this environment: skip without faking a result.
+        eprintln!("skipping: this environment cannot mount (no FUSE)");
+        return;
+    }
+
+    let vfs = block_on(client.vfs_list()).expect("vfs/list on real rcd");
+    let entry = vfs
+        .iter()
+        .find(|entry| entry.fs().starts_with("probe013"))
+        .expect("the mounted fs appears in vfs/list");
+    assert_eq!(entry.mount_point(), mount_point);
+
+    let stats = block_on(client.vfs_stats(entry.fs())).expect("vfs/stats on real rcd");
+    assert_eq!(
+        stats.cache_mode(),
+        VfsCacheMode::Off,
+        "a default mount reports its cache honestly"
+    );
+    assert!(stats.disk_cache_path().is_none());
+
+    let usage = block_on(client.disk_usage(&root)).expect("core/du on a real path");
+    assert!(usage.total() > 0, "the filesystem has a size");
+    assert!(usage.available() <= usage.total());
+
+    block_on(client.unmount_remote(&mount_point)).expect("unmount on real rcd");
+}

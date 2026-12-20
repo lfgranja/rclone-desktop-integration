@@ -16,15 +16,16 @@ pub use error::{
 };
 pub use model::{
     verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CopyOutcome,
-    CredentialRef, ManagedPath, MenuActionItem, MenuVerb, MountEntry, OverlayCapabilities,
-    OverlayDecision, OverlaySupport, PathCandidate, PathStatus, Preference, RcConfig, RemoteConfig,
-    RemoteQuota, TransferSnapshot, TransferView, WizardStatus,
+    CredentialRef, DiskState, DiskUsage, ManagedPath, MenuActionItem, MenuVerb, MountEntry,
+    OverlayCapabilities, OverlayDecision, OverlaySupport, PathCandidate, PathStatus, Preference,
+    RcConfig, RemoteConfig, RemoteQuota, TransferSnapshot, TransferView, VfsCacheMode,
+    VfsCacheState, VfsCacheStats, VfsHealth, WizardStatus,
 };
 pub use ports::{
     AuthProvider, BinaryProvisioner, DaemonSupervisor, OAuthWizard, OverlayActionBroker,
     OverlayAdapter, RcClient, StateStore, StatusSource,
 };
 pub use service::{
-    project_lifecycle, project_remote_lifecycles, OverlayDecisionService, PathClassifier,
-    RemoteLifecycle, RemoteLifecycleEntry, RemoteService,
+    assemble, plan_mounts, project_lifecycle, project_remote_lifecycles, OverlayDecisionService,
+    PathClassifier, RemoteLifecycle, RemoteLifecycleEntry, RemoteService, VfsPlanEntry,
 };

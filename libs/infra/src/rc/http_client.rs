@@ -14,9 +14,9 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use rclone_domain::{
-    CopyOutcome, ManagedPath, MountEntry, OAuthError, OAuthWizard, PathStatus, RcClient, RcConfig,
-    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
-    WizardStatus,
+    CopyOutcome, DiskUsage, ManagedPath, MountEntry, OAuthError, OAuthWizard, PathStatus, RcClient,
+    RcConfig, RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
+    VfsCacheMode, VfsCacheStats, WizardStatus,
 };
 use serde_json::Value;
 
@@ -967,6 +967,102 @@ impl RcClient for HttpRcClient {
     async fn remote_quota(&self, fs: &str) -> Result<Option<RemoteQuota>, StatusError> {
         std::future::ready(()).await;
         self.operations_about(fs)
+    }
+
+    /// Lists the VFS instances from `/vfs/list` (spec 013).
+    ///
+    /// `mountPoints` is an object keyed by fs; `vfses` is a string array. An
+    /// fs present only in `vfses` is kept with an empty mount point. A
+    /// response with neither key, or with a non-string item, is
+    /// [`StatusError::Unavailable`].
+    async fn vfs_list(&self) -> Result<Vec<MountEntry>, StatusError> {
+        std::future::ready(()).await;
+        let value = self.config_request("/vfs/list", b"{}")?;
+        let mount_points = value.get("mountPoints").and_then(Value::as_object);
+        let vfses = value.get("vfses").and_then(Value::as_array);
+        if mount_points.is_none() && vfses.is_none() {
+            return Err(StatusError::Unavailable);
+        }
+        let mut entries: Vec<MountEntry> = Vec::new();
+        if let Some(mount_points) = mount_points {
+            for (fs, mount_point) in mount_points {
+                let mount_point = mount_point.as_str().ok_or(StatusError::Unavailable)?;
+                entries.push(MountEntry::new(fs.as_str(), mount_point));
+            }
+        }
+        if let Some(vfses) = vfses {
+            for fs in vfses {
+                let fs = fs.as_str().ok_or(StatusError::Unavailable)?;
+                if !entries.iter().any(|entry| entry.fs() == fs) {
+                    entries.push(MountEntry::new(fs, ""));
+                }
+            }
+        }
+        Ok(entries)
+    }
+
+    /// Reads the VFS cache counters from `/vfs/stats` (spec 013).
+    ///
+    /// Every counter is optional on the wire and stays absent here when the
+    /// endpoint omits it; a response with neither `opt` nor `diskCache` is
+    /// [`StatusError::Unavailable`].
+    async fn vfs_stats(&self, fs: &str) -> Result<VfsCacheStats, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/vfs/stats", &body)?;
+        let opt = value.get("opt").and_then(Value::as_object);
+        let disk_cache = value.get("diskCache").and_then(Value::as_object);
+        if opt.is_none() && disk_cache.is_none() {
+            return Err(StatusError::Unavailable);
+        }
+        let metadata = value.get("metadataCache").and_then(Value::as_object);
+        let option = |key: &str| opt.and_then(|opt| opt.get(key));
+        let cached = |key: &str| disk_cache.and_then(|cache| cache.get(key));
+        let stats = VfsCacheStats::new(
+            VfsCacheMode::from_rc(option("CacheMode").and_then(Value::as_u64)),
+            cached("path").and_then(Value::as_str).map(str::to_owned),
+        )
+        .usage(
+            cached("bytesUsed").and_then(json_u64),
+            option("CacheMaxSize").and_then(json_u64),
+        )
+        .with_files(
+            cached("files").and_then(json_u64),
+            cached("erroredFiles").and_then(json_u64),
+        )
+        .uploads(
+            cached("uploadsQueued").and_then(json_u64),
+            cached("uploadsInProgress").and_then(json_u64),
+        )
+        .metadata(
+            metadata
+                .and_then(|cache| cache.get("dirs"))
+                .and_then(json_u64),
+            metadata
+                .and_then(|cache| cache.get("files"))
+                .and_then(json_u64),
+        )
+        .with_out_of_space(cached("outOfSpace").and_then(Value::as_bool));
+        Ok(stats)
+    }
+
+    /// Reads disk usage for `path` from `/core/du` (spec 013).
+    ///
+    /// A response without `info.Free`, `info.Available` or `info.Total` as an
+    /// integer is [`StatusError::Unavailable`]: no measure defaults to zero.
+    async fn disk_usage(&self, path: &str) -> Result<DiskUsage, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "dir": path }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/core/du", &body)?;
+        let info = value.get("info").ok_or(StatusError::Unavailable)?;
+        let measure = |key: &str| info.get(key).and_then(json_u64);
+        Ok(DiskUsage::new(
+            measure("Free").ok_or(StatusError::Unavailable)?,
+            measure("Available").ok_or(StatusError::Unavailable)?,
+            measure("Total").ok_or(StatusError::Unavailable)?,
+        ))
     }
 }
 

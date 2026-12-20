@@ -86,6 +86,28 @@ impl ErasedRcClient for FakeRcBridge {
         Box::pin(async move { mounts })
     }
 
+    fn vfs_list<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn vfs_stats<'a>(
+        &'a self,
+        _fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<rclone_domain::VfsCacheStats, StatusError>> + Send + 'a>>
+    {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    fn disk_usage<'a>(
+        &'a self,
+        _path: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<rclone_domain::DiskUsage, StatusError>> + Send + 'a>>
+    {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
     fn add_remote<'a>(
         &'a self,
         _config: &'a rclone_domain::RemoteConfig,

@@ -1,0 +1,120 @@
+<script lang="ts">
+  import type { DiskState, VfsCacheState, VfsHealth } from '../api/vfs_health';
+  import type { VfsHealthStore } from '../stores/vfs_health.svelte';
+
+  interface Props {
+    store: VfsHealthStore;
+  }
+
+  let { store }: Props = $props();
+
+  function formatBytes(value: number): string {
+    if (value < 1024) return `${value} B`;
+    const units = ['KiB', 'MiB', 'GiB', 'TiB'];
+    let amount = value;
+    let unit = 'B';
+    for (const next of units) {
+      if (amount < 1024) break;
+      amount /= 1024;
+      unit = next;
+    }
+    return `${amount.toFixed(1)} ${unit}`;
+  }
+
+  function cacheVerdict(cache: VfsCacheState): string {
+    switch (cache.kind) {
+      case 'off':
+        return 'sem cache em disco';
+      case 'ambiguous':
+        return 'ambíguo — mais de um VFS no mesmo fs';
+      case 'unavailable':
+        return 'indisponível';
+      case 'active':
+        return 'ativo';
+    }
+  }
+
+  function cacheUsage(entry: VfsHealth): string {
+    if (entry.cache.kind !== 'active') return '';
+    const used = entry.cache.bytesUsed;
+    if (used === undefined) return 'uso indisponível';
+    const limit = entry.cache.maxSize;
+    const amount = formatBytes(used);
+    const withLimit = limit === undefined ? amount : `${amount} de ${formatBytes(limit)}`;
+    return `${withLimit} (estimativa do cleaner)`;
+  }
+
+  function cacheDetails(entry: VfsHealth): string[] {
+    if (entry.cache.kind !== 'active') return [];
+    const details: string[] = [];
+    const { files, erroredFiles, uploadsQueued, uploadsInProgress, metadataDirs, metadataFiles } =
+      entry.cache;
+    if (files !== undefined) details.push(`${files} arquivos`);
+    if (erroredFiles !== undefined) details.push(`${erroredFiles} com erro`);
+    if (uploadsQueued !== undefined || uploadsInProgress !== undefined) {
+      details.push(`${uploadsQueued ?? 0} na fila · ${uploadsInProgress ?? 0} enviando`);
+    }
+    if (metadataDirs !== undefined || metadataFiles !== undefined) {
+      details.push(`metadados: ${metadataDirs ?? 0} dirs · ${metadataFiles ?? 0} arquivos`);
+    }
+    return details;
+  }
+
+  function diskLine(disk: DiskState): string {
+    switch (disk.kind) {
+      case 'notCached':
+        return 'sem cache em disco';
+      case 'unavailable':
+        return 'disco indisponível';
+      case 'measured':
+        return `${formatBytes(disk.free)} livres · ${formatBytes(disk.available)} disponíveis · ${formatBytes(disk.total)} no total`;
+    }
+  }
+</script>
+
+<section class="ds-panel vfs-health" aria-labelledby="vfs-health-title" data-testid="vfs-health-panel">
+  <div class="ds-panel__header">
+    <h2 class="ds-panel__title" id="vfs-health-title">Saúde do VFS</h2>
+  </div>
+  <div class="ds-panel__body flex flex-col gap-3">
+    {#if store.error !== null}
+      <p class="m-0 text-[color:var(--ds-color-danger)]" role="alert">{store.error}</p>
+    {:else if store.entries.length === 0}
+      <p class="m-0 opacity-70">Nenhum mount ativo.</p>
+    {:else}
+      <ul class="flex flex-col gap-2 m-0 p-0 list-none">
+        {#each store.entries as entry (entry.fs)}
+          <li class="border border-border rounded-md px-3 py-2 flex flex-col gap-1" data-testid="vfs-health-entry">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold break-all">{entry.fs}</span>
+              <span class="text-[length:var(--ds-text-small)] opacity-70 break-all">
+                {entry.mountPoint}
+              </span>
+            </div>
+            <span class="text-[length:var(--ds-text-small)]">
+              Cache: {cacheVerdict(entry.cache)}
+              {#if entry.cache.kind === 'active'}
+                · {cacheUsage(entry)}
+              {/if}
+            </span>
+            {#if entry.cache.kind === 'active'}
+              {#if cacheDetails(entry).length > 0}
+                <span class="text-[length:var(--ds-text-small)] opacity-70">
+                  {cacheDetails(entry).join(' · ')}
+                </span>
+              {/if}
+              {#if entry.cache.outOfSpace === true}
+                <span class="text-[length:var(--ds-text-small)] text-[color:var(--ds-color-danger)]">
+                  cache sem espaço
+                </span>
+              {/if}
+            {/if}
+            <span class="text-[length:var(--ds-text-small)] opacity-70">
+              Disco: {diskLine(entry.disk)}
+            </span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+</section>
