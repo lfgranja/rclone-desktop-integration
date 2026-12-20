@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Promoção dev → main</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 33px; margin: 8px 0 2px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .cols { display: flex; gap: 18px; margin-top: 10px; align-items: flex-start; }
+  .left { flex: 1; min-width: 0; }
+  .right { width: 520px; flex: none; }
+  .themes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .theme { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+  .theme h2 { font-size: 12px; margin: 0 0 3px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .theme p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .theme code { color: var(--text); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; }
+  .shot { background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .cap { color: var(--muted); font-size: 10.5px; margin: 6px 4px 2px; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .flow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .step { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 7px 14px; font-size: 12.5px; }
+  .step b { color: var(--accent); }
+  .step.human { border-color: var(--orange); }
+  .step.human b { color: var(--orange); }
+  .arrow { color: var(--orange); font-size: 18px; font-weight: 700; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .chip { border-radius: 999px; padding: 2px 10px; font-size: 11.5px; font-weight: 700; }
+  .c-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .c-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .c-info { background: rgba(0,119,182,.18); color: var(--accent); }
+  .foot { margin-top: 10px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 8px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · promoção dev → main · 2026-12-20</span>
+</header>
+
+<h1>42 commits promovidos: o que o funil decidiu e o que foi implementado</h1>
+<p class="sub">PR <b>#732</b> · <code>dev 99fe250 → main</code> · merge em <b>main</b> é do SWE e dispara o deploy</p>
+
+<div class="cols">
+  <div class="left">
+    <div class="themes">
+      <div class="theme">
+        <h2>Funil de assess completo</h2>
+        <p>10 ideias com intake → research → problem → concept → decision, em 3 ondas (#727–#729), mais a varredura de funcionalidades em 3 eixos.</p>
+      </div>
+      <div class="theme">
+        <h2>Sonda ao vivo do fork pinado</h2>
+        <p>98 métodos RC, todos os 34 relevantes presentes, <code>vfsOpt</code> FieldName aplicado, <code>core/du</code>/<code>core/bwlimit</code> reais, schema 69/972 (#730).</p>
+      </div>
+      <div class="theme">
+        <h2>Spec 013 vfs-health implementado</h2>
+        <p>Painel read-only por mount com honestidade por construção: proptest no domínio, 8 contratos HTTP, comando Tauri, validador TS, store e painel (#731).</p>
+      </div>
+      <div class="theme">
+        <h2>Validações de plataforma</h2>
+        <p>Dolphin real (menu, list view pela UI, tema alternativo), janela Tauri sob Xvfb com input XTest, escrita SAF Android em nuvem real.</p>
+      </div>
+      <div class="theme">
+        <h2>Correções de UI</h2>
+        <p>Setup no rail estreito (#697), shell cabe na janela com scroll por coluna (#714), segundo pedido de fechamento sempre fecha (#716).</p>
+      </div>
+      <div class="theme">
+        <h2>Fronteira</h2>
+        <p><code>main</code> é ancestral de <code>dev</code>: nada de <code>main</code> fica de fora. Nenhuma migração de dados entra na promoção.</p>
+      </div>
+    </div>
+
+    <div class="flow">
+      <span class="step"><b>dev</b> 99fe250</span>
+      <span class="arrow">→</span>
+      <span class="step"><b>PR #732</b> CI verde</span>
+      <span class="arrow">→</span>
+      <span class="step human"><b>SWE</b> decide versão e mescla</span>
+      <span class="arrow">→</span>
+      <span class="step"><b>main</b> → deploy</span>
+    </div>
+    <div class="chips">
+      <span class="chip c-ok">CI do #732: 7 checks verdes · CLEAN</span>
+      <span class="chip c-ok">main ancestral de dev [EV]</span>
+      <span class="chip c-ok">verify.sh PASS local [EV]</span>
+      <span class="chip c-warn">versão: 0.0.16-alpha já tagueada</span>
+      <span class="chip c-info">[NV] UI de status por arquivo no Android</span>
+    </div>
+  </div>
+
+  <div class="right">
+    <figure class="shot">
+      <img src="assets/01-real-window.png" alt="Janela real do app em desenvolvimento sob Xvfb mostrando o painel Saúde do VFS com um mount local, cache ativo, contadores e disco do daemon">
+      <figcaption class="cap">app real · Xvfb · fork pinado · mount local com cache (spec 013)</figcaption>
+    </figure>
+  </div>
+</div>
+
+<div class="foot">
+  <b>O que resta ao SWE:</b> decidir o bump de versão antes do merge (<code>dev</code> e <code>main</code> estão em <code>0.0.16-alpha</code>, tag já publicada; <code>release.yml</code> tageia a partir de <code>tauri.conf.json</code>) e mesclar o #732 em <code>main</code>.
+</div>
+</body>
+</html>
