@@ -42,6 +42,27 @@ describe('validateVfsHealth', () => {
     ).toThrow('invalid vfs health payload');
   });
 
+  it('rejects contradictory cross-field combinations', () => {
+    // An active cache can never be in off mode...
+    expect(() =>
+      validateVfsHealth({ ...ACTIVE, cache: { ...ACTIVE.cache, cacheMode: 'off' } }),
+    ).toThrow('invalid vfs health payload');
+    // ...and a measured disk only exists for an active cache with a path.
+    expect(() =>
+      validateVfsHealth({
+        ...ACTIVE,
+        cache: { kind: 'off' },
+        disk: { kind: 'measured', free: 1, available: 2, total: 3 },
+      }),
+    ).toThrow('invalid vfs health payload');
+    expect(() =>
+      validateVfsHealth({
+        ...ACTIVE,
+        cache: { kind: 'active', cacheMode: 'writes' },
+      }),
+    ).toThrow('invalid vfs health payload');
+  });
+
   it('rejects unknown kinds', () => {
     expect(() => validateVfsHealth({ ...ACTIVE, cache: { kind: 'guessed' } })).toThrow(
       'invalid vfs health payload',

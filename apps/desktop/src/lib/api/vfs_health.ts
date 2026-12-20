@@ -125,11 +125,23 @@ export function validateVfsHealth(value: unknown): VfsHealth {
   if (typeof value.fs !== 'string' || typeof value.mountPoint !== 'string') {
     throw new Error('invalid vfs health payload');
   }
+  const cache = validateCache(value.cache);
+  const disk = validateDisk(value.disk);
+  // Cross-field honesty: the backend never produces these combinations, so
+  // an untrusted payload carrying them is rejected rather than presented.
+  if (cache.kind === 'active' && cache.cacheMode === 'off') {
+    throw new Error('invalid vfs health payload');
+  }
+  if (disk.kind === 'measured') {
+    if (cache.kind !== 'active' || cache.diskCachePath === undefined) {
+      throw new Error('invalid vfs health payload');
+    }
+  }
   return {
     fs: value.fs,
     mountPoint: value.mountPoint,
-    cache: validateCache(value.cache),
-    disk: validateDisk(value.disk),
+    cache,
+    disk,
   };
 }
 

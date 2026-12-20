@@ -51,12 +51,15 @@
       entry.cache;
     if (files !== undefined) details.push(`${files} arquivos`);
     if (erroredFiles !== undefined) details.push(`${erroredFiles} com erro`);
-    if (uploadsQueued !== undefined || uploadsInProgress !== undefined) {
-      details.push(`${uploadsQueued ?? 0} na fila · ${uploadsInProgress ?? 0} enviando`);
-    }
-    if (metadataDirs !== undefined || metadataFiles !== undefined) {
-      details.push(`metadados: ${metadataDirs ?? 0} dirs · ${metadataFiles ?? 0} arquivos`);
-    }
+    // Absent counters stay absent: never render a zero the daemon did not send.
+    const uploads: string[] = [];
+    if (uploadsQueued !== undefined) uploads.push(`${uploadsQueued} na fila`);
+    if (uploadsInProgress !== undefined) uploads.push(`${uploadsInProgress} enviando`);
+    if (uploads.length > 0) details.push(uploads.join(' · '));
+    const metadata: string[] = [];
+    if (metadataDirs !== undefined) metadata.push(`${metadataDirs} dirs`);
+    if (metadataFiles !== undefined) metadata.push(`${metadataFiles} arquivos`);
+    if (metadata.length > 0) details.push(`metadados: ${metadata.join(' · ')}`);
     return details;
   }
 

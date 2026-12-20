@@ -13,11 +13,11 @@
 
 ## Fase 2 — Infra (adapter RC)
 
-- [x] T006 Implementar `vfs_list` em `HttpRcClient` com parse defensivo de `mountPoints`/`vfses`. ([EV 2026-12-20: http_vfs_health.rs 9 testes verdes])
-- [x] T007 Implementar `vfs_stats(fs)` em `HttpRcClient` (opt, diskCache, metadataCache; ausências degradam). ([EV 2026-12-20: http_vfs_health.rs 9 testes verdes])
-- [x] T008 Implementar `disk_usage(path)` em `HttpRcClient` via `core/du`. ([EV 2026-12-20: http_vfs_health.rs 9 testes verdes])
-- [x] T009 Implementar os três métodos no fake (`libs/infra/src/fake.rs`). ([EV 2026-12-20: nextest 206 passaram])
-- [x] T010 Testes de contrato/fixture para os três endpoints (payload real do fork + payload degradado). ([EV 2026-12-20: 9 contratos HTTP, nextest 206 passaram])
+- [x] T006 Implementar `vfs_list` em `HttpRcClient` com parse defensivo de `mountPoints`/`vfses`. ([EV 2026-12-20: http_vfs_health.rs 8 testes verdes])
+- [x] T007 Implementar `vfs_stats(fs)` em `HttpRcClient` (opt, diskCache, metadataCache; ausências degradam). ([EV 2026-12-20: http_vfs_health.rs 8 testes verdes])
+- [x] T008 Implementar `disk_usage(path)` em `HttpRcClient` via `core/du`. ([EV 2026-12-20: http_vfs_health.rs 8 testes verdes])
+- [x] T009 Implementar os três métodos no `InMemoryRcClient` (`libs/infra/src/rc/client.rs`). ([EV 2026-12-20: nextest 206 passaram])
+- [x] T010 Testes de contrato/fixture para os três endpoints (payload real do fork + payload degradado). ([EV 2026-12-20: 8 contratos HTTP, nextest 206 passaram])
 
 ## Fase 3 — Ponte Tauri
 

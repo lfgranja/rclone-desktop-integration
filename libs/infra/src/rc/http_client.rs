@@ -1021,7 +1021,10 @@ impl RcClient for HttpRcClient {
         let cached = |key: &str| disk_cache.and_then(|cache| cache.get(key));
         let stats = VfsCacheStats::new(
             VfsCacheMode::from_rc(option("CacheMode").and_then(Value::as_u64)),
-            cached("path").and_then(Value::as_str).map(str::to_owned),
+            cached("path")
+                .and_then(Value::as_str)
+                .filter(|path| !path.is_empty())
+                .map(str::to_owned),
         )
         .usage(
             cached("bytesUsed").and_then(json_u64),

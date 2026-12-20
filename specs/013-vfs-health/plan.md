@@ -50,7 +50,7 @@ libs/domain/
   src/service/mod.rs
 libs/infra/
   src/rc/http_client.rs            # implementa vfs/list, vfs/stats, core/du
-  src/fake.rs                      # fake implementa os novos métodos
+  src/rc/client.rs                 # InMemoryRcClient implementa os novos métodos
 tests/                             # contrato raiz (fixtures RC)
 apps/desktop/src-tauri/src/
   commands/vfs_health.rs           # comando query_vfs_health + DTO

@@ -1476,7 +1476,17 @@ impl VfsHealth {
                     let disk = match (stats.disk_cache_path(), disk) {
                         (Some(_), Some(usage)) => DiskState::Measured(usage),
                         (Some(_), None) => DiskState::Unavailable,
-                        (None, _) => DiskState::NotCached,
+                        // No reported path: a mode that can use a disk cache
+                        // (or an unknown one) must not claim there is none.
+                        (None, _) => {
+                            if stats.cache_mode() == VfsCacheMode::Unknown
+                                || stats.cache_mode().may_use_disk()
+                            {
+                                DiskState::Unavailable
+                            } else {
+                                DiskState::NotCached
+                            }
+                        }
                     };
                     (VfsCacheState::Active(stats), disk)
                 }

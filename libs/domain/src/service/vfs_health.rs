@@ -215,3 +215,32 @@ mod tests {
         assert_eq!(health[0].disk(), DiskState::Unavailable);
     }
 }
+
+#[cfg(test)]
+mod honesty_tests {
+    use std::collections::BTreeMap;
+
+    use super::*;
+    use crate::model::{DiskState, VfsCacheMode, VfsCacheStats};
+
+    #[test]
+    fn a_disk_capable_mode_without_path_never_claims_no_disk_cache() {
+        let plan = plan_mounts(&[MountEntry::new("gdrive:", "/mnt/g")], &[]);
+
+        let mut writes = BTreeMap::new();
+        writes.insert(
+            "gdrive:".to_owned(),
+            VfsCacheStats::new(VfsCacheMode::Writes, None),
+        );
+        let health = assemble(&plan, &writes, &BTreeMap::new());
+        assert_eq!(health[0].disk(), DiskState::Unavailable);
+
+        let mut minimal = BTreeMap::new();
+        minimal.insert(
+            "gdrive:".to_owned(),
+            VfsCacheStats::new(VfsCacheMode::Minimal, None),
+        );
+        let health = assemble(&plan, &minimal, &BTreeMap::new());
+        assert_eq!(health[0].disk(), DiskState::NotCached);
+    }
+}
