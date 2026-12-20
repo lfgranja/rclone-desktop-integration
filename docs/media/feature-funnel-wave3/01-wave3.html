@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Funil de assess · onda 3</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 36px 56px 20px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 34px; margin: 16px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px 16px; margin-top: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; }
+  .card h2 { font-size: 15px; margin: 0 0 2px; display: flex; align-items: center; gap: 8px; }
+  .n { display: inline-flex; min-width: 24px; height: 22px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 11px; }
+  .verdict { display: inline-block; margin: 3px 0 6px; padding: 1px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: rgba(247,127,0,.14); color: var(--orange); }
+  .card p { margin: 0 0 4px; font-size: 11px; line-height: 1.4; color: var(--muted); }
+  .card p b { color: var(--text); }
+  .stages { display: flex; gap: 4px; margin-top: 6px; }
+  .st { font-size: 9px; padding: 0 6px; border-radius: 999px; border: 1px solid rgba(16,185,129,.5); color: var(--ok); }
+  .foot { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 9px 16px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · funil de assess · onda 3 · 2026-12-20</span>
+</header>
+
+<h1>Funil de assess · onda 3</h1>
+<p class="sub">4 ideias completas (<b>intake → research → problem → concept → decide</b>) · fecha as <b>10/10</b> da umbrella · nenhuma etapa pulada</p>
+
+<div class="grid">
+  <section class="card">
+    <h2><span class="n">7</span> remote-operations</h2>
+    <span class="verdict">GO · condicional (fases B→C→D)</span>
+    <p><b>O que é:</b> navegar o remote sem mount e executar CRUD/copy/sync como job, com preview e dupla confirmação.</p>
+    <p><b>Evidência:</b> endpoints RC completos; <code>sync/sync</code> apaga no destino; o RC equivale a shell access; advisories críticas do RC exigem base do fork ≥ 1.74.3 <code>[NV]</code>.</p>
+    <div class="stages"><span class="st">intake</span><span class="st">research</span><span class="st">problem</span><span class="st">concept</span><span class="st">decide</span></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">8</span> file-tools</h2>
+    <span class="verdict">GO · condicional (trio read-only)</span>
+    <p><b>O que é:</b> <code>size</code>, <code>hashsum</code> e <code>check</code> como ferramentas com relatório honesto.</p>
+    <p><b>Evidência:</b> <code>_async</code> é obrigatório (timeout de 5 s deixa job órfão); relatório expira em 60 s; <code>copyurl</code> é SSRF sem teto → defer/kill.</p>
+    <div class="stages"><span class="st">intake</span><span class="st">research</span><span class="st">problem</span><span class="st">concept</span><span class="st">decide</span></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">9</span> rc-capabilities</h2>
+    <span class="verdict">GO · condicional (A → B)</span>
+    <p><b>O que é:</b> matriz tri-estado do que o daemon (<code>rc/list</code>) e o backend (<code>fsinfo</code>) suportam, para esconder/desabilitar com motivo.</p>
+    <p><b>Evidência:</b> o parser do app procura <code>features</code> minúsculo e o daemon 1.76.1 devolve <code>Features</code> → lê <code>false</code> e esconde ações suportadas (bug real no parser; o shape do fork segue <code>[NV]</code>).</p>
+    <div class="stages"><span class="st">intake</span><span class="st">research</span><span class="st">problem</span><span class="st">concept</span><span class="st">decide</span></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="n">10</span> bwlimit</h2>
+    <span class="verdict">GO · condicional (C → A, runtime-only)</span>
+    <p><b>O que é:</b> ver/ajustar o limite de banda global do daemon (<code>core/bwlimit</code>), com escopo rotulado.</p>
+    <p><b>Evidência:</b> sonda local completa; limite é global, formato <code>UP:DOWN</code> B/s binário, retorno canônico lossy; persistência exigiria ADR 0008 → defer.</p>
+    <div class="stages"><span class="st">intake</span><span class="st">research</span><span class="st">problem</span><span class="st">concept</span><span class="st">decide</span></div>
+  </section>
+</div>
+
+<div class="foot">
+  <b>Umbrella completa:</b> 10/10 ideias com funil (ondas 1–3 em PRs próprios) e todas com veredito <code>go</code> condicional. <b>Condição comum:</b> sonda ao vivo do fork pinado. <b>Nenhum</b> <code>[NV]</code> promovido. <b>Evidência:</b> <code>.specify/assessments/{remote-operations,file-tools,rc-capabilities,bwlimit}/</code>.
+</div>
+</body>
+</html>
