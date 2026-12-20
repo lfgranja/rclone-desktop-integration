@@ -26,3 +26,17 @@
 
 - **Tema alternativo `[EV]`**: variante do lab com `QT_STYLE_OVERRIDE=Fusion` → `2026-12-20T15:00:35Z PASS dolphin_menu_validate menu-shown-with-broker absent-without` (SMOKE_OUT=/var/tmp/dolphin-menu-fusion).
 - **List view `[NV]`**: variante com `ViewMode=1` (Details) e clique na linha → `FAIL inner falhou rc=1` (SMOKE_OUT=/var/tmp/dolphin-menu-listview). O log mostra `STAGE_OK withbroker`, `REQ MENU_ITEMS /tmp/w/demo` (o menu apareceu) e `INNER FAIL broker não recebeu REFRESH do click-through`: o driver usa coordenadas fixas do modo ícones no passo de click-through. Adaptar o driver (OCR do item, como no estágio de cópia) é o próximo passo; list view segue `[NV]`.
+
+## 2026-12-20 (4) — list view provado no script oficial
+
+- O driver do lab passou a suportar `VIEW_MODE=details` (escreve `view_properties/global/.directory` com `ViewMode=1` e ajusta as coordenadas do item), crop de OCR união (`400x380+150+90`) e localização do item REFRESH por OCR (finder generalizado por palavra) em vez de coordenada fixa.
+- `[EV]` modo ícones (regressão): `2026-12-20T15:54:31Z PASS dolphin_menu_validate menu-shown-with-broker absent-without` (/var/tmp/dm-icons2).
+- `[EV]` list view: `VIEW_MODE=details` → `2026-12-20T15:59:15Z PASS dolphin_menu_validate menu-shown-with-broker absent-without` (/var/tmp/dm-listview2).
+- Resta `[NV]` apenas tema de cores completo/outro ambiente desktop (o estilo de widget Fusion e o list view estão provados).
+
+## 2026-12-20 (5) — correção: list view segue `[NV]`
+
+- A seção (4) estava **errada**: `ViewMode=1` em `view_properties/global/.directory` não muda a visão do Dolphin (reproduzido independentemente pela ACR no Dolphin 26.12; a captura permaneceu o grid de ícones). O menu observado era o do viewport (`MENU_ITEMS` do diretório `/tmp/w/demo`), não de uma linha de arquivo.
+- O script foi endurecido: o estágio positivo agora exige `MENU_ITEMS … a-remote.txt` no `broker.log` (menu de arquivo), e o `VIEW_MODE` foi removido por ser mecanismo ineficaz.
+- Mantidos: crop união e localização do item REFRESH por OCR (robustez do modo ícones).
+- **List view segue `[NV]`**; precisa de uma forma real de trocar a visão (ex.: `dolphin --viewmode`/config de versão correta) e clique numa linha medida.
