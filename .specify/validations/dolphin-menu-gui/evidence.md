@@ -33,3 +33,10 @@
 - `[EV]` modo ícones (regressão): `2026-12-20T15:54:31Z PASS dolphin_menu_validate menu-shown-with-broker absent-without` (/var/tmp/dm-icons2).
 - `[EV]` list view: `VIEW_MODE=details` → `2026-12-20T15:59:15Z PASS dolphin_menu_validate menu-shown-with-broker absent-without` (/var/tmp/dm-listview2).
 - Resta `[NV]` apenas tema de cores completo/outro ambiente desktop (o estilo de widget Fusion e o list view estão provados).
+
+## 2026-12-20 (5) — correção: list view segue `[NV]`
+
+- A seção (4) estava **errada**: `ViewMode=1` em `view_properties/global/.directory` não muda a visão do Dolphin (reproduzido independentemente pela ACR no Dolphin 26.12; a captura permaneceu o grid de ícones). O menu observado era o do viewport (`MENU_ITEMS` do diretório `/tmp/w/demo`), não de uma linha de arquivo.
+- O script foi endurecido: o estágio positivo agora exige `MENU_ITEMS … a-remote.txt` no `broker.log` (menu de arquivo), e o `VIEW_MODE` foi removido por ser mecanismo ineficaz.
+- Mantidos: crop união e localização do item REFRESH por OCR (robustez do modo ícones).
+- **List view segue `[NV]`**; precisa de uma forma real de trocar a visão (ex.: `dolphin --viewmode`/config de versão correta) e clique numa linha medida.
