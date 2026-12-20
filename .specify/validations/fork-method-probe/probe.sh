@@ -29,8 +29,11 @@ want = ["vfs/stats","vfs/queue","vfs/queue-set-expiry","vfs/list","vfs/forget","
         "sync/copy","sync/sync","sync/move","job/status","job/stop","job/list","mount/types","mount/unmountall",
         "rc/list","operations/fsinfo","operations/copyurl","operations/cleanup"]
 print("total", len(cmds))
+missing = [w for w in want if w not in cmds]
 for w in want:
     print(("OK  " if w in cmds else "MISS"), w)
+if missing:
+    sys.exit(1)
 PY
 
 C $RC/config/create -d '{"name":"probe","type":"local","parameters":{}}' >/dev/null
@@ -55,8 +58,8 @@ C $RC/core/bwlimit -d '{"rate":"off"}' >/dev/null
 echo '== config/providers =='
 C $RC/config/providers -d '{}' | python3 -c 'import json,sys; p=json.load(sys.stdin)["providers"]; print("providers", len(p), "options", sum(len(x["Options"]) for x in p))'
 echo '== options/info blocks=vfs,mount =='
-C $RC/options/info -d '{"blocks":"vfs,mount"}' | python3 -c 'import json,sys; d=json.load(sys.stdin); print({k: len(v["Options"]) for k, v in d.items()})'
+C $RC/options/info -d '{"blocks":"vfs,mount"}' | python3 -c 'import json,sys; d=json.load(sys.stdin); print({k: len(v) for k, v in d.items()})'
 echo '== operations/fsinfo (probe:) =='
-C $RC/operations/fsinfo -d '{"fs":"probe:"}' | head -c 300; echo
+C $RC/operations/fsinfo -d '{"fs":"probe:"}' | python3 -c 'import json,sys; d=json.load(sys.stdin); f=d.get("Features", d.get("features", {})); print("top:", sorted(d.keys())); print("Features keys:", len(f), "true:", sum(1 for v in f.values() if v))'
 echo '== unmount =='
 C $RC/mount/unmount -d "{\"mountPoint\":\"$BASE/mnt\"}"

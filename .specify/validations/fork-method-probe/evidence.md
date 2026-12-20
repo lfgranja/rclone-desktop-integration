@@ -15,10 +15,10 @@
 - **`core/bwlimit`**: consulta → `rate: "off"`, todos `-1`; aplicado `1M:100k` → `rate: "1Mi:100Ki"`, `bytesPerSecondTx: 1048576`, `bytesPerSecondRx: 102400`.
 - **`config/providers`**: **69 providers, 972 options** no fork (upstream 1.76.1: 71/1007) → o schema do fork difere do upstream; sempre ler em runtime.
 - **`options/info blocks=vfs,mount`**: `{ "mount": 22 opções, "vfs": 33 }`, cada opção com `Name`, `FieldName`, `Type`, `Default`, `Advanced`, `Sensitive`, `IsPassword`, `Hide`, etc.
-- **`operations/fsinfo fs=/tmp`**: topo `Features`, `Hashes`, `MetadataInfo`, `Name`, `Precision`, `Root`, `String`; **`Features` capitalizado** com 52 chaves, 21 true → o bug de casing do parser do app (`http_client.rs` procura `features`) se aplica ao daemon servido.
+- **`operations/fsinfo fs=probe:`**: topo `Features`, `Hashes`, `MetadataInfo`, `Name`, `Precision`, `Root`, `String`; **`Features` capitalizado** com 52 chaves, 21 true → o bug de casing do parser do app (`http_client.rs` procura `features`) se aplica ao daemon servido.
 
 ## Limites
 
 - Um mount local; nenhum backend de nuvem nesta sonda (a escrita em nuvem foi provada em outra evidência).
 - O `vfs/file-status` (método do fork) não foi exercitado aqui; já tem evidência própria.
-- Nada foi escrito no sistema além do mount temporário em `/var/tmp` (desmontado).
+- Escrita confinada a `/var/tmp` e ao cache VFS do rclone em `~/.cache/rclone` (criado pelo mount temporário, desmontado ao final).
