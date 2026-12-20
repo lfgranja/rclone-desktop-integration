@@ -41,7 +41,7 @@ Bloqueio rígido é falso gate (não vê writers abertos, não vê nada com cach
 
 ## URL Trust Policy
 
-Fontes públicas `https` (rclone.org, github.com, forum.rclone.org) sob pergunta de eixo registrada → allowlist por classe; nenhuma recusada.
+Fontes públicas `https` (rclone.org, github.com, forum.rclone.org) sob pergunta de eixo registrada → classe pública permitida sob o pedido do operador (branch `confirmed-by-user`, intake); nenhuma recusada.
 
 ## Fontes
 

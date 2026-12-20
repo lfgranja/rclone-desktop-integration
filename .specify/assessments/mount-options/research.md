@@ -41,7 +41,7 @@ Pulado (produto interno).
 
 ## URL Trust Policy
 
-Fontes públicas `https` (rclone.org, github.com) + sondas locais → allowlist por classe; nenhuma recusada.
+Fontes públicas `https` (rclone.org, github.com) + sondas locais → classe pública permitida sob o pedido do operador (branch `confirmed-by-user`, intake); nenhuma recusada.
 
 ## Fontes
 

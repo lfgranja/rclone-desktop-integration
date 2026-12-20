@@ -6,7 +6,7 @@
 - **Go scope**: conditional
 - **Conditions**:
   1. Sonda do fork confirma `options/info blocks=vfs,mount` com os mesmos nomes (falhou ⇒ escalar).
-  2. Validação no cliente obrigatória (o rclone ignora chaves desconhecidas em bloco aninhado).
+  2. Validação no cliente obrigatória (o rclone ignora chaves desconhecidas em bloco aninhado) e a forma certa por canal: **FieldName Go no aninhado**, **Name de CLI no flat** - usar o Name no `vfsOpt`/`mountOpt` é silenciosamente ignorado (provado ao vivo).
   3. Guarda-corpos: `allow-other` só com fuse.conf; `read-only` explicado; cache-mode com limites sugeridos.
   4. Passthrough cru, `daemon*` e `debug_fuse` nunca expostos.
 - **Artifacts reviewed**: intake.md · research.md · problem.md · concept.md

@@ -6,7 +6,7 @@
 
 ## Resposta decisória
 
-`go` para um painel **read-only por mount** de saúde do cache: `vfs/stats` existe na base pinada (fork), `core/du` e `mount/listmounts` existem no RC padrão, os três são `NoAuth`, e o app já é dono do daemon `rcd` onde os mounts são criados. `defer` para atribuição por mount quando houver **mais de um VFS para o mesmo fs** (o RC não endereça nenhum dos dois) e para números em tempo real (`bytesUsed` defasa). `kill` para usar `outOfSpace` como alarme de disco cheio ou `bytesUsed` como uso real de disco.
+`go` para um painel **read-only por mount** de saúde do cache: `vfs/stats` existe no upstream v1.76 (a árvore do fork também o tem, mas o **binário pinado é `[NV]` até sonda ao vivo**), `core/du` e `mount/listmounts` existem no RC padrão, os três são `NoAuth`, e o app já é dono do daemon `rcd` onde os mounts são criados. `defer` para atribuição por mount quando houver **mais de um VFS para o mesmo fs** (o RC não endereça nenhum dos dois) e para números em tempo real (`bytesUsed` defasa). `kill` para usar `outOfSpace` como alarme de disco cheio ou `bytesUsed` como uso real de disco.
 
 ## (1) JSON do `vfs/stats` `[EV]` (v1.76.1 ao vivo; mesmos campos no v1.76.0)
 
@@ -15,7 +15,8 @@
   "fs": "/path/remote:path",          // fs.ConfigString - mesma string de mount/listmounts
   "inUse": 1,                        // refcount do VFS
   "metadataCache": { "dirs": 1, "files": 0 },
-  "opt": { "CacheMode": 2, "CacheMaxSize": 1073741824, "CacheMinFreeSpace": -1,
+  "opt": { "CacheMode": 2, "CacheMaxSize": 1073741824, /* valor de EXEMPLO com --vfs-cache-max-size=1G; default = -1 (sem limite) */
+           "CacheMinFreeSpace": -1,
            "CacheMaxAge": 3600000000000, "CachePollInterval": 60000000000,
            "WriteBack": 5000000000, "WriteWait": 1000000000 /* ... demais Options */ },
   "diskCache": {                     // SÓ existe se CacheMode > off
@@ -85,5 +86,5 @@ Armadilhas medidas:
 | 8779 | Issue #8779 — status de cache por arquivo via RC | https://github.com/rclone/rclone/issues/8779 |
 | 1909 | Issue #1909 — flush do cache VFS na saída | https://github.com/rclone/rclone/issues/1909 |
 | fork | Fork MDMV (vfs/stats presente em `vfs/rc.go`) | https://github.com/lfgranja/rclone |
-| repo | Repo local (somente leitura) | /home/luis/development/MDMV/projetos/rclone-desktop-integration |
+| repo | Repo local (somente leitura; raiz do checkout) | `.` |
 | live | Execução local própria (`rclone rcd` + `rclone rc`, v1.76.1, 2026-12-20) | ambiente local |

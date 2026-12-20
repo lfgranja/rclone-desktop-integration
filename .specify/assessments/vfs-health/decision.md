@@ -15,7 +15,7 @@
 | Criterion | Rating | Justification |
 |-----------|--------|---------------|
 | Problem validity | strong | Dor #1/#3 alta e repetida; nenhum concorrente resolve. |
-| Evidence strength | strong | JSON exato, código v1.76.0 e execução local v1.76.1; fork `[NV]` só na superfície. |
+| Evidence strength | strong | JSON exato, código v1.76.0 e execução local v1.76.1; a superfície do binário fork pinado é `[NV]` e é a condição 1 (o binário é o runtime real, não um detalhe periférico). |
 | Value vs. inaction | strong | Diagnóstico de incidentes caros (disco cheio, mount preso). |
 | Feasibility / appetite | strong | Read-only sobre endpoints existentes; sem novo estado. |
 | Strategic fit | strong | É o diferencial "estado do VFS visível" do produto. |

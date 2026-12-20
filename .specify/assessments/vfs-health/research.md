@@ -41,7 +41,7 @@ Números em tempo real não são confiáveis; atribuição por mount é ambígua
 
 ## URL Trust Policy
 
-Fontes públicas `https` (rclone.org, github.com, forum.rclone.org) sob pergunta de eixo registrada → allowlist por classe; nenhuma recusada; nenhum redirect seguido por conta própria.
+Fontes públicas `https` (rclone.org, github.com, forum.rclone.org) sob pergunta de eixo registrada → classe pública permitida sob o pedido do operador (branch `confirmed-by-user`, intake); nenhuma recusada; nenhum redirect seguido por conta própria.
 
 ## Fontes
 

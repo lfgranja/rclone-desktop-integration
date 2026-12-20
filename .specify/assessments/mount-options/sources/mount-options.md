@@ -20,6 +20,8 @@
 
 Parâmetros: `fs`, `mountPoint` (obrigatórios), `mountType` (`mount|cmount|mount2`), `_config`/`_filter`; opções em `vfsOpt`/`mountOpt` aninhados ou flat (aninhado tem precedência) [1].
 
+**Regra provada ao vivo (crítica):** no bloco **aninhado** (`vfsOpt`/`mountOpt`) valem os **FieldName Go** (`CacheMode`, `AllowOther`); no formulário **flat** valem os **Name** de CLI (`vfs_cache_mode`). Usar o Name no aninhado é **silenciosamente ignorado** (`vfsOpt:{"vfs_cache_mode":"writes"}` não aplica; `{"CacheMode":"writes"}` aplica com `diskCache` aparecendo). Reciprocamente, flat `CacheMode` é rejeitado como parâmetro desconhecido [4].
+
 `mountOpt` (v1.76.1, 22 opções): `allow_idmap`, `allow_non_empty`, `allow_other`, `allow_root`, `async_read`, `attr_timeout`, `daemon`, `daemon_timeout`, `daemon_wait`, `debug_fuse`, `default_permissions`, `devname`, `direct_io`, `fuse_flag`, `max_read_ahead`, `mount_case_insensitive`, `network_mode`, `noappledouble`, `noapplexattr`, `option`, `volname`.
 
 `vfsOpt` (33 opções): `no_modtime`, `no_checksum`, `no_seek`, `dir_cache_time`, `vfs_refresh`, `poll_interval`, `read_only`, `vfs_links`, `vfs_cache_mode` (off|minimal|writes|full), `vfs_cache_poll_interval`, `vfs_cache_max_age`, `vfs_cache_max_size` (-1 = off), `vfs_cache_min_free_space`, `vfs_read_chunk_size`, `vfs_read_chunk_size_limit`, `vfs_read_chunk_streams`, `dir_perms`, `file_perms`, `link_perms`, `vfs_case_insensitive`, `vfs_block_norm_dupes`, `vfs_write_wait`, `vfs_read_wait`, `vfs_write_back`, `vfs_read_ahead`, `vfs_used_is_size`, `vfs_fast_fingerprint`, `vfs_disk_space_total_size`, `umask`, `uid`, `gid`, `vfs_handle_caching`, `vfs_metadata_extension`.
