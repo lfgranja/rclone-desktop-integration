@@ -22,5 +22,5 @@ Oferecer utilitários pontuais sobre remotes - verificar integridade entre dois 
 
 - [NEEDS CLARIFICATION: cada ferramenta roda síncrona ou como job assíncrono?]
 - [NEEDS CLARIFICATION: onde exibir o relatório (painel, modal)?]
-- [NEEDS CLAIM: operations/check compara dois caminhos - a UI pede dois paths?]
+- [NEEDS CLARIFICATION: operations/check compara dois caminhos - a UI pede dois paths?]
 - [NEEDS CLARIFICATION: copyurl aceita qualquer URL https pública? há limite de tamanho?]

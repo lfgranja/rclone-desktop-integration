@@ -65,7 +65,7 @@
     <h2><span class="n">9</span> rc-capabilities</h2>
     <span class="verdict">GO · condicional (A → B)</span>
     <p><b>O que é:</b> matriz tri-estado do que o daemon (<code>rc/list</code>) e o backend (<code>fsinfo</code>) suportam, para esconder/desabilitar com motivo.</p>
-    <p><b>Evidência:</b> o parser do app procura <code>features</code> minúsculo e o daemon devolve <code>Features</code> → lê <code>false</code> e esconde ações suportadas (bug real).</p>
+    <p><b>Evidência:</b> o parser do app procura <code>features</code> minúsculo e o daemon 1.76.1 devolve <code>Features</code> → lê <code>false</code> e esconde ações suportadas (bug real no parser; o shape do fork segue <code>[NV]</code>).</p>
     <div class="stages"><span class="st">intake</span><span class="st">research</span><span class="st">problem</span><span class="st">concept</span><span class="st">decide</span></div>
   </section>
 
