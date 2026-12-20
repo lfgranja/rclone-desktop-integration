@@ -38,6 +38,7 @@ use commands::setup::{
     stop_daemon_started_this_session,
 };
 use commands::status::{discover_paths, query_status};
+use commands::vfs_health::query_vfs_health;
 use state::{
     block_on_poll, block_on_poll_for, refresh_republisher, AppState, ErasedRcClient,
     ErasedStatusSource, UnavailableStatusSource,
@@ -276,6 +277,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             list_transfers,
             stop_transfer,
             remote_quota,
+            query_vfs_health,
             setup_diagnostics,
             setup_generate_credential,
             setup_provision_binary,

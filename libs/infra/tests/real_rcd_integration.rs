@@ -162,6 +162,15 @@ fn start_rcd_with(extra_args: &[&str]) -> RealRcd {
     panic!("rclone rcd failed to start after 3 attempts: {last_error}")
 }
 
+/// Major/minor version of the rclone binary the tests will spawn, if it answers.
+fn rclone_version(bin: &str) -> Option<(u64, u64)> {
+    let output = Command::new(bin).arg("version").output().ok()?;
+    let text = String::from_utf8_lossy(&output.stdout);
+    let version = text.lines().next()?.split_whitespace().nth(1)?;
+    let mut parts = version.trim_start_matches('v').split('.');
+    Some((parts.next()?.parse().ok()?, parts.next()?.parse().ok()?))
+}
+
 fn params(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
     pairs
         .iter()
@@ -453,4 +462,75 @@ fn real_rcd_failed_copy_appears_as_failed() {
         [job_id].as_slice(),
         "the failure stays reported after the daemon would expire the job"
     );
+}
+
+#[test]
+#[ignore = "requires the real rclone binary (RCLONE_BIN or PATH); runs in CI"]
+fn real_rcd_vfs_health_reads_stats_and_disk_for_a_mount() {
+    use rclone_domain::VfsCacheMode;
+
+    // A plain RC mount has no VFS cache (cache mode defaults to off); the
+    // disk-cache branch is covered by fixtures and the fork probe evidence.
+    let rcd = start_rcd();
+    let client = rcd.client(PASS);
+    let data = tempdir().expect("tempdir for local remote root");
+    let mnt = tempdir().expect("tempdir for mount point");
+    let root = data.path().to_string_lossy().into_owned();
+    let mount_point = mnt.path().to_string_lossy().into_owned();
+
+    block_on(client.add_remote(&RemoteConfig::new(
+        "probe013",
+        "local",
+        params(&[("root", &root)]),
+    )))
+    .expect("create local remote on real rcd");
+
+    if block_on(client.mount_remote("probe013", &mount_point)).is_err() {
+        // No FUSE in this environment: skip without faking a result.
+        eprintln!("skipping: this environment cannot mount (no FUSE)");
+        return;
+    }
+
+    let vfs = block_on(client.vfs_list()).expect("vfs/list on real rcd");
+    let entry = vfs
+        .iter()
+        .find(|entry| entry.fs().starts_with("probe013"))
+        .expect("the mounted fs appears in vfs/list");
+    // vfs/list may omit mountPoints entirely (upstream 1.76.1 does); the
+    // mount point is authoritative in mount/listmounts.
+    let mounts = block_on(client.list_mounts()).expect("mount/listmounts on real rcd");
+    let mount = mounts
+        .iter()
+        .find(|mount| mount.fs() == entry.fs())
+        .expect("the mounted fs appears in mount/listmounts");
+    assert_eq!(mount.mount_point(), mount_point);
+
+    // core/du is absent in older rclone (verified live on v1.60.1, the apt
+    // version CI used to install): assert it only where it exists, and say
+    // so instead of failing.
+    let bin = std::env::var("RCLONE_BIN").unwrap_or_else(|_| "rclone".to_owned());
+    let has_du = rclone_version(&bin).is_some_and(|(major, minor)| (major, minor) >= (1, 76));
+
+    let stats = block_on(client.vfs_stats(entry.fs())).expect("vfs/stats on real rcd");
+    if stats.cache_mode() == VfsCacheMode::Off {
+        assert!(
+            stats.disk_cache_path().is_none(),
+            "a disabled cache reports no disk path"
+        );
+    } else if let Some(path) = stats.disk_cache_path() {
+        if has_du {
+            let cached = block_on(client.disk_usage(path)).expect("core/du on the cache path");
+            assert!(cached.total() > 0, "the cache filesystem has a size");
+        }
+    }
+
+    if has_du {
+        let usage = block_on(client.disk_usage(&root)).expect("core/du on a real path");
+        assert!(usage.total() > 0, "the filesystem has a size");
+        assert!(usage.available() <= usage.total());
+    } else {
+        eprintln!("skipping core/du: {bin} predates it (verified absent in v1.60.1)");
+    }
+
+    block_on(client.unmount_remote(&mount_point)).expect("unmount on real rcd");
 }

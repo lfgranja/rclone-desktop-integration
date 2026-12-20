@@ -9,9 +9,9 @@ use crate::error::{
     StatusError, StoreError,
 };
 use crate::model::{
-    AuthSession, CopyOutcome, CredentialRef, ManagedPath, MenuActionItem, MountEntry,
+    AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
     OverlayCapabilities, OverlayDecision, PathStatus, Preference, RcConfig, RemoteConfig,
-    RemoteQuota, TransferSnapshot, WizardStatus,
+    RemoteQuota, TransferSnapshot, VfsCacheStats, WizardStatus,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -200,6 +200,37 @@ pub trait RcClient: Send + Sync {
         &self,
         fs: &str,
     ) -> impl Future<Output = Result<Option<RemoteQuota>, StatusError>> + Send;
+
+    /// Lists the VFS instances the endpoint reports (spec 013), each as an
+    /// fs/mount-point pair. An empty list means no mount is tracked.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn vfs_list(&self) -> impl Future<Output = Result<Vec<MountEntry>, StatusError>> + Send;
+
+    /// Reads the VFS cache counters for `fs` (spec 013).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out, the fs is not addressable or the
+    /// response is invalid.
+    fn vfs_stats(
+        &self,
+        fs: &str,
+    ) -> impl Future<Output = Result<VfsCacheStats, StatusError>> + Send;
+
+    /// Reads disk usage for `path` via `core/du` (spec 013).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out, the path is not readable or the
+    /// response is invalid.
+    fn disk_usage(&self, path: &str)
+        -> impl Future<Output = Result<DiskUsage, StatusError>> + Send;
 }
 
 /// Broker for user-initiated file-manager actions over mounted remotes

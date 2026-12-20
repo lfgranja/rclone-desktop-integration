@@ -11,8 +11,8 @@ use std::sync::Mutex;
 use std::task::{Context, Poll, Waker};
 
 use rclone_domain::{
-    BindMode, CopyOutcome, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig,
-    RemoteQuota, RemoteService, StatusError, TransferSnapshot,
+    BindMode, CopyOutcome, DiskUsage, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig,
+    RemoteConfig, RemoteQuota, RemoteService, StatusError, TransferSnapshot, VfsCacheStats,
 };
 
 /// Drives an immediately-ready future without a runtime dependency.
@@ -179,6 +179,24 @@ impl RcClient for FakeRcClient {
         if self.fail {
             return Err(StatusError::Unauthorized);
         }
+        Err(StatusError::Unavailable)
+    }
+
+    async fn vfs_list(&self) -> Result<Vec<MountEntry>, StatusError> {
+        ready(()).await;
+        if self.fail {
+            return Err(StatusError::Unauthorized);
+        }
+        Ok(Vec::new())
+    }
+
+    async fn vfs_stats(&self, _fs: &str) -> Result<VfsCacheStats, StatusError> {
+        ready(()).await;
+        Err(StatusError::Unavailable)
+    }
+
+    async fn disk_usage(&self, _path: &str) -> Result<DiskUsage, StatusError> {
+        ready(()).await;
         Err(StatusError::Unavailable)
     }
 }
