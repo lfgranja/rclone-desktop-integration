@@ -15,3 +15,9 @@
 ## Limites
 
 - Prova o plugin de ações e o click-through no Dolphin real sob display virtual; **não** cobre outros temas, list view, nem outros Qt/KDE (seguem `[NV]`).
+
+## 2026-12-20 (2) — outra base Fedora `[EV]`
+
+- Mesmo lab na base **fedora:44**: `FEDORA_IMAGE=fedora:44 SMOKE_OUT=/var/tmp/dolphin-menu-out-f44 bash scripts/ci/dolphin_menu_validate.sh` → `2026-12-20T13:42:24Z PASS dolphin_menu_validate menu-shown-with-broker absent-without screenshots=/var/tmp/dolphin-menu-out-f44/withbroker.png,/var/tmp/dolphin-menu-out-f44/nobroker.png`.
+- A matriz do lab de 2026-12-13 registrou Qt 6.11.3/KF6 6.32 nessa base; a imagem é rolling, então a versão exata deste run é `[NV]` (os logs mostram KF6 6.33.0).
+- Com o run de 2026-12-20 na fedora:45 já registrado acima, o menu de ações fica coberto nas **duas bases suportadas**; **outros temas e list view seguem `[NV]`**.
