@@ -1,3 +1,9 @@
+## 2026-12-20 — spec 012 (escrita Android) implementada e validada; `[NV]` reduzidos
+
+- **Evidência `[EV]`**: PR #707 (escrita SAF no provider com staging fail-closed; ACR r1→r2), #719 (teste instrumentado + permissão `INTERNET` do APK de teste; escrita em nuvem real no 2201117TY), #722 (input real de teclado/mouse na janela Tauri por XTest e menu do Dolphin nas duas bases Fedora), #723 (status de remote de nuvem pelo produto: mount read-only do OneDrive, `/vfs/file-status` real, caminho redigido). Releases `v0.0.14-alpha` (#703) e `v0.0.15-alpha` (#710) publicadas no intervalo; spec 012 em `specs/012-android-write/`.
+- **Topologia**: a última promoção (`main = 2456d46`, v0.0.16-alpha via #717) foi reconciliada pelo #720; merges posteriores só em `dev` (a próxima promoção exige nova reconciliação `main → dev`).
+- **Delta**: o registro de `[NV]` do `AGENTS.md` cai para Dolphin temas/list view e UI de status por arquivo no Android; escrita e status de nuvem (leitura) foram fechados com evidência no device/host. R4/R7 não são inferidos.
+
 ## 2026-12-18 — release 0.0.13-alpha publicado (promoção #692)
 
 - **Evidência `[EV]`**: o SWE mesclou o PR de promoção #692 em 2026-12-18T13:46:12Z (`origin/main = 2bc6c45`); o `release.yml` (run 50308120913, success, 5m0s) publicou a tag `v0.0.13-alpha` às 13:51:08Z com os dois assets: `rclone-desktop-integration_0.0.13-alpha_amd64.deb` (4.613.204 B) e `rclone-desktop-integration-0.0.13-alpha-1.x86_64.rpm` (4.619.185 B). Conteúdo da release: série SAF Android (spec 001 P4, #644–#688), C3 (#687), setup guidance 011 (#684), bump (#690).
