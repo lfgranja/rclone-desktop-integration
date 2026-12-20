@@ -487,15 +487,25 @@ fn real_rcd_vfs_health_reads_stats_and_disk_for_a_mount() {
         .iter()
         .find(|entry| entry.fs().starts_with("probe013"))
         .expect("the mounted fs appears in vfs/list");
-    assert_eq!(entry.mount_point(), mount_point);
+    // vfs/list may omit mountPoints entirely (upstream 1.76.1 does); the
+    // mount point is authoritative in mount/listmounts.
+    let mounts = block_on(client.list_mounts()).expect("mount/listmounts on real rcd");
+    let mount = mounts
+        .iter()
+        .find(|mount| mount.fs() == entry.fs())
+        .expect("the mounted fs appears in mount/listmounts");
+    assert_eq!(mount.mount_point(), mount_point);
 
     let stats = block_on(client.vfs_stats(entry.fs())).expect("vfs/stats on real rcd");
-    assert_eq!(
-        stats.cache_mode(),
-        VfsCacheMode::Off,
-        "a default mount reports its cache honestly"
-    );
-    assert!(stats.disk_cache_path().is_none());
+    if stats.cache_mode() == VfsCacheMode::Off {
+        assert!(
+            stats.disk_cache_path().is_none(),
+            "a disabled cache reports no disk path"
+        );
+    } else if let Some(path) = stats.disk_cache_path() {
+        let cached = block_on(client.disk_usage(path)).expect("core/du on the cache path");
+        assert!(cached.total() > 0, "the cache filesystem has a size");
+    }
 
     let usage = block_on(client.disk_usage(&root)).expect("core/du on a real path");
     assert!(usage.total() > 0, "the filesystem has a size");

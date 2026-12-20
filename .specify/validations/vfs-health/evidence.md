@@ -7,7 +7,7 @@
 
 - **Domínio**: `cargo nextest run -p rclone-domain --locked` verde, incluindo o proptest de honestidade (`libs/domain/tests/vfs_health_proptest.rs`): ambiguidade sem números, stats ausente sem números, cache off sem disco, disco medido só com cache ativo.
 - **Infra**: `cargo nextest run -p rclone-infra --locked` → 206 passaram, 8 pulados; 9 contratos HTTP novos (`libs/infra/tests/http_vfs_health.rs`) cobrem payload válido, campos ausentes e payload malformado de `vfs/list`, `vfs/stats` e `core/du`.
-- **Ao vivo contra o fork**: `RCLONE_BIN=<fork> cargo test -p rclone-infra --locked --test real_rcd_integration -- --ignored real_rcd_vfs_health` → 1 passed. O `HttpRcClient` de produção listou o fs montado, leu `vfs/stats` (cache off honesto num mount padrão) e mediu `core/du` num caminho real.
+- **Ao vivo contra o fork**: `RCLONE_BIN=<fork> cargo test -p rclone-infra --locked --test real_rcd_integration -- --ignored real_rcd_vfs_health` → 1 passed com o fork pinado E com o rclone stock 1.76.1. O `HttpRcClient` de produção listou o fs montado, cruzou com `mount/listmounts` (o upstream não devolve `mountPoints` no `vfs/list`), leu `vfs/stats` (honesto para o modo reportado) e mediu `core/du` num caminho real.
 - **Ponte Tauri**: `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml --locked` verde; `cargo clippy ... -D warnings` limpo nos dois workspaces.
 - **Frontend**: `svelte-check` 0 erros; vitest 11/11 (validador + store); Playwright `tests/e2e/vfs_health.spec.ts` 2/2.
 - **Janela real** (`scripts/ci/tauri_real_smoke.sh` com `RCLONE_BIN=<fork>` e um mount local `CacheMode=writes`): captura 1600×1200 sob Xvfb com o painel "Saúde do VFS" exibindo, para `smoke:/var/tmp/vfs-smoke/mount` em `/var/tmp/vfs-smoke/fuse`:
