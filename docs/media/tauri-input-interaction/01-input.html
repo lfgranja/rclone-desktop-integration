@@ -57,7 +57,7 @@
   <figure class="shot">
     <h2>Teclado <span class="tag good">TAB</span></h2>
     <img src="assets/after-tab.png" alt="Anel de foco visível no topo da rail após Tab">
-    <figcaption class="cap">inject Tab · anel de foco na rail</figcaption>
+    <figcaption class="cap">inject Tab · foco no skip link</figcaption>
   </figure>
   <figure class="shot">
     <h2>Mouse <span class="tag good">CLIQUE</span></h2>
@@ -68,9 +68,9 @@
 
 <table>
   <tr><th>Ação</th><th>Efeito observado</th><th>Resultado</th></tr>
-  <tr><td><code>Tab</code></td><td>Anel de foco no topo da rail</td><td class="ok">EVENTO REAL</td></tr>
+  <tr><td><code>Tab</code></td><td>Anel de foco no skip link (1º do tab order)</td><td class="ok">EVENTO REAL</td></tr>
   <tr><td>Clique no filtro "Em voo"</td><td>Filtro selecionado; lista no estado vazio</td><td class="ok">CLIQUE REAL</td></tr>
-  <tr><td>Dolphin (mesma data)</td><td>Menu de ações PASS na Qt 6.11 (fedora:44) e 6.12 (fedora:45)</td><td class="ok">PASS</td></tr>
+  <tr><td>Dolphin (mesma data)</td><td>Menu de ações PASS nas bases fedora:44 e fedora:45</td><td class="ok">PASS</td></tr>
 </table>
 
 <div class="foot">
