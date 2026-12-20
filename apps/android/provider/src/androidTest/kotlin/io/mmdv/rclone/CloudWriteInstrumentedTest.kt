@@ -102,8 +102,24 @@ class CloudWriteInstrumentedTest {
             )
             assertEquals(String(payload), String(content!!))
         } finally {
-            rpc.call("operations/deletefile", JSONObject().put("fs", "$name:").put("remote", probe).toString())
+            for (leftover in listOf(probe, "direct-$probe")) {
+                rpc.call("operations/deletefile", JSONObject().put("fs", "$name:").put("remote", leftover).toString())
+            }
+            sweepProbes(rpc, name)
             rpc.call("config/delete", JSONObject().put("name", name).toString())
+        }
+    }
+
+    /** Removes every probe this test (or an earlier crashed run) left on the remote. */
+    private fun sweepProbes(rpc: GomobileRpc, name: String) {
+        val listed = rpc.call("operations/list", JSONObject().put("fs", "$name:").put("remote", "").toString())
+        if (listed.status != 200) return
+        val list = JSONObject(listed.output).optJSONArray("list") ?: return
+        for (index in 0 until list.length()) {
+            val itemName = list.optJSONObject(index)?.optString("Name") ?: continue
+            if (itemName.startsWith("mmdv-write-probe-") || itemName.startsWith("direct-mmdv-write-probe-")) {
+                rpc.call("operations/deletefile", JSONObject().put("fs", "$name:").put("remote", itemName).toString())
+            }
         }
     }
 }

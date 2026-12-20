@@ -37,3 +37,4 @@
 - Escrita em nuvem real, `[EV]`: `CloudWriteInstrumentedTest` escreve pelo provider (`openDocument "w"`), confere o conteúdo por `operations/getfile` e apaga o probe → `OK (1 test)`, 38,4 s, no 2201117TY (OneDrive do operador).
 - Leitura reexecutada com rede, `[EV]`: `cloudFileThroughTheProviderWhenCloudSectionIsProvided` → `OK (1 test)`, 42,4 s.
 - A escrita SAF em backend local segue como na seção anterior; o `[NV]` de escrita em nuvem deixa de existir com estas execuções.
+- Limpeza: o teste de escrita apaga o probe e o arquivo da sonda direta e varre sobras pelos prefixos próprios (`sweepProbes`, cobre runs que morreram antes do `finally`); o teste de leitura apaga `files/cloud-section.ini` no `finally`, então a seção precisa ser recolocada para cada run (a cópia em `/data/local/tmp/cloud-section.ini` é do operador).
