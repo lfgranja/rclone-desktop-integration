@@ -44,26 +44,27 @@
 </header>
 
 <h1>Status de nuvem pelo produto</h1>
-<p class="sub">mount <b>read-only</b> do OneDrive real · daemon do fork · app Tauri em Xvfb · caminho <b>redigido</b></p>
+<p class="sub">mount do OneDrive real via fork · daemon em loopback · app Tauri em Xvfb · caminho <b>redigido</b></p>
 
 <div class="cols">
   <figure class="shot">
     <img src="assets/window-redacted.png" alt="Painel do app mostrando REMOTEONLY para um arquivo do mount de nuvem, com o caminho redigido">
-    <figcaption class="cap">painel · 1024×768 · fork+onedrive mount · dev</figcaption>
+    <figcaption class="cap">painel · 1024×768 · fork+onedrive mount · dev b5e1060</figcaption>
   </figure>
 
   <div class="side">
     <div class="box">
       <h2>O contrato, de ponta a ponta</h2>
       <p>O mount real responde ao <code>/vfs/file-status</code> do fork; o app mapeia o payload canônico para a UI.</p>
-      <pre>{ "bytes": { "total_held": 0, "total_size": 4397849 },
-  "local": "not_held", "upload": "not_tracked" }
-        → REMOTEONLY ("existe apenas no remote")</pre>
+      <pre>[{ "bytes": { "total_held": 0, "total_size": 4397849,
+             "unbroken_run": 0 },
+   "local": "not_held", "upload": "not_tracked" }]
+     → REMOTEONLY ("O arquivo existe apenas no remote.")</pre>
     </div>
     <div class="box">
       <h2>O que foi feito</h2>
       <p><b>Daemon:</b> fork pinado em loopback usando o <code>rclone.conf</code> do operador (o agente nunca lê o config).</p>
-      <p><b>Mount:</b> <code>onedrive:</code> read-only em <code>cloud-mnt</code>, 142 entradas na raiz (contagem apenas).</p>
+      <p><b>Mount:</b> <code>onedrive:</code> em <code>cloud-mnt</code> com <code>mountOpt ReadOnly</code> (a linha FUSE mostra <code>rw</code>; recusa de escrita não exercitada <code>[NV]</code>), 142 entradas na raiz (contagem apenas).</p>
       <p><b>App:</b> sandbox com Xvfb; consulta o mount root do path e exibe o estado.</p>
     </div>
     <div class="box">

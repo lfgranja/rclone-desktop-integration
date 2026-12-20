@@ -1,7 +1,8 @@
 # Evidence — status de remote de nuvem pelo produto
 
 - **Data**: 2026-12-20
-- **Venue**: host local; daemon do fork pinado com `rcd` em loopback (usa o `rclone.conf` do operador implicitamente: o agente nunca lê o config), mount **read-only** de `onedrive:` em `/var/tmp/fork/cloud-mnt` (`mountOpt: {"ReadOnly": true}`), e o app Tauri em sandbox `bwrap` com Xvfb/D-Bus/HOME privados; rede do host apenas para o RC em loopback. Nenhuma janela na tela do operador.
+- **Venue**: host local; daemon do fork pinado com `rcd` em loopback (usa o `rclone.conf` do operador implicitamente: o agente nunca lê o config), mount de `onedrive:` em `/var/tmp/fork/cloud-mnt` (`mountOpt: {"ReadOnly": true}`; a linha FUSE em `/proc/mounts` mostra `rw` e uma tentativa de escrita não foi exercitada — `[NV]` a recusa), e o app Tauri em sandbox `bwrap` com Xvfb/D-Bus/HOME privados; rede do host apenas para o RC em loopback. Nenhuma janela na tela do operador.
+- **Identidade**: fork `v1.76.0-beta.10544.45a804510.001-vfs-file-status` (SHA-256 `7248173a…`, `libs/infra/src/rc/provision.rs`); app debug + `dist` de `a8ec929`/`a1418a9` (ancestrais de `dev`), capturado em `dev b5e1060`, 2026-12-20.
 
 ## Comandos e saídas `[EV]`
 
@@ -13,6 +14,9 @@ memprobe:
 $ curl -u u:p -H 'Content-Type: application/json' -X POST 127.0.0.1:5599/mount/mount \
     -d '{"fs":"onedrive:","mountPoint":"/var/tmp/fork/cloud-mnt","mountOpt":{"ReadOnly":true}}'
 {"mountPoint": "/var/tmp/fork/cloud-mnt"}
+
+$ ls /var/tmp/fork/cloud-mnt | wc -l
+142
 
 $ curl -u u:p ... /vfs/file-status -d '{"paths":["<arquivo real do mount>"]}'
 # filtrado: só os campos de estado, sem o path
