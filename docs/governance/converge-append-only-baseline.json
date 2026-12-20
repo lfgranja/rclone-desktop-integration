@@ -44,6 +44,10 @@
     "specs/011-setup-guidance/converge.md": {
       "bytes": 2009,
       "sha256": "af96cd9624c02a16c4ff4c31aa7ded02c6764ccd47981599ce70160963360122"
+    },
+    "specs/013-vfs-health/converge.md": {
+      "sha256": "c6ea8f0ba78b5bf46197f942cd86f06e75906d17138e5189da6558014bfd7915",
+      "bytes": 857
     }
   },
   "schema_version": "087.1.0"

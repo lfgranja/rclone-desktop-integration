@@ -1187,6 +1187,358 @@ impl MenuActionItem {
     }
 }
 
+/// Disk-cache level of a mounted VFS, as reported by rclone (spec 013).
+///
+/// Unknown numeric values stay [`VfsCacheMode::Unknown`]: the domain never
+/// guesses a known mode from a value it does not understand.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum VfsCacheMode {
+    Off,
+    Minimal,
+    Writes,
+    Full,
+    /// A mode this domain does not recognise.
+    #[default]
+    Unknown,
+}
+
+impl VfsCacheMode {
+    /// Maps rclone's numeric `CacheMode` option; out-of-range values stay unknown.
+    #[must_use]
+    pub const fn from_rc(value: Option<u64>) -> Self {
+        match value {
+            Some(0) => Self::Off,
+            Some(1) => Self::Minimal,
+            Some(2) => Self::Writes,
+            Some(3) => Self::Full,
+            _ => Self::Unknown,
+        }
+    }
+
+    /// Whether this mode can use a disk cache at all.
+    #[must_use]
+    pub const fn may_use_disk(self) -> bool {
+        matches!(self, Self::Writes | Self::Full)
+    }
+}
+
+/// Raw VFS cache counters for one filesystem (spec 013).
+///
+/// Every measure is optional: an absent RC field stays absent and is never
+/// derived from another field. `bytes_used` is the cleaner's estimate, not
+/// an exact accounting, and is labelled as such by the presentation layer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VfsCacheStats {
+    cache_mode: VfsCacheMode,
+    disk_cache_path: Option<String>,
+    bytes_used: Option<u64>,
+    max_size: Option<u64>,
+    files: Option<u64>,
+    errored_files: Option<u64>,
+    uploads_queued: Option<u64>,
+    uploads_in_progress: Option<u64>,
+    metadata_dirs: Option<u64>,
+    metadata_files: Option<u64>,
+    out_of_space: Option<bool>,
+}
+
+impl VfsCacheStats {
+    /// Starts a snapshot with the cache mode and the reported disk path.
+    #[must_use]
+    pub fn new(cache_mode: VfsCacheMode, disk_cache_path: Option<String>) -> Self {
+        Self {
+            cache_mode,
+            disk_cache_path,
+            bytes_used: None,
+            max_size: None,
+            files: None,
+            errored_files: None,
+            uploads_queued: None,
+            uploads_in_progress: None,
+            metadata_dirs: None,
+            metadata_files: None,
+            out_of_space: None,
+        }
+    }
+
+    /// Records the cache usage counters.
+    #[must_use]
+    pub fn usage(mut self, bytes_used: Option<u64>, max_size: Option<u64>) -> Self {
+        self.bytes_used = bytes_used;
+        self.max_size = max_size;
+        self
+    }
+
+    /// Records the cached-file counters.
+    #[must_use]
+    pub fn with_files(mut self, files: Option<u64>, errored_files: Option<u64>) -> Self {
+        self.files = files;
+        self.errored_files = errored_files;
+        self
+    }
+
+    /// Records the upload queue counters.
+    #[must_use]
+    pub fn uploads(mut self, queued: Option<u64>, in_progress: Option<u64>) -> Self {
+        self.uploads_queued = queued;
+        self.uploads_in_progress = in_progress;
+        self
+    }
+
+    /// Records the metadata cache counters.
+    #[must_use]
+    pub fn metadata(mut self, dirs: Option<u64>, files: Option<u64>) -> Self {
+        self.metadata_dirs = dirs;
+        self.metadata_files = files;
+        self
+    }
+
+    /// Records the out-of-space flag reported by the cache.
+    #[must_use]
+    pub fn with_out_of_space(mut self, value: Option<bool>) -> Self {
+        self.out_of_space = value;
+        self
+    }
+
+    /// The cache mode read from the endpoint.
+    #[must_use]
+    pub const fn cache_mode(&self) -> VfsCacheMode {
+        self.cache_mode
+    }
+
+    /// The disk cache directory, when the endpoint reports one.
+    #[must_use]
+    pub fn disk_cache_path(&self) -> Option<&str> {
+        self.disk_cache_path.as_deref()
+    }
+
+    /// Cleaner-estimated bytes in the cache.
+    #[must_use]
+    pub const fn bytes_used(&self) -> Option<u64> {
+        self.bytes_used
+    }
+
+    /// Configured cache size limit.
+    #[must_use]
+    pub const fn max_size(&self) -> Option<u64> {
+        self.max_size
+    }
+
+    /// Files currently in the cache.
+    #[must_use]
+    pub const fn files(&self) -> Option<u64> {
+        self.files
+    }
+
+    /// Files whose cache entry errored.
+    #[must_use]
+    pub const fn errored_files(&self) -> Option<u64> {
+        self.errored_files
+    }
+
+    /// Uploads waiting in the queue.
+    #[must_use]
+    pub const fn uploads_queued(&self) -> Option<u64> {
+        self.uploads_queued
+    }
+
+    /// Uploads currently in progress.
+    #[must_use]
+    pub const fn uploads_in_progress(&self) -> Option<u64> {
+        self.uploads_in_progress
+    }
+
+    /// Metadata-cache directory entries.
+    #[must_use]
+    pub const fn metadata_dirs(&self) -> Option<u64> {
+        self.metadata_dirs
+    }
+
+    /// Metadata-cache file entries.
+    #[must_use]
+    pub const fn metadata_files(&self) -> Option<u64> {
+        self.metadata_files
+    }
+
+    /// The endpoint's out-of-space flag for the cache, when reported.
+    ///
+    /// This is a cache condition, never a claim that the system disk is full.
+    #[must_use]
+    pub const fn out_of_space(&self) -> Option<bool> {
+        self.out_of_space
+    }
+
+    /// The disk path worth querying for this snapshot, if any.
+    ///
+    /// Never returns a path for a disabled cache (SC-002), and never an
+    /// empty one: the caller can only ask `core/du` when this is `Some`.
+    #[must_use]
+    pub fn disk_query_path(&self) -> Option<&str> {
+        if self.cache_mode == VfsCacheMode::Off {
+            return None;
+        }
+        self.disk_cache_path
+            .as_deref()
+            .filter(|path| !path.is_empty())
+    }
+}
+
+/// Disk usage of one directory, as reported by `core/du` (spec 013).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DiskUsage {
+    free: u64,
+    available: u64,
+    total: u64,
+}
+
+impl DiskUsage {
+    /// Builds a disk-usage snapshot from endpoint-reported values.
+    #[must_use]
+    pub const fn new(free: u64, available: u64, total: u64) -> Self {
+        Self {
+            free,
+            available,
+            total,
+        }
+    }
+
+    /// Free bytes on the filesystem.
+    #[must_use]
+    pub const fn free(&self) -> u64 {
+        self.free
+    }
+
+    /// Bytes available to unprivileged users.
+    #[must_use]
+    pub const fn available(&self) -> u64 {
+        self.available
+    }
+
+    /// Total bytes on the filesystem.
+    #[must_use]
+    pub const fn total(&self) -> u64 {
+        self.total
+    }
+}
+
+/// What the panel may say about one mount's cache (spec 013).
+///
+/// The variants carry the honesty rules by construction: an ambiguous or
+/// unavailable mount never carries numbers, and `Off` is distinct from an
+/// active cache that happens to be empty.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum VfsCacheState {
+    /// The cache is disabled: there is no disk cache to report.
+    Off,
+    /// A cache is active with its counters (possibly partially absent).
+    Active(VfsCacheStats),
+    /// Several VFS instances share this fs: the RC cannot attribute numbers.
+    Ambiguous,
+    /// The endpoint failed or its payload was invalid: nothing is known.
+    Unavailable,
+}
+
+/// What the panel may say about the cache directory's disk (spec 013).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiskState {
+    /// No disk cache exists, so no disk measurement applies.
+    NotCached,
+    /// Measured usage of the cache directory.
+    Measured(DiskUsage),
+    /// The disk usage could not be read; no number is shown.
+    Unavailable,
+}
+
+/// Read-only health snapshot of one mount (spec 013).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VfsHealth {
+    fs: String,
+    mount_point: String,
+    cache: VfsCacheState,
+    disk: DiskState,
+}
+
+impl VfsHealth {
+    /// Classifies one mount observation into an honest snapshot.
+    ///
+    /// `vfs_count` is how many VFS instances the endpoint reports for the
+    /// same fs; `stats` is `None` when the stats call failed or its payload
+    /// was invalid; `disk` is `None` when no disk measurement was taken.
+    ///
+    /// Rules: more than one VFS is [`VfsCacheState::Ambiguous`] regardless of
+    /// the numbers offered; an absent stats payload is
+    /// [`VfsCacheState::Unavailable`]; a disabled cache is
+    /// [`VfsCacheState::Off`] with [`DiskState::NotCached`]; a disk
+    /// measurement is attached only to an active cache with a disk path.
+    #[must_use]
+    pub fn classify(
+        fs: impl Into<String>,
+        mount_point: impl Into<String>,
+        vfs_count: usize,
+        stats: Option<VfsCacheStats>,
+        disk: Option<DiskUsage>,
+    ) -> Self {
+        let (cache, disk) = if vfs_count > 1 {
+            (VfsCacheState::Ambiguous, DiskState::Unavailable)
+        } else {
+            match stats {
+                None => (VfsCacheState::Unavailable, DiskState::Unavailable),
+                Some(stats) if stats.cache_mode() == VfsCacheMode::Off => {
+                    (VfsCacheState::Off, DiskState::NotCached)
+                }
+                Some(stats) => {
+                    let disk = match (stats.disk_cache_path(), disk) {
+                        (Some(_), Some(usage)) => DiskState::Measured(usage),
+                        (Some(_), None) => DiskState::Unavailable,
+                        // No reported path: a mode that can use a disk cache
+                        // (or an unknown one) must not claim there is none.
+                        (None, _) => {
+                            if stats.cache_mode() == VfsCacheMode::Unknown
+                                || stats.cache_mode().may_use_disk()
+                            {
+                                DiskState::Unavailable
+                            } else {
+                                DiskState::NotCached
+                            }
+                        }
+                    };
+                    (VfsCacheState::Active(stats), disk)
+                }
+            }
+        };
+        Self {
+            fs: fs.into(),
+            mount_point: mount_point.into(),
+            cache,
+            disk,
+        }
+    }
+
+    /// The filesystem this snapshot describes.
+    #[must_use]
+    pub fn fs(&self) -> &str {
+        &self.fs
+    }
+
+    /// The mount point as reported by the endpoint.
+    #[must_use]
+    pub fn mount_point(&self) -> &str {
+        &self.mount_point
+    }
+
+    /// What may be said about the cache.
+    #[must_use]
+    pub const fn cache(&self) -> &VfsCacheState {
+        &self.cache
+    }
+
+    /// What may be said about the cache directory's disk.
+    #[must_use]
+    pub const fn disk(&self) -> DiskState {
+        self.disk
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -35,6 +35,14 @@
     stopTransfer as stopTransferRpc,
   } from './lib/api/parity';
   import TransfersPanel from './lib/components/TransfersPanel.svelte';
+  import VfsHealthPanel from './lib/components/VfsHealthPanel.svelte';
+  import {
+    MockVfsHealthClient,
+    createVfsHealthStore,
+    type VfsHealthClient,
+    type VfsHealthPanelMock,
+  } from './lib/stores/vfs_health.svelte';
+  import { queryVfsHealth } from './lib/api/vfs_health';
   import {
     MockTransfersClient,
     createTransfersStore,
@@ -288,6 +296,12 @@
       };
   const transfersStore = createTransfersStore(transfersClient);
 
+  const mockVfsHealthClient = new MockVfsHealthClient();
+  const vfsHealthClient: VfsHealthClient = isMock
+    ? mockVfsHealthClient
+    : { query: queryVfsHealth };
+  const vfsHealthStore = createVfsHealthStore(vfsHealthClient);
+
   // Spec 009: first-run diagnostics gate. `?mock=1&setup=1` seeds the
   // deterministic not-ready payload; production reads the bridge. The
   // mode latches on the first load: a later recheck that turns ready
@@ -407,6 +421,14 @@
       };
       window.__transfersPanel = transfersPanel;
 
+      const vfsHealthPanel: VfsHealthPanelMock = {
+        setEntries: (entries) => mockVfsHealthClient.setEntries(entries),
+        setFailure: (message) => mockVfsHealthClient.setFailure(message),
+        setDelay: (ms) => mockVfsHealthClient.setDelay(ms),
+        refresh: () => vfsHealthStore.refresh(),
+      };
+      window.__vfsHealth = vfsHealthPanel;
+
       const setupPanel: SetupPanelMock = {
         setDiagnostics: (diagnostics) => mockSetupClient.setDiagnostics(diagnostics),
         setFailure: (message) => mockSetupClient.setFailure(message),
@@ -453,6 +475,7 @@
       // the store single-flights and stays silent.
       const stopRemotesRefresh = remotesStore.startAutoRefresh(2000);
       const stopTransfersRefresh = transfersStore.startAutoRefresh(2000);
+      const stopVfsHealthRefresh = vfsHealthStore.startAutoRefresh(2000);
       let pendingCopyTimer: ReturnType<typeof setInterval> | undefined;
       if (!isMock) {
         void pollPendingCopy();
@@ -462,6 +485,7 @@
       }
       mainCleanup = () => {
         if (pendingCopyTimer) clearInterval(pendingCopyTimer);
+        stopVfsHealthRefresh();
         stopTransfersRefresh();
         stopRemotesRefresh();
         stopAutoRefresh();
@@ -582,6 +606,7 @@
   <aside class="aside" aria-label="Configuração e contexto">
     <RemoteManager store={remotesStore} />
     <TransfersPanel store={transfersStore} />
+    <VfsHealthPanel store={vfsHealthStore} />
     <OverlayNotice store={overlayStore} />
     <OverlaySetup support={overlayStore} setup={overlaySetupStore} pythonSetup={overlayPythonSetupStore} />
     <OverlayHosts store={overlayAvailabilityStore} />

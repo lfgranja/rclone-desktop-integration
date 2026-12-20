@@ -26,6 +26,7 @@ fn main() {
             "list_transfers",
             "stop_transfer",
             "remote_quota",
+            "query_vfs_health",
             "setup_diagnostics",
             "setup_generate_credential",
             "setup_provision_binary",

@@ -8,8 +8,9 @@ use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
-    ManagedPath, MountEntry, OAuthError, OAuthWizard, PathClassifier, PathStatus, RcClient,
-    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, WizardStatus,
+    DiskUsage, ManagedPath, MountEntry, OAuthError, OAuthWizard, PathClassifier, PathStatus,
+    RcClient, RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot,
+    VfsCacheStats, WizardStatus,
 };
 use rclone_infra::{BrokerServer, OverlayProjectionPublisher, RcOverlayActionService};
 
@@ -65,6 +66,35 @@ pub trait ErasedRcClient: Send + Sync {
     fn list_mounts<'a>(
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>>;
+
+    /// Lists the VFS instances the endpoint reports.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn vfs_list<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>>;
+
+    /// Reads the VFS cache counters for one fs.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn vfs_stats<'a>(
+        &'a self,
+        fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<VfsCacheStats, StatusError>> + Send + 'a>>;
+
+    /// Reads disk usage for one path.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn disk_usage<'a>(
+        &'a self,
+        path: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<DiskUsage, StatusError>> + Send + 'a>>;
 
     /// Adds one remote built from the supplied configuration.
     ///
@@ -164,6 +194,26 @@ impl<T: RcClient> ErasedRcClient for T {
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::list_mounts(self))
+    }
+
+    fn vfs_list<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<MountEntry>, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::vfs_list(self))
+    }
+
+    fn vfs_stats<'a>(
+        &'a self,
+        fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<VfsCacheStats, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::vfs_stats(self, fs))
+    }
+
+    fn disk_usage<'a>(
+        &'a self,
+        path: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<DiskUsage, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::disk_usage(self, path))
     }
 
     fn add_remote<'a>(
@@ -447,6 +497,48 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .list_mounts()
+            .await
+    }
+
+    /// Enumerates VFS instances through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when VFS instances cannot be listed.
+    pub(crate) async fn vfs_list(&self) -> Result<Vec<MountEntry>, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .vfs_list()
+            .await
+    }
+
+    /// Reads the VFS cache counters of one fs through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the counters cannot be read.
+    pub(crate) async fn vfs_stats(&self, fs: &str) -> Result<VfsCacheStats, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .vfs_stats(fs)
+            .await
+    }
+
+    /// Reads disk usage of one path through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when disk usage cannot be read.
+    pub(crate) async fn disk_usage(&self, path: &str) -> Result<DiskUsage, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .disk_usage(path)
             .await
     }
 

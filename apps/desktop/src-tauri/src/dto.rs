@@ -1,6 +1,7 @@
 use rclone_domain::{
-    CanonicalState, CopyOutcome, OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry,
-    RemoteQuota, TransferSnapshot, TransferView,
+    CanonicalState, CopyOutcome, DiskState, OverlaySupport, PathStatus, RemoteLifecycle,
+    RemoteLifecycleEntry, RemoteQuota, TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState,
+    VfsCacheStats, VfsHealth,
 };
 use rclone_infra::OverlayHostStatus;
 use serde::Serialize;
@@ -248,6 +249,130 @@ impl std::fmt::Debug for OAuthWizardDto {
             .field("auth_url_present", &self.auth_url.is_some())
             .field("code", &self.code)
             .finish()
+    }
+}
+
+/// Sanitized VFS health payload crossing the IPC boundary (spec 013).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VfsHealthDto {
+    pub fs: String,
+    pub mount_point: String,
+    pub cache: VfsCacheStateDto,
+    pub disk: DiskStateDto,
+}
+
+impl From<&VfsHealth> for VfsHealthDto {
+    fn from(health: &VfsHealth) -> Self {
+        Self {
+            fs: health.fs().to_owned(),
+            mount_point: health.mount_point().to_owned(),
+            cache: VfsCacheStateDto::from(health.cache()),
+            disk: DiskStateDto::from(health.disk()),
+        }
+    }
+}
+
+/// Honest cache verdict for one mount: numbers exist only for `active`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum VfsCacheStateDto {
+    Off,
+    Active(VfsCacheStatsDto),
+    Ambiguous,
+    Unavailable,
+}
+
+impl From<&VfsCacheState> for VfsCacheStateDto {
+    fn from(state: &VfsCacheState) -> Self {
+        match state {
+            VfsCacheState::Off => Self::Off,
+            VfsCacheState::Active(counters) => Self::Active(VfsCacheStatsDto::from(counters)),
+            VfsCacheState::Ambiguous => Self::Ambiguous,
+            VfsCacheState::Unavailable => Self::Unavailable,
+        }
+    }
+}
+
+/// Cache counters; an absent RC field is omitted, never zero-filled.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VfsCacheStatsDto {
+    pub cache_mode: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub disk_cache_path: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bytes_used: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub max_size: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub files: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub errored_files: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uploads_queued: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uploads_in_progress: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub metadata_dirs: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub metadata_files: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub out_of_space: Option<bool>,
+}
+
+impl From<&VfsCacheStats> for VfsCacheStatsDto {
+    fn from(stats: &VfsCacheStats) -> Self {
+        Self {
+            cache_mode: cache_mode_name(stats.cache_mode()),
+            disk_cache_path: stats.disk_cache_path().map(str::to_owned),
+            bytes_used: stats.bytes_used(),
+            max_size: stats.max_size(),
+            files: stats.files(),
+            errored_files: stats.errored_files(),
+            uploads_queued: stats.uploads_queued(),
+            uploads_in_progress: stats.uploads_in_progress(),
+            metadata_dirs: stats.metadata_dirs(),
+            metadata_files: stats.metadata_files(),
+            out_of_space: stats.out_of_space(),
+        }
+    }
+}
+
+/// What the panel may say about the cache directory's disk (spec 013).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(tag = "kind", rename_all = "camelCase")]
+pub enum DiskStateDto {
+    NotCached,
+    Measured {
+        free: u64,
+        available: u64,
+        total: u64,
+    },
+    Unavailable,
+}
+
+impl From<DiskState> for DiskStateDto {
+    fn from(state: DiskState) -> Self {
+        match state {
+            DiskState::NotCached => Self::NotCached,
+            DiskState::Measured(usage) => Self::Measured {
+                free: usage.free(),
+                available: usage.available(),
+                total: usage.total(),
+            },
+            DiskState::Unavailable => Self::Unavailable,
+        }
+    }
+}
+
+fn cache_mode_name(mode: VfsCacheMode) -> &'static str {
+    match mode {
+        VfsCacheMode::Off => "off",
+        VfsCacheMode::Minimal => "minimal",
+        VfsCacheMode::Writes => "writes",
+        VfsCacheMode::Full => "full",
+        VfsCacheMode::Unknown => "unknown",
     }
 }
 

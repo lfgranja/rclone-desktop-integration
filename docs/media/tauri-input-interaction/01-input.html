@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Input real na janela Tauri</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 34px 56px 20px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 34px; margin: 16px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 15px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .row { display: flex; gap: 16px; margin-top: 16px; }
+  .shot { flex: 1; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .shot h2 { font-size: 13px; margin: 2px 4px 8px; display: flex; align-items: center; gap: 8px; }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .good { background: rgba(16,185,129,.14); color: var(--ok); }
+  .cap { color: var(--muted); font-size: 10.5px; margin: 6px 4px 2px; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); }
+  td b { color: var(--text); }
+  .ok { color: var(--ok); font-weight: 700; }
+  .foot { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 10px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · input real · 2026-12-20</span>
+</header>
+
+<h1>Input real na janela Tauri</h1>
+<p class="sub">XTest injetado na janela real (Xvfb) contra o fork real · <b>sem instalar nada no sistema</b> · <code>inject.c</code> de ~40 linhas</p>
+
+<div class="row">
+  <figure class="shot">
+    <h2>Antes</h2>
+    <img src="assets/before.png" alt="Painel principal com o filtro Todos selecionado">
+    <figcaption class="cap">painel · 1024×768 · fork+daemon · dev</figcaption>
+  </figure>
+  <figure class="shot">
+    <h2>Teclado <span class="tag good">TAB</span></h2>
+    <img src="assets/after-tab.png" alt="Anel de foco visível no topo da rail após Tab">
+    <figcaption class="cap">inject Tab · foco no skip link</figcaption>
+  </figure>
+  <figure class="shot">
+    <h2>Mouse <span class="tag good">CLIQUE</span></h2>
+    <img src="assets/after-click.png" alt="Filtro Em voo selecionado e lista vazia após clique">
+    <figcaption class="cap">inject click 444 381 · filtro Em voo</figcaption>
+  </figure>
+</div>
+
+<table>
+  <tr><th>Ação</th><th>Efeito observado</th><th>Resultado</th></tr>
+  <tr><td><code>Tab</code></td><td>Anel de foco no skip link (1º do tab order)</td><td class="ok">EVENTO REAL</td></tr>
+  <tr><td>Clique no filtro "Em voo"</td><td>Filtro selecionado; lista no estado vazio</td><td class="ok">CLIQUE REAL</td></tr>
+  <tr><td>Dolphin (mesma data)</td><td>Menu de ações PASS nas bases fedora:44 e fedora:45</td><td class="ok">PASS</td></tr>
+</table>
+
+<div class="foot">
+  <b>Venue:</b> display virtual em sandbox; nenhuma janela na tela do operador. <b>Evidência:</b> <code>.specify/validations/tauri-input-interaction/evidence.md</code> e <code>.specify/validations/dolphin-menu-gui/evidence.md</code>. <b>Limites:</b> GL por software, sem gestos de trackpad/IME; temas e list view do Dolphin seguem <code>[NV]</code>.
+</div>
+</body>
+</html>

@@ -10,8 +10,8 @@ use std::future::Future;
 use std::sync::RwLock;
 
 use rclone_domain::{
-    CopyOutcome, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig,
-    RemoteQuota, StatusError, TransferSnapshot,
+    CopyOutcome, DiskUsage, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig,
+    RemoteQuota, StatusError, TransferSnapshot, VfsCacheStats,
 };
 
 /// Deterministic RC client holding its configuration and answers in memory.
@@ -410,5 +410,34 @@ impl RcClient for InMemoryRcClient {
             std::future::ready(()).await;
             quota
         }
+    }
+
+    /// Mirrors the in-memory mounts as VFS entries (no separate VFS state).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] if the in-memory state lock is poisoned.
+    fn vfs_list(&self) -> impl Future<Output = Result<Vec<MountEntry>, StatusError>> + Send {
+        let mounts = self
+            .mounts
+            .read()
+            .map(|mounts| mounts.clone())
+            .map_err(|_| StatusError::Unavailable);
+        async move {
+            std::future::ready(()).await;
+            mounts
+        }
+    }
+
+    /// The in-memory client holds no VFS counters: the state is unavailable.
+    async fn vfs_stats(&self, _fs: &str) -> Result<VfsCacheStats, StatusError> {
+        std::future::ready(()).await;
+        Err(StatusError::Unavailable)
+    }
+
+    /// The in-memory client holds no disk measurements: the state is unavailable.
+    async fn disk_usage(&self, _path: &str) -> Result<DiskUsage, StatusError> {
+        std::future::ready(()).await;
+        Err(StatusError::Unavailable)
     }
 }

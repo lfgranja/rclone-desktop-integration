@@ -123,6 +123,7 @@ PY
 cat > /tmp/w/find_baixar.py <<'PY'
 import subprocess, sys
 png, crop = sys.argv[1], sys.argv[2]
+word = (sys.argv[3] if len(sys.argv) > 3 else "baixar").lower()
 parts = crop.split("+")
 cw, ch = (int(v) for v in parts[0].split("x"))
 x0, y0 = int(parts[1]), int(parts[2])
@@ -137,7 +138,7 @@ except OSError:
     pass
 for line in out.splitlines()[1:]:
     f = line.split("\t")
-    if len(f) >= 12 and "baixar" in f[11].lower():
+    if len(f) >= 12 and word in f[11].lower():
         left, top, w, h = int(f[6]), int(f[7]), int(f[8]), int(f[9])
         print(f"{x0 + (left + w / 2) / 2:.0f} {y0 + (top + h / 2) / 2:.0f}")
         break
@@ -159,10 +160,18 @@ while [ $i -lt 45 ]; do
 done
 [ $ready = 1 ] || exit 4
 sleep 5
+IX=222; IY=112
+if [ "$VIEW_MODE" = "details" ]; then
+  # real mechanism: switch the view through the UI (Change View Mode -> Details)
+  xdotool mousemove 600 500 click 3; sleep 1
+  xdotool mousemove 659 615 click 1; sleep 1
+  xdotool mousemove 1013 667 click 1; sleep 2
+  IX=300; IY=126
+fi
 if [ "$CLICK" != "0" ]; then
-  xdotool mousemove 222 112 click 1
+  xdotool mousemove $IX $IY click 1
   sleep 1
-  xdotool mousemove 222 112 click 3
+  xdotool mousemove $IX $IY click 3
   sleep 3
 fi
 import -display "$DISPLAY" -window root "$SHOT"
@@ -170,7 +179,9 @@ if [ "$CLICK" = "2" ]; then
   # Click-through REFRESH: activate the enabled "Atualizar listagem" item
   # (menu geometry from the withbroker screenshot) and let the verb
   # reach the fake broker before shutdown.
-  xdotool mousemove 320 327 click 1
+  set -- $(python3 /tmp/w/find_baixar.py "$SHOT" "400x380+150+90" atualizar) || exit 5
+  [ -n "${1:-}" ] || exit 5
+  xdotool mousemove "$1" "$2" click 1
   sleep 2
 elif [ "$CLICK" = "3" ]; then
   # Click-through DOWNLOAD_COPY in its OWN stage/launch: a second menu
@@ -178,7 +189,7 @@ elif [ "$CLICK" = "3" ]; then
   # so the copy click gets a fresh Dolphin + broker. OCR-locate "Baixar"
   # in the just-taken menu screenshot ($SHOT, menu still open).
   cp "$SHOT" /tmp/out/withbroker-menu2.png 2>/dev/null || true
-  set -- $(python3 /tmp/w/find_baixar.py "$SHOT" "320x380+200+90") || exit 5
+  set -- $(python3 /tmp/w/find_baixar.py "$SHOT" "400x380+150+90") || exit 5
   [ -n "${1:-}" ] || exit 5
   xdotool mousemove "$1" "$2" click 1
   sleep 2
@@ -189,7 +200,7 @@ chmod +x /tmp/w/gui.sh
 
 run_stage(){
   stage=$1; click=$2
-  SHOT="/tmp/w/$stage.png" LOG="/tmp/w/$stage.log" CLICK="$click" \
+  SHOT="/tmp/w/$stage.png" LOG="/tmp/w/$stage.log" CLICK="$click" VIEW_MODE="${VIEW_MODE:-}" \
   HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_CONFIG_HOME="$H/.config" \
     XDG_CACHE_HOME="$H/.cache" XDG_RUNTIME_DIR="$W/runtime" LC_ALL=C \
     timeout 600 dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" sh /tmp/w/gui.sh \
@@ -204,7 +215,7 @@ ocr_has_label(){
   # $1 = png; OCR the context-menu region (right-click at 222,112 opens it
   # around x210..480, y105..420 in the 1280x800 frame) cropped+upscaled so
   # tesseract can read the small labels; full-frame as fallback.
-  convert "$1" -crop 320x380+200+90 +repage -resize 200% /tmp/w/ocr.png 2>/dev/null || cp "$1" /tmp/w/ocr.png
+  convert "$1" -crop 400x380+150+90 +repage -resize 200% /tmp/w/ocr.png 2>/dev/null || cp "$1" /tmp/w/ocr.png
   tesseract /tmp/w/ocr.png stdout 2>/dev/null || tesseract "$1" stdout 2>/dev/null || true
 }
 
@@ -232,6 +243,7 @@ grep -q "^REQ DOWNLOAD_COPY" /tmp/out/broker.log || { cat /tmp/out/broker.log 2>
 ocr_has_label /tmp/out/withcopy.png > /tmp/out/withcopy.ocr.txt || true
 grep -qi "Baixar" /tmp/out/withcopy.ocr.txt || fail "menu sem 'Baixar cópia para…' no OCR (ver withcopy.png)"
 
+grep -q "MENU_ITEMS.*a-remote.txt" /tmp/out/broker.log || fail "menu não veio de um arquivo (broker.log)"
 run_stage nobroker 1
 ocr_has_label /tmp/out/nobroker.png > /tmp/out/nobroker.ocr.txt || true
 if grep -qi "Atualizar" /tmp/out/nobroker.ocr.txt; then
@@ -242,7 +254,7 @@ INNER
 
 docker cp "$OUT/inner.sh" "$NAME:/tmp/inner.sh" >/dev/null
 inner_rc=0
-docker exec "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
+docker exec -e VIEW_MODE="${VIEW_MODE:-}" "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
 for f in warmup.png withbroker.png withcopy.png nobroker.png withbroker-menu2.png finder.tsv withbroker.log withcopy.log nobroker.log broker.log build.log probe.log; do
   docker cp "$NAME:/tmp/out/$f" "$OUT/$f" >/dev/null 2>&1 || true
   docker cp "$NAME:/tmp/$f" "$OUT/$f" >/dev/null 2>&1 || true
