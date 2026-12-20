@@ -86,3 +86,27 @@ proptest! {
         }
     }
 }
+
+proptest! {
+    #[test]
+    fn disk_query_path_is_never_for_a_disabled_or_empty_cache(
+        mode in cache_mode(),
+        path in prop::option::of("[a-z/]{0,16}"),
+    ) {
+        let stats = VfsCacheStats::new(mode, path);
+        if let Some(query) = stats.disk_query_path() {
+            prop_assert_ne!(mode, VfsCacheMode::Off);
+            prop_assert!(!query.is_empty());
+        }
+    }
+}
+
+#[test]
+fn disk_query_path_is_absent_for_an_off_cache_even_with_a_path() {
+    let stats = VfsCacheStats::new(VfsCacheMode::Off, Some("/cache".to_owned()));
+    assert_eq!(stats.disk_query_path(), None);
+    let writes = VfsCacheStats::new(VfsCacheMode::Writes, Some("/cache".to_owned()));
+    assert_eq!(writes.disk_query_path(), Some("/cache"));
+    let empty = VfsCacheStats::new(VfsCacheMode::Writes, Some(String::new()));
+    assert_eq!(empty.disk_query_path(), None);
+}

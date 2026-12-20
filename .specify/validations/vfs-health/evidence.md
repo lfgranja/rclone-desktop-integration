@@ -1,6 +1,6 @@
 # Evidence: 013 vfs-health
 
-**Data**: 2026-12-20 · **Head**: captura feita a partir da worktree `feature/013-vfs-health` (commits `3dde510`, `3f347ea`, `5747242`).
+**Data**: 2026-12-20 · **Head**: branch `feature/013-vfs-health` na worktree `.specify/queue/worktrees/vfs-health`.
 **Venue**: máquina local; fork pinado `v1.76.0-beta.10544.45a804510.001-vfs-file-status` (SHA-256 `7248173a…`).
 
 ## Executado `[EV]`

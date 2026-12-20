@@ -1367,6 +1367,20 @@ impl VfsCacheStats {
     pub const fn out_of_space(&self) -> Option<bool> {
         self.out_of_space
     }
+
+    /// The disk path worth querying for this snapshot, if any.
+    ///
+    /// Never returns a path for a disabled cache (SC-002), and never an
+    /// empty one: the caller can only ask `core/du` when this is `Some`.
+    #[must_use]
+    pub fn disk_query_path(&self) -> Option<&str> {
+        if self.cache_mode == VfsCacheMode::Off {
+            return None;
+        }
+        self.disk_cache_path
+            .as_deref()
+            .filter(|path| !path.is_empty())
+    }
 }
 
 /// Disk usage of one directory, as reported by `core/du` (spec 013).

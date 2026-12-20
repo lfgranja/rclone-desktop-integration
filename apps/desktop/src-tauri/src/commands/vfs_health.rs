@@ -39,13 +39,11 @@ pub async fn query_vfs_health_impl(state: &AppState) -> Result<Vec<VfsHealthDto>
             continue;
         }
         if let Ok(value) = state.vfs_stats(entry.fs()).await {
-            // SC-002: a disabled cache is never asked for disk usage, and an
-            // empty path is never forwarded to core/du.
-            if value.cache_mode() != rclone_domain::VfsCacheMode::Off {
-                if let Some(path) = value.disk_cache_path().filter(|path| !path.is_empty()) {
-                    if let Ok(usage) = state.disk_usage(path).await {
-                        disk.insert(path.to_owned(), usage);
-                    }
+            // SC-002 is structural: the domain only yields a query path for
+            // a non-off cache with a non-empty disk path.
+            if let Some(path) = value.disk_query_path() {
+                if let Ok(usage) = state.disk_usage(path).await {
+                    disk.insert(path.to_owned(), usage);
                 }
             }
             counters.insert(entry.fs().to_owned(), value);
