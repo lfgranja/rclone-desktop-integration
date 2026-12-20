@@ -40,3 +40,9 @@
 - O script foi endurecido: o estágio positivo agora exige `MENU_ITEMS … a-remote.txt` no `broker.log` (menu de arquivo), e o `VIEW_MODE` foi removido por ser mecanismo ineficaz.
 - Mantidos: crop união e localização do item REFRESH por OCR (robustez do modo ícones).
 - **List view segue `[NV]`**; precisa de uma forma real de trocar a visão (ex.: `dolphin --viewmode`/config de versão correta) e clique numa linha medida.
+
+## 2026-12-20 (6) — list view provado pelo mecanismo real
+
+- **O mecanismo real é a UI**, não config: `Change View Mode → Details` (atalho `Ctrl+3`), confirmado dirigindo o menu com xdotool no container e lendo a tela (details view ativa, linha `a-remote.txt` em (300,126)).
+- `[EV]` `VIEW_MODE=details` → `2026-12-20T17:28:05Z PASS dolphin_menu_validate menu-shown-with-broker absent-without` (/var/tmp/dm-listview6) com o critério endurecido que exige `MENU_ITEMS … a-remote.txt` (menu de arquivo).
+- O lab agora troca a visão pela UI quando `VIEW_MODE=details` e clica na linha medida; o padrão continua o modo ícones.

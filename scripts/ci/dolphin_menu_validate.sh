@@ -160,10 +160,18 @@ while [ $i -lt 45 ]; do
 done
 [ $ready = 1 ] || exit 4
 sleep 5
+IX=222; IY=112
+if [ "$VIEW_MODE" = "details" ]; then
+  # real mechanism: switch the view through the UI (Change View Mode -> Details)
+  xdotool mousemove 600 500 click 3; sleep 1
+  xdotool mousemove 659 615 click 1; sleep 1
+  xdotool mousemove 1013 667 click 1; sleep 2
+  IX=300; IY=126
+fi
 if [ "$CLICK" != "0" ]; then
-  xdotool mousemove 222 112 click 1
+  xdotool mousemove $IX $IY click 1
   sleep 1
-  xdotool mousemove 222 112 click 3
+  xdotool mousemove $IX $IY click 3
   sleep 3
 fi
 import -display "$DISPLAY" -window root "$SHOT"
@@ -192,7 +200,7 @@ chmod +x /tmp/w/gui.sh
 
 run_stage(){
   stage=$1; click=$2
-  SHOT="/tmp/w/$stage.png" LOG="/tmp/w/$stage.log" CLICK="$click" \
+  SHOT="/tmp/w/$stage.png" LOG="/tmp/w/$stage.log" CLICK="$click" VIEW_MODE="${VIEW_MODE:-}" \
   HOME="$H" XDG_DATA_HOME="$H/.local/share" XDG_CONFIG_HOME="$H/.config" \
     XDG_CACHE_HOME="$H/.cache" XDG_RUNTIME_DIR="$W/runtime" LC_ALL=C \
     timeout 600 dbus-run-session -- xvfb-run -a -s "-screen 0 1280x800x24" sh /tmp/w/gui.sh \
@@ -246,7 +254,7 @@ INNER
 
 docker cp "$OUT/inner.sh" "$NAME:/tmp/inner.sh" >/dev/null
 inner_rc=0
-docker exec "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
+docker exec -e VIEW_MODE="${VIEW_MODE:-}" "$NAME" bash /tmp/inner.sh >"$OUT/lab.log" 2>&1 || inner_rc=$?
 for f in warmup.png withbroker.png withcopy.png nobroker.png withbroker-menu2.png finder.tsv withbroker.log withcopy.log nobroker.log broker.log build.log probe.log; do
   docker cp "$NAME:/tmp/out/$f" "$OUT/$f" >/dev/null 2>&1 || true
   docker cp "$NAME:/tmp/$f" "$OUT/$f" >/dev/null 2>&1 || true
