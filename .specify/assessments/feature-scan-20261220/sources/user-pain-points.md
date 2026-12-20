@@ -33,7 +33,7 @@ Cache de escrita cheio impede o mount de ficar pronto (especialmente sob systemd
 Pastas somem por um tempo, diretório excluído continua visível, mount sem resposta ainda aparece montado.
 - https://forum.rclone.org/t/random-folders-are-not-visible-by-rclone-for-some-time-but-its-actually-there/42358 (2023-10-15)
 - https://forum.rclone.org/t/pcloud-mount-deleted-directory-remains-visible/54142 (2026-08-16)
-- https://github.com/rclone/rclone/issues/4591
+- https://github.com/rclone/rclone/issues/4591 (MacOS cmount: directory content appears empty after a while; data de abertura `[NV]`, acesso 2026-12-20)
 - https://forum.rclone.org/t/monti-a-desktop-gui-for-rclone-on-linux-mit/54504 (2026-11-15) — "mounted but unreachable used to look perfectly healthy"
 **rcloneDI**: exibir `Unavailable`/`Unmanaged` honestamente e revalidar listagens.
 
@@ -73,7 +73,7 @@ Copiar para o mount parece instantâneo; upload em background sem progresso; ped
 - https://www.reddit.com/r/rclone/comments/1htlwzm/have_you_ever_tried_rcloneview/ (2025-01-04)
 - https://www.reddit.com/r/DataHoarder/comments/1o3p3kb/software_recommendation_rcloneview_is_an/ (2025-10-11)
 - https://www.reddit.com/r/rclone/comments/1mpzith/rclone_gui_manager_i_know_there_is_milions_of/ (2025-08-14)
-- https://ultra-explorer.app/compare/best-rclone-gui
+- https://ultra-explorer.app/compare/best-rclone-gui (Best rclone GUIs in 2026: 7 apps compared; acesso 2026-12-20)
 **rcloneDI**: ocupar o buraco Linux com GUI estável e integração real ao gerenciador.
 
 ## 10. Erros de autenticação/token crípticos · média
@@ -105,7 +105,7 @@ Copiar para o mount parece instantâneo; upload em background sem progresso; ped
 **rcloneDI**: expor o estado do mount por plataforma e diagnosticar FUSE/WinFsp/macFUSE.
 
 ## 14. Bisync: lockout, `--resync` obrigatório e risco documentado · média
-- https://github.com/rclone/rclone/blob/master/docs/content/bisync.md
+- https://github.com/rclone/rclone/blob/master/docs/content/bisync.md (bisync docs; acesso 2026-12-20)
 - https://github.com/rclone/rclone/issues/5676 (2021-10-08)
 - https://github.com/rclone/rclone/issues/7603 (2024-01-27)
 - https://github.com/rclone/rclone/issues/10362 (2026-11-16)

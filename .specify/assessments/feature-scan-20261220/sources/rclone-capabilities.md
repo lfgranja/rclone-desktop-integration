@@ -39,7 +39,7 @@ S1 e S2 são o mesmo corpo de docs em dois pontos de publicação; onde só há 
 | 8 | Tamanho de diretório | `operations/size` | Contar arquivos/bytes de uma pasta antes de copiar | S1, S2 | **médio** | **baixo** |
 | 9 | Esvaziar lixeira do backend | `operations/cleanup` | Esvaziar trash de remotes que suportam `CleanUp` (gate por `operations/fsinfo`) | S1, S4 | **médio** | **baixo** |
 | 10 | Comandos específicos do backend | `backend/command` (via `CommandHelp`) | Expor ações nativas (link, trash/restore, versionamento…) | S1, S4 | **alto** | **alto** — UI dinâmica |
-| 11 | Revogar/expirar link público | `operations/publiclink` com `unlink: true`, `expire` | Revogar link e pedir expiração quando o backend honra | S1, S4 | **médio** | **baixo** |
+| 11 | Revogar link público | `operations/publiclink` com `unlink: true` (o `expire` já é enviado pelo app quando há prova gravada: `libs/infra/src/rc/http_client.rs:346`; o broker não o usa) | Revogar link criado; expiração continua dependendo de prova do backend | S1, S4 | **médio** | **baixo** |
 | 12 | Mover/renomear arquivo no remote | `operations/movefile` | Renomear/mover server-side | S1, S4 | **médio** | **baixo** |
 
 ## B. VFS e mount
