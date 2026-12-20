@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Varredura de funcionalidades · rcloneDI</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 34px 56px 20px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 15px; }
+  h1 { font-size: 32px; margin: 14px 0 2px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .axes { display: flex; gap: 14px; margin-top: 14px; }
+  .axis { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .axis h3 { font-size: 13.5px; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+  .n { display: inline-flex; min-width: 26px; height: 22px; padding: 0 6px; border-radius: 999px; background: var(--brand); color: #fff; font-weight: 700; align-items: center; justify-content: center; font-size: 11.5px; }
+  .axis p { margin: 0; font-size: 11.5px; line-height: 1.42; color: var(--muted); }
+  .axis p b { color: var(--text); }
+  h2 { font-size: 15px; margin: 16px 0 6px; color: var(--text); }
+  .rank { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 18px; }
+  .item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); padding: 4px 0; min-height: 27px; }
+  .item .pos { color: var(--accent); font-weight: 700; width: 16px; }
+  .item b { color: var(--text); font-weight: 600; }
+  .tag { margin-left: auto; font-size: 10px; font-weight: 700; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
+  .hi { background: rgba(247,127,0,.14); color: var(--orange); }
+  .lo { background: rgba(16,185,129,.14); color: var(--ok); }
+  .md { background: rgba(56,189,248,.14); color: var(--accent); }
+  .foot { margin-top: 12px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 9px 16px; font-size: 12px; color: var(--muted); line-height: 1.45; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 11px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · feature scan · 2026-12-20</span>
+</header>
+
+<h1>Varredura de funcionalidades · rcloneDI</h1>
+<p class="sub">3 eixos de pesquisa em paralelo · <b>fontes citadas por eixo</b> · fila priorizada por dor × impacto × esforço (sem soma ponderada)</p>
+
+<div class="axes">
+  <div class="axis">
+    <h3><span class="n">25</span> Capacidades do rclone não expostas</h3>
+    <p><b>vfs/stats, vfs/queue, mount/vfsOpt</b> · operations CRUD/sync/job · config/providers · core/transferred · rc/list. Docs oficiais como fonte.</p>
+  </div>
+  <div class="axis">
+    <h3><span class="n">20</span> Funcionalidades de concorrentes</h3>
+    <p><b>12 produtos</b> (Cyberduck, Mountain Duck, ExpanDrive, RaiDrive, MultCloud, drives nativos…): navegador multi-nuvem, server-side copy, online-only, tray/autostart.</p>
+  </div>
+  <div class="axis">
+    <h3><span class="n">15</span> Dores reais de usuários</h3>
+    <p><b>Cache VFS enchendo o disco</b>, unmount com uploads pendentes, mount preso/mentiroso, sem progresso na GUI, mounts que não persistem.</p>
+  </div>
+</div>
+
+<h2>Fila priorizada (top 10)</h2>
+<div class="rank">
+  <div class="item"><span class="pos">1</span><b>Saúde do cache VFS + disco por mount</b><span class="tag hi">dor alta</span><span class="tag lo">esforço baixo</span></div>
+  <div class="item"><span class="pos">2</span><b>Unmount seguro com fila de uploads</b><span class="tag hi">perda de dados</span><span class="tag md">médio</span></div>
+  <div class="item"><span class="pos">3</span><b>Opções de montagem no diálogo</b><span class="tag hi">dor alta</span><span class="tag md">médio</span></div>
+  <div class="item"><span class="pos">4</span><b>Histórico de transferências + jobs</b><span class="tag hi">dor alta</span><span class="tag lo">baixo</span></div>
+  <div class="item"><span class="pos">5</span><b>Persistência de mounts + auto-start</b><span class="tag hi">dor alta</span><span class="tag md">médio</span></div>
+  <div class="item"><span class="pos">6</span><b>Formulário dinâmico de remoto</b><span class="tag md">concorrente alto</span><span class="tag md">médio</span></div>
+  <div class="item"><span class="pos">7</span><b>Navegador/operações de remote (sync job)</b><span class="tag md">executor</span><span class="tag md">médio-alto</span></div>
+  <div class="item"><span class="pos">8</span><b>Ferramentas: check, hashsum, size, copyurl</b><span class="tag md">valor médio</span><span class="tag lo">baixo</span></div>
+  <div class="item"><span class="pos">9</span><b>Descoberta de capacidades (rc/list, fsinfo)</b><span class="tag lo">habilitante</span><span class="tag lo">baixo</span></div>
+  <div class="item"><span class="pos">10</span><b>Limitador de banda (core/bwlimit)</b><span class="tag md">médio</span><span class="tag lo">baixo</span></div>
+</div>
+
+<div class="foot">
+  <b>Disciplina:</b> nenhuma decisão foi tomada neste ciclo (o funil para no research); a disponibilidade dos métodos no fork é <code>[NV]</code> até teste ao vivo, e as anti-metas vedam motor de sync próprio - operações são acionadas via RC. <b>Evidência:</b> <code>.specify/assessments/feature-scan-20261220/</code> (<code>intake.md</code>, <code>research.md</code>, <code>sources/</code> por eixo).
+</div>
+</body>
+</html>
