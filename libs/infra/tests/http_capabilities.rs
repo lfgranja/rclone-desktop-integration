@@ -125,6 +125,7 @@ fn rc_list_reads_the_method_paths_and_pins_the_endpoint() {
         text.contains("POST /rc/list "),
         "endpoint must be pinned: {text}"
     );
+    assert!(text.trim_end().ends_with("{}"), "no parameters: {text}");
 }
 
 #[test]

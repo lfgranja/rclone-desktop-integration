@@ -551,7 +551,12 @@
       await capabilitiesStore.load();
       if (isMock) return;
       // A daemon that cannot list mounts is not reconciled: no hidden call.
-      if (capabilitiesStore.supports('mount/listmounts')) void remotesStore.reconcileMounts();
+      if (
+        capabilitiesStore.supports('mount/listmounts') &&
+        capabilitiesStore.supports('mount/mount')
+      ) {
+        void remotesStore.reconcileMounts();
+      }
     })();
   });
 
