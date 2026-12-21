@@ -17,18 +17,19 @@ pub use error::{
 pub use model::{
     verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CopyOutcome,
     CredentialRef, DiskState, DiskUsage, ManagedPath, MenuActionItem, MenuVerb, MountBlock,
-    MountEntry, MountGuards, MountOption, MountOptionType, MountOptionsDraft, MountOptionsSchema,
-    OverlayCapabilities, OverlayDecision, OverlaySupport, PathCandidate, PathStatus, Preference,
-    RcConfig, RemoteConfig, RemoteQuota, TransferHistory, TransferSnapshot, TransferView,
-    TransferredItem, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth, VfsQueueItem,
-    VfsQueueSnapshot, WizardStatus,
+    MountEntry, MountGuards, MountIntent, MountOption, MountOptionType, MountOptionsDraft,
+    MountOptionsSchema, MountProfile, OverlayCapabilities, OverlayDecision, OverlaySupport,
+    PathCandidate, PathStatus, Preference, RcConfig, ReconcilePlan, RemoteConfig, RemoteQuota,
+    TransferHistory, TransferSnapshot, TransferView, TransferredItem, VfsCacheMode, VfsCacheState,
+    VfsCacheStats, VfsHealth, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
 pub use ports::{
     AuthProvider, BinaryProvisioner, DaemonSupervisor, OAuthWizard, OverlayActionBroker,
     OverlayAdapter, RcClient, StateStore, StatusSource,
 };
 pub use service::{
-    assemble, plan_mounts, project_lifecycle, project_remote_lifecycles, prompt_for, set_option,
-    DrainSession, DrainTick, OverlayDecisionService, PathClassifier, RemoteLifecycle,
-    RemoteLifecycleEntry, RemoteService, UnmountPrompt, VfsPlanEntry, DRAIN_TIMEOUT_MS,
+    assemble, plan_mounts, plan_reconcile, project_lifecycle, project_remote_lifecycles,
+    prompt_for, set_option, DrainSession, DrainTick, OverlayDecisionService, PathClassifier,
+    RemoteLifecycle, RemoteLifecycleEntry, RemoteService, UnmountPrompt, VfsPlanEntry,
+    DRAIN_TIMEOUT_MS,
 };

@@ -629,6 +629,34 @@
         <span>Adicione um remote no rclone para vê-lo aqui.</span>
       </div>
     {/if}
+
+    <div class="flex flex-col gap-2 border-t border-border pt-2" data-testid="mount-profile">
+      <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">Perfil de mounts</h3>
+      {#if store.profile.length === 0}
+        <p class="m-0 text-text-muted text-[length:var(--ds-text-small)]" data-testid="mount-profile-empty">
+          Nenhuma intenção salva.
+        </p>
+      {:else}
+        <ul class="flex flex-col gap-1 m-0 p-0 list-none" data-testid="mount-profile-items">
+          {#each store.profile as intent (intent.remote)}
+            <li class="text-[length:var(--ds-text-small)]" data-testid="mount-profile-item">
+              <code>{intent.remote}</code> ·
+              {intent.desired ? 'manter montado' : 'não montar'}
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      {#each store.reconcileOutcomes as outcome (outcome.remote)}
+        <p class="m-0 text-text-secondary text-[length:var(--ds-text-small)]" data-testid="mount-reconcile-outcome">
+          {outcome.remote}: {outcome.outcome}
+        </p>
+      {/each}
+      {#if store.profileError}
+        <p role="alert" class="m-0 [color:var(--ds-color-danger)]" data-testid="mount-profile-error">
+          {store.profileError}
+        </p>
+      {/if}
+    </div>
   </div>
   <UnmountQueueDialog {store} />
 </section>

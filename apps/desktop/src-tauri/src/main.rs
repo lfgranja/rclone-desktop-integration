@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 
 use rclone_domain::{AuthProvider, BindMode, CredentialRef, PathClassifier, RcClient, RcConfig};
+use rclone_infra::MountProfileStore;
 use rclone_infra::{
     broker_socket_path, classify_credential_bytes, effective_credential_root, provisioned_binary,
     BrokerServer, CredentialCheck, FileAuthProvider, HttpRcClient, OverlayProjectionPublisher,
@@ -18,6 +19,7 @@ mod state;
 
 use tauri::{Emitter, Manager};
 
+use commands::mount_profile::{mount_intent_set, mount_profile_get, mount_reconcile};
 use commands::oauth::{
     oauth_wizard_cancel, oauth_wizard_start, oauth_wizard_status, open_oauth_url,
 };
@@ -179,6 +181,19 @@ fn overlay_projection_for(mount_root: &str) -> Option<Arc<OverlayProjectionPubli
         })
 }
 
+/// App-local mount intent profile path (spec 017).
+///
+/// It is intent, not operational state: `XDG_DATA_HOME` wins only when
+/// absolute, then the home fallback, then the temp directory.
+fn mount_profile_path() -> PathBuf {
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share")))
+        .unwrap_or_else(std::env::temp_dir);
+    base.join("rclone-desktop-integration").join("mounts.json")
+}
+
 fn main() -> Result<(), Box<dyn Error>> {
     let endpoint =
         std::env::var("RCLONE_RC_ENDPOINT").unwrap_or_else(|_| "http://127.0.0.1:5572".to_owned());
@@ -252,7 +267,8 @@ fn main() -> Result<(), Box<dyn Error>> {
     .with_rc_client(rc_client)
     .with_oauth_wizard(client.clone())
     .with_mount_root(PathBuf::from(mount_root))
-    .with_overlay_projection(overlay_projection);
+    .with_overlay_projection(overlay_projection)
+    .with_mount_profile_store(MountProfileStore::new(mount_profile_path()));
 
     tauri::Builder::default()
         .manage(state)
@@ -289,6 +305,9 @@ fn main() -> Result<(), Box<dyn Error>> {
             reset_transfer_stats,
             unmount_all_remotes,
             bring_upload_expiry_forward,
+            mount_profile_get,
+            mount_intent_set,
+            mount_reconcile,
             setup_diagnostics,
             setup_generate_credential,
             setup_provision_binary,
