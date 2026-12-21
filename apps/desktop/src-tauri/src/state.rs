@@ -842,7 +842,6 @@ impl AppState {
             .await
     }
 
-
     /// Reads the mount option schema through the attached RC bridge.
     ///
     /// # Errors
