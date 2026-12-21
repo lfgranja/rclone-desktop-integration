@@ -127,4 +127,12 @@ describe('TransfersPanel', () => {
     expect(body).not.toContain('Parar');
     expect(body).toContain('Nenhuma cota carregada.');
   });
+
+  it('hides the daemon sections the capability map does not announce', () => {
+    const store = createTransfersStore(new MockTransfersClient());
+    const { body } = render(TransfersPanel, { props: { store, supports: () => false } });
+    expect(body).not.toContain('data-testid="transfer-history"');
+    expect(body).not.toContain('data-testid="unmount-all"');
+    expect(body).not.toContain('data-testid="reset-stats"');
+  });
 });

@@ -327,7 +327,7 @@
         resetStats: resetTransferStats,
         unmountAll: unmountAllRemotes,
       };
-  const transfersStore = createTransfersStore(transfersClient);
+  const transfersStore = createTransfersStore(transfersClient, capabilitiesStore.supports);
 
   const mockVfsHealthClient = new MockVfsHealthClient();
   const vfsHealthClient: VfsHealthClient = isMock
@@ -547,9 +547,12 @@
   // claims it once per session, so a second call cannot remount what the
   // user unmounted during the session.
   onMount(() => {
-    void capabilitiesStore.load();
-    if (isMock) return;
-    void remotesStore.reconcileMounts();
+    void (async () => {
+      await capabilitiesStore.load();
+      if (isMock) return;
+      // A daemon that cannot list mounts is not reconciled: no hidden call.
+      if (capabilitiesStore.supports('mount/listmounts')) void remotesStore.reconcileMounts();
+    })();
   });
 
   // The daemon close question is a window-level event (spec 011 FR-006):

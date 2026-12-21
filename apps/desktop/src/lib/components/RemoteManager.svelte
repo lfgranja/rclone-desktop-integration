@@ -742,6 +742,7 @@
       </div>
     {/if}
 
+    {#if supports('mount/listmounts')}
     <div class="flex flex-col gap-2 border-t border-border pt-2" data-testid="mount-profile">
       <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">Perfil de mounts</h3>
       {#if store.profile.length === 0}
@@ -769,6 +770,7 @@
         </p>
       {/if}
     </div>
+    {/if}
   </div>
   <UnmountQueueDialog {store} />
 </section>
