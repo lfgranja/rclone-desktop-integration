@@ -15,6 +15,7 @@ interface RemotesPanelMock {
   setUpdateFailure(message: string | null): void;
   setConnectFailure(message: string | null): void;
   setMountOptions(schema: unknown): void;
+  lastSelections(): { block: 'vfs' | 'mount'; field: string; value: string }[];
   setDisconnectFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
@@ -334,8 +335,8 @@ test.describe('remotes panel (mock client)', () => {
           {
             name: 'vfs-cache-mode',
             fieldName: 'CacheMode',
-            kind: 'int',
-            default: '0',
+            kind: 'enum',
+            default: 'off',
             help: 'Cache mode',
             advanced: false,
             examples: ['off', 'writes'],
@@ -358,11 +359,19 @@ test.describe('remotes panel (mock client)', () => {
     await page.getByTestId('remote-options').first().click();
     const dialog = page.getByTestId('mount-options');
     await expect(dialog.getByTestId('mount-option-CacheMode')).toBeVisible();
-    await dialog.getByTestId('mount-option-CacheMode').fill('2');
+    await dialog.getByTestId('mount-option-CacheMode').selectOption('writes');
     await dialog.getByTestId('mount-option-ReadOnly').selectOption('true');
     await dialog.getByTestId('mount-with-options').click();
 
     await expect(page.getByTestId('remote-lifecycle')).toHaveText('conectado');
     await expect(page.getByTestId('mount-options')).toHaveCount(0);
+    const selections = await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      return panel?.lastSelections() ?? [];
+    });
+    expect(selections).toEqual([
+      { block: 'vfs', field: 'CacheMode', value: 'writes' },
+      { block: 'mount', field: 'ReadOnly', value: 'true' },
+    ]);
   });
 });

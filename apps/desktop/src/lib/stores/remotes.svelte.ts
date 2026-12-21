@@ -59,6 +59,7 @@ export interface RemotesPanelMock {
   connect(name: string): Promise<void>;
   connectWithOptions(name: string, selections: MountSelection[]): Promise<void>;
   setMountOptions(schema: MountOptionsSchema): void;
+  lastSelections(): MountSelection[];
   disconnect(name: string): Promise<string>;
 }
 
@@ -527,10 +528,15 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     return mountWith(name, (target) => client.connectWithOptions(target, selections));
   }
 
+  let mountOptionsInFlight: Promise<MountOptionsSchema> | null = null;
+
   async function mountOptions(): Promise<MountOptionsSchema | null> {
     mountError = null;
     try {
-      return await client.mountOptions();
+      mountOptionsInFlight ??= client.mountOptions().finally(() => {
+        mountOptionsInFlight = null;
+      });
+      return await mountOptionsInFlight;
     } catch (cause) {
       mountError = cause instanceof Error ? cause.message : String(cause);
       return null;

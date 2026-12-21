@@ -43,7 +43,10 @@ pub fn set_option(
     if !valid_value(option, raw) {
         return Err(MountOptionError::InvalidValue);
     }
-    if option.field_name() == "AllowOther" && raw == "true" && !guards.user_allow_other() {
+    if matches!(option.field_name(), "AllowOther" | "AllowRoot")
+        && truthy(raw)
+        && !guards.user_allow_other()
+    {
         return Err(MountOptionError::AllowOtherNotPermitted);
     }
     draft
@@ -65,9 +68,14 @@ fn valid_value(option: &MountOption, raw: &str) -> bool {
     }
 }
 
+/// Whether `raw` is a value Go would parse as true (`true`, `1`, `t`).
+fn truthy(raw: &str) -> bool {
+    matches!(raw.to_ascii_lowercase().as_str(), "true" | "1" | "t")
+}
+
 /// Go-style duration with rclone's day/week/year units (`1h30m`, `500ms`, `2d`).
 fn is_duration(raw: &str) -> bool {
-    if raw == "0" {
+    if raw == "0" || raw.eq_ignore_ascii_case("off") {
         return true;
     }
     let bytes = raw.as_bytes();
@@ -91,8 +99,11 @@ fn is_duration(raw: &str) -> bool {
     true
 }
 
-/// rclone size suffix (`10M`, `512k`, `1G`, `2Gi`).
+/// rclone size suffix (`10M`, `512k`, `1G`, `2Gi`; `off` means unlimited).
 fn is_size(raw: &str) -> bool {
+    if raw.eq_ignore_ascii_case("off") {
+        return true;
+    }
     let bytes = raw.as_bytes();
     let mut index = 0;
     while index < bytes.len() && (bytes[index].is_ascii_digit() || bytes[index] == b'.') {
@@ -223,6 +234,7 @@ mod tests {
             ("daemon-timeout", "DaemonTimeout"),
             ("debug-fuse", "DebugFUSE"),
             ("option", "Option"),
+            ("fuse-flag", "FuseFlag"),
         ] {
             let forbidden = option(name, field, MountOptionType::String);
             assert_eq!(
@@ -298,5 +310,73 @@ mod tests {
         )
         .is_ok());
         assert_eq!(draft.mount().get("AllowOther"), Some(&"true".to_owned()));
+        let allow_root = option("allow-root", "AllowRoot", MountOptionType::Bool);
+        assert_eq!(
+            set_option(
+                &mut draft,
+                MountBlock::Mount,
+                &allow_root,
+                "true",
+                MountGuards::default()
+            ),
+            Err(MountOptionError::AllowOtherNotPermitted)
+        );
+        assert!(set_option(
+            &mut draft,
+            MountBlock::Mount,
+            &allow_root,
+            "true",
+            MountGuards::new(true)
+        )
+        .is_ok());
+    }
+
+    #[test]
+    fn enum_accepts_only_the_announced_examples() {
+        let mut draft = MountOptionsDraft::new();
+        let cache_mode = option("vfs-cache-mode", "CacheMode", MountOptionType::Enum)
+            .with_examples(vec!["off".to_owned(), "writes".to_owned()]);
+        assert!(set_option(
+            &mut draft,
+            MountBlock::Vfs,
+            &cache_mode,
+            "writes",
+            MountGuards::default()
+        )
+        .is_ok());
+        assert_eq!(
+            set_option(
+                &mut draft,
+                MountBlock::Vfs,
+                &cache_mode,
+                "2",
+                MountGuards::default()
+            ),
+            Err(MountOptionError::InvalidValue)
+        );
+        assert_eq!(draft.vfs().get("CacheMode"), Some(&"writes".to_owned()));
+    }
+
+    #[test]
+    fn off_is_a_valid_duration_and_size() {
+        let mut draft = MountOptionsDraft::new();
+        let duration = option("dir-cache-time", "DirCacheTime", MountOptionType::Duration);
+        assert!(set_option(
+            &mut draft,
+            MountBlock::Vfs,
+            &duration,
+            "off",
+            MountGuards::default()
+        )
+        .is_ok());
+        let size = option("vfs-cache-max-size", "CacheMaxSize", MountOptionType::Size);
+        assert!(set_option(
+            &mut draft,
+            MountBlock::Vfs,
+            &size,
+            "off",
+            MountGuards::default()
+        )
+        .is_ok());
     }
 }

@@ -10,7 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use rclone_domain::{
     project_lifecycle, project_remote_lifecycles, set_option, ManagedPath, MountBlock, MountGuards,
-    MountOptionsDraft, RemoteConfig, RemoteLifecycle,
+    MountOptionError, MountOptionsDraft, RemoteConfig, RemoteLifecycle,
 };
 use tauri::State;
 
@@ -443,8 +443,14 @@ pub async fn mount_remote_with_options_impl(
             .iter()
             .find(|option| option.field_name() == selection.field)
             .ok_or_else(|| "invalid mount option".to_owned())?;
-        set_option(&mut draft, block, option, &selection.value, guards)
-            .map_err(|_| "invalid mount option".to_owned())?;
+        set_option(&mut draft, block, option, &selection.value, guards).map_err(|error| {
+            match error {
+                MountOptionError::AllowOtherNotPermitted => {
+                    "allow-other requires user_allow_other in /etc/fuse.conf".to_owned()
+                }
+                _ => "invalid mount option".to_owned(),
+            }
+        })?;
     }
     std::fs::create_dir_all(&mount_point)
         .map_err(|_| "unable to prepare mount point".to_owned())?;

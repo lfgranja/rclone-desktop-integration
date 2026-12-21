@@ -397,6 +397,7 @@
         connectWithOptions: (name, selections) =>
           mockRemotesClient.connectWithOptions(name, selections),
         setMountOptions: (schema) => mockRemotesClient.setMountOptions(schema),
+        lastSelections: () => mockRemotesClient.lastSelections(),
         disconnect: (name) => mockRemotesClient.disconnect(name),
       };
       window.__remotesPanel = remotesPanel;

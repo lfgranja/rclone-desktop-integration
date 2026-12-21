@@ -51,7 +51,9 @@
     for (const block of ['vfs', 'mount'] as const) {
       for (const option of optionsSchema[block]) {
         const value = (optionsValues[optionKey(block, option.fieldName)] ?? '').trim();
-        if (value !== '') selections.push({ block, field: option.fieldName, value });
+        if (value !== '' && value !== option.default) {
+          selections.push({ block, field: option.fieldName, value });
+        }
       }
     }
     return selections;
@@ -581,6 +583,13 @@
                             <option value={example}>{example}</option>
                           {/each}
                         </select>
+                      {:else if field.option.kind === 'unknown'}
+                        <span
+                          class="text-text-muted text-[length:var(--ds-text-micro)]"
+                          data-testid="mount-option-unsupported-{field.option.fieldName}"
+                        >
+                          tipo não suportado ({field.option.name}) — omitida
+                        </span>
                       {:else}
                         <input
                           class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]"

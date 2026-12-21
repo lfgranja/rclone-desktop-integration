@@ -5,7 +5,7 @@
 
 ## Fase 1 — Domínio (puro)
 
-- [x] T001 Proptest das invariantes: só FieldName no aninhado; proibidas/sensitive nunca expostas; valor inválido nunca entra no draft. ([EV 2026-12-20: proptest de disk_query_path e testes de tipo no domínio])
+- [x] T001 Proptest das invariantes: só FieldName no aninhado; proibidas/sensitive nunca expostas; valor inválido nunca entra no draft. ([EV 2026-12-21: proptest em libs/domain/tests/mount_options_proptest.rs e testes de tipo no domínio])
 - [x] T002 Tipos em `model.rs`: `MountOption`, `OptionsSchema`, `MountOptionsDraft` (só campos alterados). ([EV 2026-12-20: nextest domínio verde])
 - [x] T003 Métodos novos em `ports.rs`: schema de opções e mount com opções. ([EV 2026-12-20: nextest domínio verde])
 - [x] T004 `service/mount_options.rs`: validação por tipo, allowlist, guarda-corpos (allow-other/read-only/cache), montagem do payload por bloco. ([EV 2026-12-20: 6 testes unitários do serviço])
@@ -35,5 +35,5 @@
 
 ## Fase 5 — Evidência e fechamento
 
-- [x] T019 Roteiro ao vivo: mount real com `CacheMode=writes` pelo app contra o fork; `vfs/stats` confirma. ([EV 2026-12-20: ao vivo: fork, 1.76.1 (CacheMode=writes aplicado) e 1.60.1 (skip declarado)])
+- [x] T019 Roteiro ao vivo: mount real com `CacheMode=writes` pelo cliente RC (`real_rcd_integration`), não pelo app; `vfs/stats` confirma. ([EV 2026-12-20: ao vivo: fork, 1.76.1 (CacheMode=writes aplicado) e 1.60.1 (skip declarado)])
 - [ ] T020 `evidence.md`, `validate.md`, `release.md`; gate completo verde no head exato.

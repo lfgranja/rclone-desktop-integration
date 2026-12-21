@@ -12,7 +12,10 @@ use std::pin::Pin;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
-use rclone_desktop::commands::remotes::{mount_remote_impl, unmount_remote_impl};
+use rclone_desktop::commands::remotes::{
+    mount_remote_impl, mount_remote_with_options_impl, unmount_remote_impl,
+};
+use rclone_desktop::dto::MountSelectionDto;
 use rclone_desktop::state::{ErasedRcClient, ErasedStatusSource};
 use rclone_desktop::AppState;
 use rclone_domain::{BindMode, CanonicalState, ManagedPath, MountEntry, RcConfig, StatusError};
@@ -26,8 +29,10 @@ const MOUNT_ID: &str = "remote-1";
 struct BridgeCalls {
     validate: usize,
     mount_remote: usize,
+    mount_with_options: usize,
     unmount_remote: usize,
     mounted: Vec<(String, String)>,
+    mounted_with_options: Vec<(String, String, rclone_domain::MountOptionsDraft)>,
     unmounted: Vec<String>,
 }
 
@@ -44,6 +49,7 @@ struct FakeRcBridge {
     config: RcConfig,
     mount_outcome: Outcome,
     unmount_outcome: Outcome,
+    schema: rclone_domain::MountOptionsSchema,
     calls: Arc<Mutex<BridgeCalls>>,
 }
 
@@ -97,15 +103,23 @@ impl ErasedRcClient for FakeRcBridge {
             dyn Future<Output = Result<rclone_domain::MountOptionsSchema, StatusError>> + Send + 'a,
         >,
     > {
-        Box::pin(async { Ok(rclone_domain::MountOptionsSchema::default()) })
+        let schema = self.schema.clone();
+        Box::pin(async move { Ok(schema) })
     }
 
     fn mount_remote_with_options<'a>(
         &'a self,
-        _name: &'a str,
-        _mount_point: &'a str,
-        _options: &'a rclone_domain::MountOptionsDraft,
+        name: &'a str,
+        mount_point: &'a str,
+        options: &'a rclone_domain::MountOptionsDraft,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        {
+            let mut calls = self.calls.lock().expect("call log must not be poisoned");
+            calls.mount_with_options += 1;
+            calls
+                .mounted_with_options
+                .push((name.to_owned(), mount_point.to_owned(), options.clone()));
+        }
         Box::pin(async { Ok(()) })
     }
 
@@ -229,11 +243,28 @@ fn make_state(
     unmount_outcome: Outcome,
     mount_root: Option<PathBuf>,
 ) -> (AppState, Arc<Mutex<BridgeCalls>>) {
+    make_state_with_schema(
+        config,
+        mount_outcome,
+        unmount_outcome,
+        mount_root,
+        rclone_domain::MountOptionsSchema::default(),
+    )
+}
+
+fn make_state_with_schema(
+    config: RcConfig,
+    mount_outcome: Outcome,
+    unmount_outcome: Outcome,
+    mount_root: Option<PathBuf>,
+    schema: rclone_domain::MountOptionsSchema,
+) -> (AppState, Arc<Mutex<BridgeCalls>>) {
     let calls = Arc::new(Mutex::new(BridgeCalls::default()));
     let bridge = FakeRcBridge {
         config,
         mount_outcome,
         unmount_outcome,
+        schema,
         calls: Arc::clone(&calls),
     };
     let rc_client: Arc<dyn ErasedRcClient> = Arc::new(bridge);
@@ -523,5 +554,95 @@ async fn invalid_rc_endpoint_is_rejected_before_bridge_call() {
     assert_eq!(calls.validate, 2);
     assert_eq!(calls.mount_remote, 0);
     assert_eq!(calls.unmount_remote, 0);
+    remove_dir(&root);
+}
+
+fn options_schema() -> rclone_domain::MountOptionsSchema {
+    rclone_domain::MountOptionsSchema::new(
+        Vec::new(),
+        vec![
+            rclone_domain::MountOption::new(
+                "read-only",
+                "ReadOnly",
+                rclone_domain::MountOptionType::Bool,
+                "false",
+                "Make the mount read only",
+                false,
+                false,
+            ),
+            rclone_domain::MountOption::new(
+                "fuse-flag",
+                "FuseFlag",
+                rclone_domain::MountOptionType::String,
+                "",
+                "Raw FUSE flags",
+                false,
+                false,
+            ),
+        ],
+    )
+}
+
+fn selection(block: &str, field: &str, value: &str) -> MountSelectionDto {
+    MountSelectionDto {
+        block: block.to_owned(),
+        field: field.to_owned(),
+        value: value.to_owned(),
+    }
+}
+
+#[tokio::test]
+async fn mount_with_options_sends_only_the_validated_draft_to_the_bridge() {
+    let root = temp_mount_root();
+    let (state, calls) = make_state_with_schema(
+        rc_config("http://127.0.0.1:5572"),
+        Outcome::Ok,
+        Outcome::Ok,
+        Some(root.clone()),
+        options_schema(),
+    );
+
+    mount_remote_with_options_impl(
+        &state,
+        "s3".to_owned(),
+        vec![selection("mount", "ReadOnly", "true")],
+    )
+    .await
+    .expect("a valid selection must mount");
+
+    let calls = calls.lock().expect("call log must not be poisoned");
+    assert_eq!(calls.mount_with_options, 1);
+    let (name, mount_point, draft) = &calls.mounted_with_options[0];
+    assert_eq!(name, "s3");
+    assert_eq!(mount_point, &root.join("s3").to_string_lossy().to_string());
+    assert_eq!(draft.mount().get("ReadOnly"), Some(&"true".to_owned()));
+    assert!(draft.vfs().is_empty());
+    remove_dir(&root);
+}
+
+#[tokio::test]
+async fn mount_with_options_rejects_hostile_selections_before_the_bridge() {
+    let root = temp_mount_root();
+    for selections in [
+        vec![selection("mount", "FuseFlag", "-o x")],
+        vec![selection("mount", "Nope", "x")],
+        vec![selection("elsewhere", "ReadOnly", "true")],
+    ] {
+        let (state, calls) = make_state_with_schema(
+            rc_config("http://127.0.0.1:5572"),
+            Outcome::Ok,
+            Outcome::Ok,
+            Some(root.clone()),
+            options_schema(),
+        );
+
+        let error = mount_remote_with_options_impl(&state, "s3".to_owned(), selections)
+            .await
+            .expect_err("a hostile selection must be rejected");
+
+        assert_eq!(error, "invalid mount option");
+        let calls = calls.lock().expect("call log must not be poisoned");
+        assert_eq!(calls.mount_with_options, 0);
+    }
     remove_dir(&root);
 }

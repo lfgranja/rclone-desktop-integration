@@ -1678,7 +1678,11 @@ impl MountOption {
         }
         let forbidden = |text: &str| {
             let lower = text.to_ascii_lowercase();
-            lower.starts_with("daemon") || lower == "option" || lower == "debugfuse"
+            lower.starts_with("daemon")
+                || matches!(
+                    lower.as_str(),
+                    "option" | "debugfuse" | "debug-fuse" | "fuse-flag" | "fuseflag"
+                )
         };
         !forbidden(&self.name) && !forbidden(&self.field_name)
     }
