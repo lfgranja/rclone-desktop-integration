@@ -1172,25 +1172,24 @@ impl RcClient for HttpRcClient {
         let features = value
             .get("Features")
             .and_then(Value::as_object)
-            .map(|features| {
+            .map_or_else(Vec::new, |features| {
                 features
                     .iter()
                     .filter(|(_, enabled)| enabled.as_bool() == Some(true))
                     .map(|(name, _)| name.clone())
                     .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
-        let hashes = value
-            .get("Hashes")
-            .and_then(Value::as_array)
-            .map(|hashes| {
-                hashes
-                    .iter()
-                    .filter_map(Value::as_str)
-                    .map(str::to_owned)
-                    .collect::<Vec<_>>()
-            })
-            .unwrap_or_default();
+            });
+        let hashes =
+            value
+                .get("Hashes")
+                .and_then(Value::as_array)
+                .map_or_else(Vec::new, |hashes| {
+                    hashes
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect::<Vec<_>>()
+                });
         Ok(RemoteFeatures::new(name, features, hashes))
     }
 
