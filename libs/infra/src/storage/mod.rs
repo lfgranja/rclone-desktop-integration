@@ -6,10 +6,12 @@
 //! unbuffered file write and no credential text in this module.
 
 pub mod file_state_store;
+pub mod mount_profile;
 pub mod path_validator;
 pub mod secure_file;
 
 pub use file_state_store::FileStateStore;
+pub use mount_profile::MountProfileStore;
 pub use path_validator::PathValidator;
 pub use secure_file::SecureFileCreator;
 

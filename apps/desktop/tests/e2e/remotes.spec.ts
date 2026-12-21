@@ -18,6 +18,9 @@ interface RemotesPanelMock {
   lastSelections(): { block: 'vfs' | 'mount'; field: string; value: string }[];
   setUnmountQueue(entries: unknown): void;
   expiryCalls(): number[];
+  setMountProfile(profile: { remote: string; desired: boolean; updatedAt: number }[]): void;
+  setReconcileOutcomes(outcomes: { remote: string; outcome: string }[]): void;
+  reconcile(): Promise<void>;
   setDisconnectFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
@@ -406,5 +409,21 @@ test.describe('remotes panel (mock client)', () => {
       return panel?.expiryCalls() ?? [];
     });
     expect(calls).toEqual([1]);
+  });
+
+  test('shows the mount profile and the reconciliation outcomes', async ({ page }) => {
+    await openMockPanel(page);
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setMountProfile([{ remote: 'alpha', desired: true, updatedAt: 1 }]);
+      panel?.setReconcileOutcomes([{ remote: 'alpha', outcome: 'mounted' }]);
+    });
+    await page.evaluate(async () => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      await panel?.reconcile();
+    });
+
+    await expect(page.getByTestId('mount-profile-item')).toContainText('alpha');
+    await expect(page.getByTestId('mount-reconcile-outcome')).toContainText('alpha: mounted');
   });
 });

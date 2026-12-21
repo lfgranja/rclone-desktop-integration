@@ -33,4 +33,6 @@ pub use rc::{
     UNIT_NAME as DAEMON_UNIT_NAME,
 };
 pub use rclone_domain::{RemoteConfig, StateStore};
-pub use storage::{FileStateStore, PathValidator, SecureFileCreator, StoreError};
+pub use storage::{
+    FileStateStore, MountProfileStore, PathValidator, SecureFileCreator, StoreError,
+};

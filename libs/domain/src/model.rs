@@ -1773,6 +1773,141 @@ impl TransferHistory {
     }
 }
 
+/// Intent to keep one remote mounted (spec 017).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MountIntent {
+    remote: String,
+    desired: bool,
+    updated_at: u64,
+}
+
+impl MountIntent {
+    /// Builds one intent entry.
+    #[must_use]
+    pub fn new(remote: impl Into<String>, desired: bool, updated_at: u64) -> Self {
+        Self {
+            remote: remote.into(),
+            desired,
+            updated_at,
+        }
+    }
+
+    /// The remote this intent refers to.
+    #[must_use]
+    pub fn remote(&self) -> &str {
+        &self.remote
+    }
+
+    /// Whether the remote should be mounted.
+    #[must_use]
+    pub const fn desired(&self) -> bool {
+        self.desired
+    }
+
+    /// Wall-clock milliseconds of the last update.
+    #[must_use]
+    pub const fn updated_at(&self) -> u64 {
+        self.updated_at
+    }
+}
+
+/// App-local intent profile; rclone remains the operational truth (spec 017).
+///
+/// Entries are unique per remote and keep the newest `updated_at`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct MountProfile {
+    entries: Vec<MountIntent>,
+}
+
+impl MountProfile {
+    /// Builds a profile, deduplicating by remote and keeping the newest.
+    #[must_use]
+    pub fn new(entries: Vec<MountIntent>) -> Self {
+        let mut profile = Self::default();
+        for entry in entries {
+            profile.set(entry.remote(), entry.desired(), entry.updated_at());
+        }
+        profile
+    }
+
+    /// The intent entries, sorted by remote.
+    #[must_use]
+    pub fn entries(&self) -> &[MountIntent] {
+        &self.entries
+    }
+
+    /// The intent for one remote, if any.
+    #[must_use]
+    pub fn get(&self, remote: &str) -> Option<&MountIntent> {
+        self.entries.iter().find(|entry| entry.remote() == remote)
+    }
+
+    /// Records the intent for one remote; an older update never wins.
+    pub fn set(&mut self, remote: &str, desired: bool, updated_at: u64) {
+        if let Some(entry) = self
+            .entries
+            .iter_mut()
+            .find(|entry| entry.remote() == remote)
+        {
+            if updated_at >= entry.updated_at {
+                entry.desired = desired;
+                entry.updated_at = updated_at;
+            }
+        } else {
+            self.entries
+                .push(MountIntent::new(remote.to_owned(), desired, updated_at));
+            self.entries
+                .sort_by(|left, right| left.remote.cmp(&right.remote));
+        }
+    }
+
+    /// Forgets one remote (the user removed it).
+    pub fn remove(&mut self, remote: &str) {
+        self.entries.retain(|entry| entry.remote() != remote);
+    }
+
+    /// Whether the profile holds no intent.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
+/// What startup reconciliation should mount (spec 017).
+///
+/// The type has no unmount field: reconciliation cannot unmount by design.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ReconcilePlan {
+    to_mount: Vec<String>,
+    orphans: Vec<String>,
+}
+
+impl ReconcilePlan {
+    /// Builds the plan from the reconciliation decision.
+    #[must_use]
+    pub fn new(to_mount: Vec<String>, orphans: Vec<String>) -> Self {
+        Self { to_mount, orphans }
+    }
+
+    /// Remotes to mount now (desired, configured and absent).
+    #[must_use]
+    pub fn to_mount(&self) -> &[String] {
+        &self.to_mount
+    }
+
+    /// Desired remotes that no longer exist in rclone.
+    #[must_use]
+    pub fn orphans(&self) -> &[String] {
+        &self.orphans
+    }
+
+    /// Whether there is nothing to do.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.to_mount.is_empty() && self.orphans.is_empty()
+    }
+}
+
 /// A mount option type as announced by the daemon (spec 014).
 ///
 /// Only types this client can validate are known; anything else is
