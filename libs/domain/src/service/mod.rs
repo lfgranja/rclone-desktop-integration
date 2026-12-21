@@ -27,7 +27,5 @@ pub use remote_lifecycle::{
 };
 pub use remote_service::RemoteService;
 pub use status_service::{present_current, QueryReport, StatusService};
-pub use unmount_queue::{
-    prompt_for, DrainSession, DrainTick, UnmountPrompt, DRAIN_TIMEOUT_MS,
-};
+pub use unmount_queue::{prompt_for, DrainSession, DrainTick, UnmountPrompt, DRAIN_TIMEOUT_MS};
 pub use vfs_health::{assemble, plan_mounts, VfsPlanEntry};

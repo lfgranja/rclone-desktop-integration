@@ -109,7 +109,6 @@ fn client(endpoint: String) -> HttpRcClient {
     HttpRcClient::new(config, "u", "p", RcContractConfig::Fork)
 }
 
-
 #[test]
 fn queue_decodes_items_and_skips_incomplete_ones() {
     let (endpoint, server) = fake_server(http_response(
@@ -128,7 +127,10 @@ fn queue_decodes_items_and_skips_incomplete_ones() {
     assert!(item.uploading());
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("\"fs\":\"demo:/mnt\""), "fs must be sent: {text}");
+    assert!(
+        text.contains("\"fs\":\"demo:/mnt\""),
+        "fs must be sent: {text}"
+    );
 }
 
 #[test]

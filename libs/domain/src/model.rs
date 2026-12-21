@@ -1624,7 +1624,9 @@ impl VfsQueueSnapshot {
     /// Pending bytes, saturating on overflow.
     #[must_use]
     pub fn total_bytes(&self) -> u64 {
-        self.items.iter().fold(0, |total, item| total.saturating_add(item.size))
+        self.items
+            .iter()
+            .fold(0, |total, item| total.saturating_add(item.size))
     }
 
     /// Whether nothing is pending.

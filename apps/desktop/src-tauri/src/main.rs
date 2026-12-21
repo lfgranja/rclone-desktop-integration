@@ -38,8 +38,8 @@ use commands::setup::{
     stop_daemon_started_this_session,
 };
 use commands::status::{discover_paths, query_status};
-use commands::vfs_health::query_vfs_health;
 use commands::unmount_queue::{bring_upload_expiry_forward, query_unmount_queue};
+use commands::vfs_health::query_vfs_health;
 use state::{
     block_on_poll, block_on_poll_for, refresh_republisher, AppState, ErasedRcClient,
     ErasedStatusSource, UnavailableStatusSource,
