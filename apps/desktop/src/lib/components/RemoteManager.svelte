@@ -274,7 +274,9 @@
           bind:value={provider}
           onchange={() => {
             optionSearch = '';
-            void store.loadProviderSchema(provider);
+            // Deferred so a click already in flight is not lost when the
+            // options block re-renders under the pointer.
+            setTimeout(() => void store.loadProviderSchema(provider), 0);
           }}
           placeholder="local, s3, drive…"
           autocomplete="off"
