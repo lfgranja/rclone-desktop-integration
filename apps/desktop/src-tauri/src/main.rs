@@ -194,6 +194,10 @@ fn mount_profile_path() -> PathBuf {
     base.join("rclone-desktop-integration").join("mounts.json")
 }
 
+#[expect(
+    clippy::too_many_lines,
+    reason = "the Tauri builder and state wiring read as one setup flow"
+)]
 fn main() -> Result<(), Box<dyn Error>> {
     let endpoint =
         std::env::var("RCLONE_RC_ENDPOINT").unwrap_or_else(|_| "http://127.0.0.1:5572".to_owned());

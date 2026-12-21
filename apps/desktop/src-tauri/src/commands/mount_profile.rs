@@ -20,8 +20,10 @@ const RECONCILE_UNAVAILABLE: &str = "mount reconciliation unavailable";
 /// # Errors
 ///
 /// Returns a fixed, secret-free message when the profile cannot be read.
+// Tauri injects `State` by value and owns the command arguments.
+#[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-pub async fn mount_profile_get(state: State<'_, AppState>) -> Result<Vec<MountIntentDto>, String> {
+pub fn mount_profile_get(state: State<'_, AppState>) -> Result<Vec<MountIntentDto>, String> {
     let profile = state
         .mount_profile()
         .map_err(|_| PROFILE_UNAVAILABLE.to_owned())?;
@@ -33,8 +35,10 @@ pub async fn mount_profile_get(state: State<'_, AppState>) -> Result<Vec<MountIn
 /// # Errors
 ///
 /// Returns a fixed, secret-free message when the profile cannot be written.
+// Tauri injects `State` by value and owns the command arguments.
+#[allow(clippy::needless_pass_by_value)]
 #[tauri::command]
-pub async fn mount_intent_set(
+pub fn mount_intent_set(
     state: State<'_, AppState>,
     remote: String,
     desired: bool,
