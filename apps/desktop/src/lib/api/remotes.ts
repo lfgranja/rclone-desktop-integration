@@ -80,6 +80,91 @@ export async function remoteLifecycles(): Promise<RemoteLifecycleEntry[]> {
   });
 }
 
+/** One mount option the daemon announces (spec 014). */
+export interface MountOption {
+  name: string;
+  fieldName: string;
+  kind: 'bool' | 'int' | 'string' | 'duration' | 'size' | 'enum' | 'unknown';
+  default: string;
+  help: string;
+  advanced: boolean;
+  examples: string[];
+}
+
+/** The mount option schema crossing the IPC boundary (spec 014). */
+export interface MountOptionsSchema {
+  vfs: MountOption[];
+  mount: MountOption[];
+}
+
+/** One changed option sent back for validation and mount (spec 014). */
+export interface MountSelection {
+  block: 'vfs' | 'mount';
+  field: string;
+  value: string;
+}
+
+const MOUNT_OPTION_KINDS = new Set([
+  'bool',
+  'int',
+  'string',
+  'duration',
+  'size',
+  'enum',
+  'unknown',
+]);
+
+function validateMountOption(item: unknown): MountOption {
+  if (typeof item !== 'object' || item === null) throw new Error('invalid mount options payload');
+  const record = item as Record<string, unknown>;
+  const { name, fieldName, kind, default: fallback, help, advanced, examples } = record;
+  if (typeof name !== 'string' || name === '') throw new Error('invalid mount options payload');
+  if (typeof fieldName !== 'string' || fieldName === '') {
+    throw new Error('invalid mount options payload');
+  }
+  if (typeof kind !== 'string' || !MOUNT_OPTION_KINDS.has(kind)) {
+    throw new Error('invalid mount options payload');
+  }
+  if (typeof fallback !== 'string' || typeof help !== 'string' || typeof advanced !== 'boolean') {
+    throw new Error('invalid mount options payload');
+  }
+  if (!Array.isArray(examples) || examples.some((item) => typeof item !== 'string')) {
+    throw new Error('invalid mount options payload');
+  }
+  return {
+    name,
+    fieldName,
+    kind: kind as MountOption['kind'],
+    default: fallback,
+    help,
+    advanced,
+    examples: [...examples] as string[],
+  };
+}
+
+function validateMountBlock(value: unknown): MountOption[] {
+  if (!Array.isArray(value)) throw new Error('invalid mount options payload');
+  return value.map(validateMountOption);
+}
+
+/** Reads the mount option schema through the Tauri bridge (spec 014). */
+export async function queryMountOptions(): Promise<MountOptionsSchema> {
+  const result: unknown = await invoke('query_mount_options');
+  if (typeof result !== 'object' || result === null) {
+    throw new Error('invalid mount options payload');
+  }
+  const record = result as Record<string, unknown>;
+  return { vfs: validateMountBlock(record.vfs), mount: validateMountBlock(record.mount) };
+}
+
+/** Mounts a remote applying the chosen options through the Tauri bridge (spec 014). */
+export async function connectRemoteWithOptions(
+  name: string,
+  selections: MountSelection[],
+): Promise<void> {
+  await invoke('mount_remote_with_options', { name, selections });
+}
+
 /** Mounts a configured remote at its derived mount point through the Tauri bridge. */
 export async function connectRemote(name: string): Promise<void> {
   await invoke('mount_remote', { name });

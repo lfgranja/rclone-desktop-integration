@@ -179,3 +179,26 @@ pub enum OAuthError {
     #[error("oauth callback port unavailable")]
     PortUnavailable,
 }
+
+/// Failures produced while validating mount options (spec 014).
+#[derive(Debug, Error, PartialEq, Eq)]
+pub enum MountOptionError {
+    /// The option is not one the dialog may expose (passthrough, daemon
+    /// internals or FUSE debugging).
+    #[error("mount option is not available")]
+    NotAllowed,
+    /// The option carries secret material and is never shown.
+    #[error("mount option is sensitive")]
+    Sensitive,
+    /// The option's type is not one this client can validate; it is omitted
+    /// instead of becoming a free-text field.
+    #[error("mount option type is unsupported")]
+    UnsupportedType,
+    /// The raw value does not parse as the option's type.
+    #[error("mount option value is invalid")]
+    InvalidValue,
+    /// `allow-other` was requested while the system's fuse.conf does not
+    /// enable `user_allow_other`.
+    #[error("allow-other requires user_allow_other in fuse.conf")]
+    AllowOtherNotPermitted,
+}

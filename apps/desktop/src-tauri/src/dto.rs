@@ -1,10 +1,10 @@
 use rclone_domain::{
-    CanonicalState, CopyOutcome, DiskState, OverlaySupport, PathStatus, RemoteLifecycle,
-    RemoteLifecycleEntry, RemoteQuota, TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState,
-    VfsCacheStats, VfsHealth,
+    CanonicalState, CopyOutcome, DiskState, MountOption, MountOptionType, MountOptionsSchema,
+    OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota,
+    TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth,
 };
 use rclone_infra::OverlayHostStatus;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// Sanitized status payload crossing the IPC boundary.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -363,6 +363,80 @@ impl From<DiskState> for DiskStateDto {
             },
             DiskState::Unavailable => Self::Unavailable,
         }
+    }
+}
+
+/// One mount option the dialog may expose (spec 014).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MountOptionDto {
+    pub name: String,
+    pub field_name: String,
+    pub kind: &'static str,
+    pub default: String,
+    pub help: String,
+    pub advanced: bool,
+    pub examples: Vec<String>,
+}
+
+impl From<&MountOption> for MountOptionDto {
+    fn from(option: &MountOption) -> Self {
+        Self {
+            name: option.name().to_owned(),
+            field_name: option.field_name().to_owned(),
+            kind: mount_option_kind_name(option.kind()),
+            default: option.default_value().to_owned(),
+            help: option.help().to_owned(),
+            advanced: option.advanced(),
+            examples: option.examples().to_vec(),
+        }
+    }
+}
+
+/// The mount option schema crossing the IPC boundary (spec 014).
+///
+/// Only exposable options are listed: sensitive values, raw passthrough,
+/// daemon internals and FUSE debugging never leave the backend.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MountOptionsSchemaDto {
+    pub vfs: Vec<MountOptionDto>,
+    pub mount: Vec<MountOptionDto>,
+}
+
+impl From<&MountOptionsSchema> for MountOptionsSchemaDto {
+    fn from(schema: &MountOptionsSchema) -> Self {
+        let exposable = |options: &[MountOption]| {
+            options
+                .iter()
+                .filter(|option| option.is_exposable())
+                .map(MountOptionDto::from)
+                .collect()
+        };
+        Self {
+            vfs: exposable(schema.vfs()),
+            mount: exposable(schema.mount()),
+        }
+    }
+}
+
+/// One chosen option sent by the dialog (spec 014).
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct MountSelectionDto {
+    pub block: String,
+    pub field: String,
+    pub value: String,
+}
+
+fn mount_option_kind_name(kind: MountOptionType) -> &'static str {
+    match kind {
+        MountOptionType::Bool => "bool",
+        MountOptionType::Int => "int",
+        MountOptionType::String => "string",
+        MountOptionType::Duration => "duration",
+        MountOptionType::Size => "size",
+        MountOptionType::Enum => "enum",
+        MountOptionType::Unknown => "unknown",
     }
 }
 

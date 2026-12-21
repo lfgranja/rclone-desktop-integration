@@ -9,11 +9,12 @@ use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use rclone_domain::{
-    project_lifecycle, project_remote_lifecycles, ManagedPath, RemoteConfig, RemoteLifecycle,
+    project_lifecycle, project_remote_lifecycles, set_option, ManagedPath, MountBlock, MountGuards,
+    MountOptionError, MountOptionsDraft, RemoteConfig, RemoteLifecycle,
 };
 use tauri::State;
 
-use crate::dto::RemoteLifecycleDto;
+use crate::dto::{MountOptionsSchemaDto, MountSelectionDto, RemoteLifecycleDto};
 use crate::state::AppState;
 
 /// The pinned `RcClient` port exposes remote names but not their provider.
@@ -359,6 +360,116 @@ pub async fn mount_remote_impl(state: &AppState, name: String) -> Result<(), Str
         .mount_remote(name, &mount_point)
         .await
         .map_err(|_| "unable to mount rclone remote".to_owned())
+}
+
+/// Reads the mount option schema the daemon announces (spec 014).
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message when the endpoint cannot answer.
+#[tauri::command]
+pub async fn query_mount_options(
+    state: State<'_, AppState>,
+) -> Result<MountOptionsSchemaDto, String> {
+    query_mount_options_impl(&state).await
+}
+
+/// Testable command body for [`query_mount_options`].
+///
+/// # Errors
+///
+/// See [`query_mount_options`].
+pub async fn query_mount_options_impl(state: &AppState) -> Result<MountOptionsSchemaDto, String> {
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+    let schema = state
+        .mount_options_schema()
+        .await
+        .map_err(|_| "unable to read mount options".to_owned())?;
+    Ok(MountOptionsSchemaDto::from(&schema))
+}
+
+/// Mounts one remote applying the chosen options (spec 014).
+///
+/// Every selection is re-validated against the freshly read schema, in its
+/// own block, before any mount call: an invalid, forbidden or sensitive
+/// option never reaches the daemon.
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message on an invalid selection or a failed
+/// mount.
+#[tauri::command]
+pub async fn mount_remote_with_options(
+    state: State<'_, AppState>,
+    name: String,
+    selections: Vec<MountSelectionDto>,
+) -> Result<(), String> {
+    mount_remote_with_options_impl(&state, name, selections).await
+}
+
+/// Testable command body for [`mount_remote_with_options`].
+///
+/// # Errors
+///
+/// See [`mount_remote_with_options`].
+#[allow(clippy::needless_pass_by_value)]
+pub async fn mount_remote_with_options_impl(
+    state: &AppState,
+    name: String,
+    selections: Vec<MountSelectionDto>,
+) -> Result<(), String> {
+    let name = validate_remote_name(&name)?;
+    state
+        .validate_rc()
+        .map_err(|_| "RC endpoint configuration is invalid".to_owned())?;
+    let mount_point = state
+        .mount_point(name)
+        .ok_or_else(|| "mount root is not configured".to_owned())?;
+    let schema = state
+        .mount_options_schema()
+        .await
+        .map_err(|_| "unable to read mount options".to_owned())?;
+    let guards = MountGuards::new(system_allows_other_users());
+    let mut draft = MountOptionsDraft::new();
+    for selection in &selections {
+        let (block, options) = match selection.block.as_str() {
+            "vfs" => (MountBlock::Vfs, schema.vfs()),
+            "mount" => (MountBlock::Mount, schema.mount()),
+            _ => return Err("invalid mount option".to_owned()),
+        };
+        let option = options
+            .iter()
+            .find(|option| option.field_name() == selection.field)
+            .ok_or_else(|| "invalid mount option".to_owned())?;
+        set_option(&mut draft, block, option, &selection.value, guards).map_err(
+            |error| match error {
+                MountOptionError::AllowOtherNotPermitted => {
+                    let flag = if selection.field == "AllowRoot" {
+                        "allow-root"
+                    } else {
+                        "allow-other"
+                    };
+                    format!("{flag} requires user_allow_other in /etc/fuse.conf")
+                }
+                _ => "invalid mount option".to_owned(),
+            },
+        )?;
+    }
+    std::fs::create_dir_all(&mount_point)
+        .map_err(|_| "unable to prepare mount point".to_owned())?;
+    let mount_point = mount_point.to_string_lossy().into_owned();
+    state
+        .mount_remote_with_options(name, &mount_point, &draft)
+        .await
+        .map_err(|_| "unable to mount rclone remote".to_owned())
+}
+
+/// Whether the system's fuse.conf enables `user_allow_other`.
+fn system_allows_other_users() -> bool {
+    std::fs::read_to_string("/etc/fuse.conf")
+        .is_ok_and(|text| text.lines().any(|line| line.trim() == "user_allow_other"))
 }
 
 /// Unmounts the mount point derived for one remote.

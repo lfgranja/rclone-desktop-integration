@@ -48,6 +48,10 @@
     "specs/013-vfs-health/converge.md": {
       "sha256": "c6ea8f0ba78b5bf46197f942cd86f06e75906d17138e5189da6558014bfd7915",
       "bytes": 857
+    },
+    "specs/014-mount-options/converge.md": {
+      "sha256": "c4b7edc566f626418d7ba81dec7f66e205cbb22c9c8d50ee38d14c24ad361169",
+      "bytes": 876
     }
   },
   "schema_version": "087.1.0"

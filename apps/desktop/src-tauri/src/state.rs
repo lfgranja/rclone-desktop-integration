@@ -8,9 +8,9 @@ use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
-    DiskUsage, ManagedPath, MountEntry, OAuthError, OAuthWizard, PathClassifier, PathStatus,
-    RcClient, RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot,
-    VfsCacheStats, WizardStatus,
+    DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, OAuthError,
+    OAuthWizard, PathClassifier, PathStatus, RcClient, RemoteConfig, RemoteQuota, StatusError,
+    StatusSource, TransferSnapshot, VfsCacheStats, WizardStatus,
 };
 use rclone_infra::{BrokerServer, OverlayProjectionPublisher, RcOverlayActionService};
 
@@ -95,6 +95,27 @@ pub trait ErasedRcClient: Send + Sync {
         &'a self,
         path: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<DiskUsage, StatusError>> + Send + 'a>>;
+
+    /// Reads the mount option schema announced by the endpoint.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn mount_options_schema<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<MountOptionsSchema, StatusError>> + Send + 'a>>;
+
+    /// Mounts the named remote with the validated options.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot create the mount.
+    fn mount_remote_with_options<'a>(
+        &'a self,
+        name: &'a str,
+        mount_point: &'a str,
+        options: &'a MountOptionsDraft,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
 
     /// Adds one remote built from the supplied configuration.
     ///
@@ -214,6 +235,26 @@ impl<T: RcClient> ErasedRcClient for T {
         path: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<DiskUsage, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::disk_usage(self, path))
+    }
+
+    fn mount_options_schema<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<MountOptionsSchema, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::mount_options_schema(self))
+    }
+
+    fn mount_remote_with_options<'a>(
+        &'a self,
+        name: &'a str,
+        mount_point: &'a str,
+        options: &'a MountOptionsDraft,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::mount_remote_with_options(
+            self,
+            name,
+            mount_point,
+            options,
+        ))
     }
 
     fn add_remote<'a>(
@@ -539,6 +580,39 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .disk_usage(path)
+            .await
+    }
+
+    /// Reads the mount option schema through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the schema cannot be read.
+    pub(crate) async fn mount_options_schema(&self) -> Result<MountOptionsSchema, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .mount_options_schema()
+            .await
+    }
+
+    /// Mounts one remote with validated options through the attached bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the mount cannot be created.
+    pub(crate) async fn mount_remote_with_options(
+        &self,
+        name: &str,
+        mount_point: &str,
+        options: &MountOptionsDraft,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .mount_remote_with_options(name, mount_point, options)
             .await
     }
 

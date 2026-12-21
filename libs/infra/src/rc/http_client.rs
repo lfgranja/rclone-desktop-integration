@@ -14,8 +14,9 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use rclone_domain::{
-    CopyOutcome, DiskUsage, ManagedPath, MountEntry, OAuthError, OAuthWizard, PathStatus, RcClient,
-    RcConfig, RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
+    CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
+    MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, RcClient, RcConfig,
+    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
     VfsCacheMode, VfsCacheStats, WizardStatus,
 };
 use serde_json::Value;
@@ -1066,6 +1067,87 @@ impl RcClient for HttpRcClient {
             measure("Available").ok_or(StatusError::Unavailable)?,
             measure("Total").ok_or(StatusError::Unavailable)?,
         ))
+    }
+
+    /// Reads the mount option schema from `/options/info` (spec 014).
+    ///
+    /// A block that is absent from the answer, or an option without `Name` or
+    /// `FieldName`, is [`StatusError::Unavailable`]: no field is invented.
+    async fn mount_options_schema(&self) -> Result<MountOptionsSchema, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "blocks": "vfs,mount" }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/options/info", &body)?;
+        let block = |name: &str| -> Result<Vec<MountOption>, StatusError> {
+            let items = value
+                .get(name)
+                .and_then(Value::as_array)
+                .ok_or(StatusError::Unavailable)?;
+            items
+                .iter()
+                .map(|item| {
+                    let text = |key: &str| item.get(key).and_then(Value::as_str);
+                    let examples: Vec<String> = item
+                        .get("Examples")
+                        .and_then(Value::as_array)
+                        .map_or_else(Vec::new, |items| {
+                            items
+                                .iter()
+                                .filter_map(|example| example.get("Value").and_then(Value::as_str))
+                                .map(str::to_owned)
+                                .collect()
+                        });
+                    let kind = if examples.is_empty() {
+                        MountOptionType::from_rc(text("Type").unwrap_or(""))
+                    } else {
+                        MountOptionType::Enum
+                    };
+                    Ok(MountOption::new(
+                        text("Name").ok_or(StatusError::Unavailable)?,
+                        text("FieldName").ok_or(StatusError::Unavailable)?,
+                        kind,
+                        text("DefaultStr").unwrap_or(""),
+                        text("Help").unwrap_or(""),
+                        item.get("Advanced")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                        item.get("Sensitive")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                    )
+                    .with_examples(examples))
+                })
+                .collect()
+        };
+        Ok(MountOptionsSchema::new(block("vfs")?, block("mount")?))
+    }
+
+    /// Mounts with the chosen options via `/mount/mount` (spec 014).
+    ///
+    /// Only non-empty blocks are sent, keyed by Go field name; an empty draft
+    /// produces the same request as `mount_remote`.
+    async fn mount_remote_with_options(
+        &self,
+        name: &str,
+        mount_point: &str,
+        options: &MountOptionsDraft,
+    ) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let mut body = serde_json::json!({
+            "fs": format!("{name}:"),
+            "mountPoint": mount_point,
+        });
+        if !options.vfs().is_empty() {
+            body["vfsOpt"] =
+                serde_json::to_value(options.vfs()).map_err(|_| StatusError::Unavailable)?;
+        }
+        if !options.mount().is_empty() {
+            body["mountOpt"] =
+                serde_json::to_value(options.mount()).map_err(|_| StatusError::Unavailable)?;
+        }
+        let body = serde_json::to_vec(&body).map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/mount/mount", &body)?;
+        Ok(())
     }
 }
 

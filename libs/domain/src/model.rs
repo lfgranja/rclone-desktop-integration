@@ -1539,6 +1539,279 @@ impl VfsHealth {
     }
 }
 
+/// A mount option type as announced by the daemon (spec 014).
+///
+/// Only types this client can validate are known; anything else is
+/// [`MountOptionType::Unknown`] and is never turned into a free-text field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MountOptionType {
+    Bool,
+    Int,
+    String,
+    Duration,
+    Size,
+    /// A daemon enum whose allowed string values are announced as examples.
+    Enum,
+    /// A type this client does not validate.
+    #[default]
+    Unknown,
+}
+
+impl MountOptionType {
+    /// Maps the daemon's `Type` string; unknown names stay unknown.
+    #[must_use]
+    pub fn from_rc(value: &str) -> Self {
+        match value.to_ascii_lowercase().as_str() {
+            "bool" => Self::Bool,
+            "int" | "int64" | "uint" => Self::Int,
+            "string" => Self::String,
+            "duration" => Self::Duration,
+            "sizesuffix" => Self::Size,
+            _ => Self::Unknown,
+        }
+    }
+}
+
+/// One option the daemon announces for a mount block (spec 014).
+///
+/// `name` is the CLI name (flat channel) and `field_name` the Go field name
+/// (nested `vfsOpt`/`mountOpt` channel); the two are never interchangeable.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MountOption {
+    name: String,
+    field_name: String,
+    kind: MountOptionType,
+    default: String,
+    help: String,
+    advanced: bool,
+    sensitive: bool,
+    examples: Vec<String>,
+}
+
+impl MountOption {
+    /// Builds an option from the daemon's announcement.
+    #[must_use]
+    pub fn new(
+        name: impl Into<String>,
+        field_name: impl Into<String>,
+        kind: MountOptionType,
+        default: impl Into<String>,
+        help: impl Into<String>,
+        advanced: bool,
+        sensitive: bool,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            field_name: field_name.into(),
+            kind,
+            default: default.into(),
+            help: help.into(),
+            advanced,
+            sensitive,
+            examples: Vec::new(),
+        }
+    }
+
+    /// Attaches the allowed values of an enum option.
+    #[must_use]
+    pub fn with_examples(mut self, examples: Vec<String>) -> Self {
+        self.examples = examples;
+        self
+    }
+
+    /// The allowed values announced for an enum option.
+    #[must_use]
+    pub fn examples(&self) -> &[String] {
+        &self.examples
+    }
+
+    /// The CLI name of the option.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The Go field name used in the nested `vfsOpt`/`mountOpt` blocks.
+    #[must_use]
+    pub fn field_name(&self) -> &str {
+        &self.field_name
+    }
+
+    /// The announced type.
+    #[must_use]
+    pub const fn kind(&self) -> MountOptionType {
+        self.kind
+    }
+
+    /// The daemon's default, rendered as text.
+    #[must_use]
+    pub fn default_value(&self) -> &str {
+        &self.default
+    }
+
+    /// The daemon's one-line help.
+    #[must_use]
+    pub fn help(&self) -> &str {
+        &self.help
+    }
+
+    /// Whether the option is advanced (hidden by default in the dialog).
+    #[must_use]
+    pub const fn advanced(&self) -> bool {
+        self.advanced
+    }
+
+    /// Whether the option carries secret material (never shown).
+    #[must_use]
+    pub const fn sensitive(&self) -> bool {
+        self.sensitive
+    }
+
+    /// Whether the dialog may expose this option at all.
+    ///
+    /// Refused: sensitive options, raw passthrough, daemon internals and FUSE
+    /// debugging. This is the single allowlist predicate of the feature.
+    #[must_use]
+    pub fn is_exposable(&self) -> bool {
+        if self.sensitive {
+            return false;
+        }
+        let forbidden = |text: &str| {
+            let lower = text.to_ascii_lowercase();
+            lower.starts_with("daemon")
+                || matches!(
+                    lower.as_str(),
+                    "option"
+                        | "debugfuse"
+                        | "debug-fuse"
+                        | "debug_fuse"
+                        | "fuse-flag"
+                        | "fuseflag"
+                        | "fuse_flag"
+                )
+        };
+        !forbidden(&self.name) && !forbidden(&self.field_name)
+    }
+}
+
+/// The mount option schema announced by the daemon (spec 014).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct MountOptionsSchema {
+    vfs: Vec<MountOption>,
+    mount: Vec<MountOption>,
+}
+
+impl MountOptionsSchema {
+    /// Builds the schema from both blocks.
+    #[must_use]
+    pub fn new(vfs: Vec<MountOption>, mount: Vec<MountOption>) -> Self {
+        Self { vfs, mount }
+    }
+
+    /// Options of the `vfs` block.
+    #[must_use]
+    pub fn vfs(&self) -> &[MountOption] {
+        &self.vfs
+    }
+
+    /// Options of the `mount` block.
+    #[must_use]
+    pub fn mount(&self) -> &[MountOption] {
+        &self.mount
+    }
+}
+
+/// Which nested block an option belongs to (spec 014).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum MountBlock {
+    Vfs,
+    Mount,
+}
+
+impl MountBlock {
+    /// The block name as the daemon spells it.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Vfs => "vfs",
+            Self::Mount => "mount",
+        }
+    }
+}
+
+/// System facts the pure validation cannot read itself (spec 014).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MountGuards {
+    user_allow_other: bool,
+}
+
+impl MountGuards {
+    /// Records whether the system's fuse.conf enables `user_allow_other`.
+    #[must_use]
+    pub const fn new(user_allow_other: bool) -> Self {
+        Self { user_allow_other }
+    }
+
+    /// Whether `allow-other` may be enabled.
+    #[must_use]
+    pub const fn user_allow_other(&self) -> bool {
+        self.user_allow_other
+    }
+}
+
+/// The options the user changed for one mount (spec 014).
+///
+/// Only changed options are stored: an untouched field keeps the daemon's
+/// default and is never sent.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct MountOptionsDraft {
+    vfs: BTreeMap<String, String>,
+    mount: BTreeMap<String, String>,
+}
+
+impl MountOptionsDraft {
+    /// An empty draft (every option at its default).
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Selected values of the `vfs` block, keyed by Go field name.
+    #[must_use]
+    pub fn vfs(&self) -> &BTreeMap<String, String> {
+        &self.vfs
+    }
+
+    /// Selected values of the `mount` block, keyed by Go field name.
+    #[must_use]
+    pub fn mount(&self) -> &BTreeMap<String, String> {
+        &self.mount
+    }
+
+    /// Whether nothing was changed.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.vfs.is_empty() && self.mount.is_empty()
+    }
+
+    /// Values of one block, keyed by Go field name.
+    #[must_use]
+    pub fn values(&self, block: MountBlock) -> &BTreeMap<String, String> {
+        match block {
+            MountBlock::Vfs => &self.vfs,
+            MountBlock::Mount => &self.mount,
+        }
+    }
+
+    /// Mutable values of one block (used by the validation service).
+    pub(crate) fn values_mut(&mut self, block: MountBlock) -> &mut BTreeMap<String, String> {
+        match block {
+            MountBlock::Vfs => &mut self.vfs,
+            MountBlock::Mount => &mut self.mount,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

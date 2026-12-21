@@ -467,10 +467,8 @@ fn real_rcd_failed_copy_appears_as_failed() {
 #[test]
 #[ignore = "requires the real rclone binary (RCLONE_BIN or PATH); runs in CI"]
 fn real_rcd_vfs_health_reads_stats_and_disk_for_a_mount() {
-    use rclone_domain::VfsCacheMode;
+    use rclone_domain::{set_option, MountBlock, MountGuards, MountOptionsDraft, VfsCacheMode};
 
-    // A plain RC mount has no VFS cache (cache mode defaults to off); the
-    // disk-cache branch is covered by fixtures and the fork probe evidence.
     let rcd = start_rcd();
     let client = rcd.client(PASS);
     let data = tempdir().expect("tempdir for local remote root");
@@ -485,7 +483,34 @@ fn real_rcd_vfs_health_reads_stats_and_disk_for_a_mount() {
     )))
     .expect("create local remote on real rcd");
 
-    if block_on(client.mount_remote("probe013", &mount_point)).is_err() {
+    // options/info and mount options with vfsOpt exist in newer rclone only:
+    // verified absent in v1.60.1 (the apt version CI used to install). Gate on
+    // the version and say so instead of failing.
+    let bin = std::env::var("RCLONE_BIN").unwrap_or_else(|_| "rclone".to_owned());
+    let has_options = rclone_version(&bin).is_some_and(|(major, minor)| (major, minor) >= (1, 76));
+
+    let mounted = if has_options {
+        let schema = block_on(client.mount_options_schema()).expect("options/info on real rcd");
+        let cache = schema
+            .vfs()
+            .iter()
+            .find(|option| option.field_name() == "CacheMode")
+            .expect("CacheMode is announced");
+        let mut draft = MountOptionsDraft::new();
+        set_option(
+            &mut draft,
+            MountBlock::Vfs,
+            cache,
+            "writes",
+            MountGuards::default(),
+        )
+        .expect("CacheMode=writes is a valid choice");
+        block_on(client.mount_remote_with_options("probe013", &mount_point, &draft))
+    } else {
+        eprintln!("skipping mount options: {bin} predates them (verified absent in v1.60.1)");
+        block_on(client.mount_remote("probe013", &mount_point))
+    };
+    if mounted.is_err() {
         // No FUSE in this environment: skip without faking a result.
         eprintln!("skipping: this environment cannot mount (no FUSE)");
         return;
@@ -505,31 +530,29 @@ fn real_rcd_vfs_health_reads_stats_and_disk_for_a_mount() {
         .expect("the mounted fs appears in mount/listmounts");
     assert_eq!(mount.mount_point(), mount_point);
 
-    // core/du is absent in older rclone (verified live on v1.60.1, the apt
-    // version CI used to install): assert it only where it exists, and say
-    // so instead of failing.
-    let bin = std::env::var("RCLONE_BIN").unwrap_or_else(|_| "rclone".to_owned());
-    let has_du = rclone_version(&bin).is_some_and(|(major, minor)| (major, minor) >= (1, 76));
-
     let stats = block_on(client.vfs_stats(entry.fs())).expect("vfs/stats on real rcd");
-    if stats.cache_mode() == VfsCacheMode::Off {
+    if has_options {
+        assert_eq!(
+            stats.cache_mode(),
+            VfsCacheMode::Writes,
+            "the chosen option was applied, not silently ignored"
+        );
+        let path = stats
+            .disk_cache_path()
+            .expect("a writes cache reports its disk path");
+        let usage = block_on(client.disk_usage(path)).expect("core/du on the cache path");
+        assert!(usage.total() > 0, "the cache filesystem has a size");
+    } else if stats.cache_mode() == VfsCacheMode::Off {
         assert!(
             stats.disk_cache_path().is_none(),
             "a disabled cache reports no disk path"
         );
-    } else if let Some(path) = stats.disk_cache_path() {
-        if has_du {
-            let cached = block_on(client.disk_usage(path)).expect("core/du on the cache path");
-            assert!(cached.total() > 0, "the cache filesystem has a size");
-        }
     }
 
-    if has_du {
+    if has_options {
         let usage = block_on(client.disk_usage(&root)).expect("core/du on a real path");
         assert!(usage.total() > 0, "the filesystem has a size");
         assert!(usage.available() <= usage.total());
-    } else {
-        eprintln!("skipping core/du: {bin} predates it (verified absent in v1.60.1)");
     }
 
     block_on(client.unmount_remote(&mount_point)).expect("unmount on real rcd");

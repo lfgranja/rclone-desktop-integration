@@ -15,6 +15,8 @@
     "allow-remove-remote",
     "allow-update-remote",
     "allow-mount-remote",
+    "allow-mount-remote-with-options",
+    "allow-query-mount-options",
     "allow-unmount-remote",
     "allow-overlay-support",
     "allow-install-dolphin-overlay",
