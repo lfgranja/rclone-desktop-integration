@@ -46,22 +46,27 @@ pub async fn query_unmount_queue_impl(
         if entry.ambiguous() {
             continue;
         }
-        if let Some(prefix) = &prefix {
-            if !entry.fs().starts_with(prefix.as_str()) {
-                continue;
-            }
+        if !belongs_to(entry.fs(), prefix.as_deref()) {
+            continue;
         }
         // A mount with no observable queue contributes nothing: the UI must
-        // not claim everything was saved.
+        // not claim everything was saved. Only a warn-worthy queue is sent.
         if let Ok(snapshot) = state.vfs_queue(Some(entry.fs())).await {
-            out.push(UnmountQueueDto::new(
-                entry.fs(),
-                entry.mount_point(),
-                &snapshot,
-            ));
+            if rclone_domain::prompt_for(Some(&snapshot)) == rclone_domain::UnmountPrompt::Warn {
+                out.push(UnmountQueueDto::new(
+                    entry.fs(),
+                    entry.mount_point(),
+                    &snapshot,
+                ));
+            }
         }
     }
     Ok(out)
+}
+
+/// Whether an fs belongs to the named remote (`demo:` never matches `demo2:`).
+fn belongs_to(fs: &str, prefix: Option<&str>) -> bool {
+    prefix.is_none_or(|prefix| fs.starts_with(prefix))
 }
 
 /// Brings one queued upload's expiry forward (spec 015).
@@ -78,4 +83,16 @@ pub async fn bring_upload_expiry_forward(
         .vfs_queue_set_expiry(id, 0)
         .await
         .map_err(|_| "unable to update upload expiry".to_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::belongs_to;
+
+    #[test]
+    fn remote_prefix_never_matches_a_longer_name() {
+        assert!(belongs_to("demo:/mnt", Some("demo:")));
+        assert!(!belongs_to("demo2:/mnt", Some("demo:")));
+        assert!(belongs_to("anything", None));
+    }
 }

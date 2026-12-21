@@ -168,6 +168,7 @@ export class MockRemotesClient implements RemotesClient {
   #unmountQueue: UnmountQueueEntry[] = [];
   #expiryCalls: number[] = [];
   #stickyQueue = false;
+  #unmountQueueFailure: string | null = null;
   #removeFailure: string | null = null;
   #createFailure: string | null = null;
   #updateFailure: string | null = null;
@@ -301,7 +302,15 @@ export class MockRemotesClient implements RemotesClient {
     this.#stickyQueue = sticky;
   }
 
+  /** Makes the queue unobservable (to exercise the drain error path). */
+  setUnmountQueueFailure(message: string | null): void {
+    this.#unmountQueueFailure = message;
+  }
+
   async unmountQueue(): Promise<UnmountQueueEntry[]> {
+    if (this.#unmountQueueFailure !== null) {
+      throw new Error(this.#unmountQueueFailure);
+    }
     return this.#unmountQueue.map((entry) => ({
       ...entry,
       items: entry.items.map((item) => ({ ...item })),
@@ -629,13 +638,14 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     drainPolling = false;
   }
 
-  async function snapshotQueue(name: string): Promise<UnmountQueueEntry[]> {
+  /** Reads the queue; `null` means it is not observable (never "empty"). */
+  async function snapshotQueue(name: string): Promise<UnmountQueueEntry[] | null> {
     try {
       // A client without the queue capability is an unobservable queue:
       // keep the native behaviour, never claim it was saved.
-      return (await client.unmountQueue?.(name)) ?? [];
+      return (await client.unmountQueue?.(name)) ?? null;
     } catch {
-      return [];
+      return null;
     }
   }
 
@@ -650,7 +660,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
 
     // spec 015: warn before an unmount can drop pending uploads.
     const queue = await snapshotQueue(target);
-    if (queue.some((entry) => entry.itemCount > 0)) {
+    if (queue !== null && queue.some((entry) => entry.itemCount > 0)) {
       stopDrain();
       pendingUnmount = target;
       unmountWarning = queue;
@@ -688,13 +698,17 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     drainPolling = true;
     try {
       const queue = await snapshotQueue(target);
-      const pending = queue.reduce((total, entry) => total + entry.itemCount, 0);
-      unmountWarning = queue;
       drainElapsedMs = Date.now() - drainStarted;
-      if (pending === 0) {
-        await confirmUnmount();
-        return;
+      if (queue !== null) {
+        unmountWarning = queue;
+        const pending = queue.reduce((total, entry) => total + entry.itemCount, 0);
+        if (pending === 0) {
+          await confirmUnmount();
+          return;
+        }
       }
+      // An unobservable poll keeps waiting until the deadline: it must never
+      // count as drained (the user did not choose to unmount).
       if (Date.now() >= drainDeadline) {
         stopDrain();
         drainTimedOut = true;
@@ -706,6 +720,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
 
   async function startDrain(): Promise<void> {
     if (drainRunning || pendingUnmount === null) return;
+    const target = pendingUnmount;
     drainRunning = true;
     drainTimedOut = false;
     drainStarted = Date.now();
@@ -721,6 +736,9 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
         }
       }
     }
+    // Cancel or confirm may have run while the expiry calls were awaited:
+    // never install a timer for a session that is already closed.
+    if (!drainRunning || pendingUnmount !== target) return;
     drainTimer = setInterval(() => void drainTick(), 1000);
   }
 

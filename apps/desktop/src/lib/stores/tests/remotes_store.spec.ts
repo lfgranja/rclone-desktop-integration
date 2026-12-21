@@ -138,6 +138,29 @@ describe('remotes store safe unmount (spec 015)', () => {
       vi.useRealTimers();
     }
   });
+
+  it('keeps waiting when the queue turns unobservable during the drain', async () => {
+    vi.useFakeTimers();
+    try {
+      const client = new MockRemotesClient();
+      client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+      client.setUnmountQueue(queueEntry([{ id: 5, size: 6 }]));
+      client.setStickyQueue(true);
+      const store = createRemotesStore(client, {});
+      await store.refresh();
+      await store.disconnect('demo');
+      await store.startDrain();
+
+      client.setUnmountQueueFailure('bridge offline');
+      await vi.advanceTimersByTimeAsync(31_000);
+
+      // An unobservable poll is never "drained": the timeout is the only exit.
+      expect(store.drainTimedOut).toBe(true);
+      expect(store.unmountWarning?.[0]?.itemCount).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe('remotes store', () => {

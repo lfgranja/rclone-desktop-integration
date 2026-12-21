@@ -1,6 +1,6 @@
 # Tasks: 015 safe-unmount
 
-- [ ] T001 Modelo do domínio: `VfsQueueItem`, `VfsQueueSnapshot`, `UnmountPrompt`, `DrainOutcome` (+ proptest de invariantes).
+- [ ] T001 Modelo do domínio: `VfsQueueItem`, `VfsQueueSnapshot`, `UnmountPrompt`, `DrainTick` (+ proptest de invariantes).
 - [ ] T002 Serviço puro do dreno: quando avisar, máquina de timeout/renovação/cancelamento com relógio injetado (+ testes).
 - [ ] T003 Porta `RcClient` + erros para `vfs_queue` e `vfs_queue_set_expiry`.
 - [ ] T004 Adapter HTTP `vfs/queue` e `vfs/queue-set-expiry` (+ contratos com servidor fake).

@@ -12,7 +12,7 @@ Aprovado para release, condicionado ao gate remoto do head final (CI do PR).
 - Gate local `bash verify.sh` no head de código (log no PR) e gate remoto no CI.
 - Requisitos: FR-001..FR-006 e FR-008..FR-010 cobertos por testes de domínio (decisão, dreno, timeout, renovação), de infra (contratos HTTP), de store (aviso, confirmar, drenar, timeout) e de componente (diálogo).
 - FR-007 (gate na parada do daemon) adiado com gatilho nomeado no `converge.md` (a condição 4 do `decision.md` permite separação explícita).
-- SC-001 (números iguais ao snapshot), SC-002 (timeout com relógio fake), SC-003 (dreno assíncrono e cancelável), SC-004 (fila indisponível sem aviso), SC-005 (escape usa o caminho RC atual) cobertos pelos testes citados.
+- SC-001 (números iguais ao snapshot), SC-002 (timeout com relógio fake), SC-003 (dreno assíncrono e cancelável), SC-004 (fila indisponível: sem aviso no disconnect e espera até o timeout durante o dreno), SC-005 (escape usa o caminho RC atual) cobertos pelos testes citados.
 
 ## Riscos residuais
 

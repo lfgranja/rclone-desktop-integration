@@ -72,7 +72,10 @@ impl DrainSession {
 
     /// Renews the deadline from `now_ms` (the user chose to keep waiting).
     pub fn renew(&mut self, now_ms: u64) {
-        self.deadline_ms = now_ms.saturating_add(self.timeout_ms);
+        // Never shorten the wait: a backwards clock must not expire the drain.
+        self.deadline_ms = self
+            .deadline_ms
+            .max(now_ms.saturating_add(self.timeout_ms));
     }
 
     /// The configured timeout in milliseconds.

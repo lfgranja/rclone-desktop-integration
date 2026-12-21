@@ -110,7 +110,7 @@ fn client(endpoint: String) -> HttpRcClient {
 fn queue_decodes_items_and_skips_incomplete_ones() {
     let (endpoint, server) = fake_server(http_response(
         "200 OK",
-        r#"{"queue":[{"id":1,"name":"a.txt","size":6,"tries":2,"uploading":true},{"name":"no-id"}]}"#,
+        r#"{"queue":[{"id":1,"name":"a.txt","size":6,"tries":2,"uploading":true},{"name":"no-id"},{"id":9}]}"#,
     ));
     let client = client(endpoint);
     let snapshot = block_on(async { client.vfs_queue(Some("demo:/mnt")).await })
@@ -146,6 +146,7 @@ fn queue_set_expiry_posts_the_id_and_expiry() {
     block_on(async { client.vfs_queue_set_expiry(7, 0).await }).expect("a 200 answer must succeed");
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
+    assert!(text.contains("POST /vfs/queue-set-expiry "), "endpoint must be pinned: {text}");
     assert!(text.contains("\"id\":7"), "id must be sent: {text}");
     assert!(text.contains("\"expiry\":0"), "expiry must be sent: {text}");
 }
@@ -160,4 +161,16 @@ fn queue_set_expiry_error_is_reported() {
     let result = block_on(async { client.vfs_queue_set_expiry(7, 0).await });
     assert!(result.is_err());
     let _ = server.join();
+}
+
+#[test]
+fn queue_without_fs_sends_an_empty_body() {
+    let (endpoint, server) = fake_server(http_response("200 OK", r#"{"queue":[]}"#));
+    let client = client(endpoint);
+    let snapshot = block_on(async { client.vfs_queue(None).await }).expect("an empty queue is valid");
+    assert!(snapshot.is_empty());
+    let request = server.join().expect("server must finish");
+    let text = String::from_utf8_lossy(&request);
+    assert!(text.contains("POST /vfs/queue "), "endpoint must be pinned: {text}");
+    assert!(text.trim_end().ends_with("{}"), "no fs means an empty body: {text}");
 }

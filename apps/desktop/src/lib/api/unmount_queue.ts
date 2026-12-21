@@ -30,7 +30,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function nonNegativeInteger(value: unknown, message: string): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) throw new Error(message);
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error(message);
+  }
   return value;
 }
 
@@ -56,12 +58,20 @@ export function validateUnmountQueue(payload: unknown): UnmountQueueEntry[] {
       throw new Error('invalid unmount queue payload');
     }
     if (!Array.isArray(entry.items)) throw new Error('invalid unmount queue payload');
+    const items = entry.items.map(validateItem);
+    const itemCount = nonNegativeInteger(entry.itemCount, 'invalid unmount queue payload');
+    const totalBytes = nonNegativeInteger(entry.totalBytes, 'invalid unmount queue payload');
+    // The aggregates gate the warning: never trust them over the items.
+    if (itemCount !== items.length) throw new Error('invalid unmount queue payload');
+    if (totalBytes !== items.reduce((total, item) => total + item.size, 0)) {
+      throw new Error('invalid unmount queue payload');
+    }
     return {
       fs: entry.fs,
       mountPoint: entry.mountPoint,
-      itemCount: nonNegativeInteger(entry.itemCount, 'invalid unmount queue payload'),
-      totalBytes: nonNegativeInteger(entry.totalBytes, 'invalid unmount queue payload'),
-      items: entry.items.map(validateItem),
+      itemCount,
+      totalBytes,
+      items,
     };
   });
 }

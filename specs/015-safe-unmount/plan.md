@@ -4,7 +4,7 @@
 
 ## Summary
 
-Antes de desmontar (ou parar o daemon), ler a fila de uploads do VFS via `vfs/queue`, avisar com números reais quando houver pendências, e oferecer dreno observado (expiração acelerada por id + polling com timeout) com escape para o comportamento nativo. Toda a decisão é pura no domínio; o IO fica nos adapters.
+Antes de desmontar (ou parar o daemon), ler a fila de uploads do VFS via `vfs/queue`, avisar com números reais quando houver pendências, e oferecer dreno observado (expiração acelerada por id + polling com timeout) com escape para o comportamento nativo. A decisão de aviso e a máquina de dreno vivem no domínio; o polling da UI repete o deadline em TS porque não importa código Rust (duplicação registrada no converge).
 
 ## Technical Context
 
@@ -36,7 +36,7 @@ Antes de desmontar (ou parar o daemon), ler a fila de uploads do VFS via `vfs/qu
 
 ### Source Code
 
-- `libs/domain/src/model.rs` — `VfsQueueItem`, `VfsQueueSnapshot`, `UnmountPrompt`, `DrainOutcome`.
+- `libs/domain/src/model.rs` — `VfsQueueItem`, `VfsQueueSnapshot`, `UnmountPrompt`, `DrainTick`.
 - `libs/domain/src/service/unmount_queue.rs` (novo) — decisão pura: quando avisar, máquina de dreno (timeout, cancelamento, renovação).
 - `libs/domain/src/ports.rs` + `error.rs` — `vfs_queue(fs)`, `vfs_queue_set_expiry(id, expiry)`.
 - `libs/infra/src/rc/http_client.rs` — adapters `vfs/queue` e `vfs/queue-set-expiry`; `libs/infra/tests/http_vfs_queue.rs` (contratos).

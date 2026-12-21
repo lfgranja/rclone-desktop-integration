@@ -11,16 +11,35 @@
   let itemCount = $derived(entries.reduce((total, entry) => total + entry.itemCount, 0));
   let totalBytes = $derived(entries.reduce((total, entry) => total + entry.totalBytes, 0));
   let elapsedSeconds = $derived(Math.floor(store.drainElapsedMs / 1000));
+
+  // Focus the dialog when it mounts so the keyboard is inside the modal.
+  function focusOnMount(node: HTMLElement) {
+    node.focus();
+  }
 </script>
+
+<svelte:window
+  onkeydown={(event) => {
+    if (store.unmountWarning !== null && event.key === 'Escape') store.cancelUnmount();
+  }}
+/>
 
 {#if store.unmountWarning !== null}
   <div class="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4">
+    <button
+      type="button"
+      aria-label="Fechar o aviso"
+      class="absolute inset-0 cursor-default"
+      onclick={() => store.cancelUnmount()}
+    ></button>
     <div
-      class="ds-panel w-full max-w-lg"
+      class="ds-panel relative w-full max-w-lg"
       role="alertdialog"
       aria-modal="true"
       aria-labelledby="unmount-queue-title"
       data-testid="unmount-queue"
+      tabindex="-1"
+      use:focusOnMount
     >
       <h3 id="unmount-queue-title" class="m-0 text-[length:var(--ds-text-title)]">
         Uploads pendentes
