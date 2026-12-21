@@ -60,6 +60,10 @@
     "specs/016-transfer-history/converge.md": {
       "sha256": "7b25f9f8c8c1f2b63cf0d97cac2f49a8e5566bab479cd4adae7524cbf0891365",
       "bytes": 700
+    },
+    "specs/017-mount-persistence/converge.md": {
+      "sha256": "adc682129d3694ea92c4d9d9da19c621e17f22f48bbe19ba88db62bc01f376c7",
+      "bytes": 772
     }
   },
   "schema_version": "087.1.0"

@@ -103,7 +103,7 @@ fn now_ms() -> u64 {
 ///
 /// Rejects empty names and path-like names that would escape a derived mount
 /// root or carry path separators.
-fn validate_remote_name(name: &str) -> Result<&str, String> {
+pub(crate) fn validate_remote_name(name: &str) -> Result<&str, String> {
     let name = name.trim();
     if name.is_empty() {
         return Err("remote name is required".to_owned());

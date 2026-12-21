@@ -846,3 +846,31 @@ describe('remotes store OAuth wizard (spec 010 tranche 2)', () => {
     expect(store.remotes[0]?.lifecycle).toBe('Connected');
   });
 });
+
+describe('remotes store mount profile (spec 017)', () => {
+  it('records the intent on mount and unmount through the app', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Disconnected' }]);
+    const store = createRemotesStore(client, {});
+    await store.refresh();
+
+    await store.connect('demo');
+    expect((await client.mountProfile())[0]).toMatchObject({ remote: 'demo', desired: true });
+
+    await store.disconnect('demo');
+    expect((await client.mountProfile())[0]).toMatchObject({ remote: 'demo', desired: false });
+  });
+
+  it('exposes the profile and the reconciliation outcomes', async () => {
+    const client = new MockRemotesClient();
+    client.setMountProfile([{ remote: 'demo', desired: true, updatedAt: 1 }]);
+    client.setReconcileOutcomes([{ remote: 'demo', outcome: 'mounted' }]);
+    const store = createRemotesStore(client, {});
+
+    await store.reconcileMounts();
+
+    expect(store.profile).toEqual([{ remote: 'demo', desired: true, updatedAt: 1 }]);
+    expect(store.reconcileOutcomes).toEqual([{ remote: 'demo', outcome: 'mounted' }]);
+    expect(store.profileError).toBeNull();
+  });
+});

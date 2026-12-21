@@ -14,6 +14,7 @@ import type {
   RemoteLifecycleEntry,
 } from '../api/remotes';
 import type { UnmountQueueEntry } from '../api/unmount_queue';
+import type { MountIntent, ReconcileOutcome } from '../api/mount_profile';
 
 export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
@@ -29,6 +30,12 @@ export interface RemotesClient {
   bringUploadExpiryForward?(id: number): Promise<void>;
   /** Resolves with the unmounted mount point (FR-018). */
   disconnect(name: string): Promise<string>;
+  /** The stored mount intents (spec 017); absent = no profile. */
+  mountProfile?(): Promise<MountIntent[]>;
+  /** Records one intent (spec 017). */
+  mountIntentSet?(remote: string, desired: boolean): Promise<void>;
+  /** Restores the desired mounts once per session (spec 017). */
+  mountReconcile?(): Promise<ReconcileOutcome[]>;
   wizardStart(draft: RemoteDraft): Promise<OAuthWizardState>;
   wizardStatus(): Promise<OAuthWizardState>;
   wizardCancel(): Promise<{ ok: boolean; code: string }>;
@@ -67,6 +74,9 @@ export interface RemotesPanelMock {
   lastSelections(): MountSelection[];
   setUnmountQueue(entries: UnmountQueueEntry[]): void;
   expiryCalls(): number[];
+  setMountProfile(profile: MountIntent[]): void;
+  setReconcileOutcomes(outcomes: ReconcileOutcome[]): void;
+  reconcile(): Promise<void>;
   disconnect(name: string): Promise<string>;
 }
 
@@ -99,6 +109,14 @@ export interface RemotesStore {
    * statuses can be invalidated) or null on a rejected/empty name or error.
    */
   disconnect(name: string): Promise<string | null>;
+  /** The stored mount intents (spec 017). */
+  readonly profile: MountIntent[];
+  /** Outcomes of the startup reconciliation (spec 017). */
+  readonly reconcileOutcomes: ReconcileOutcome[];
+  /** Outcome of the last profile read or write (spec 017). */
+  readonly profileError: string | null;
+  /** Restores the desired mounts once, then refreshes (spec 017). */
+  reconcileMounts(): Promise<void>;
   /** Pending uploads of an open unmount warning, or null (spec 015). */
   readonly unmountWarning: UnmountQueueEntry[] | null;
   /** Whether the observed drain is polling (spec 015). */
@@ -167,6 +185,8 @@ export class MockRemotesClient implements RemotesClient {
   #lastSelections: MountSelection[] = [];
   #unmountQueue: UnmountQueueEntry[] = [];
   #expiryCalls: number[] = [];
+  #mountProfile: MountIntent[] = [];
+  #reconcileOutcomes: ReconcileOutcome[] = [];
   #stickyQueue = false;
   #unmountQueueFailure: string | null = null;
   #removeFailure: string | null = null;
@@ -305,6 +325,34 @@ export class MockRemotesClient implements RemotesClient {
   /** Makes the queue unobservable (to exercise the drain error path). */
   setUnmountQueueFailure(message: string | null): void {
     this.#unmountQueueFailure = message;
+  }
+
+  /** Replaces the profile the mock serves (spec 017). */
+  setMountProfile(profile: MountIntent[]): void {
+    this.#mountProfile = profile.map((intent) => ({ ...intent }));
+  }
+
+  /** Replaces the reconciliation outcomes the mock serves (spec 017). */
+  setReconcileOutcomes(outcomes: ReconcileOutcome[]): void {
+    this.#reconcileOutcomes = outcomes.map((outcome) => ({ ...outcome }));
+  }
+
+  async mountProfile(): Promise<MountIntent[]> {
+    return this.#mountProfile.map((intent) => ({ ...intent }));
+  }
+
+  async mountIntentSet(remote: string, desired: boolean): Promise<void> {
+    const existing = this.#mountProfile.find((intent) => intent.remote === remote);
+    if (existing) {
+      existing.desired = desired;
+      existing.updatedAt += 1;
+    } else {
+      this.#mountProfile.push({ remote, desired, updatedAt: 1 });
+    }
+  }
+
+  async mountReconcile(): Promise<ReconcileOutcome[]> {
+    return this.#reconcileOutcomes.map((outcome) => ({ ...outcome }));
   }
 
   async unmountQueue(): Promise<UnmountQueueEntry[]> {
@@ -562,6 +610,45 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     }
   }
 
+  async function loadProfile(): Promise<void> {
+    if (!client.mountProfile) {
+      profile = [];
+      return;
+    }
+    try {
+      profile = await client.mountProfile();
+    } catch {
+      // An unreadable profile is an honest empty list, never invented intent.
+      profile = [];
+    }
+  }
+
+  async function recordIntent(remote: string, desired: boolean): Promise<void> {
+    if (!client.mountIntentSet) return;
+    try {
+      await client.mountIntentSet(remote, desired);
+      profileError = null;
+      await loadProfile();
+    } catch (cause) {
+      // The mount action already succeeded: report the profile failure
+      // without pretending the intent was stored.
+      profileError = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
+
+  async function reconcileMounts(): Promise<void> {
+    if (!client.mountReconcile) return;
+    try {
+      reconcileOutcomes = await client.mountReconcile();
+      profileError = null;
+    } catch (cause) {
+      reconcileOutcomes = [];
+      profileError = cause instanceof Error ? cause.message : String(cause);
+    }
+    await loadProfile();
+    await runRefresh(true).catch(() => {});
+  }
+
   async function mountWith(
     name: string,
     action: (target: string) => Promise<void>,
@@ -582,6 +669,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       if (inFlight !== null) await inFlight;
       await runRefresh(true);
       hooks.onConnected?.(target);
+      await recordIntent(target, true);
       return true;
     } catch (cause) {
       mountError = cause instanceof Error ? cause.message : String(cause);
@@ -629,6 +717,9 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let drainStarted = 0;
   let drainPolling = false;
   let drainSeq = 0;
+  let profile = $state<MountIntent[]>([]);
+  let reconcileOutcomes = $state<ReconcileOutcome[]>([]);
+  let profileError = $state<string | null>(null);
 
   function stopDrain(): void {
     if (drainTimer !== null) {
@@ -684,6 +775,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       revision += 1;
       if (inFlight !== null) await inFlight;
       await runRefresh(true);
+      await recordIntent(target, false);
       return mountPoint;
     } catch (cause) {
       mountError = cause instanceof Error ? cause.message : String(cause);
@@ -939,6 +1031,16 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     renewDrain,
     cancelUnmount,
     confirmUnmount,
+    get profile() {
+      return profile;
+    },
+    get reconcileOutcomes() {
+      return reconcileOutcomes;
+    },
+    get profileError() {
+      return profileError;
+    },
+    reconcileMounts,
     get wizardPhase() {
       return wizardPhase;
     },

@@ -2,17 +2,20 @@ use std::collections::BTreeMap;
 use std::future::Future;
 use std::path::PathBuf;
 use std::pin::Pin;
-use std::sync::atomic::AtomicU64;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
-    DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, OAuthError,
-    OAuthWizard, PathClassifier, PathStatus, RcClient, RemoteConfig, RemoteQuota, StatusError,
-    StatusSource, TransferHistory, TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
+    DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, MountProfile,
+    OAuthError, OAuthWizard, PathClassifier, PathStatus, RcClient, RemoteConfig, RemoteQuota,
+    StatusError, StatusSource, StoreError, TransferHistory, TransferSnapshot, VfsCacheStats,
+    VfsQueueSnapshot, WizardStatus,
 };
-use rclone_infra::{BrokerServer, OverlayProjectionPublisher, RcOverlayActionService};
+use rclone_infra::{
+    BrokerServer, MountProfileStore, OverlayProjectionPublisher, RcOverlayActionService,
+};
 
 /// Object-safe bridge over the RPITIT [`StatusSource`] port.
 ///
@@ -486,6 +489,8 @@ pub struct AppState {
     overlay_projection: Option<Arc<OverlayProjectionPublisher>>,
     action_broker: Option<BrokerServer>,
     action_service: Option<Arc<RcOverlayActionService>>,
+    profile: Option<MountProfileStore>,
+    reconciled: Arc<AtomicBool>,
 }
 
 impl AppState {
@@ -503,7 +508,57 @@ impl AppState {
             overlay_projection: None,
             action_broker: None,
             action_service: None,
+            profile: None,
+            reconciled: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    /// Attaches the app-local mount intent profile (spec 017).
+    #[must_use]
+    pub fn with_mount_profile_store(mut self, store: MountProfileStore) -> Self {
+        self.profile = Some(store);
+        self
+    }
+
+    /// Reads the mount intent profile (spec 017).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when no profile is attached or the file is invalid.
+    pub(crate) fn mount_profile(&self) -> Result<MountProfile, StoreError> {
+        self.profile
+            .as_ref()
+            .ok_or_else(|| StoreError::InvalidPath("mount profile not configured".to_owned()))?
+            .load()
+    }
+
+    /// Records one mount intent, keeping the newest update (spec 017).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when no profile is attached or the file cannot be
+    /// read or written.
+    pub(crate) fn set_mount_intent(
+        &self,
+        remote: &str,
+        desired: bool,
+        updated_at: u64,
+    ) -> Result<(), StoreError> {
+        let store = self
+            .profile
+            .as_ref()
+            .ok_or_else(|| StoreError::InvalidPath("mount profile not configured".to_owned()))?;
+        let mut profile = store.load()?;
+        profile.set(remote, desired, updated_at);
+        store.save(&profile)
+    }
+
+    /// Claims the single startup reconciliation of this session (spec 017).
+    ///
+    /// Returns false when it already ran: a later call must not remount what
+    /// the user unmounted during the session (FR-004).
+    pub(crate) fn claim_reconciliation(&self) -> bool {
+        !self.reconciled.swap(true, Ordering::SeqCst)
     }
 
     /// Overrides the shared generation allocator (spec 005: the broker's

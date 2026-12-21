@@ -1,8 +1,8 @@
 use rclone_domain::{
-    CanonicalState, CopyOutcome, DiskState, MountOption, MountOptionType, MountOptionsSchema,
-    OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota,
-    TransferHistory, TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats,
-    VfsHealth, VfsQueueSnapshot,
+    CanonicalState, CopyOutcome, DiskState, MountIntent, MountOption, MountOptionType,
+    MountOptionsSchema, OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry,
+    RemoteQuota, TransferHistory, TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState,
+    VfsCacheStats, VfsHealth, VfsQueueSnapshot,
 };
 use rclone_infra::OverlayHostStatus;
 use serde::{Deserialize, Serialize};
@@ -575,4 +575,31 @@ impl From<&TransferHistory> for TransferHistoryDto {
                 .collect(),
         }
     }
+}
+
+/// One mount intent crossing the IPC boundary (spec 017).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MountIntentDto {
+    pub remote: String,
+    pub desired: bool,
+    pub updated_at: u64,
+}
+
+impl From<&MountIntent> for MountIntentDto {
+    fn from(intent: &MountIntent) -> Self {
+        Self {
+            remote: intent.remote().to_owned(),
+            desired: intent.desired(),
+            updated_at: intent.updated_at(),
+        }
+    }
+}
+
+/// Outcome of one reconciliation attempt (spec 017).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ReconcileOutcomeDto {
+    pub remote: String,
+    pub outcome: String,
 }

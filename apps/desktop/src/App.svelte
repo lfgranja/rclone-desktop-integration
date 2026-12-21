@@ -30,6 +30,11 @@
   } from './lib/api/remotes';
   import { bringUploadExpiryForward, queryUnmountQueue } from './lib/api/unmount_queue';
   import {
+    mountIntentSet,
+    mountProfileGet,
+    mountReconcile,
+  } from './lib/api/mount_profile';
+  import {
     cancelCopy,
     confirmCopy,
     listTransfers,
@@ -242,6 +247,9 @@
         mountOptions: queryMountOptions,
         unmountQueue: queryUnmountQueue,
         bringUploadExpiryForward,
+        mountProfile: mountProfileGet,
+        mountIntentSet,
+        mountReconcile,
         disconnect: disconnectRemote,
         wizardStart: oauthWizardStart,
         wizardStatus: oauthWizardStatus,
@@ -411,6 +419,9 @@
         lastSelections: () => mockRemotesClient.lastSelections(),
         setUnmountQueue: (entries) => mockRemotesClient.setUnmountQueue(entries),
         expiryCalls: () => mockRemotesClient.expiryCalls(),
+        setMountProfile: (profile) => mockRemotesClient.setMountProfile(profile),
+        setReconcileOutcomes: (outcomes) => mockRemotesClient.setReconcileOutcomes(outcomes),
+        reconcile: () => remotesStore.reconcileMounts(),
         disconnect: (name) => mockRemotesClient.disconnect(name),
       };
       window.__remotesPanel = remotesPanel;
@@ -518,6 +529,14 @@
     return () => {
       mainCleanup?.();
     };
+  });
+
+  // Startup reconciliation of the mount profile (spec 017): the backend
+  // claims it once per session, so a second call cannot remount what the
+  // user unmounted during the session.
+  onMount(() => {
+    if (isMock) return;
+    void remotesStore.reconcileMounts();
   });
 
   // The daemon close question is a window-level event (spec 011 FR-006):
