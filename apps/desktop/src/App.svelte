@@ -16,12 +16,14 @@
   import { normalizePaths, replacePathsInLocation } from './lib/paths';
   import {
     connectRemote,
+    connectRemoteWithOptions,
     createRemote,
     disconnectRemote,
     oauthWizardCancel,
     oauthWizardStart,
     oauthWizardStatus,
     openOAuthUrl,
+    queryMountOptions,
     remoteLifecycles,
     removeRemote,
     updateRemote,
@@ -230,6 +232,8 @@
         create: createRemote,
         update: updateRemote,
         connect: connectRemote,
+        connectWithOptions: connectRemoteWithOptions,
+        mountOptions: queryMountOptions,
         disconnect: disconnectRemote,
         wizardStart: oauthWizardStart,
         wizardStatus: oauthWizardStatus,
@@ -390,6 +394,9 @@
         setWizardFailure: (code) => mockRemotesClient.setWizardFailure(code),
         setOpenFailure: (code) => mockRemotesClient.setOpenFailure(code),
         connect: (name) => mockRemotesClient.connect(name),
+        connectWithOptions: (name, selections) =>
+          mockRemotesClient.connectWithOptions(name, selections),
+        setMountOptions: (schema) => mockRemotesClient.setMountOptions(schema),
         disconnect: (name) => mockRemotesClient.disconnect(name),
       };
       window.__remotesPanel = remotesPanel;

@@ -14,6 +14,7 @@ interface RemotesPanelMock {
   setCreateFailure(message: string | null): void;
   setUpdateFailure(message: string | null): void;
   setConnectFailure(message: string | null): void;
+  setMountOptions(schema: unknown): void;
   setDisconnectFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
@@ -321,5 +322,47 @@ test.describe('remotes panel (mock client)', () => {
     // Mock completes on the second status poll (component polls every 2s).
     await expect(page.getByTestId('remote-oauth-done')).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId('remotes-panel')).toContainText('drive-wiz');
+  });
+
+  test('mounts with options from the dialog', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 'alpha', lifecycle: 'Disconnected' }]);
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setMountOptions({
+        vfs: [
+          {
+            name: 'vfs-cache-mode',
+            fieldName: 'CacheMode',
+            kind: 'int',
+            default: '0',
+            help: 'Cache mode',
+            advanced: false,
+            examples: ['off', 'writes'],
+          },
+        ],
+        mount: [
+          {
+            name: 'read-only',
+            fieldName: 'ReadOnly',
+            kind: 'bool',
+            default: 'false',
+            help: 'Mount read only',
+            advanced: false,
+            examples: [],
+          },
+        ],
+      });
+    });
+
+    await page.getByTestId('remote-options').first().click();
+    const dialog = page.getByTestId('mount-options');
+    await expect(dialog.getByTestId('mount-option-CacheMode')).toBeVisible();
+    await dialog.getByTestId('mount-option-CacheMode').fill('2');
+    await dialog.getByTestId('mount-option-ReadOnly').selectOption('true');
+    await dialog.getByTestId('mount-with-options').click();
+
+    await expect(page.getByTestId('remote-lifecycle')).toHaveText('conectado');
+    await expect(page.getByTestId('mount-options')).toHaveCount(0);
   });
 });

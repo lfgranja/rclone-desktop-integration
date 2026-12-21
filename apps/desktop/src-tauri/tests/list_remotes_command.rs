@@ -88,6 +88,25 @@ impl ErasedRcClient for FakeRcBridge {
         Box::pin(async { Err(StatusError::Unavailable) })
     }
 
+    fn mount_options_schema<'a>(
+        &'a self,
+    ) -> Pin<
+        Box<
+            dyn Future<Output = Result<rclone_domain::MountOptionsSchema, StatusError>> + Send + 'a,
+        >,
+    > {
+        Box::pin(async { Ok(rclone_domain::MountOptionsSchema::default()) })
+    }
+
+    fn mount_remote_with_options<'a>(
+        &'a self,
+        _name: &'a str,
+        _mount_point: &'a str,
+        _options: &'a rclone_domain::MountOptionsDraft,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Ok(()) })
+    }
+
     fn add_remote<'a>(
         &'a self,
         _config: &'a rclone_domain::RemoteConfig,

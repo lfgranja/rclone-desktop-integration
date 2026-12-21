@@ -1,6 +1,11 @@
 <script lang="ts">
   import type { RemotesStore } from '../stores/remotes.svelte';
-  import type { RemoteLifecycle } from '../api/remotes';
+  import type {
+    MountOption,
+    MountOptionsSchema,
+    MountSelection,
+    RemoteLifecycle,
+  } from '../api/remotes';
   import Icon from '../design/Icon.svelte';
   import { oauthErrorText } from '../remotes/oauth_guidance';
 
@@ -30,6 +35,70 @@
   let editing = $state<string | null>(null);
   let editText = $state('');
   let editError = $state<string | null>(null);
+  let optionsFor = $state<string | null>(null);
+  let optionsSchema = $state<MountOptionsSchema | null>(null);
+  let optionsError = $state<string | null>(null);
+  let optionsValues = $state<Record<string, string>>({});
+  let showAdvanced = $state(false);
+
+  function optionKey(block: 'vfs' | 'mount', field: string): string {
+    return `${block}.${field}`;
+  }
+
+  function changedSelections(): MountSelection[] {
+    if (optionsSchema === null) return [];
+    const selections: MountSelection[] = [];
+    for (const block of ['vfs', 'mount'] as const) {
+      for (const option of optionsSchema[block]) {
+        const value = (optionsValues[optionKey(block, option.fieldName)] ?? '').trim();
+        if (value !== '') selections.push({ block, field: option.fieldName, value });
+      }
+    }
+    return selections;
+  }
+
+  async function toggleOptions(remoteName: string): Promise<void> {
+    if (optionsFor === remoteName) {
+      optionsFor = null;
+      optionsSchema = null;
+      optionsError = null;
+      optionsValues = {};
+      return;
+    }
+    optionsFor = remoteName;
+    optionsSchema = null;
+    optionsError = null;
+    optionsValues = {};
+    showAdvanced = false;
+    const schema = await store.mountOptions();
+    if (schema === null) {
+      optionsError = store.mountError ?? 'opções indisponíveis';
+      return;
+    }
+    optionsSchema = schema;
+  }
+
+  async function mountWithOptions(remoteName: string): Promise<void> {
+    const mounted = await store.connectWithOptions(remoteName, changedSelections());
+    if (mounted) {
+      optionsFor = null;
+      optionsSchema = null;
+      optionsValues = {};
+    }
+  }
+
+  function optionFields(
+    schema: MountOptionsSchema,
+  ): { block: 'vfs' | 'mount'; option: MountOption }[] {
+    const fields: { block: 'vfs' | 'mount'; option: MountOption }[] = [];
+    for (const block of ['vfs', 'mount'] as const) {
+      for (const option of schema[block]) {
+        if (option.advanced && !showAdvanced) continue;
+        fields.push({ block, option });
+      }
+    }
+    return fields;
+  }
 
   function parseParameters(raw: string): Record<string, string> | null {
     const parameters: Record<string, string> = {};
@@ -378,6 +447,19 @@
               >
                 <Icon name={remote.lifecycle === 'Connected' ? 'cloud-off' : 'cloud'} size={16} />
               </button>
+              {#if remote.lifecycle !== 'Connected'}
+                <button
+                  class="ds-button ds-button--ghost"
+                  type="button"
+                  data-testid="remote-options"
+                  aria-expanded={optionsFor === remote.name}
+                  title="Opções de montagem"
+                  disabled={store.mounting !== null}
+                  onclick={() => void toggleOptions(remote.name)}
+                >
+                  Opções
+                </button>
+              {/if}
               <button
                 class="ds-button ds-button--ghost"
                 type="button"
@@ -458,6 +540,74 @@
                   </button>
                 </div>
               </form>
+            {/if}
+            {#if optionsFor === remote.name}
+              <div
+                class="flex flex-[1_0_100%] flex-col gap-2 border-t border-border pt-2"
+                data-testid="mount-options"
+              >
+                {#if optionsError !== null}
+                  <p class="m-0 text-[length:var(--ds-text-small)] [color:var(--ds-color-danger)]" data-testid="mount-options-error" role="alert">
+                    {optionsError}
+                  </p>
+                {:else if optionsSchema === null}
+                  <p class="m-0 text-[length:var(--ds-text-small)] opacity-70">Carregando opções…</p>
+                {:else if optionFields(optionsSchema).length === 0}
+                  <p class="m-0 text-[length:var(--ds-text-small)] opacity-70">
+                    O daemon não anunciou opções montáveis.
+                  </p>
+                {:else}
+                  {#each optionFields(optionsSchema) as field (field.block + field.option.fieldName)}
+                    <label class="flex min-w-0 items-center gap-2 text-[length:var(--ds-text-small)]">
+                      <span class="ds-mono min-w-[14ch] truncate" title={field.option.help}>{field.option.name}</span>
+                      {#if field.option.kind === 'bool'}
+                        <select
+                          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+                          data-testid="mount-option-{field.option.fieldName}"
+                          bind:value={optionsValues[optionKey(field.block, field.option.fieldName)]}
+                        >
+                          <option value="">padrão ({field.option.default})</option>
+                          <option value="true">sim</option>
+                          <option value="false">não</option>
+                        </select>
+                      {:else if field.option.kind === 'enum'}
+                        <select
+                          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+                          data-testid="mount-option-{field.option.fieldName}"
+                          bind:value={optionsValues[optionKey(field.block, field.option.fieldName)]}
+                        >
+                          <option value="">padrão ({field.option.default})</option>
+                          {#each field.option.examples as example (example)}
+                            <option value={example}>{example}</option>
+                          {/each}
+                        </select>
+                      {:else}
+                        <input
+                          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]"
+                          data-testid="mount-option-{field.option.fieldName}"
+                          placeholder={field.option.default}
+                          bind:value={optionsValues[optionKey(field.block, field.option.fieldName)]}
+                        />
+                      {/if}
+                    </label>
+                  {/each}
+                  <label class="flex items-center gap-2 text-[length:var(--ds-text-small)]">
+                    <input type="checkbox" bind:checked={showAdvanced} data-testid="mount-options-advanced" />
+                    mostrar opções avançadas
+                  </label>
+                  <div class="flex gap-2">
+                    <button
+                      class="ds-button ds-button--primary"
+                      type="button"
+                      data-testid="mount-with-options"
+                      disabled={store.mounting !== null}
+                      onclick={() => void mountWithOptions(remote.name)}
+                    >
+                      Montar com opções
+                    </button>
+                  </div>
+                {/if}
+              </div>
             {/if}
           </li>
         {/each}

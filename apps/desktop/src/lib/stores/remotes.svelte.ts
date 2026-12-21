@@ -6,7 +6,13 @@
  * No RC, credential, filesystem or Tauri access belongs here.
  */
 
-import type { OAuthWizardState, RemoteDraft, RemoteLifecycleEntry } from '../api/remotes';
+import type {
+  MountOptionsSchema,
+  MountSelection,
+  OAuthWizardState,
+  RemoteDraft,
+  RemoteLifecycleEntry,
+} from '../api/remotes';
 
 export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
@@ -14,6 +20,8 @@ export interface RemotesClient {
   create(draft: RemoteDraft): Promise<void>;
   update(name: string, parameters: Record<string, string>): Promise<void>;
   connect(name: string): Promise<void>;
+  mountOptions(): Promise<MountOptionsSchema>;
+  connectWithOptions(name: string, selections: MountSelection[]): Promise<void>;
   /** Resolves with the unmounted mount point (FR-018). */
   disconnect(name: string): Promise<string>;
   wizardStart(draft: RemoteDraft): Promise<OAuthWizardState>;
@@ -49,6 +57,8 @@ export interface RemotesPanelMock {
   setWizardFailure(code: string | null): void;
   setOpenFailure(code: string | null): void;
   connect(name: string): Promise<void>;
+  connectWithOptions(name: string, selections: MountSelection[]): Promise<void>;
+  setMountOptions(schema: MountOptionsSchema): void;
   disconnect(name: string): Promise<string>;
 }
 
@@ -72,6 +82,10 @@ export interface RemotesStore {
   readonly mounting: string | null;
   /** Mounts one remote; returns false on a rejected or empty name. */
   connect(name: string): Promise<boolean>;
+  /** Reads the mount option schema; null on error (kept in `mountError`). */
+  mountOptions(): Promise<MountOptionsSchema | null>;
+  /** Mounts with changed options; same semantics as `connect`. */
+  connectWithOptions(name: string, selections: MountSelection[]): Promise<boolean>;
   /**
    * Unmounts one remote; resolves with the mount point on success (so its
    * statuses can be invalidated) or null on a rejected/empty name or error.
@@ -125,6 +139,8 @@ function cloneRemotes(remotes: readonly RemoteLifecycleEntry[]): RemoteLifecycle
 export class MockRemotesClient implements RemotesClient {
   #remotes: RemoteLifecycleEntry[] = [];
   #delayMs = 0;
+  #mountOptions: MountOptionsSchema = { vfs: [], mount: [] };
+  #lastSelections: MountSelection[] = [];
   #removeFailure: string | null = null;
   #createFailure: string | null = null;
   #updateFailure: string | null = null;
@@ -216,6 +232,28 @@ export class MockRemotesClient implements RemotesClient {
     this.#remotes = this.#remotes.map((remote) =>
       remote.name === name ? { ...remote, lifecycle: 'Connected' } : remote,
     );
+  }
+
+  async mountOptions(): Promise<MountOptionsSchema> {
+    return { vfs: [...this.#mountOptions.vfs], mount: [...this.#mountOptions.mount] };
+  }
+
+  async connectWithOptions(name: string, selections: MountSelection[]): Promise<void> {
+    if (this.#connectFailure !== null) {
+      throw new Error(this.#connectFailure);
+    }
+    this.#lastSelections = selections.map((selection) => ({ ...selection }));
+    await this.connect(name);
+  }
+
+  /** Replaces the schema the mock serves. */
+  setMountOptions(schema: MountOptionsSchema): void {
+    this.#mountOptions = { vfs: [...schema.vfs], mount: [...schema.mount] };
+  }
+
+  /** Selections received by the last `connectWithOptions`. */
+  lastSelections(): MountSelection[] {
+    return this.#lastSelections.map((selection) => ({ ...selection }));
   }
 
   async disconnect(name: string): Promise<string> {
@@ -449,7 +487,10 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     }
   }
 
-  async function connect(name: string): Promise<boolean> {
+  async function mountWith(
+    name: string,
+    action: (target: string) => Promise<void>,
+  ): Promise<boolean> {
     if (mounting !== null) return false;
 
     const target = name.trim();
@@ -461,7 +502,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     mounting = target;
     mountError = null;
     try {
-      await client.connect(target);
+      await action(target);
       revision += 1;
       if (inFlight !== null) await inFlight;
       await runRefresh(true);
@@ -472,6 +513,27 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       return false;
     } finally {
       mounting = null;
+    }
+  }
+
+  async function connect(name: string): Promise<boolean> {
+    return mountWith(name, (target) => client.connect(target));
+  }
+
+  async function connectWithOptions(
+    name: string,
+    selections: MountSelection[],
+  ): Promise<boolean> {
+    return mountWith(name, (target) => client.connectWithOptions(target, selections));
+  }
+
+  async function mountOptions(): Promise<MountOptionsSchema | null> {
+    mountError = null;
+    try {
+      return await client.mountOptions();
+    } catch (cause) {
+      mountError = cause instanceof Error ? cause.message : String(cause);
+      return null;
     }
   }
 
@@ -649,6 +711,8 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     create,
     update,
     connect,
+    connectWithOptions,
+    mountOptions,
     disconnect,
     get wizardPhase() {
       return wizardPhase;

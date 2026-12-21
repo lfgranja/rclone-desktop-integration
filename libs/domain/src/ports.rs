@@ -10,8 +10,8 @@ use crate::error::{
 };
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
-    OverlayCapabilities, OverlayDecision, PathStatus, Preference, RcConfig, RemoteConfig,
-    RemoteQuota, TransferSnapshot, VfsCacheStats, WizardStatus,
+    MountOptionsDraft, MountOptionsSchema, OverlayCapabilities, OverlayDecision, PathStatus,
+    Preference, RcConfig, RemoteConfig, RemoteQuota, TransferSnapshot, VfsCacheStats, WizardStatus,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -231,6 +231,33 @@ pub trait RcClient: Send + Sync {
     /// response is invalid.
     fn disk_usage(&self, path: &str)
         -> impl Future<Output = Result<DiskUsage, StatusError>> + Send;
+
+    /// Reads the mount option schema the endpoint announces for the `vfs`
+    /// and `mount` blocks (spec 014).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn mount_options_schema(
+        &self,
+    ) -> impl Future<Output = Result<MountOptionsSchema, StatusError>> + Send;
+
+    /// Mounts the named remote with the chosen options (spec 014).
+    ///
+    /// Options travel as `vfsOpt`/`mountOpt` keyed by Go field name; an
+    /// empty draft mounts exactly like `mount_remote`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn mount_remote_with_options(
+        &self,
+        name: &str,
+        mount_point: &str,
+        options: &MountOptionsDraft,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send;
 }
 
 /// Broker for user-initiated file-manager actions over mounted remotes
