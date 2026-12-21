@@ -18,3 +18,11 @@ Append-only. Cada item registra o que mudou em relação ao plano original e por
 - Contratos HTTP: linha de requisição fixada (`POST /vfs/queue`, `POST /vfs/queue-set-expiry`) e corpo vazio quando `fs` é `None`.
 - Ponte Tauri: filtro por prefixo extraído e testado (`demo:` não casa `demo2:`); a decisão de aviso do domínio passou a ser o filtro do que cruza o IPC.
 - `allow-other` não participa desta feature; o advisory da disponibilidade pertence ao 014.
+
+## 2026-12-21 - ACR r2
+
+- N1: a ponte devolve `observable: false` por mount quando `vfs/queue` falha; o dreno só conclui com todos os mounts observáveis e vazios. Validador, store e fixtures atualizados.
+- N2: rustfmt reexecutado nos dois workspaces.
+- N3: identidade da sessão de dreno por número de sequência, não pelo nome do remote.
+- N5: teste de DOM dos handlers do diálogo recusado - o harness de componentes do repo é SSR puro; fica como `[NV]` até existir teste de DOM.
+- Contagem de proptests corrigida na evidência (4).

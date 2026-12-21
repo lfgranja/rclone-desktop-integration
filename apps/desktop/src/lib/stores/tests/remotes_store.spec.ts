@@ -44,6 +44,7 @@ describe('remotes store safe unmount (spec 015)', () => {
       {
         fs: 'demo:/mnt/rclone/demo',
         mountPoint: '/mnt/rclone/demo',
+        observable: true,
         itemCount: items.length,
         totalBytes: items.reduce((total, item) => total + item.size, 0),
         items: items.map((item) => ({
@@ -70,6 +71,17 @@ describe('remotes store safe unmount (spec 015)', () => {
     expect(await store.disconnect('demo')).toBeNull();
     expect(store.unmountWarning?.[0]?.itemCount).toBe(1);
     expect(disconnected).toEqual([]);
+  });
+
+  it('keeps the native unmount when the queue is unobservable', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+    client.setUnmountQueueFailure('bridge offline');
+    const store = createRemotesStore(client, {});
+    await store.refresh();
+
+    expect(await store.disconnect('demo')).toBe('/mnt/rclone/demo');
+    expect(store.unmountWarning).toBeNull();
   });
 
   it('keeps the native unmount when the queue is empty', async () => {

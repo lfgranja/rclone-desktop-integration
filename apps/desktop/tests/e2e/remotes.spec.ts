@@ -386,6 +386,7 @@ test.describe('remotes panel (mock client)', () => {
         {
           fs: 'alpha:/mnt/rclone/alpha',
           mountPoint: '/mnt/rclone/alpha',
+          observable: true,
           itemCount: 1,
           totalBytes: 6,
           items: [{ id: 1, name: 'a.txt', size: 6, tries: 0, uploading: false }],

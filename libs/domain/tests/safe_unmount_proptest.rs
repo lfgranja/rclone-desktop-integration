@@ -32,12 +32,12 @@ fn pending_snapshot() -> VfsQueueSnapshot {
     snapshot(&[6])
 }
 
-proptest! {
-    #[test]
-    fn unobservable_never_warns(_unused in 0u8..1) {
-        prop_assert_eq!(prompt_for(None), UnmountPrompt::Proceed);
-    }
+#[test]
+fn unobservable_never_warns() {
+    assert_eq!(prompt_for(None), UnmountPrompt::Proceed);
+}
 
+proptest! {
     #[test]
     fn prompt_warns_exactly_when_items_exist(sizes in prop::collection::vec(0u64..1_000, 0..5)) {
         let snap = snapshot(&sizes);

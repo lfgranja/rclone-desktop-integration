@@ -628,6 +628,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let drainTimer: ReturnType<typeof setInterval> | null = null;
   let drainStarted = 0;
   let drainPolling = false;
+  let drainSeq = 0;
 
   function stopDrain(): void {
     if (drainTimer !== null) {
@@ -700,9 +701,12 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       const queue = await snapshotQueue(target);
       drainElapsedMs = Date.now() - drainStarted;
       if (queue !== null) {
-        unmountWarning = queue;
+        const complete = queue.every((entry) => entry.observable);
         const pending = queue.reduce((total, entry) => total + entry.itemCount, 0);
-        if (pending === 0) {
+        if (pending > 0) unmountWarning = queue.filter((entry) => entry.itemCount > 0);
+        // Only an observably empty queue counts as drained; an unreadable
+        // mount keeps waiting until the deadline.
+        if (complete && pending === 0) {
           await confirmUnmount();
           return;
         }
@@ -721,6 +725,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   async function startDrain(): Promise<void> {
     if (drainRunning || pendingUnmount === null) return;
     const target = pendingUnmount;
+    const seq = ++drainSeq;
     drainRunning = true;
     drainTimedOut = false;
     drainStarted = Date.now();
@@ -737,8 +742,9 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       }
     }
     // Cancel or confirm may have run while the expiry calls were awaited:
-    // never install a timer for a session that is already closed.
-    if (!drainRunning || pendingUnmount !== target) return;
+    // never install a timer for a session that is already closed (the
+    // sequence number keeps a reopened session from adopting the old one).
+    if (!drainRunning || pendingUnmount !== target || seq !== drainSeq) return;
     drainTimer = setInterval(() => void drainTick(), 1000);
   }
 

@@ -29,6 +29,7 @@ const warning = [
   {
     fs: 'demo:/mnt/rclone/demo',
     mountPoint: '/mnt/rclone/demo',
+    observable: true,
     itemCount: 1,
     totalBytes: 6,
     items: [{ id: 1, name: 'a.txt', size: 6, tries: 0, uploading: false }],

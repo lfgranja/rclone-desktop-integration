@@ -491,6 +491,7 @@ pub struct UnmountQueueItemDto {
 pub struct UnmountQueueDto {
     pub fs: String,
     pub mount_point: String,
+    pub observable: bool,
     pub item_count: usize,
     pub total_bytes: u64,
     pub items: Vec<UnmountQueueItemDto>,
@@ -503,6 +504,7 @@ impl UnmountQueueDto {
         Self {
             fs: fs.to_owned(),
             mount_point: mount_point.to_owned(),
+            observable: true,
             item_count: snapshot.item_count(),
             total_bytes: snapshot.total_bytes(),
             items: snapshot
@@ -516,6 +518,19 @@ impl UnmountQueueDto {
                     uploading: item.uploading(),
                 })
                 .collect(),
+        }
+    }
+
+    /// Builds the payload for a mount whose queue could not be read.
+    #[must_use]
+    pub fn unobservable(fs: &str, mount_point: &str) -> Self {
+        Self {
+            fs: fs.to_owned(),
+            mount_point: mount_point.to_owned(),
+            observable: false,
+            item_count: 0,
+            total_bytes: 0,
+            items: Vec::new(),
         }
     }
 }

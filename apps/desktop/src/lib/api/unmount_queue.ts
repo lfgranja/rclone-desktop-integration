@@ -20,6 +20,8 @@ export interface UnmountQueueItem {
 export interface UnmountQueueEntry {
   fs: string;
   mountPoint: string;
+  /** False when the daemon queue could not be read for this mount. */
+  observable: boolean;
   itemCount: number;
   totalBytes: number;
   items: UnmountQueueItem[];
@@ -57,6 +59,7 @@ export function validateUnmountQueue(payload: unknown): UnmountQueueEntry[] {
     if (typeof entry.fs !== 'string' || typeof entry.mountPoint !== 'string') {
       throw new Error('invalid unmount queue payload');
     }
+    if (typeof entry.observable !== 'boolean') throw new Error('invalid unmount queue payload');
     if (!Array.isArray(entry.items)) throw new Error('invalid unmount queue payload');
     const items = entry.items.map(validateItem);
     const itemCount = nonNegativeInteger(entry.itemCount, 'invalid unmount queue payload');
@@ -69,6 +72,7 @@ export function validateUnmountQueue(payload: unknown): UnmountQueueEntry[] {
     return {
       fs: entry.fs,
       mountPoint: entry.mountPoint,
+      observable: entry.observable,
       itemCount,
       totalBytes,
       items,

@@ -49,16 +49,23 @@ pub async fn query_unmount_queue_impl(
         if !belongs_to(entry.fs(), prefix.as_deref()) {
             continue;
         }
-        // A mount with no observable queue contributes nothing: the UI must
-        // not claim everything was saved. Only a warn-worthy queue is sent.
-        if let Ok(snapshot) = state.vfs_queue(Some(entry.fs())).await {
-            if rclone_domain::prompt_for(Some(&snapshot)) == rclone_domain::UnmountPrompt::Warn {
-                out.push(UnmountQueueDto::new(
-                    entry.fs(),
-                    entry.mount_point(),
-                    &snapshot,
-                ));
+        // A mount with no observable queue contributes an unobservable entry:
+        // the UI must not claim everything was saved, and a drain must wait.
+        match state.vfs_queue(Some(entry.fs())).await {
+            Ok(snapshot) => {
+                if rclone_domain::prompt_for(Some(&snapshot)) == rclone_domain::UnmountPrompt::Warn
+                {
+                    out.push(UnmountQueueDto::new(
+                        entry.fs(),
+                        entry.mount_point(),
+                        &snapshot,
+                    ));
+                }
             }
+            Err(_) => out.push(UnmountQueueDto::unobservable(
+                entry.fs(),
+                entry.mount_point(),
+            )),
         }
     }
     Ok(out)

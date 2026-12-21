@@ -10,7 +10,7 @@
 cargo nextest run --workspace --locked   # Summary 348 tests run: 348 passed, 8 skipped
 ```
 
-Inclui os testes novos do 015: decisão de aviso, máquina de dreno com relógio injetado, 3 proptests (`libs/domain/tests/...`), e os 4 contratos HTTP de `vfs/queue`/`vfs/queue-set-expiry` (`libs/infra/tests/http_vfs_queue.rs`).
+Inclui os testes novos do 015: decisão de aviso, máquina de dreno com relógio injetado, 4 proptests (`libs/domain/tests/...`), e os 4 contratos HTTP de `vfs/queue`/`vfs/queue-set-expiry` (`libs/infra/tests/http_vfs_queue.rs`).
 
 ### 3. Ao vivo (sonda do fork)
 
