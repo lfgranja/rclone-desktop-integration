@@ -62,7 +62,7 @@
   <div class="arrow">→</div>
   <div class="node">
     <h2>Gate remoto</h2>
-    <p><code>verify.sh</code> + ponte Tauri no CI · frontend e contratos · verde no head exato</p>
+    <p><code>verify.sh</code> + ponte Tauri no CI · frontend e contratos · verde no head do #735 (<code>94b2e56</code>)</p>
   </div>
   <div class="arrow">→</div>
   <div class="node">
@@ -97,8 +97,8 @@
 </div>
 
 <div class="foot">
-  <b>Evidência:</b> #735 verde no CI (<code>verify.sh</code> heavy gate 14m14s) no head <code>94b2e56</code> · ACR independente em contexto limpo: #734 approve, #735 duas rodadas (HIGH e médios corrigidos, restantes advisory) ·
-  roteiro executado com <code>evidence.md</code> no head de código · <code>git merge-base --is-ancestor origin/main origin/dev</code> falhava antes da reconciliação e passa depois · o merge em <code>main</code> e o deploy não são feitos por agente.
+  <b>Evidência:</b> #735 verde no CI (<code>verify.sh</code> heavy gate 14m14s) no head <code>94b2e56</code> · ACR independente em contexto limpo nesta sessão: #734 approve, #735 duas rodadas (HIGH e médios corrigidos, restantes advisory) ·
+  roteiro executado com <code>evidence.md</code> no head de código · <code>git merge-base --is-ancestor origin/main origin/dev</code> exige a reconciliação (#736) antes da promoção · o merge em <code>main</code> e o deploy não são feitos por agente.
 </div>
 </body>
 </html>
