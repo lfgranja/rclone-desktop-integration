@@ -457,9 +457,8 @@ pub async fn mount_remote_with_options_impl(
 
 /// Whether the system's fuse.conf enables `user_allow_other`.
 fn system_allows_other_users() -> bool {
-    std::fs::read_to_string("/etc/fuse.conf").is_ok_and(|text| {
-        text.lines().any(|line| line.trim() == "user_allow_other")
-    })
+    std::fs::read_to_string("/etc/fuse.conf")
+        .is_ok_and(|text| text.lines().any(|line| line.trim() == "user_allow_other"))
 }
 
 /// Unmounts the mount point derived for one remote.
