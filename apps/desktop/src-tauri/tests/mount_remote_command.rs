@@ -116,9 +116,11 @@ impl ErasedRcClient for FakeRcBridge {
         {
             let mut calls = self.calls.lock().expect("call log must not be poisoned");
             calls.mount_with_options += 1;
-            calls
-                .mounted_with_options
-                .push((name.to_owned(), mount_point.to_owned(), options.clone()));
+            calls.mounted_with_options.push((
+                name.to_owned(),
+                mount_point.to_owned(),
+                options.clone(),
+            ));
         }
         Box::pin(async { Ok(()) })
     }
@@ -627,6 +629,7 @@ async fn mount_with_options_rejects_hostile_selections_before_the_bridge() {
         vec![selection("mount", "FuseFlag", "-o x")],
         vec![selection("mount", "Nope", "x")],
         vec![selection("elsewhere", "ReadOnly", "true")],
+        vec![selection("mount", "ReadOnly", "yes")],
     ] {
         let (state, calls) = make_state_with_schema(
             rc_config("http://127.0.0.1:5572"),

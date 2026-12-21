@@ -443,14 +443,19 @@ pub async fn mount_remote_with_options_impl(
             .iter()
             .find(|option| option.field_name() == selection.field)
             .ok_or_else(|| "invalid mount option".to_owned())?;
-        set_option(&mut draft, block, option, &selection.value, guards).map_err(|error| {
-            match error {
+        set_option(&mut draft, block, option, &selection.value, guards).map_err(
+            |error| match error {
                 MountOptionError::AllowOtherNotPermitted => {
-                    "allow-other requires user_allow_other in /etc/fuse.conf".to_owned()
+                    let flag = if selection.field == "AllowRoot" {
+                        "allow-root"
+                    } else {
+                        "allow-other"
+                    };
+                    format!("{flag} requires user_allow_other in /etc/fuse.conf")
                 }
                 _ => "invalid mount option".to_owned(),
-            }
-        })?;
+            },
+        )?;
     }
     std::fs::create_dir_all(&mount_point)
         .map_err(|_| "unable to prepare mount point".to_owned())?;

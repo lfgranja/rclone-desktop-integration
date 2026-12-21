@@ -1681,7 +1681,13 @@ impl MountOption {
             lower.starts_with("daemon")
                 || matches!(
                     lower.as_str(),
-                    "option" | "debugfuse" | "debug-fuse" | "fuse-flag" | "fuseflag"
+                    "option"
+                        | "debugfuse"
+                        | "debug-fuse"
+                        | "debug_fuse"
+                        | "fuse-flag"
+                        | "fuseflag"
+                        | "fuse_flag"
                 )
         };
         !forbidden(&self.name) && !forbidden(&self.field_name)
