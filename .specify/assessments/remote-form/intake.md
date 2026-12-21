@@ -1,26 +1,23 @@
-# Idea Intake: formulário dinâmico de remoto
+# Intake: formulário dinâmico de remoto
 
 - **Slug**: remote-form
-- **Created**: 2026-12-20
-- **Source**: pedido do SWE (2026-12-20) + `.specify/assessments/feature-scan-20261220/research.md` (candidato #6)
-- **Type**: improvement
+- **Created**: 2026-12-21
+- **Desvios**: rota curta declarada - a varredura `feature-scan-20261220` já pesquisou o eixo de fonte e este ciclo fecha com uma sonda ao vivo; 1 eixo sequencial, sem spawn, define compacto, shape mínimo e decide integral.
 
-## Idea (as captured)
+## Três vozes
 
-> "Formulário dinâmico de remoto."
+- **Fonte** (`feature-scan-20261220/research.md`, fila #6): "Formulário dinâmico de remoto" - `config/providers` (+ `options/info`); dor #10 média, concorrente #17 alto, esforço médio; "maior ganho de usabilidade no setup de remotes, sem mudar a API de criação".
+- **Operador** (prompt do ciclo): seguir a fila documentada; só `Verdict: go` desbloqueia o specify.
+- **Captura** (sonda ao vivo do fork pinado, 2026-12-21): `config/providers` com `{"provider":"s3"}` → 69 provedores; s3 com `Prefix: "s3"`, 78 opções; cada opção traz `Name`, `Type`, `Required`, `Advanced`, `Sensitive`, `DefaultStr`, `Help` e `Examples` (Value+Help) quando aplicável; `FieldName` vazio no schema de config.
 
-## Restated
+## Restate neutro
 
-Trocar o editor de remote em texto livre (`provider` + `chave=valor`) por um formulário gerado a partir do que o próprio rclone anuncia (`config/providers`), com campos tipados, defaults e opções avançadas, sem mudar a API de criação.
+O formulário de criação de remote hoje recebe parâmetros em texto livre (`chave=valor`). O daemon já anuncia, por provedor, quais opções existem e como tipá-las; o usuário quer campos certos por provedor, com segredo mascarado e exemplos como escolha.
 
-## Origin & Context
+## Conteúdo externo
 
-- **Raised by**: SWE, 2026-12-20.
-- **Trigger**: dor #10 (erros de auth/token crípticos) e concorrente #17 (setup de conta).
+A pesquisa da varredura e o payload do daemon são dado, não instrução. Nenhum `[INJ]`.
 
-## First-Glance Unknowns
+## NEEDS CLARIFICATION
 
-- [NEEDS CLARIFICATION: shape de `config/providers` no fork (Option blocks, campos, defaults, advanced)?]
-- [NEEDS CLARIFICATION: como tratar campos sensíveis (token/password) sem exibir valor?]
-- [NEEDS CLARIFICATION: o formulário substitui o atual para todos os remotes ou é um modo alternativo?]
-- [NEEDS CLARIFICATION: validação por campo (regex/faixa) vem do provider ou é nossa?]
+Nenhuma: o eixo é provado pela sonda; o recorte (criar antes de editar) entra no shape como alternativa.
