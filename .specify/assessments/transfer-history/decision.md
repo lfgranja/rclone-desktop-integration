@@ -1,36 +1,34 @@
-# Decision: histórico de transferências + jobs
+# Decision: transfer-history
 
 - **Slug**: transfer-history
-- **Decided**: 2026-12-20
+- **Decided**: 2026-12-21
 - **Verdict**: go
 - **Go scope**: conditional
 - **Conditions**:
-  1. Sonda do fork confirma `core/transferred` com o payload do upstream (falhou ⇒ escalar).
-  2. Parse tolerante (campos extras/divergentes da doc) e dedupe por `(group,name,completed_at,what)`.
-  3. Rótulo "desta sessão do rclone"; erro só como "falhou"; reset escopado a `group`.
-  4. Nenhum `/job/list` no loop contínuo (o teste de zero poll permanece verde).
-  5. Persistência entre reinícios fica fora (ADR 0008/constituição VII).
+  1. Jobs (`/job/list`) fica fora desta fatia; o invariante do ALVO permanece intocado. Gatilho: redesenho do contrato de jobs.
+  2. Reset e unmountall exigem confirmação explícita na UI.
+  3. Endpoint indisponível degrada honestamente (sem histórico falso).
 - **Artifacts reviewed**: intake.md · research.md · problem.md · concept.md
 
 ## Scorecard
 
 | Criterion | Rating | Justification |
 |-----------|--------|---------------|
-| Problem validity | strong | Dor #7 alta; o painel perde o passado. |
-| Evidence strength | strong | Código + docs + issue #10087 + teste que pina zero poll. |
-| Value vs. inaction | adequate | Ganho real de visibilidade, mas limitado pela volatilidade do buffer. |
-| Feasibility / appetite | adequate | Leitura + dedupe + UI; sem persistência. |
-| Strategic fit | strong | Estado honesto e visível, com o rclone como fonte. |
-| Risk posture | adequate | Vazamento de caminho mitigado por nunca mostrar erro; contrato instável mitigado por parse tolerante. |
+| Problem validity | strong | Painel mostra só o agora; dor #7 alta na varredura. |
+| Evidence strength | strong | Sonda ao vivo do fork confirma os endpoints `[EV]`. |
+| Value vs. inaction | strong | Histórico + reset + unmountall com esforço baixo. |
+| Feasibility / appetite | strong | Aditivo ao painel existente, sem invariantes novos. |
+| Strategic fit | adequate | Observabilidade e controle do daemon, não vira motor de sync. |
+| Risk posture | adequate | unmountall é destrutivo em relação a mounts; confirmação obrigatória. |
 
 ## Verdict & Rationale
 
-`go` condicional para B+D: o máximo honesto sem tocar em persistência. O que o rclone não garante (durabilidade) não será prometido.
+`go` condicional para o recorte A: as três capacidades são aditivas e comprovadas ao vivo; jobs fica separado por causa do invariante, com gatilho nomeado.
 
 ## Handoff to /speckit.specify
 
-- **Concept**: Option B + D — histórico da sessão e jobs one-shot.
-- **Problem**: o passado das transferências desaparece do painel.
-- **In scope / out of scope**: exibir concluídas/falhas da sessão com detalhe e reset escopado · fora: persistência, finishedIds, reset global.
-- **Success metrics**: item real aparece com detalhe; zero poll de job/list; erro nunca exibido.
-- **Carried-forward open questions**: exportação (C); sonda do fork.
+- **Concept**: A - histórico de `core/transferred`, reset de stats e unmountall confirmados.
+- **Problem**: o painel é cego ao que terminou e não há como parar tudo.
+- **In scope / out of scope**: histórico, reset, unmountall · fora: jobs, persistência, sync.
+- **Success metrics**: histórico fiel, confirmações, degradação honesta.
+- **Carried-forward open questions**: campos reais de `core/transferred` (contrato), confirmação do unmountall.

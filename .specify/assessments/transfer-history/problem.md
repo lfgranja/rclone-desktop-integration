@@ -1,43 +1,42 @@
-# Problem Definition: histórico de transferências + jobs
+# Problem Definition: histórico de transferências e desmontar tudo
 
 - **Slug**: transfer-history
-- **Created**: 2026-12-20
+- **Created**: 2026-12-21
 - **Inputs used**: intake.md · research.md
 
 ## Problem Statement
 
-O painel de transferências só mostra o "agora": quando uma cópia termina ou falha, ela some e o usuário não consegue saber depois o que aconteceu, com que arquivo, tamanho ou horário.
+O painel de transferências mostra apenas o agora: transferências concluídas somem sem histórico, os contadores do daemon não podem ser zerados pela UI, e desmontar todos os remotes exige repetir a ação remote a remote.
 
 ## Affected Users & Stakeholders
 
-- Quem acompanha cópias grandes ou em lote e fecha o app depois.
-- Suporte: "minha cópia terminou?" sem resposta.
+- Quem acompanha cópias longas e quer ver o que terminou (e limpar a lista).
+- Quem quer parar tudo antes de fechar o daemon.
+- Suporte: relatos de "sumiu" quando a transferência termina e sai da lista.
 
 ## Goals
 
-- G1: mostrar as transferências concluídas/falhas da sessão do rclone com nome, tamanho, o quê e tempos, deduplicadas.
-- G2: rotular claramente "desta sessão do rclone" e nunca inventar persistência.
-- G3: erro do daemon nunca é exibido como texto (só "falhou"), preservando a redação atual.
-- G4: jobs consultáveis sob demanda, sem poll contínuo de `job/list`.
-- G5: reset só por gesto explícito e escopado a `group`.
+- G1: histórico das transferências concluídas do daemon, com nome, tamanho e desfecho.
+- G2: zerar os contadores do daemon com ação explícita e confirmação.
+- G3: desmontar todos os remotes com uma ação explícita e confirmação.
+- G4: nada de estado local persistido - o daemon é a verdade.
 
 ## Non-Goals
 
-- Histórico persistente entre reinícios (exige decisão ADR 0008/constituição).
-- `finishedIds` como histórico (acumula RPC, não transferências).
-- Reset global.
+- Lista de jobs do daemon (`/job/list`): invariante do ALVO fixa zero chamadas; reabrir exige redesenho do contrato.
+- Motor de sync próprio.
+- Apagar arquivos ou alterar remotes no unmountall além do que o rclone faz.
 
 ## Success Metrics
 
-- Uma transferência concluída pelo mount aparece no painel com nome/tamanho/tempo.
-- Nenhum `/job/list` no loop de 2 s (o teste existente continua verde).
-- Nenhum texto de erro do daemon na UI.
-- Duplicatas do mesmo `(group,name,completed_at,what)` aparecem uma vez.
+- O histórico exibe o que `core/transferred` devolve, sem inventar números.
+- Reset e unmountall só após confirmação explícita; a UI reflete o resultado.
+- Endpoint indisponível degrada honestamente (sem histórico falso).
 
 ## Cost of Inaction
 
-O usuário continua sem saber o que aconteceu e recorre a logs do rclone.
+O painel continua cego ao que terminou e o usuário não tem como parar tudo de uma vez.
 
 ## Open Questions
 
-- Exportação (opção C) entra nesta fatia?
+- NC-1: jobs entra? Resolvida no decide: sai deste escopo com gatilho nomeado.
