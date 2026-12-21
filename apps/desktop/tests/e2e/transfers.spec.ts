@@ -3,6 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 interface TransfersPanelMock {
   setHistory(history: unknown[]): void;
   setActionFailure(message: string | null): void;
+  actionCalls(): { reset: number; unmountAll: number };
 }
 
 const historyItem = {
@@ -43,6 +44,11 @@ test.describe('transfers history (spec 016)', () => {
 
     await panel.getByTestId('reset-stats').click();
     await expect(panel.getByTestId('reset-stats')).toHaveText('Confirmar reset?');
+    const armed = await page.evaluate(() => {
+      const p = (window as Window & { __transfersPanel?: TransfersPanelMock }).__transfersPanel;
+      return p?.actionCalls() ?? { reset: -1, unmountAll: -1 };
+    });
+    expect(armed.reset).toBe(0);
     await panel.getByTestId('reset-stats').click();
     await expect(panel.getByTestId('transfer-history-empty')).toBeVisible({ timeout: 10000 });
   });

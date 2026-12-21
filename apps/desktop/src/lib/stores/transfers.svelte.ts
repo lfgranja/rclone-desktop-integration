@@ -29,6 +29,7 @@ export interface TransfersPanelMock {
   setFailure(message: string | null): void;
   setHistory(history: TransferredItem[]): void;
   setActionFailure(message: string | null): void;
+  actionCalls(): { reset: number; unmountAll: number };
   refresh(): Promise<void>;
   stop(jobId: string): Promise<void>;
 }
@@ -105,6 +106,8 @@ export class MockTransfersClient implements TransfersClient {
   #delayMs = 0;
   #history: TransferredItem[] = [];
   #actionFailure: string | null = null;
+  #resetCalls = 0;
+  #unmountAllCalls = 0;
 
   setSnapshot(snapshot: TransferSnapshot): void {
     this.#snapshot = cloneSnapshot(snapshot);
@@ -148,12 +151,19 @@ export class MockTransfersClient implements TransfersClient {
   async resetStats(): Promise<void> {
     await this.#gate();
     if (this.#actionFailure !== null) throw new Error(this.#actionFailure);
+    this.#resetCalls += 1;
     this.#history = [];
   }
 
   async unmountAll(): Promise<void> {
     await this.#gate();
     if (this.#actionFailure !== null) throw new Error(this.#actionFailure);
+    this.#unmountAllCalls += 1;
+  }
+
+  /** How many daemon-wide actions the mock really executed. */
+  actionCalls(): { reset: number; unmountAll: number } {
+    return { reset: this.#resetCalls, unmountAll: this.#unmountAllCalls };
   }
 
   async stopTransfer(jobId: string): Promise<void> {
@@ -223,6 +233,7 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
     error = reason instanceof Error ? reason.message : String(reason);
     snapshot = cloneSnapshot(EMPTY_SNAPSHOT);
     quotas = {};
+    // The history is kept on purpose: it is past data, not a claim about now.
   }
 
   async function loadAll(): Promise<{
@@ -303,9 +314,17 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
     actionError = null;
     try {
       if (kind === 'reset') {
-        await client.resetStats?.();
+        if (!client.resetStats) {
+          actionError = 'reset unavailable';
+          return false;
+        }
+        await client.resetStats();
       } else {
-        await client.unmountAll?.();
+        if (!client.unmountAll) {
+          actionError = 'unmount-all unavailable';
+          return false;
+        }
+        await client.unmountAll();
       }
       await runRefresh(true).catch(() => {});
       return true;

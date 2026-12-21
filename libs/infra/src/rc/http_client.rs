@@ -1111,14 +1111,26 @@ impl RcClient for HttpRcClient {
         let items = transferred
             .iter()
             .filter_map(|item| {
+                let name = item.get("name").and_then(Value::as_str)?;
+                // An incomplete or mistyped field omits the item: a missing
+                // error must never read as success.
+                let text = |key: &str| match item.get(key) {
+                    None => Some(String::new()),
+                    Some(Value::String(value)) => Some(value.clone()),
+                    Some(_) => None,
+                };
+                let number = |key: &str| match item.get(key) {
+                    None => Some(0),
+                    Some(value) => json_u64(value),
+                };
                 Some(
                     TransferredItem::new(
-                        item.get("name").and_then(Value::as_str)?,
-                        item.get("size").and_then(json_u64).unwrap_or(0),
-                        item.get("bytes").and_then(json_u64).unwrap_or(0),
-                        item.get("error").and_then(Value::as_str).unwrap_or(""),
-                        item.get("what").and_then(Value::as_str).unwrap_or(""),
-                        item.get("group").and_then(Value::as_str).unwrap_or(""),
+                        name,
+                        number("size")?,
+                        number("bytes")?,
+                        text("error")?,
+                        text("what")?,
+                        text("group")?,
                     )
                     .with_fs(
                         item.get("srcFs").and_then(Value::as_str).map(str::to_owned),

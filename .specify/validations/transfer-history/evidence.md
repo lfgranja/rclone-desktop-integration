@@ -7,10 +7,10 @@
 ### 1–2. Domínio e infra
 
 ```bash
-cargo nextest run -p rclone-domain -p rclone-infra --locked   # 355 tests run: 355 passed, 8 skipped
+cargo nextest run -p rclone-domain -p rclone-infra --locked   # 359 tests run: 359 passed, 8 skipped
 ```
 
-Inclui os proptests novos (`libs/domain/tests/transfer_history_proptest.rs`) e os contratos HTTP de `core/transferred`, `core/stats-reset` e `mount/unmountall`.
+Inclui os proptests novos (`libs/domain/tests/transfer_history_proptest.rs`) e os contratos HTTP de `core/transferred`, `core/stats-reset` e `mount/unmountall` (`libs/infra/tests/http_transfer_history.rs`).
 
 ### 3. Ao vivo (sonda do fork)
 

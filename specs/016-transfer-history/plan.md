@@ -17,7 +17,7 @@ Adicionar ao painel: histórico de `core/transferred`, reset confirmado de `core
 | Princípio | Como o plan honra |
 |---|---|
 | I. Determinismo primeiro | Decisão de exibição e guardas de confirmação puras. |
-| II. Proptest | Invariantes do histórico validado (nunca item inventado, nunca número negativo). |
+| II. Proptest | Invariantes do histórico: falha é exatamente erro não vazio e falhas nunca excedem itens; a omissão de item incompleto é responsabilidade do adapter, coberta por contrato. |
 | III. Lint estrito | clippy pedantic `-D warnings`, `max_width = 100`. |
 | V. SDD | Spec de `decision.md` com `Verdict: go`; roteiro/evidência/validate/release. |
 | VI. Adaptador/interface | Porta no domínio + adapter HTTP; nenhum RC no frontend. |

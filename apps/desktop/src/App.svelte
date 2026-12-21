@@ -439,6 +439,7 @@
         setFailure: (message) => mockTransfersClient.setFailure(message),
         setHistory: (history) => mockTransfersClient.setHistory(history),
         setActionFailure: (message) => mockTransfersClient.setActionFailure(message),
+        actionCalls: () => mockTransfersClient.actionCalls(),
         refresh: () => transfersStore.refresh(),
         stop: (jobId) => transfersStore.stop(jobId),
       };
