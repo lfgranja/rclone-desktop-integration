@@ -9,7 +9,7 @@ Aprovado para release, condicionado ao gate remoto do head final (CI do PR).
 ## O que foi validado
 
 - Roteiro `.specify/validations/remote-form/test-roadmap.md` executado: Rust 373 passed/8 skipped, ponte Tauri 13 suítes + clippy, frontend 272 unit e 17 e2e de remotes (formulário tipado envia os parâmetros), sonda ao vivo do fork.
-- Requisitos: FR-001/FR-002 (campos anunciados e tipados), FR-004 (payload mapa com trim), FR-005 (desconhecido → texto avisado), FR-006 (schema indisponível → livre), FR-007 (segredo mascarado, DTO sem segredo), FR-008 (troca de provedor reinicia), FR-009 (nenhuma escrita nova); FR-003 (avançadas + busca) implementado no painel com avançadas recolhidas (busca textual fica como melhoria - registrada no converge).
+- Requisitos: FR-001/FR-002 (campos anunciados e tipados), FR-004 (payload mapa com trim), FR-005 (desconhecido → texto avisado), FR-006 (schema indisponível → livre), FR-007 (segredo mascarado, DTO sem segredo), FR-008 (troca de provedor reinicia), FR-009 (nenhuma escrita nova); FR-003 (avançadas + busca) implementado no painel: avançadas recolhidas e busca por nome.
 - SC-001..SC-005 cobertos por testes de componente/store/contrato, exceto o item de busca citado.
 
 ## Riscos residuais

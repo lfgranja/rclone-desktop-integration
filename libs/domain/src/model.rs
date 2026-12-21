@@ -2611,3 +2611,32 @@ mod tests {
         assert!(first.has_change_from(None));
     }
 }
+
+#[cfg(test)]
+mod provider_kind_tests {
+    use super::ProviderOptionKind;
+
+    #[test]
+    fn from_rc_maps_known_types_and_announced_examples() {
+        assert_eq!(
+            ProviderOptionKind::from_rc("bool", false),
+            ProviderOptionKind::Bool
+        );
+        assert_eq!(
+            ProviderOptionKind::from_rc("int", false),
+            ProviderOptionKind::Int
+        );
+        assert_eq!(
+            ProviderOptionKind::from_rc("string", false),
+            ProviderOptionKind::String
+        );
+        assert_eq!(
+            ProviderOptionKind::from_rc("CommaSepList", true),
+            ProviderOptionKind::Enum
+        );
+        assert_eq!(
+            ProviderOptionKind::from_rc("CommaSepList", false),
+            ProviderOptionKind::Unknown
+        );
+    }
+}

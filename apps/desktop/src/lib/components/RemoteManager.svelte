@@ -272,7 +272,10 @@
           data-testid="remote-provider"
           type="text"
           bind:value={provider}
-          onchange={() => void store.loadProviderSchema(provider)}
+          onchange={() => {
+            optionSearch = '';
+            void store.loadProviderSchema(provider);
+          }}
           placeholder="local, s3, drive…"
           autocomplete="off"
           spellcheck="false"
@@ -308,6 +311,7 @@
           <input
             class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
             data-testid="provider-options-search"
+            aria-label="Buscar opção do provedor"
             placeholder="buscar opção"
             bind:value={optionSearch}
           />
@@ -322,7 +326,16 @@
                 <span class="ds-mono min-w-[16ch] truncate" title={option.help}>
                   {option.name}{option.required ? ' *' : ''}
                 </span>
-                {#if option.kind === 'bool'}
+                {#if option.sensitive}
+                  <input
+                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]"
+                    type="password"
+                    data-testid="provider-option-{option.name}"
+                    autocomplete="off"
+                    value={store.providerValues[option.name] ?? ''}
+                    oninput={(event) => store.setProviderValue(option.name, event.currentTarget.value)}
+                  />
+                {:else if option.kind === 'bool'}
                   <select
                     class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
                     data-testid="provider-option-{option.name}"

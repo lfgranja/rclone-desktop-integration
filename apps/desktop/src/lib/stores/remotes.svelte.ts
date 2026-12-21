@@ -658,6 +658,9 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
 
   async function loadProviderSchema(provider: string): Promise<void> {
     const target = provider.trim();
+    // Every entry invalidates older requests, including the cache hit and the
+    // clear: two in-flight reads can resolve out of order and the last one wins.
+    const revision = ++providerRevision;
     if (target === '') {
       providerSchema = null;
       providerValues = {};
@@ -666,17 +669,14 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       return;
     }
     if (providerSchema?.name === target) return;
-    // Two in-flight reads can resolve out of order: the last request wins.
-    const revision = ++providerRevision;
     try {
       const schema = (await client.providerOptions?.(target)) ?? null;
       if (revision !== providerRevision) return;
-      if (providerSchema !== null && Object.keys(providerValues).length > 0) {
-        providerNotice = 'os valores do provedor anterior foram descartados';
-      }
+      const discarded = providerSchema !== null && Object.keys(providerValues).length > 0;
       providerSchema = schema;
       providerValues = {};
       providerError = null;
+      providerNotice = discarded ? 'os valores do provedor anterior foram descartados' : null;
     } catch {
       if (revision !== providerRevision) return;
       providerSchema = null;
