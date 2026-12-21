@@ -78,7 +78,11 @@ proptest! {
             &raw,
             MountGuards::new(true),
         );
-        prop_assert!(result.is_err());
+        if raw.trim().is_empty() {
+            prop_assert!(result.is_ok(), "an empty value clears the option");
+        } else {
+            prop_assert!(result.is_err());
+        }
         prop_assert!(draft.is_empty());
     }
 }
