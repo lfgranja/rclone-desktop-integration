@@ -476,8 +476,12 @@ pub async fn query_provider_options(
     state: State<'_, AppState>,
     provider: String,
 ) -> Result<ProviderSchemaDto, String> {
+    let provider = provider.trim();
+    if provider.is_empty() {
+        return Err("provider is required".to_owned());
+    }
     let schema = state
-        .config_providers(provider.trim())
+        .config_providers(provider)
         .await
         .map_err(|_| "provider options unavailable".to_owned())?;
     Ok(ProviderSchemaDto::from(&schema))

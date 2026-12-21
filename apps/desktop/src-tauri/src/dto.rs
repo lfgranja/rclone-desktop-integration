@@ -641,7 +641,13 @@ impl From<&ProviderSchema> for ProviderSchemaDto {
                     required: option.required(),
                     advanced: option.advanced(),
                     sensitive: option.sensitive(),
-                    default: option.default_value().to_owned(),
+                    // A secret default never crosses the IPC nor renders as a
+                    // visible placeholder.
+                    default: if option.sensitive() {
+                        String::new()
+                    } else {
+                        option.default_value().to_owned()
+                    },
                     help: option.help().to_owned(),
                     examples: option.examples().to_vec(),
                 })

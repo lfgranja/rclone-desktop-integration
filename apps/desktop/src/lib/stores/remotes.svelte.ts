@@ -75,6 +75,7 @@ export interface RemotesPanelMock {
   connectWithOptions(name: string, selections: MountSelection[]): Promise<void>;
   setMountOptions(schema: MountOptionsSchema): void;
   setProviderSchema(schema: ProviderSchema | null): void;
+  lastCreated(): RemoteDraft | null;
   lastSelections(): MountSelection[];
   setUnmountQueue(entries: UnmountQueueEntry[]): void;
   expiryCalls(): number[];
@@ -127,6 +128,8 @@ export interface RemotesStore {
   readonly providerValues: Record<string, string>;
   /** Last provider-schema failure, fixed text (spec 018). */
   readonly providerError: string | null;
+  /** Notice about discarded values when the provider changed (spec 018). */
+  readonly providerNotice: string | null;
   /** Reads the provider options, caching per provider (spec 018). */
   loadProviderSchema(provider: string): Promise<void>;
   /** Records one typed value (spec 018). */
@@ -203,6 +206,7 @@ export class MockRemotesClient implements RemotesClient {
   #expiryCalls: number[] = [];
   #mountProfile: MountIntent[] = [];
   #providerSchema: ProviderSchema | null = null;
+  #lastCreated: RemoteDraft | null = null;
   #reconcileOutcomes: ReconcileOutcome[] = [];
   #stickyQueue = false;
   #unmountQueueFailure: string | null = null;
@@ -274,11 +278,26 @@ export class MockRemotesClient implements RemotesClient {
     if (this.#createFailure !== null) {
       throw new Error(this.#createFailure);
     }
+    this.#lastCreated = {
+      name: draft.name.trim(),
+      provider: draft.provider,
+      parameters: { ...draft.parameters },
+    };
     const name = draft.name.trim();
     this.#remotes = [
       ...this.#remotes.filter((remote) => remote.name !== name),
       { name, lifecycle: 'Disconnected' },
     ];
+  }
+
+  /** Draft received by the last `create` (spec 018). */
+  lastCreated(): RemoteDraft | null {
+    return this.#lastCreated === null
+      ? null
+      : {
+          ...this.#lastCreated,
+          parameters: { ...this.#lastCreated.parameters },
+        };
   }
 
   async update(name: string, parameters: Record<string, string>): Promise<void> {
@@ -642,14 +661,24 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     if (target === '') {
       providerSchema = null;
       providerValues = {};
+      providerError = null;
+      providerNotice = null;
       return;
     }
     if (providerSchema?.name === target) return;
+    // Two in-flight reads can resolve out of order: the last request wins.
+    const revision = ++providerRevision;
     try {
-      providerSchema = (await client.providerOptions?.(target)) ?? null;
+      const schema = (await client.providerOptions?.(target)) ?? null;
+      if (revision !== providerRevision) return;
+      if (providerSchema !== null && Object.keys(providerValues).length > 0) {
+        providerNotice = 'os valores do provedor anterior foram descartados';
+      }
+      providerSchema = schema;
       providerValues = {};
       providerError = null;
     } catch {
+      if (revision !== providerRevision) return;
       providerSchema = null;
       providerValues = {};
       providerError = 'opções do provedor indisponíveis';
@@ -783,6 +812,8 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let providerSchema = $state<ProviderSchema | null>(null);
   let providerValues = $state<Record<string, string>>({});
   let providerError = $state<string | null>(null);
+  let providerNotice = $state<string | null>(null);
+  let providerRevision = 0;
 
   function stopDrain(): void {
     if (drainTimer !== null) {
@@ -1112,6 +1143,9 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     },
     get providerError() {
       return providerError;
+    },
+    get providerNotice() {
+      return providerNotice;
     },
     loadProviderSchema,
     setProviderValue,

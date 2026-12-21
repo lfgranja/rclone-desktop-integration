@@ -789,23 +789,6 @@ impl AppState {
     ///
     /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
     /// bridge's error when the history cannot be read.
-    /// Reads one provider's options through the attached RC bridge.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
-    /// bridge's error when the schema cannot be read.
-    pub(crate) async fn config_providers(
-        &self,
-        provider: &str,
-    ) -> Result<ProviderSchema, StatusError> {
-        self.rc
-            .as_deref()
-            .ok_or(StatusError::Unavailable)?
-            .config_providers(provider)
-            .await
-    }
-
     pub(crate) async fn transferred(&self) -> Result<TransferHistory, StatusError> {
         self.rc
             .as_deref()
@@ -841,6 +824,24 @@ impl AppState {
             .unmount_all()
             .await
     }
+
+    /// Reads one provider's options through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the schema cannot be read.
+    pub(crate) async fn config_providers(
+        &self,
+        provider: &str,
+    ) -> Result<ProviderSchema, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .config_providers(provider)
+            .await
+    }
+
 
     /// Reads the mount option schema through the attached RC bridge.
     ///

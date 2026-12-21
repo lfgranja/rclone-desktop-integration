@@ -419,6 +419,7 @@
           mockRemotesClient.connectWithOptions(name, selections),
         setMountOptions: (schema) => mockRemotesClient.setMountOptions(schema),
         setProviderSchema: (schema) => mockRemotesClient.setProviderSchema(schema),
+        lastCreated: () => mockRemotesClient.lastCreated(),
         lastSelections: () => mockRemotesClient.lastSelections(),
         setUnmountQueue: (entries) => mockRemotesClient.setUnmountQueue(entries),
         expiryCalls: () => mockRemotesClient.expiryCalls(),

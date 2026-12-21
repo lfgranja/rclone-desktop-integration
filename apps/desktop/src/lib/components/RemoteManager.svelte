@@ -33,6 +33,7 @@
   let provider = $state('');
   let parametersText = $state('');
   let showAdvancedOptions = $state(false);
+  let optionSearch = $state('');
   let parametersError = $state<string | null>(null);
   let editing = $state<string | null>(null);
   let editText = $state('');
@@ -279,6 +280,7 @@
         />
       </div>
 
+      {#if store.providerSchema === null}
       <div class="flex min-w-0 flex-col gap-1 col-span-full">
         <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-params">Parâmetros</label>
         <textarea
@@ -295,10 +297,26 @@
           }}
         ></textarea>
       </div>
+      {:else}
+        <p class="col-span-full m-0 text-text-muted text-[length:var(--ds-text-small)]" data-testid="provider-options-note">
+          O formulário tipado abaixo substitui o texto livre.
+        </p>
+      {/if}
 
       {#if store.providerSchema !== null}
         <div class="col-span-full flex flex-col gap-2" data-testid="provider-options">
-          {#each store.providerSchema.options as option (option.name)}
+          <input
+            class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+            data-testid="provider-options-search"
+            placeholder="buscar opção"
+            bind:value={optionSearch}
+          />
+          {#if store.providerNotice !== null}
+            <p class="m-0 [color:var(--ds-color-warning)] text-[length:var(--ds-text-small)]" data-testid="provider-options-notice">
+              {store.providerNotice}
+            </p>
+          {/if}
+          {#each store.providerSchema.options.filter((option) => option.name.toLowerCase().includes(optionSearch.trim().toLowerCase())) as option (option.name)}
             {#if !option.advanced || showAdvancedOptions}
               <label class="flex min-w-0 items-center gap-2 text-[length:var(--ds-text-small)]">
                 <span class="ds-mono min-w-[16ch] truncate" title={option.help}>

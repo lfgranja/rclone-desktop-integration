@@ -150,3 +150,17 @@ fn providers_without_the_requested_provider_are_unavailable() {
     assert!(matches!(result, Err(StatusError::Unavailable)));
     let _ = server.join();
 }
+
+#[test]
+fn providers_pick_the_requested_one_not_the_first() {
+    let (endpoint, server) = fake_server(http_response(
+        "200 OK",
+        r#"{"providers":[{"Name":"local","Prefix":"local","Options":[]},{"Name":"s3","Prefix":"s3","Options":[{"Name":"provider","Type":"string"}]}]}"#,
+    ));
+    let client = client(endpoint);
+    let schema = block_on(async { client.config_providers("s3").await })
+        .expect("the requested provider must decode");
+    assert_eq!(schema.name(), "s3");
+    assert_eq!(schema.options().len(), 1);
+    let _ = server.join();
+}

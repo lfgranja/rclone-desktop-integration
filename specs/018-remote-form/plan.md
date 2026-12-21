@@ -16,7 +16,7 @@ Consultar `config/providers` quando o provedor é escolhido, renderizar as opç�
 
 | Princípio | Como o plan honra |
 |---|---|
-| I. Determinismo primeiro | Montagem do payload e mapeamento de tipos puros no domínio. |
+| I. Determinismo primeiro | Montagem do payload e mapeamento de tipos puros no domínio (a UI espelha a montagem em TS, porque não importa código Rust; a versão do domínio é a testada). |
 | II. Proptest | Payload nunca contém campo não anunciado nem valor vazio. |
 | III. Lint estrito | clippy pedantic `-D warnings`, `max_width = 100`. |
 | V. SDD | Spec de `decision.md` `go`; roteiro/evidência/validate/release. |

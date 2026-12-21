@@ -16,6 +16,7 @@ interface RemotesPanelMock {
   setConnectFailure(message: string | null): void;
   setMountOptions(schema: unknown): void;
   setProviderSchema(schema: unknown): void;
+  lastCreated(): { name: string; provider: string; parameters: Record<string, string> } | null;
   lastSelections(): { block: 'vfs' | 'mount'; field: string; value: string }[];
   setUnmountQueue(entries: unknown): void;
   expiryCalls(): number[];
@@ -452,5 +453,10 @@ test.describe('remotes panel (mock client)', () => {
     await page.getByTestId('provider-option-access_key_id').fill('KEY');
     await page.getByTestId('remote-create-submit').click();
     await expect(page.getByTestId('remotes-panel')).toContainText('typed');
+    const created = await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      return panel?.lastCreated() ?? null;
+    });
+    expect(created?.parameters).toEqual({ provider: 'AWS', access_key_id: 'KEY' });
   });
 });

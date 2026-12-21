@@ -917,6 +917,19 @@ describe('remotes store provider form (spec 018)', () => {
     expect(store.providerParameters()).toEqual({ provider: 'AWS' });
   });
 
+  it('discards the previous provider values with a notice', async () => {
+    const client = new MockRemotesClient();
+    client.setProviderSchema(schema);
+    const store = createRemotesStore(client, {});
+    await store.loadProviderSchema('s3');
+    store.setProviderValue('provider', 'AWS');
+
+    await store.loadProviderSchema('drive');
+
+    expect(store.providerValues).toEqual({});
+    expect(store.providerNotice).toBe('os valores do provedor anterior foram descartados');
+  });
+
   it('reports an unavailable schema and keeps the free-text path', async () => {
     const client = new MockRemotesClient();
     const store = createRemotesStore(client, {});

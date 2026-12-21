@@ -1065,7 +1065,10 @@ impl RcClient for HttpRcClient {
             .get("providers")
             .and_then(Value::as_array)
             .ok_or(StatusError::Unavailable)?;
-        let provider = providers.first().ok_or(StatusError::Unavailable)?;
+        let provider = providers
+            .iter()
+            .find(|entry| entry.get("Name").and_then(Value::as_str) == Some(provider))
+            .ok_or(StatusError::Unavailable)?;
         let name = provider
             .get("Name")
             .and_then(Value::as_str)
