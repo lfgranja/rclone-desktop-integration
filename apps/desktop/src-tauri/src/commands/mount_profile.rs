@@ -96,22 +96,23 @@ pub async fn mount_reconcile_impl(state: &AppState) -> Result<Vec<ReconcileOutco
     for remote in plan.to_mount() {
         // The profile is a persisted input: re-validate before deriving a
         // mount point from it (the same guard the IPC path uses).
-        let Ok(remote) = validate_remote_name(remote) else {
+        let raw = remote.clone();
+        let Ok(name) = validate_remote_name(&raw) else {
             outcomes.push(ReconcileOutcomeDto {
-                remote: remote.clone(),
+                remote: raw,
                 outcome: "failed".to_owned(),
             });
             continue;
         };
-        let outcome = match state.mount_point(remote) {
-            Some(point) => match state.mount_remote(remote, &point.to_string_lossy()).await {
+        let outcome = match state.mount_point(name) {
+            Some(point) => match state.mount_remote(name, &point.to_string_lossy()).await {
                 Ok(()) => "mounted",
                 Err(_) => "failed",
             },
             None => "failed",
         };
         outcomes.push(ReconcileOutcomeDto {
-            remote: remote.clone(),
+            remote: name.to_owned(),
             outcome: outcome.to_owned(),
         });
     }
