@@ -2,7 +2,7 @@
 
 Linux desktop GUI for rclone: Tauri 2 + Svelte 5 (SvelteKit static SPA) in `apps/desktop`, an Android SAF `DocumentsProvider` in `apps/android` (Kotlin/Gradle, staged write path over the in-process engine), shell integrations in `shell_integration/`. Status/overlay views are read-only; remote create/update/remove/mount and broker actions (refresh, public-link, download-copy) mutate through rclone's RC API, while overlay install/remove are local file-copy Tauri commands.
 
-Specs live in `specs/` (001 product, 002 design system, 003–013 feature specs; 012 is the Android SAF write path, 013 the per-mount VFS health panel). New candidates are assessment-driven first: `.specify/assessments/<slug>/` → `.specify/validations/<slug>/`. In `.specify/memory/STATE.md` only the top block is current. `OBJETIVO.md`/`ROADMAP.md` are product intent, non-normative.
+Specs live in `specs/` (001 product, 002 design system, 003–013 feature specs; 012 is the Android SAF write path, 013 the per-mount VFS health panel). New candidates go through the assessment funnel first (`.specify/assessments/<slug>/`), then a numbered spec, with records under `.specify/validations/<slug>/`. In `.specify/memory/STATE.md` only the top block is current. `OBJETIVO.md`/`ROADMAP.md` are product intent, non-normative.
 
 Ignore the legacy Python/GTK tree (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): Tier D, out of scope, not in `verify.sh`. `.pre-commit-config.yaml` hooks target that tree only. Trust code/config over prose (`README.md` is the product readme); `QWEN.md`, `LLXPRT.md`, `WORKFLOW.md`, `AGENTIC.md` are generic agent prose, not instructions for this tree.
 
