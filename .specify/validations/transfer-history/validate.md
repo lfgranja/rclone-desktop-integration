@@ -1,6 +1,6 @@
 # Validate: 016 transfer-history
 
-**Data**: 2026-12-21 · **Branch**: `feature/016-transfer-history` · **PR**: a abrir.
+**Data**: 2026-12-21 · **Branch**: `feature/016-transfer-history` · **PR**: #743.
 
 ## Veredito
 

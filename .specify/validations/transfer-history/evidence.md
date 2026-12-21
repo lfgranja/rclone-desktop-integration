@@ -1,6 +1,6 @@
 # Evidence: 016 transfer-history
 
-**Head de código**: `5faf10b` (branch `feature/016-transfer-history`; este commit de evidência é docs-only). **Data**: 2026-12-21 · **PR**: a abrir.
+**Head de código**: `e671606` (branch `feature/016-transfer-history`; este commit de evidência é docs-only). **Data**: 2026-12-21 · **PR**: #743.
 
 ## Roteiro executado
 
