@@ -28,6 +28,7 @@
     removeRemote,
     updateRemote,
   } from './lib/api/remotes';
+  import { bringUploadExpiryForward, queryUnmountQueue } from './lib/api/unmount_queue';
   import {
     cancelCopy,
     confirmCopy,
@@ -234,6 +235,8 @@
         connect: connectRemote,
         connectWithOptions: connectRemoteWithOptions,
         mountOptions: queryMountOptions,
+        unmountQueue: queryUnmountQueue,
+        bringUploadExpiryForward,
         disconnect: disconnectRemote,
         wizardStart: oauthWizardStart,
         wizardStatus: oauthWizardStatus,
@@ -398,6 +401,8 @@
           mockRemotesClient.connectWithOptions(name, selections),
         setMountOptions: (schema) => mockRemotesClient.setMountOptions(schema),
         lastSelections: () => mockRemotesClient.lastSelections(),
+        setUnmountQueue: (entries) => mockRemotesClient.setUnmountQueue(entries),
+        expiryCalls: () => mockRemotesClient.expiryCalls(),
         disconnect: (name) => mockRemotesClient.disconnect(name),
       };
       window.__remotesPanel = remotesPanel;

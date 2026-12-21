@@ -7,6 +7,7 @@
     RemoteLifecycle,
   } from '../api/remotes';
   import Icon from '../design/Icon.svelte';
+  import UnmountQueueDialog from './UnmountQueueDialog.svelte';
   import { oauthErrorText } from '../remotes/oauth_guidance';
 
   interface Props {
@@ -629,5 +630,6 @@
       </div>
     {/if}
   </div>
+  <UnmountQueueDialog {store} />
 </section>
 

@@ -14,6 +14,7 @@ pub mod path_classifier;
 pub mod remote_lifecycle;
 pub mod remote_service;
 pub mod status_service;
+pub mod unmount_queue;
 pub mod vfs_health;
 
 pub use batch_coalescer::{BatchCoalescer, BatchPlan};
@@ -26,4 +27,7 @@ pub use remote_lifecycle::{
 };
 pub use remote_service::RemoteService;
 pub use status_service::{present_current, QueryReport, StatusService};
+pub use unmount_queue::{
+    prompt_for, DrainSession, DrainTick, UnmountPrompt, DRAIN_TIMEOUT_MS,
+};
 pub use vfs_health::{assemble, plan_mounts, VfsPlanEntry};

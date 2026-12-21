@@ -1539,6 +1539,101 @@ impl VfsHealth {
     }
 }
 
+/// One pending upload in the VFS writeback queue (spec 015).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct VfsQueueItem {
+    id: i64,
+    name: String,
+    size: u64,
+    tries: u32,
+    uploading: bool,
+}
+
+impl VfsQueueItem {
+    /// Builds one queue item from the daemon fields.
+    #[must_use]
+    pub fn new(id: i64, name: impl Into<String>, size: u64, tries: u32, uploading: bool) -> Self {
+        Self {
+            id,
+            name: name.into(),
+            size,
+            tries,
+            uploading,
+        }
+    }
+
+    /// The daemon's queue id (used to bring its expiry forward).
+    #[must_use]
+    pub const fn id(&self) -> i64 {
+        self.id
+    }
+
+    /// The file name as the daemon reports it.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// Pending bytes for this item.
+    #[must_use]
+    pub const fn size(&self) -> u64 {
+        self.size
+    }
+
+    /// How many upload attempts the daemon already made.
+    #[must_use]
+    pub const fn tries(&self) -> u32 {
+        self.tries
+    }
+
+    /// Whether the daemon is uploading this item right now.
+    #[must_use]
+    pub const fn uploading(&self) -> bool {
+        self.uploading
+    }
+}
+
+/// Snapshot of the VFS writeback queue (spec 015).
+///
+/// The queue only sees files already closed by the writer: it is advisory,
+/// never a guarantee that every write reached the remote.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct VfsQueueSnapshot {
+    items: Vec<VfsQueueItem>,
+}
+
+impl VfsQueueSnapshot {
+    /// Builds a snapshot from the items the daemon reported.
+    #[must_use]
+    pub fn new(items: Vec<VfsQueueItem>) -> Self {
+        Self { items }
+    }
+
+    /// The pending items.
+    #[must_use]
+    pub fn items(&self) -> &[VfsQueueItem] {
+        &self.items
+    }
+
+    /// How many uploads are pending.
+    #[must_use]
+    pub fn item_count(&self) -> usize {
+        self.items.len()
+    }
+
+    /// Pending bytes, saturating on overflow.
+    #[must_use]
+    pub fn total_bytes(&self) -> u64 {
+        self.items.iter().fold(0, |total, item| total.saturating_add(item.size))
+    }
+
+    /// Whether nothing is pending.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+}
+
 /// A mount option type as announced by the daemon (spec 014).
 ///
 /// Only types this client can validate are known; anything else is

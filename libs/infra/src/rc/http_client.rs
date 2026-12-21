@@ -17,7 +17,7 @@ use rclone_domain::{
     CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, RcClient, RcConfig,
     RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
-    VfsCacheMode, VfsCacheStats, WizardStatus,
+    VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
 use serde_json::Value;
 
@@ -1049,6 +1049,49 @@ impl RcClient for HttpRcClient {
         )
         .with_out_of_space(cached("outOfSpace").and_then(Value::as_bool));
         Ok(stats)
+    }
+
+    /// Reads the VFS writeback queue from `/vfs/queue` (spec 015).
+    ///
+    /// A response without a `queue` array is [`StatusError::Unavailable`]; an
+    /// item without `id` or `name` is skipped, never invented.
+    async fn vfs_queue(&self, fs: Option<&str>) -> Result<VfsQueueSnapshot, StatusError> {
+        std::future::ready(()).await;
+        let body = match fs {
+            Some(fs) => serde_json::to_vec(&serde_json::json!({ "fs": fs })),
+            None => serde_json::to_vec(&serde_json::json!({})),
+        }
+        .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/vfs/queue", &body)?;
+        let queue = value
+            .get("queue")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?;
+        let items = queue
+            .iter()
+            .filter_map(|item| {
+                Some(VfsQueueItem::new(
+                    item.get("id").and_then(Value::as_i64)?,
+                    item.get("name").and_then(Value::as_str)?,
+                    item.get("size").and_then(json_u64).unwrap_or(0),
+                    u32::try_from(item.get("tries").and_then(json_u64).unwrap_or(0))
+                        .unwrap_or(u32::MAX),
+                    item.get("uploading")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                ))
+            })
+            .collect();
+        Ok(VfsQueueSnapshot::new(items))
+    }
+
+    /// Brings one queued upload's expiry forward (spec 015).
+    async fn vfs_queue_set_expiry(&self, id: i64, expiry_secs: u64) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "id": id, "expiry": expiry_secs }))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/vfs/queue-set-expiry", &body)?;
+        Ok(())
     }
 
     /// Reads disk usage for `path` from `/core/du` (spec 013).

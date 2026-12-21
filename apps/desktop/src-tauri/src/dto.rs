@@ -2,6 +2,7 @@ use rclone_domain::{
     CanonicalState, CopyOutcome, DiskState, MountOption, MountOptionType, MountOptionsSchema,
     OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota,
     TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth,
+    VfsQueueSnapshot,
 };
 use rclone_infra::OverlayHostStatus;
 use serde::{Deserialize, Serialize};
@@ -470,5 +471,51 @@ fn state_name(state: CanonicalState) -> &'static str {
         CanonicalState::Disconnected => "Disconnected",
         CanonicalState::CacheRestarting => "CacheRestarting",
         CanonicalState::Unmanaged => "Unmanaged",
+    }
+}
+
+/// One pending upload crossing the IPC boundary (spec 015).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnmountQueueItemDto {
+    pub id: i64,
+    pub name: String,
+    pub size: u64,
+    pub tries: u32,
+    pub uploading: bool,
+}
+
+/// Pending uploads of one mount (spec 015).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UnmountQueueDto {
+    pub fs: String,
+    pub mount_point: String,
+    pub item_count: usize,
+    pub total_bytes: u64,
+    pub items: Vec<UnmountQueueItemDto>,
+}
+
+impl UnmountQueueDto {
+    /// Builds the payload from one plan entry and its queue snapshot.
+    #[must_use]
+    pub fn new(fs: &str, mount_point: &str, snapshot: &VfsQueueSnapshot) -> Self {
+        Self {
+            fs: fs.to_owned(),
+            mount_point: mount_point.to_owned(),
+            item_count: snapshot.item_count(),
+            total_bytes: snapshot.total_bytes(),
+            items: snapshot
+                .items()
+                .iter()
+                .map(|item| UnmountQueueItemDto {
+                    id: item.id(),
+                    name: item.name().to_owned(),
+                    size: item.size(),
+                    tries: item.tries(),
+                    uploading: item.uploading(),
+                })
+                .collect(),
+        }
     }
 }

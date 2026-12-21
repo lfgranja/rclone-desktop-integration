@@ -16,6 +16,8 @@ interface RemotesPanelMock {
   setConnectFailure(message: string | null): void;
   setMountOptions(schema: unknown): void;
   lastSelections(): { block: 'vfs' | 'mount'; field: string; value: string }[];
+  setUnmountQueue(entries: unknown): void;
+  expiryCalls(): number[];
   setDisconnectFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
@@ -373,5 +375,35 @@ test.describe('remotes panel (mock client)', () => {
       { block: 'vfs', field: 'CacheMode', value: 'writes' },
       { block: 'mount', field: 'ReadOnly', value: 'true' },
     ]);
+  });
+
+  test('warns before unmounting pending uploads and drains on request', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 'alpha', lifecycle: 'Connected' }]);
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setUnmountQueue([
+        {
+          fs: 'alpha:/mnt/rclone/alpha',
+          mountPoint: '/mnt/rclone/alpha',
+          itemCount: 1,
+          totalBytes: 6,
+          items: [{ id: 1, name: 'a.txt', size: 6, tries: 0, uploading: false }],
+        },
+      ]);
+    });
+
+    await page.getByTestId('remote-disconnect').first().click();
+    await expect(page.getByTestId('unmount-queue')).toBeVisible();
+    await expect(page.getByTestId('unmount-queue-summary')).toContainText('1 item(ns)');
+
+    await page.getByTestId('unmount-queue-wait').click();
+    await expect(page.getByTestId('unmount-queue')).toHaveCount(0, { timeout: 10000 });
+    await expect(page.getByTestId('remote-lifecycle')).toHaveText('desconectado');
+    const calls = await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      return panel?.expiryCalls() ?? [];
+    });
+    expect(calls).toEqual([1]);
   });
 });

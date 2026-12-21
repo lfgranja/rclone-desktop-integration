@@ -39,6 +39,7 @@ use commands::setup::{
 };
 use commands::status::{discover_paths, query_status};
 use commands::vfs_health::query_vfs_health;
+use commands::unmount_queue::{bring_upload_expiry_forward, query_unmount_queue};
 use state::{
     block_on_poll, block_on_poll_for, refresh_republisher, AppState, ErasedRcClient,
     ErasedStatusSource, UnavailableStatusSource,
@@ -280,6 +281,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             stop_transfer,
             remote_quota,
             query_vfs_health,
+            query_unmount_queue,
+            bring_upload_expiry_forward,
             setup_diagnostics,
             setup_generate_credential,
             setup_provision_binary,

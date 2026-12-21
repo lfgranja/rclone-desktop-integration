@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MockRemotesClient, createRemotesStore } from '../remotes.svelte';
 import type { RemoteLifecycleEntry } from '../../api/remotes';
+import type { UnmountQueueEntry } from '../../api/unmount_queue';
 
 describe('remotes store mount hooks (FR-018)', () => {
   it('reports the unmounted mount point and notifies after a reconnect', async () => {
@@ -34,6 +35,108 @@ describe('remotes store mount hooks (FR-018)', () => {
 
     expect(await store.disconnect('demo')).toBeNull();
     expect(disconnected).toEqual([]);
+  });
+});
+
+describe('remotes store safe unmount (spec 015)', () => {
+  function queueEntry(items: { id: number; size: number }[]): UnmountQueueEntry[] {
+    return [
+      {
+        fs: 'demo:/mnt/rclone/demo',
+        mountPoint: '/mnt/rclone/demo',
+        itemCount: items.length,
+        totalBytes: items.reduce((total, item) => total + item.size, 0),
+        items: items.map((item) => ({
+          id: item.id,
+          name: `f-${item.id}.bin`,
+          size: item.size,
+          tries: 0,
+          uploading: false,
+        })),
+      },
+    ];
+  }
+
+  it('warns instead of unmounting while uploads are pending', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+    client.setUnmountQueue(queueEntry([{ id: 1, size: 6 }]));
+    const disconnected: string[] = [];
+    const store = createRemotesStore(client, {
+      onDisconnected: (mountPoint) => disconnected.push(mountPoint),
+    });
+    await store.refresh();
+
+    expect(await store.disconnect('demo')).toBeNull();
+    expect(store.unmountWarning?.[0]?.itemCount).toBe(1);
+    expect(disconnected).toEqual([]);
+  });
+
+  it('keeps the native unmount when the queue is empty', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+    const store = createRemotesStore(client, {});
+    await store.refresh();
+
+    expect(await store.disconnect('demo')).toBe('/mnt/rclone/demo');
+    expect(store.unmountWarning).toBeNull();
+  });
+
+  it('unmounts anyway on confirm', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+    client.setUnmountQueue(queueEntry([{ id: 1, size: 6 }]));
+    const store = createRemotesStore(client, {});
+    await store.refresh();
+    await store.disconnect('demo');
+
+    expect(await store.confirmUnmount()).toBe('/mnt/rclone/demo');
+    expect(store.unmountWarning).toBeNull();
+  });
+
+  it('drains the queue and unmounts when it empties', async () => {
+    vi.useFakeTimers();
+    try {
+      const client = new MockRemotesClient();
+      client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+      client.setUnmountQueue(queueEntry([{ id: 7, size: 6 }]));
+      const store = createRemotesStore(client, {});
+      await store.refresh();
+      await store.disconnect('demo');
+
+      await store.startDrain();
+      expect(client.expiryCalls()).toEqual([7]);
+      await vi.advanceTimersByTimeAsync(1100);
+      expect(store.unmountWarning).toBeNull();
+      expect(store.drainRunning).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('times out instead of waiting forever, and renews on request', async () => {
+    vi.useFakeTimers();
+    try {
+      const client = new MockRemotesClient();
+      client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+      client.setUnmountQueue(queueEntry([{ id: 9, size: 6 }]));
+      client.setStickyQueue(true);
+      const store = createRemotesStore(client, {});
+      await store.refresh();
+      await store.disconnect('demo');
+
+      await store.startDrain();
+      await vi.advanceTimersByTimeAsync(31_000);
+      expect(store.drainTimedOut).toBe(true);
+      expect(store.drainRunning).toBe(false);
+
+      store.renewDrain();
+      expect(store.drainTimedOut).toBe(false);
+      store.cancelUnmount();
+      expect(store.unmountWarning).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
