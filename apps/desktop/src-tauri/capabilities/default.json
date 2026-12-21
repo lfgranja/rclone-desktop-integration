@@ -32,6 +32,8 @@
     "allow-stop-transfer",
     "allow-remote-quota",
     "allow-query-vfs-health",
+    "allow-query-unmount-queue",
+    "allow-bring-upload-expiry-forward",
     "allow-setup-diagnostics",
     "allow-setup-generate-credential",
     "allow-setup-provision-binary",

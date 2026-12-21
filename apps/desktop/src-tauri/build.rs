@@ -29,6 +29,8 @@ fn main() {
             "stop_transfer",
             "remote_quota",
             "query_vfs_health",
+            "query_unmount_queue",
+            "bring_upload_expiry_forward",
             "setup_diagnostics",
             "setup_generate_credential",
             "setup_provision_binary",
