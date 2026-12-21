@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Unmount seguro com a fila de uploads</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 33px; margin: 8px 0 2px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 10px; margin-top: 8px; }
+  .node { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; flex: 1; }
+  .node h2 { font-size: 12px; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .node p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .node code { color: var(--text); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; }
+  .arrow { align-self: center; color: var(--orange); font-size: 18px; font-weight: 700; }
+  .row { display: flex; gap: 18px; margin-top: 8px; align-items: flex-start; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); }
+  td b { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .t-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .t-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .t-brand { background: rgba(0,119,182,.18); color: var(--accent); }
+  .shot { width: 460px; flex: none; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .cap { color: var(--muted); font-size: 10.5px; margin: 6px 4px 2px; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .foot { margin-top: 8px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 8px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · safe-unmount · 2026-12-21</span>
+</header>
+
+<h1>Desmontar sem perder uploads: aviso, dreno e escape</h1>
+<p class="sub">Spec 015 · <b>fila do VFS lida ao vivo</b> · timeout sempre encerra · o escape preserva o comportamento nativo</p>
+
+<div class="flow">
+  <div class="node">
+    <h2>Daemon</h2>
+    <p><code>vfs/queue</code> por mount: id, nome, bytes, tentativas · <code>vfs/queue-set-expiry</code> por id</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Domínio puro</h2>
+    <p>quando avisar (fila vazia ou indisponível nunca avisa) · máquina de dreno com timeout renovável, relógio injetado</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Ponte Tauri</h2>
+    <p><code>query_unmount_queue</code> · <code>bring_upload_expiry_forward</code>: valida o remote e filtra pelo mount do plano</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Diálogo</h2>
+    <p>itens e bytes reais · aguardar · desmontar mesmo assim · cancelar</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Unmount</h2>
+    <p>o caminho RC de sempre · sem bloqueio rígido · retomada no próximo run</p>
+  </div>
+</div>
+
+<div class="row">
+  <table>
+    <tr><th>Situação</th><th>O app faz</th><th>Nunca</th></tr>
+    <tr><td><b>fila com itens</b></td><td>aviso com itens/bytes reais antes de desmontar</td><td>número estimado</td></tr>
+    <tr><td><b>aguardar</b></td><td>acelera a expiração e acompanha por polling</td><td>espera infinita</td></tr>
+    <tr><td><b>timeout (30 s)</b></td><td>continuar aguardando ou desmontar mesmo assim</td><td>deadlock</td></tr>
+    <tr><td><b>fila vazia</b></td><td>unmount direto, como hoje</td><td>aviso inútil</td></tr>
+    <tr><td><b>fila indisponível</b></td><td>unmount direto</td><td>falso "tudo salvo"</td></tr>
+    <tr><td><b>mesmo assim</b></td><td>comportamento nativo preservado</td><td>bloqueio rígido</td></tr>
+    <tr><td><b>cancelar</b></td><td>nada é desmontado</td><td>unmount silencioso</td></tr>
+  </table>
+  <figure class="shot">
+    <img src="assets/01-dialog.png" alt="Janela real do app em desenvolvimento sob Xvfb: diálogo de uploads pendentes com itens e bytes da fila do VFS e as escolhas aguardar, desmontar mesmo assim e cancelar">
+    <figcaption class="cap">app real sob Xvfb · fork pinado · aviso de unmount</figcaption>
+  </figure>
+</div>
+
+<div class="foot">
+  <b>Evidência:</b> decisão e dreno puros com relógio injetado e proptest no domínio · contratos HTTP de <code>vfs/queue</code> e <code>vfs/queue-set-expiry</code> com servidor fake · sonda do fork confirma os endpoints ·
+  store com single-flight, cancelamento e timeout · diálogo com testes de componente · e2e do fluxo no mock · gate completo no CI.
+</div>
+</body>
+</html>
