@@ -2,7 +2,7 @@
 
 Linux desktop GUI for rclone: Tauri 2 + Svelte 5 (SvelteKit static SPA) in `apps/desktop`, an Android SAF `DocumentsProvider` in `apps/android` (Kotlin/Gradle, staged write path over the in-process engine), shell integrations in `shell_integration/`. Status/overlay views are read-only; remote create/update/remove/mount and broker actions (refresh, public-link, download-copy) mutate through rclone's RC API, while overlay install/remove are local file-copy Tauri commands.
 
-Specs live in `specs/` (001 product, 002 design system, 003–011 feature specs); Android SAF work is assessment-driven (`.specify/assessments/android-*` + `.specify/validations/android-*`), not a numbered spec. In `.specify/memory/STATE.md` only the top block is current. `OBJETIVO.md`/`ROADMAP.md` are product intent, non-normative.
+Specs live in `specs/` (001 product, 002 design system, 003–013 feature specs; 012 is the Android SAF write path, 013 the per-mount VFS health panel). New candidates go through the assessment funnel first (`.specify/assessments/<slug>/`), then a numbered spec, with records under `.specify/validations/<slug>/`. In `.specify/memory/STATE.md` only the top block is current. `OBJETIVO.md`/`ROADMAP.md` are product intent, non-normative.
 
 Ignore the legacy Python/GTK tree (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): Tier D, out of scope, not in `verify.sh`. `.pre-commit-config.yaml` hooks target that tree only. Trust code/config over prose (`README.md` is the product readme); `QWEN.md`, `LLXPRT.md`, `WORKFLOW.md`, `AGENTIC.md` are generic agent prose, not instructions for this tree.
 
@@ -24,7 +24,7 @@ Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` → `StatusService`
 
 `shell_integration/` has split coverage: the Python extension (`nautilus/`, Nautilus/Nemo/Caja) is in `verify.sh` (34 pinned tests); the Dolphin C++ plugins (`dolphin/`) run only in CI/release via containerized `scripts/ci/dolphin_build.sh`, default base `fedora:44` (oldest supported Qt 6.11 — a `fedora:45`-built `.so` silently requires Qt ≥ 6.12 at load). Never expect local `verify.sh` to prove Dolphin.
 
-`.specify/queue/worktrees/` holds real git worktrees while SDD items are queued (`git worktree list` shows them when present) — don't edit them unless working that item.
+`.specify/queue/worktrees/` holds real git worktrees while SDD items are queued (`git worktree list` shows them when present) — don't edit them unless working that item; ownership is recorded in the `.specify/queue/concurrency.jsonl` ledger.
 
 ## Traps
 
@@ -67,7 +67,7 @@ Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` → `StatusService`
 - API clients in `lib/api/*.ts` validate untrusted Tauri payloads (shape/state/generation/percentage/stale/observedAt) before returning; don't trust `invoke` results blindly.
 - Styling: `--ds-*` tokens only (`lib/styles/tokens.css`) — no raw hex, no parallel palette, no new font. Tailwind v4 is wired (theme + utilities layers only, **no preflight/reset by design**) and so is `lucide-svelte`; shadcn-svelte components are not (ADR 0007 debt 4). `lib/components` panels carry no scoped CSS (utilities); `App.svelte` and `lib/design/*` may keep their own styles. Keep 44px targets, visible focus and `prefers-reduced-motion`. The only `localStorage` keys are `vfs-observatory-theme` and the overlay-setup dismissal.
 - `svelte.config.js` must keep adapter-static `fallback: 'index.html'` or the release binary dies with "asset not found: index.html".
-- Playwright runs on `127.0.0.1:4173` with `reuseExistingServer: true`: a squatter on that port makes e2e silently run against the wrong app. Kill it first. (Tauri dev uses Vite's 5173.)
+- Playwright runs on `127.0.0.1:4173` with `reuseExistingServer: true`: a squatter on that port makes e2e silently run against the wrong app. Kill it first. (Tauri dev uses Vite's 5173.) `webServer` keeps the default 60 s timeout and a cold Vite start can exceed it locally (known flake) — rerun with a warm server; the remote CI run is authoritative.
 
 ### Android provider (`apps/android`)
 
