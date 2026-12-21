@@ -1908,6 +1908,184 @@ impl ReconcilePlan {
     }
 }
 
+/// How the create form may render one provider option (spec 018).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ProviderOptionKind {
+    Bool,
+    Int,
+    String,
+    /// A value list announced as examples.
+    Enum,
+    /// A type this client does not render; the field stays text with a warning.
+    #[default]
+    Unknown,
+}
+
+impl ProviderOptionKind {
+    /// Maps the daemon's option type; announced examples make it an enum.
+    #[must_use]
+    pub fn from_rc(option_type: &str, has_examples: bool) -> Self {
+        if has_examples {
+            return Self::Enum;
+        }
+        match option_type.to_ascii_lowercase().as_str() {
+            "bool" => Self::Bool,
+            "int" | "integer" | "int64" | "uint" => Self::Int,
+            "string" => Self::String,
+            _ => Self::Unknown,
+        }
+    }
+}
+
+/// One option a provider announces (spec 018).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProviderOption {
+    name: String,
+    kind: ProviderOptionKind,
+    required: bool,
+    advanced: bool,
+    sensitive: bool,
+    default: String,
+    help: String,
+    examples: Vec<String>,
+}
+
+impl ProviderOption {
+    /// Builds one option from the daemon fields.
+    #[must_use]
+    pub fn new(name: impl Into<String>, kind: ProviderOptionKind) -> Self {
+        Self {
+            name: name.into(),
+            kind,
+            required: false,
+            advanced: false,
+            sensitive: false,
+            default: String::new(),
+            help: String::new(),
+            examples: Vec::new(),
+        }
+    }
+
+    /// Marks the option flags.
+    #[must_use]
+    pub fn with_flags(mut self, required: bool, advanced: bool, sensitive: bool) -> Self {
+        self.required = required;
+        self.advanced = advanced;
+        self.sensitive = sensitive;
+        self
+    }
+
+    /// Attaches the default, help and announced examples.
+    #[must_use]
+    pub fn with_details(
+        mut self,
+        default: impl Into<String>,
+        help: impl Into<String>,
+        examples: Vec<String>,
+    ) -> Self {
+        self.default = default.into();
+        self.help = help.into();
+        self.examples = examples;
+        self
+    }
+
+    /// The parameter key (`Name` in the config schema).
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// How the form may render it.
+    #[must_use]
+    pub const fn kind(&self) -> ProviderOptionKind {
+        self.kind
+    }
+
+    /// Whether the daemon requires it.
+    #[must_use]
+    pub const fn required(&self) -> bool {
+        self.required
+    }
+
+    /// Whether it is an advanced option.
+    #[must_use]
+    pub const fn advanced(&self) -> bool {
+        self.advanced
+    }
+
+    /// Whether it carries secret material (masked, never logged).
+    #[must_use]
+    pub const fn sensitive(&self) -> bool {
+        self.sensitive
+    }
+
+    /// The daemon default, as text.
+    #[must_use]
+    pub fn default_value(&self) -> &str {
+        &self.default
+    }
+
+    /// The daemon help line.
+    #[must_use]
+    pub fn help(&self) -> &str {
+        &self.help
+    }
+
+    /// The announced values.
+    #[must_use]
+    pub fn examples(&self) -> &[String] {
+        &self.examples
+    }
+}
+
+/// The options one provider announces (spec 018).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ProviderSchema {
+    name: String,
+    prefix: String,
+    options: Vec<ProviderOption>,
+}
+
+impl ProviderSchema {
+    /// Builds one provider schema.
+    #[must_use]
+    pub fn new(
+        name: impl Into<String>,
+        prefix: impl Into<String>,
+        options: Vec<ProviderOption>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            prefix: prefix.into(),
+            options,
+        }
+    }
+
+    /// The provider name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The provider prefix used in remote configuration.
+    #[must_use]
+    pub fn prefix(&self) -> &str {
+        &self.prefix
+    }
+
+    /// Every announced option.
+    #[must_use]
+    pub fn options(&self) -> &[ProviderOption] {
+        &self.options
+    }
+
+    /// One announced option by name.
+    #[must_use]
+    pub fn option(&self, name: &str) -> Option<&ProviderOption> {
+        self.options.iter().find(|option| option.name == name)
+    }
+}
+
 /// A mount option type as announced by the daemon (spec 014).
 ///
 /// Only types this client can validate are known; anything else is

@@ -15,10 +15,10 @@ use std::time::{Duration, Instant};
 
 use rclone_domain::{
     CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
-    MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, RcClient, RcConfig,
-    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferHistory, TransferSnapshot,
-    TransferView, TransferredItem, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot,
-    WizardStatus,
+    MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, ProviderOption,
+    ProviderOptionKind, ProviderSchema, RcClient, RcConfig, RemoteConfig, RemoteQuota, StatusError,
+    StatusSource, TransferHistory, TransferSnapshot, TransferView, TransferredItem, VfsCacheMode,
+    VfsCacheStats, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
 use serde_json::Value;
 
@@ -1050,6 +1050,72 @@ impl RcClient for HttpRcClient {
         )
         .with_out_of_space(cached("outOfSpace").and_then(Value::as_bool));
         Ok(stats)
+    }
+
+    /// Reads one provider's options from `/config/providers` (spec 018).
+    ///
+    /// A response without the requested provider is [`StatusError::Unavailable`];
+    /// an option without `Name` is skipped, never invented.
+    async fn config_providers(&self, provider: &str) -> Result<ProviderSchema, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "provider": provider }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/config/providers", &body)?;
+        let providers = value
+            .get("providers")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?;
+        let provider = providers.first().ok_or(StatusError::Unavailable)?;
+        let name = provider
+            .get("Name")
+            .and_then(Value::as_str)
+            .ok_or(StatusError::Unavailable)?;
+        let prefix = provider.get("Prefix").and_then(Value::as_str).unwrap_or("");
+        let options = provider
+            .get("Options")
+            .and_then(Value::as_array)
+            .map(|options| {
+                options
+                    .iter()
+                    .filter_map(|option| {
+                        let name = option.get("Name").and_then(Value::as_str)?;
+                        let examples: Vec<String> = option
+                            .get("Examples")
+                            .and_then(Value::as_array)
+                            .map(|examples| {
+                                examples
+                                    .iter()
+                                    .filter_map(|example| {
+                                        example
+                                            .get("Value")
+                                            .and_then(Value::as_str)
+                                            .map(str::to_owned)
+                                    })
+                                    .collect()
+                            })
+                            .unwrap_or_default();
+                        let kind = ProviderOptionKind::from_rc(
+                            option.get("Type").and_then(Value::as_str).unwrap_or(""),
+                            !examples.is_empty(),
+                        );
+                        Some(
+                            ProviderOption::new(name, kind)
+                                .with_flags(
+                                    option.get("Required").and_then(Value::as_bool).unwrap_or(false),
+                                    option.get("Advanced").and_then(Value::as_bool).unwrap_or(false),
+                                    option.get("Sensitive").and_then(Value::as_bool).unwrap_or(false),
+                                )
+                                .with_details(
+                                    option.get("DefaultStr").and_then(Value::as_str).unwrap_or(""),
+                                    option.get("Help").and_then(Value::as_str).unwrap_or(""),
+                                    examples,
+                                ),
+                        )
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        Ok(ProviderSchema::new(name, prefix, options))
     }
 
     /// Reads the VFS writeback queue from `/vfs/queue` (spec 015).

@@ -11,7 +11,7 @@ use crate::error::{
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
     MountOptionsDraft, MountOptionsSchema, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, RcConfig, RemoteConfig, RemoteQuota, TransferHistory, TransferSnapshot,
+    Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteQuota, TransferHistory, TransferSnapshot,
     VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 
@@ -319,6 +319,20 @@ pub trait RcClient: Send + Sync {
     /// Returns [`StatusError`] when the endpoint is unavailable, credentials
     /// are rejected or the request times out.
     fn unmount_all(&self) -> impl Future<Output = Result<(), StatusError>> + Send {
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Reads the options one provider announces (spec 018).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn config_providers(
+        &self,
+        provider: &str,
+    ) -> impl Future<Output = Result<ProviderSchema, StatusError>> + Send {
+        let _ = provider;
         async { Err(StatusError::Unavailable) }
     }
 }

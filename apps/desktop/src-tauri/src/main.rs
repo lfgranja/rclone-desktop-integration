@@ -31,7 +31,7 @@ use commands::parity::{
     cancel_copy, confirm_copy, list_transfers, pending_copy_request, remote_quota, stop_transfer,
 };
 use commands::remotes::{
-    create_remote, list_remotes, mount_remote, mount_remote_with_options, query_mount_options,
+    create_remote, query_provider_options, list_remotes, mount_remote, mount_remote_with_options, query_mount_options,
     remote_lifecycle, remote_lifecycles, remove_remote, unmount_remote, update_remote,
 };
 use commands::setup::{
@@ -289,6 +289,7 @@ fn main() -> Result<(), Box<dyn Error>> {
             mount_remote,
             mount_remote_with_options,
             query_mount_options,
+            query_provider_options,
             unmount_remote,
             overlay_support,
             install_dolphin_overlay,

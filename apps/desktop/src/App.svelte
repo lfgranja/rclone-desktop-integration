@@ -24,6 +24,7 @@
     oauthWizardStatus,
     openOAuthUrl,
     queryMountOptions,
+    queryProviderOptions,
     remoteLifecycles,
     removeRemote,
     updateRemote,
@@ -245,6 +246,7 @@
         connect: connectRemote,
         connectWithOptions: connectRemoteWithOptions,
         mountOptions: queryMountOptions,
+        providerOptions: queryProviderOptions,
         unmountQueue: queryUnmountQueue,
         bringUploadExpiryForward,
         mountProfile: mountProfileGet,
@@ -416,6 +418,7 @@
         connectWithOptions: (name, selections) =>
           mockRemotesClient.connectWithOptions(name, selections),
         setMountOptions: (schema) => mockRemotesClient.setMountOptions(schema),
+        setProviderSchema: (schema) => mockRemotesClient.setProviderSchema(schema),
         lastSelections: () => mockRemotesClient.lastSelections(),
         setUnmountQueue: (entries) => mockRemotesClient.setUnmountQueue(entries),
         expiryCalls: () => mockRemotesClient.expiryCalls(),

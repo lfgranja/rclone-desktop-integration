@@ -9,9 +9,9 @@ use std::time::Duration;
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
     DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, MountProfile,
-    OAuthError, OAuthWizard, PathClassifier, PathStatus, RcClient, RemoteConfig, RemoteQuota,
-    StatusError, StatusSource, StoreError, TransferHistory, TransferSnapshot, VfsCacheStats,
-    VfsQueueSnapshot, WizardStatus,
+    OAuthError, OAuthWizard, PathClassifier, PathStatus, ProviderSchema, RcClient, RemoteConfig,
+    RemoteQuota, StatusError, StatusSource, StoreError, TransferHistory, TransferSnapshot,
+    VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 use rclone_infra::{
     BrokerServer, MountProfileStore, OverlayProjectionPublisher, RcOverlayActionService,
@@ -142,6 +142,18 @@ pub trait ErasedRcClient: Send + Sync {
         _id: i64,
         _expiry_secs: u64,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Reads one provider's options (spec 018).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn config_providers<'a>(
+        &'a self,
+        _provider: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<ProviderSchema, StatusError>> + Send + 'a>> {
         Box::pin(async { Err(StatusError::Unavailable) })
     }
 
@@ -337,6 +349,13 @@ impl<T: RcClient> ErasedRcClient for T {
         &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<TransferHistory, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::transferred(self))
+    }
+
+    fn config_providers<'a>(
+        &'a self,
+        provider: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<ProviderSchema, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::config_providers(self, provider))
     }
 
     fn reset_stats<'a>(
@@ -770,6 +789,20 @@ impl AppState {
     ///
     /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
     /// bridge's error when the history cannot be read.
+    /// Reads one provider's options through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the schema cannot be read.
+    pub(crate) async fn config_providers(&self, provider: &str) -> Result<ProviderSchema, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .config_providers(provider)
+            .await
+    }
+
     pub(crate) async fn transferred(&self) -> Result<TransferHistory, StatusError> {
         self.rc
             .as_deref()
