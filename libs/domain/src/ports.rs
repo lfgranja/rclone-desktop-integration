@@ -11,7 +11,8 @@ use crate::error::{
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
     MountOptionsDraft, MountOptionsSchema, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, RcConfig, RemoteConfig, RemoteQuota, TransferSnapshot, VfsCacheStats, WizardStatus,
+    Preference, RcConfig, RemoteConfig, RemoteQuota, TransferSnapshot, VfsCacheStats,
+    VfsQueueSnapshot, WizardStatus,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -258,6 +259,38 @@ pub trait RcClient: Send + Sync {
         mount_point: &str,
         options: &MountOptionsDraft,
     ) -> impl Future<Output = Result<(), StatusError>> + Send;
+
+    /// Reads the VFS writeback queue (spec 015).
+    ///
+    /// `fs` filters one mount; `None` reads every active VFS.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn vfs_queue(
+        &self,
+        fs: Option<&str>,
+    ) -> impl Future<Output = Result<VfsQueueSnapshot, StatusError>> + Send {
+        let _ = fs;
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Brings the expiry of one queued upload forward (spec 015).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out, the id is unknown or the response
+    /// is invalid.
+    fn vfs_queue_set_expiry(
+        &self,
+        id: i64,
+        expiry_secs: u64,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let _ = (id, expiry_secs);
+        async { Err(StatusError::Unavailable) }
+    }
 }
 
 /// Broker for user-initiated file-manager actions over mounted remotes

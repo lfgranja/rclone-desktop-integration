@@ -10,7 +10,7 @@ use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
     DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, OAuthError,
     OAuthWizard, PathClassifier, PathStatus, RcClient, RemoteConfig, RemoteQuota, StatusError,
-    StatusSource, TransferSnapshot, VfsCacheStats, WizardStatus,
+    StatusSource, TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 use rclone_infra::{BrokerServer, OverlayProjectionPublisher, RcOverlayActionService};
 
@@ -116,6 +116,31 @@ pub trait ErasedRcClient: Send + Sync {
         mount_point: &'a str,
         options: &'a MountOptionsDraft,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>>;
+
+    /// Reads the VFS writeback queue (spec 015).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn vfs_queue<'a>(
+        &'a self,
+        _fs: Option<&'a str>,
+    ) -> Pin<Box<dyn Future<Output = Result<VfsQueueSnapshot, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Brings the expiry of one queued upload forward (spec 015).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn vfs_queue_set_expiry<'a>(
+        &'a self,
+        _id: i64,
+        _expiry_secs: u64,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
 
     /// Adds one remote built from the supplied configuration.
     ///
@@ -255,6 +280,21 @@ impl<T: RcClient> ErasedRcClient for T {
             mount_point,
             options,
         ))
+    }
+
+    fn vfs_queue<'a>(
+        &'a self,
+        fs: Option<&'a str>,
+    ) -> Pin<Box<dyn Future<Output = Result<VfsQueueSnapshot, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::vfs_queue(self, fs))
+    }
+
+    fn vfs_queue_set_expiry<'a>(
+        &'a self,
+        id: i64,
+        expiry_secs: u64,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::vfs_queue_set_expiry(self, id, expiry_secs))
     }
 
     fn add_remote<'a>(
@@ -580,6 +620,41 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .disk_usage(path)
+            .await
+    }
+
+    /// Reads the VFS writeback queue through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the queue cannot be read.
+    pub(crate) async fn vfs_queue(
+        &self,
+        fs: Option<&str>,
+    ) -> Result<VfsQueueSnapshot, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .vfs_queue(fs)
+            .await
+    }
+
+    /// Brings one queued upload's expiry forward through the attached bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the expiry cannot be set.
+    pub(crate) async fn vfs_queue_set_expiry(
+        &self,
+        id: i64,
+        expiry_secs: u64,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .vfs_queue_set_expiry(id, expiry_secs)
             .await
     }
 

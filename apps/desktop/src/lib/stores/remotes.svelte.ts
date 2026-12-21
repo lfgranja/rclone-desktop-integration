@@ -13,6 +13,7 @@ import type {
   RemoteDraft,
   RemoteLifecycleEntry,
 } from '../api/remotes';
+import type { UnmountQueueEntry } from '../api/unmount_queue';
 
 export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
@@ -22,6 +23,10 @@ export interface RemotesClient {
   connect(name: string): Promise<void>;
   mountOptions(): Promise<MountOptionsSchema>;
   connectWithOptions(name: string, selections: MountSelection[]): Promise<void>;
+  /** Pending uploads for one remote, or every mount when `name` is absent (spec 015). */
+  unmountQueue?(name?: string): Promise<UnmountQueueEntry[]>;
+  /** Brings one queued upload's expiry forward (spec 015). */
+  bringUploadExpiryForward?(id: number): Promise<void>;
   /** Resolves with the unmounted mount point (FR-018). */
   disconnect(name: string): Promise<string>;
   wizardStart(draft: RemoteDraft): Promise<OAuthWizardState>;
@@ -60,6 +65,8 @@ export interface RemotesPanelMock {
   connectWithOptions(name: string, selections: MountSelection[]): Promise<void>;
   setMountOptions(schema: MountOptionsSchema): void;
   lastSelections(): MountSelection[];
+  setUnmountQueue(entries: UnmountQueueEntry[]): void;
+  expiryCalls(): number[];
   disconnect(name: string): Promise<string>;
 }
 
@@ -92,6 +99,22 @@ export interface RemotesStore {
    * statuses can be invalidated) or null on a rejected/empty name or error.
    */
   disconnect(name: string): Promise<string | null>;
+  /** Pending uploads of an open unmount warning, or null (spec 015). */
+  readonly unmountWarning: UnmountQueueEntry[] | null;
+  /** Whether the observed drain is polling (spec 015). */
+  readonly drainRunning: boolean;
+  /** Whether the last drain exhausted its timeout (spec 015). */
+  readonly drainTimedOut: boolean;
+  /** Milliseconds since the drain started or was renewed (spec 015). */
+  readonly drainElapsedMs: number;
+  /** Waits for the queue to empty, polling with a renewable timeout. */
+  startDrain(): Promise<void>;
+  /** Restarts the timeout after it expired (keep waiting). */
+  renewDrain(): void;
+  /** Closes the warning without unmounting. */
+  cancelUnmount(): void;
+  /** Unmounts despite pending uploads (native behaviour). */
+  confirmUnmount(): Promise<string | null>;
   /** Manual refresh; toggles `refreshing` unless it joins an in-flight poll. */
   refresh(): Promise<void>;
   /** Removes one remote; ignores calls while another removal is in flight. */
@@ -142,6 +165,10 @@ export class MockRemotesClient implements RemotesClient {
   #delayMs = 0;
   #mountOptions: MountOptionsSchema = { vfs: [], mount: [] };
   #lastSelections: MountSelection[] = [];
+  #unmountQueue: UnmountQueueEntry[] = [];
+  #expiryCalls: number[] = [];
+  #stickyQueue = false;
+  #unmountQueueFailure: string | null = null;
   #removeFailure: string | null = null;
   #createFailure: string | null = null;
   #updateFailure: string | null = null;
@@ -255,6 +282,53 @@ export class MockRemotesClient implements RemotesClient {
   /** Selections received by the last `connectWithOptions`. */
   lastSelections(): MountSelection[] {
     return this.#lastSelections.map((selection) => ({ ...selection }));
+  }
+
+  /** Replaces the queue the mock reports (spec 015). */
+  setUnmountQueue(entries: UnmountQueueEntry[]): void {
+    this.#unmountQueue = entries.map((entry) => ({
+      ...entry,
+      items: entry.items.map((item) => ({ ...item })),
+    }));
+  }
+
+  /** Ids whose expiry the dialog brought forward (spec 015). */
+  expiryCalls(): number[] {
+    return [...this.#expiryCalls];
+  }
+
+  /** Keeps queued items after an expiry request (to exercise the timeout). */
+  setStickyQueue(sticky: boolean): void {
+    this.#stickyQueue = sticky;
+  }
+
+  /** Makes the queue unobservable (to exercise the drain error path). */
+  setUnmountQueueFailure(message: string | null): void {
+    this.#unmountQueueFailure = message;
+  }
+
+  async unmountQueue(): Promise<UnmountQueueEntry[]> {
+    if (this.#unmountQueueFailure !== null) {
+      throw new Error(this.#unmountQueueFailure);
+    }
+    return this.#unmountQueue.map((entry) => ({
+      ...entry,
+      items: entry.items.map((item) => ({ ...item })),
+    }));
+  }
+
+  async bringUploadExpiryForward(id: number): Promise<void> {
+    this.#expiryCalls.push(id);
+    if (this.#stickyQueue) return;
+    this.#unmountQueue = this.#unmountQueue.map((entry) => {
+      const items = entry.items.filter((item) => item.id !== id);
+      return {
+        ...entry,
+        items,
+        itemCount: items.length,
+        totalBytes: items.reduce((total, item) => total + item.size, 0),
+      };
+    });
   }
 
   async disconnect(name: string): Promise<string> {
@@ -543,6 +617,39 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     }
   }
 
+  const DRAIN_TIMEOUT_MS = 30_000;
+
+  let unmountWarning = $state<UnmountQueueEntry[] | null>(null);
+  let drainRunning = $state(false);
+  let drainTimedOut = $state(false);
+  let drainElapsedMs = $state(0);
+  let pendingUnmount: string | null = null;
+  let drainDeadline = 0;
+  let drainTimer: ReturnType<typeof setInterval> | null = null;
+  let drainStarted = 0;
+  let drainPolling = false;
+  let drainSeq = 0;
+
+  function stopDrain(): void {
+    if (drainTimer !== null) {
+      clearInterval(drainTimer);
+      drainTimer = null;
+    }
+    drainRunning = false;
+    drainPolling = false;
+  }
+
+  /** Reads the queue; `null` means it is not observable (never "empty"). */
+  async function snapshotQueue(name: string): Promise<UnmountQueueEntry[] | null> {
+    try {
+      // A client without the queue capability is an unobservable queue:
+      // keep the native behaviour, never claim it was saved.
+      return (await client.unmountQueue?.(name)) ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   async function disconnect(name: string): Promise<string | null> {
     if (mounting !== null) return null;
 
@@ -552,6 +659,20 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       return null;
     }
 
+    // spec 015: warn before an unmount can drop pending uploads.
+    const queue = await snapshotQueue(target);
+    if (queue !== null && queue.some((entry) => entry.itemCount > 0)) {
+      stopDrain();
+      pendingUnmount = target;
+      unmountWarning = queue;
+      drainTimedOut = false;
+      drainElapsedMs = 0;
+      return null;
+    }
+    return performDisconnect(target);
+  }
+
+  async function performDisconnect(target: string): Promise<string | null> {
     mounting = target;
     mountError = null;
     try {
@@ -570,6 +691,88 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     } finally {
       mounting = null;
     }
+  }
+
+  async function drainTick(): Promise<void> {
+    const target = pendingUnmount;
+    if (target === null || !drainRunning || drainPolling) return;
+    drainPolling = true;
+    try {
+      const queue = await snapshotQueue(target);
+      drainElapsedMs = Date.now() - drainStarted;
+      if (queue !== null) {
+        const complete = queue.every((entry) => entry.observable);
+        const pending = queue.reduce((total, entry) => total + entry.itemCount, 0);
+        if (pending > 0) unmountWarning = queue.filter((entry) => entry.itemCount > 0);
+        // Only an observably empty queue counts as drained; an unreadable
+        // mount keeps waiting until the deadline.
+        if (complete && pending === 0) {
+          await confirmUnmount();
+          return;
+        }
+      }
+      // An unobservable poll keeps waiting until the deadline: it must never
+      // count as drained (the user did not choose to unmount).
+      if (Date.now() >= drainDeadline) {
+        stopDrain();
+        drainTimedOut = true;
+      }
+    } finally {
+      drainPolling = false;
+    }
+  }
+
+  async function startDrain(): Promise<void> {
+    if (drainRunning || pendingUnmount === null) return;
+    const target = pendingUnmount;
+    const seq = ++drainSeq;
+    drainRunning = true;
+    drainTimedOut = false;
+    drainStarted = Date.now();
+    drainDeadline = drainStarted + DRAIN_TIMEOUT_MS;
+    drainElapsedMs = 0;
+    // Accelerate the expiry of everything queued now; best effort only.
+    for (const entry of unmountWarning ?? []) {
+      for (const item of entry.items) {
+        try {
+          await client.bringUploadExpiryForward?.(item.id);
+        } catch {
+          // The drain still observes the queue; a refused expiry only delays it.
+        }
+      }
+    }
+    // Cancel or confirm may have run while the expiry calls were awaited:
+    // never install a timer for a session that is already closed (the
+    // sequence number keeps a reopened session from adopting the old one).
+    if (!drainRunning || pendingUnmount !== target || seq !== drainSeq) return;
+    drainTimer = setInterval(() => void drainTick(), 1000);
+  }
+
+  function renewDrain(): void {
+    if (pendingUnmount === null) return;
+    drainTimedOut = false;
+    drainElapsedMs = 0;
+    drainStarted = Date.now();
+    drainDeadline = drainStarted + DRAIN_TIMEOUT_MS;
+    if (!drainRunning) void startDrain();
+  }
+
+  function cancelUnmount(): void {
+    stopDrain();
+    pendingUnmount = null;
+    unmountWarning = null;
+    drainTimedOut = false;
+    drainElapsedMs = 0;
+  }
+
+  async function confirmUnmount(): Promise<string | null> {
+    const target = pendingUnmount;
+    stopDrain();
+    pendingUnmount = null;
+    unmountWarning = null;
+    drainTimedOut = false;
+    drainElapsedMs = 0;
+    return target === null ? null : performDisconnect(target);
   }
 
   // Timers are only created on demand, so importing the module during SSR or
@@ -720,6 +923,22 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     connectWithOptions,
     mountOptions,
     disconnect,
+    get unmountWarning() {
+      return unmountWarning;
+    },
+    get drainRunning() {
+      return drainRunning;
+    },
+    get drainTimedOut() {
+      return drainTimedOut;
+    },
+    get drainElapsedMs() {
+      return drainElapsedMs;
+    },
+    startDrain,
+    renewDrain,
+    cancelUnmount,
+    confirmUnmount,
     get wizardPhase() {
       return wizardPhase;
     },
