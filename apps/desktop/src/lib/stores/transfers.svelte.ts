@@ -260,9 +260,9 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
         if (startedAt !== revision) return;
         snapshot = cloneSnapshot(next.snapshot);
         quotas = cloneQuotas(next.quotas);
+        error = null;
         // The history rides the same poll but never fails the refresh.
         await loadHistory();
-        error = null;
       } catch (cause) {
         if (startedAt !== revision) return;
         clearPresentedState(cause);

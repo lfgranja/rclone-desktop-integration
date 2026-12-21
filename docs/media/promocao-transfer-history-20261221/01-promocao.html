@@ -85,7 +85,7 @@
   <table>
     <tr><th>PR</th><th>Tipo</th><th>O que entra</th></tr>
     <tr><td><b>#743</b></td><td><span class="tag t-ok">feat</span></td><td><b>transfer-history (spec 016)</b>: histórico de <code>core/transferred</code>, reset de contadores e desmontar tudo com confirmação em dois passos · domínio puro, contratos HTTP, ponte Tauri, painel de transferências</td></tr>
-    <tr><td><b>#744</b></td><td><span class="tag t-warn">chore</span></td><td>reconciliação <code>main → dev</code> (topologia; sem mudança de conteúdo)</td></tr>
+    <tr><td><b>#746</b></td><td><span class="tag t-warn">chore</span></td><td>reconciliação <code>main → dev</code> (topologia; sem mudança de conteúdo)</td></tr>
     <tr><td colspan="3">Fronteira: nenhum bump de versão nesta promoção — tag e SemVer são decisão do SWE.</td></tr>
   </table>
   <figure class="shot">
@@ -96,7 +96,7 @@
 
 <div class="foot">
   <b>Evidência:</b> #743 verde no CI (<code>verify.sh</code> heavy gate 11m48s) no head <code>b8de8b9</code> · ACR independente em contexto limpo nesta sessão: duas rodadas, HIGH (contratos HTTP ausentes) e médios/baixos corrigidos ·
-  roteiro executado com <code>evidence.md</code> no head de código · reconciliação (#744) restaura a ancestralidade antes da promoção · o merge em <code>main</code> e o deploy não são feitos por agente.
+  roteiro executado com <code>evidence.md</code> no head de código · reconciliação (#746, merge -s ours) restaura a ancestralidade antes da promoção · o merge em <code>main</code> e o deploy não são feitos por agente.
 </div>
 </body>
 </html>
