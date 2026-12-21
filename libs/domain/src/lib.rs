@@ -15,11 +15,13 @@ pub use error::{
     ProvisionError, StatusError, StoreError,
 };
 pub use model::{
-    verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CopyOutcome,
+    verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CapabilityMap,
+    CopyOutcome,
     CredentialRef, DiskState, DiskUsage, ManagedPath, MenuActionItem, MenuVerb, MountBlock,
     MountEntry, MountGuards, MountIntent, MountOption, MountOptionType, MountOptionsDraft,
     MountOptionsSchema, MountProfile, OverlayCapabilities, OverlayDecision, OverlaySupport,
     PathCandidate, PathStatus, Preference, ProviderOption, ProviderOptionKind, ProviderSchema,
+    RemoteFeatures,
     RcConfig, ReconcilePlan, RemoteConfig, RemoteQuota, TransferHistory, TransferSnapshot,
     TransferView, TransferredItem, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth,
     VfsQueueItem, VfsQueueSnapshot, WizardStatus,

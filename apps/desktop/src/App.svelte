@@ -30,6 +30,8 @@
     updateRemote,
   } from './lib/api/remotes';
   import { bringUploadExpiryForward, queryUnmountQueue } from './lib/api/unmount_queue';
+  import { queryCapabilities } from './lib/api/capabilities';
+  import { createCapabilitiesStore, MockCapabilitiesClient } from './lib/stores/capabilities.svelte';
   import {
     mountIntentSet,
     mountProfileGet,
@@ -234,6 +236,12 @@
     void statusStore.setPaths(normalized);
     replacePathsInLocation(normalized);
   }
+
+  const mockCapabilitiesClient = new MockCapabilitiesClient();
+  const capabilitiesClient = isMock
+    ? mockCapabilitiesClient
+    : { capabilities: queryCapabilities };
+  const capabilitiesStore = createCapabilitiesStore(capabilitiesClient);
 
   const mockRemotesClient = new MockRemotesClient();
   const remotesClient: RemotesClient = isMock
@@ -539,6 +547,7 @@
   // claims it once per session, so a second call cannot remount what the
   // user unmounted during the session.
   onMount(() => {
+    void capabilitiesStore.load();
     if (isMock) return;
     void remotesStore.reconcileMounts();
   });
@@ -651,8 +660,8 @@
   </main>
 
   <aside class="aside" aria-label="Configuração e contexto">
-    <RemoteManager store={remotesStore} />
-    <TransfersPanel store={transfersStore} />
+    <RemoteManager store={remotesStore} supports={capabilitiesStore.supports} />
+    <TransfersPanel store={transfersStore} supports={capabilitiesStore.supports} />
     <VfsHealthPanel store={vfsHealthStore} />
     <OverlayNotice store={overlayStore} />
     <OverlaySetup support={overlayStore} setup={overlaySetupStore} pythonSetup={overlayPythonSetupStore} />

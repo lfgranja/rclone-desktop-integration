@@ -16,7 +16,8 @@ use std::time::{Duration, Instant};
 use rclone_domain::{
     CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, ProviderOption,
-    ProviderOptionKind, ProviderSchema, RcClient, RcConfig, RemoteConfig, RemoteQuota, StatusError,
+    ProviderOptionKind, ProviderSchema, RcClient, RcConfig, RemoteConfig, RemoteFeatures,
+    RemoteQuota, StatusError,
     StatusSource, TransferHistory, TransferSnapshot, TransferView, TransferredItem, VfsCacheMode,
     VfsCacheStats, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
@@ -1129,6 +1130,64 @@ impl RcClient for HttpRcClient {
                     .collect()
             });
         Ok(ProviderSchema::new(name, prefix, options))
+    }
+
+    /// Lists the RC methods from `/rc/list` (spec 019).
+    ///
+    /// A response without a `commands` array is [`StatusError::Unavailable`];
+    /// a command without `Path` is skipped, never invented.
+    async fn rc_list_methods(&self) -> Result<Vec<String>, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({}))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/rc/list", &body)?;
+        let commands = value
+            .get("commands")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?;
+        Ok(commands
+            .iter()
+            .filter_map(|command| command.get("Path").and_then(Value::as_str).map(str::to_owned))
+            .collect())
+    }
+
+    /// Reads features and hashes from `/operations/fsinfo` (spec 019).
+    ///
+    /// `Features` is an object of enabled flags (only `true` counts) and
+    /// `Hashes` a list of names; a response without `Name` is
+    /// [`StatusError::Unavailable`].
+    async fn fs_info(&self, fs: &str) -> Result<RemoteFeatures, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/fsinfo", &body)?;
+        let name = value
+            .get("Name")
+            .and_then(Value::as_str)
+            .ok_or(StatusError::Unavailable)?;
+        let features = value
+            .get("Features")
+            .and_then(Value::as_object)
+            .map(|features| {
+                features
+                    .iter()
+                    .filter(|(_, enabled)| enabled.as_bool() == Some(true))
+                    .map(|(name, _)| name.clone())
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        let hashes = value
+            .get("Hashes")
+            .and_then(Value::as_array)
+            .map(|hashes| {
+                hashes
+                    .iter()
+                    .filter_map(Value::as_str)
+                    .map(str::to_owned)
+                    .collect::<Vec<_>>()
+            })
+            .unwrap_or_default();
+        Ok(RemoteFeatures::new(name, features, hashes))
     }
 
     /// Reads the VFS writeback queue from `/vfs/queue` (spec 015).

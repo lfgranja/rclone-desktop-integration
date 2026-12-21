@@ -1,7 +1,8 @@
 use rclone_domain::{
     CanonicalState, CopyOutcome, DiskState, MountIntent, MountOption, MountOptionType,
     MountOptionsSchema, OverlaySupport, PathStatus, ProviderOptionKind, ProviderSchema,
-    RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota, TransferHistory, TransferSnapshot,
+    RemoteFeatures, RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota, TransferHistory,
+    TransferSnapshot,
     TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth, VfsQueueSnapshot,
 };
 use rclone_infra::OverlayHostStatus;
@@ -663,5 +664,33 @@ fn provider_kind_name(kind: ProviderOptionKind) -> &'static str {
         ProviderOptionKind::String => "string",
         ProviderOptionKind::Enum => "enum",
         ProviderOptionKind::Unknown => "unknown",
+    }
+}
+
+/// The daemon's announced RC methods (spec 019).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CapabilitiesDto {
+    pub methods: Vec<String>,
+}
+
+/// Features and hashes of one fs (spec 019).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteFeaturesDto {
+    pub name: String,
+    pub features: Vec<String>,
+    pub hashes: Vec<String>,
+}
+
+impl RemoteFeaturesDto {
+    /// Builds the payload from one fs description.
+    #[must_use]
+    pub fn from_features(features: &RemoteFeatures) -> Self {
+        Self {
+            name: features.name().to_owned(),
+            features: features.features().iter().cloned().collect(),
+            hashes: features.hashes().iter().cloned().collect(),
+        }
     }
 }

@@ -41,6 +41,8 @@
     "allow-mount-profile-get",
     "allow-mount-intent-set",
     "allow-mount-reconcile",
+    "allow-query-capabilities",
+    "allow-query-remote-features",
     "allow-setup-diagnostics",
     "allow-setup-generate-credential",
     "allow-setup-provision-binary",

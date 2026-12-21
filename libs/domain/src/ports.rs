@@ -11,7 +11,7 @@ use crate::error::{
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
     MountOptionsDraft, MountOptionsSchema, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteQuota, TransferHistory,
+    Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteFeatures, RemoteQuota, TransferHistory,
     TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 
@@ -333,6 +333,30 @@ pub trait RcClient: Send + Sync {
         provider: &str,
     ) -> impl Future<Output = Result<ProviderSchema, StatusError>> + Send {
         let _ = provider;
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Lists the RC methods the daemon serves (spec 019).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn rc_list_methods(&self) -> impl Future<Output = Result<Vec<String>, StatusError>> + Send {
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Reads the features and hashes of one fs (spec 019).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn fs_info(
+        &self,
+        fs: &str,
+    ) -> impl Future<Output = Result<RemoteFeatures, StatusError>> + Send {
+        let _ = fs;
         async { Err(StatusError::Unavailable) }
     }
 }
