@@ -16,8 +16,8 @@ use std::time::{Duration, Instant};
 use rclone_domain::{
     CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, RcClient, RcConfig,
-    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferHistory, TransferredItem,
-    TransferSnapshot, TransferView, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot,
+    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferHistory, TransferSnapshot,
+    TransferView, TransferredItem, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot,
     WizardStatus,
 };
 use serde_json::Value;
@@ -1101,8 +1101,8 @@ impl RcClient for HttpRcClient {
     /// an item without `name` is skipped, never invented.
     async fn transferred(&self) -> Result<TransferHistory, StatusError> {
         std::future::ready(()).await;
-        let body = serde_json::to_vec(&serde_json::json!({}))
-            .map_err(|_| StatusError::Unavailable)?;
+        let body =
+            serde_json::to_vec(&serde_json::json!({})).map_err(|_| StatusError::Unavailable)?;
         let value = self.config_request("/core/transferred", &body)?;
         let transferred = value
             .get("transferred")
@@ -1133,8 +1133,8 @@ impl RcClient for HttpRcClient {
     /// Resets the daemon counters via `/core/stats-reset` (spec 016).
     async fn reset_stats(&self) -> Result<(), StatusError> {
         std::future::ready(()).await;
-        let body = serde_json::to_vec(&serde_json::json!({}))
-            .map_err(|_| StatusError::Unavailable)?;
+        let body =
+            serde_json::to_vec(&serde_json::json!({})).map_err(|_| StatusError::Unavailable)?;
         self.config_request("/core/stats-reset", &body)?;
         Ok(())
     }
@@ -1142,8 +1142,8 @@ impl RcClient for HttpRcClient {
     /// Unmounts every mount via `/mount/unmountall` (spec 016).
     async fn unmount_all(&self) -> Result<(), StatusError> {
         std::future::ready(()).await;
-        let body = serde_json::to_vec(&serde_json::json!({}))
-            .map_err(|_| StatusError::Unavailable)?;
+        let body =
+            serde_json::to_vec(&serde_json::json!({})).map_err(|_| StatusError::Unavailable)?;
         self.config_request("/mount/unmountall", &body)?;
         Ok(())
     }

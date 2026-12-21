@@ -38,7 +38,9 @@ use commands::setup::{
     stop_daemon_started_this_session,
 };
 use commands::status::{discover_paths, query_status};
-use commands::transfer_history::{query_transfer_history, reset_transfer_stats, unmount_all_remotes};
+use commands::transfer_history::{
+    query_transfer_history, reset_transfer_stats, unmount_all_remotes,
+};
 use commands::unmount_queue::{bring_upload_expiry_forward, query_unmount_queue};
 use commands::vfs_health::query_vfs_health;
 use state::{

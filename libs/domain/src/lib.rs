@@ -19,8 +19,8 @@ pub use model::{
     CredentialRef, DiskState, DiskUsage, ManagedPath, MenuActionItem, MenuVerb, MountBlock,
     MountEntry, MountGuards, MountOption, MountOptionType, MountOptionsDraft, MountOptionsSchema,
     OverlayCapabilities, OverlayDecision, OverlaySupport, PathCandidate, PathStatus, Preference,
-    RcConfig, RemoteConfig, RemoteQuota, TransferHistory, TransferredItem, TransferSnapshot,
-    TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth, VfsQueueItem,
+    RcConfig, RemoteConfig, RemoteQuota, TransferHistory, TransferSnapshot, TransferView,
+    TransferredItem, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth, VfsQueueItem,
     VfsQueueSnapshot, WizardStatus,
 };
 pub use ports::{
