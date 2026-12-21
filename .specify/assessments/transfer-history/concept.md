@@ -1,37 +1,33 @@
-# Concept: histórico de transferências + jobs
+# Concept: transfer-history
 
 - **Slug**: transfer-history
-- **Created**: 2026-12-20
-- **Recommended option**: B
+- **Created**: 2026-12-21
+- **Recommended option**: A
 
 ## Options
 
-### Option A — Kill (manter como está)
-Ids de conclusão/falha da sessão apenas.
-- Prós: zero esforço. Contras: não resolve a dor #7.
+### Option A - Histórico + reset + desmontar tudo (sem jobs)
+Painel com as transferências concluídas de `core/transferred`; botões confirmados para `core/stats-reset` e `mount/unmountall`.
+- Prós: usa só API existente, não toca o invariante do `/job/list`, esforço baixo, fecha a dor #7.
+- Contras: sem inspeção de jobs individuais.
 
-### Option B — Histórico da sessão + painel de jobs one-shot (recomendada)
-Ler `core/transferred` no refresh, mesclar com o rastreio app-side, deduplicar por `(group,name,completed_at,what)`, exibir nome/tamanho/o quê/tempos, erro como "falhou", rótulo "desta sessão do rclone", reset escopado a `group`; `job/status` só sob ação do usuário.
-- Prós: usa a fonte real, sem persistência, sem violar o teste de zero poll; cobre o caso comum.
-- Contras: volátil por natureza (limite 100, checagens expulsam itens).
+### Option B - Incluir jobs (`job/list`)
+Lista de jobs com ids e estado.
+- Prós: mais visibilidade do daemon.
+- Contras: viola o invariante do ALVO (zero chamadas a `/job/list`); exige redesenho do contrato de transferências antes.
 
-### Option C — B + exportação
-B mais "exportar histórico" via clipboard/JSON salvo pelo usuário.
-- Prós: dá durabilidade sem persistência silenciosa. Contras: mais superfície; pode ficar para depois.
-
-### Option D (complementar) — Painel de jobs one-shot
-`job/list` + `job/status` só quando o usuário pedir.
+### Option C - Do nothing
+- Prós: zero risco. Contras: a dor continua e o custo é baixo.
 
 ## Recommendation
 
-**B + D** agora; **C** depois se houver pedido. A é kill, C é incremental.
+**A**, com o recorte de jobs explicitamente separado: quando o contrato de jobs for redesenhado (ex.: `runningIds` consumido por um fluxo de parada por grupo, não por polling), reavalia-se.
 
 ## Out of Scope (for the recommended option)
 
-Persistência entre reinícios, `finishedIds`, reset global, exportação.
+Lista de jobs; persistência de histórico entre execuções do daemon; sync próprio.
 
 ## Assumptions to Validate
 
-- O fork responde `core/transferred` com o payload do upstream (sonda).
-- O refresh de 2 s não fica caro lendo o buffer (tamanho limitado).
-- O painel comporta as colunas novas sem virar poluição.
+- `core/transferred` devolve itens com campos suficientes para o histórico (nome, tamanho, desfecho) - validar no adapter com contrato.
+- `mount/unmountall` não exige parâmetro e a UI reflete o resultado pelo refresh existente.

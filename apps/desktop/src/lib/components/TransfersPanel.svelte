@@ -72,10 +72,25 @@
     }
   }
 
+  let confirmAction = $state<'reset' | 'unmount-all' | null>(null);
+
+  async function runAction(action: 'reset' | 'unmount-all'): Promise<void> {
+    if (confirmAction !== action) {
+      confirmAction = action;
+      return;
+    }
+    confirmAction = null;
+    if (action === 'reset') {
+      await store.resetStats();
+    } else {
+      await store.unmountAll();
+    }
+  }
+
   const quotaEntries = $derived(Object.entries(store.quotas));
 </script>
 
-<section class="ds-panel transfers" aria-labelledby="transfers-title">
+<section class="ds-panel transfers" aria-labelledby="transfers-title" data-testid="transfers-panel">
   <div class="ds-panel__header">
     <h2 class="ds-panel__title" id="transfers-title">
       <Icon name="upload" size={16} />
@@ -148,6 +163,43 @@
         {/each}
       </ul>
     {/if}
+
+    <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">Histórico do daemon</h3>
+    {#if store.history.length === 0}
+      <p data-testid="transfer-history-empty">Nenhuma transferência concluída no daemon.</p>
+    {:else}
+      <ul class="flex flex-col gap-2 m-0 p-0 list-none" data-testid="transfer-history">
+        {#each store.history as item, index (item.group + item.name + String(index))}
+          <li data-testid="transfer-history-item">
+            <code>{item.name}</code> · {item.bytes} B
+            {item.error ? `· falhou: ${item.error}` : '· ok'}
+          </li>
+        {/each}
+      </ul>
+    {/if}
+    {#if store.actionError}
+      <p role="alert" data-testid="transfer-action-error">{store.actionError}</p>
+    {/if}
+    <div class="flex flex-wrap gap-2">
+      <button
+        type="button"
+        class="ds-button ds-button--ghost"
+        data-testid="reset-stats"
+        disabled={store.actionRunning !== null}
+        onclick={() => void runAction('reset')}
+      >
+        {confirmAction === 'reset' ? 'Confirmar reset?' : 'Zerar contadores'}
+      </button>
+      <button
+        type="button"
+        class="ds-button ds-button--ghost"
+        data-testid="unmount-all"
+        disabled={store.actionRunning !== null}
+        onclick={() => void runAction('unmount-all')}
+      >
+        {confirmAction === 'unmount-all' ? 'Confirmar desmontar tudo?' : 'Desmontar tudo'}
+      </button>
+    </div>
 
     <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">Cota por remote</h3>
     {#if quotaEntries.length === 0}

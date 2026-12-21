@@ -5,6 +5,7 @@ import {
   createTransfersStore,
   type TransfersClient,
 } from '../transfers.svelte';
+import type { TransferredItem } from '../../api/transfer_history';
 
 const EMPTY: TransferSnapshot = { transferring: [], running_jobs: [], finished_jobs: [], failed_jobs: [] };
 const ONE_JOB: TransferSnapshot = {
@@ -182,3 +183,52 @@ function assertSnapshotAfterMockStop(snapshot: TransferSnapshot): void {
   expect(snapshot.finished_jobs).toEqual([]);
   expect(snapshot.transferring).toEqual([]);
 }
+
+describe('transfers store history and daemon actions (spec 016)', () => {
+  function item(name: string, bytes: number, error = ''): TransferredItem {
+    return {
+      name,
+      size: bytes,
+      bytes,
+      error,
+      what: 'transferring',
+      group: 'job/1',
+      srcFs: null,
+      dstFs: null,
+    };
+  }
+
+  it('exposes the daemon history and degrades to empty when unobservable', async () => {
+    const client = new MockTransfersClient();
+    client.setHistory([item('a.bin', 6)]);
+    const store = createTransfersStore(client);
+
+    await store.loadHistory();
+    expect(store.history).toHaveLength(1);
+
+    client.setFailure('bridge offline');
+    await store.loadHistory();
+    expect(store.history).toEqual([]);
+  });
+
+  it('resets the counters once and reloads the history', async () => {
+    const client = new MockTransfersClient();
+    client.setHistory([item('a.bin', 6)]);
+    const store = createTransfersStore(client);
+    await store.loadHistory();
+
+    expect(await store.resetStats()).toBe(true);
+    expect(store.history).toEqual([]);
+    expect(store.actionError).toBeNull();
+  });
+
+  it('reports an action failure without pretending success', async () => {
+    const client = new MockTransfersClient();
+    client.setActionFailure('unable to unmount all remotes');
+    const store = createTransfersStore(client);
+
+    expect(await store.unmountAll()).toBe(false);
+    expect(store.actionError).toBe('unable to unmount all remotes');
+    expect(store.actionRunning).toBeNull();
+  });
+});

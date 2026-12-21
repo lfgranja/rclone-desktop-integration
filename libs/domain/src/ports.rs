@@ -11,8 +11,8 @@ use crate::error::{
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
     MountOptionsDraft, MountOptionsSchema, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, RcConfig, RemoteConfig, RemoteQuota, TransferSnapshot, VfsCacheStats,
-    VfsQueueSnapshot, WizardStatus,
+    Preference, RcConfig, RemoteConfig, RemoteQuota, TransferHistory, TransferSnapshot,
+    VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.
@@ -289,6 +289,36 @@ pub trait RcClient: Send + Sync {
         expiry_secs: u64,
     ) -> impl Future<Output = Result<(), StatusError>> + Send {
         let _ = (id, expiry_secs);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Reads the completed transfers the daemon reports (spec 016).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn transferred(&self) -> impl Future<Output = Result<TransferHistory, StatusError>> + Send {
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Resets the daemon's transfer counters (spec 016).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected or the request times out.
+    fn reset_stats(&self) -> impl Future<Output = Result<(), StatusError>> + Send {
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Unmounts every mount of the daemon (spec 016).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected or the request times out.
+    fn unmount_all(&self) -> impl Future<Output = Result<(), StatusError>> + Send {
         async { Err(StatusError::Unavailable) }
     }
 }
