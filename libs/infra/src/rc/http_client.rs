@@ -1090,14 +1090,13 @@ impl RcClient for HttpRcClient {
                     let examples: Vec<String> = item
                         .get("Examples")
                         .and_then(Value::as_array)
-                        .map(|items| {
+                        .map_or_else(Vec::new, |items| {
                             items
                                 .iter()
                                 .filter_map(|example| example.get("Value").and_then(Value::as_str))
                                 .map(str::to_owned)
                                 .collect()
-                        })
-                        .unwrap_or_default();
+                        });
                     let kind = if examples.is_empty() {
                         MountOptionType::from_rc(text("Type").unwrap_or(""))
                     } else {
