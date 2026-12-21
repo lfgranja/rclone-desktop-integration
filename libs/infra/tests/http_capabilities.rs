@@ -106,7 +106,6 @@ fn client(endpoint: String) -> HttpRcClient {
     HttpRcClient::new(config, "u", "p", RcContractConfig::Fork)
 }
 
-
 #[test]
 fn rc_list_reads_the_method_paths_and_pins_the_endpoint() {
     let (endpoint, server) = fake_server(http_response(
@@ -114,11 +113,18 @@ fn rc_list_reads_the_method_paths_and_pins_the_endpoint() {
         r#"{"commands":[{"Path":"core/transferred","Title":"x"},{"Path":"mount/unmountall"},{"Title":"no-path"}]}"#,
     ));
     let client = client(endpoint);
-    let methods = block_on(async { client.rc_list_methods().await }).expect("a valid list must decode");
-    assert_eq!(methods, vec!["core/transferred".to_owned(), "mount/unmountall".to_owned()]);
+    let methods =
+        block_on(async { client.rc_list_methods().await }).expect("a valid list must decode");
+    assert_eq!(
+        methods,
+        vec!["core/transferred".to_owned(), "mount/unmountall".to_owned()]
+    );
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /rc/list "), "endpoint must be pinned: {text}");
+    assert!(
+        text.contains("POST /rc/list "),
+        "endpoint must be pinned: {text}"
+    );
 }
 
 #[test]
@@ -137,7 +143,8 @@ fn fsinfo_keeps_only_enabled_features_and_the_hashes() {
         r#"{"Name":"local","Root":"/tmp","Features":{"Move":true,"Copy":false,"IsLocal":true},"Hashes":["md5","sha1"]}"#,
     ));
     let client = client(endpoint);
-    let features = block_on(async { client.fs_info("/tmp").await }).expect("valid fsinfo must decode");
+    let features =
+        block_on(async { client.fs_info("/tmp").await }).expect("valid fsinfo must decode");
     assert_eq!(features.name(), "local");
     assert!(features.has_feature("Move"));
     assert!(!features.has_feature("Copy"));
@@ -145,7 +152,10 @@ fn fsinfo_keeps_only_enabled_features_and_the_hashes() {
     assert!(features.hashes().contains("sha1"));
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /operations/fsinfo "), "endpoint must be pinned: {text}");
+    assert!(
+        text.contains("POST /operations/fsinfo "),
+        "endpoint must be pinned: {text}"
+    );
     assert!(text.contains("\"fs\":\"/tmp\""), "fs must be sent: {text}");
 }
 

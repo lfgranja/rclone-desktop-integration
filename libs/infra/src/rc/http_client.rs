@@ -17,9 +17,8 @@ use rclone_domain::{
     CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, ProviderOption,
     ProviderOptionKind, ProviderSchema, RcClient, RcConfig, RemoteConfig, RemoteFeatures,
-    RemoteQuota, StatusError,
-    StatusSource, TransferHistory, TransferSnapshot, TransferView, TransferredItem, VfsCacheMode,
-    VfsCacheStats, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
+    RemoteQuota, StatusError, StatusSource, TransferHistory, TransferSnapshot, TransferView,
+    TransferredItem, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
 use serde_json::Value;
 
@@ -1138,8 +1137,8 @@ impl RcClient for HttpRcClient {
     /// a command without `Path` is skipped, never invented.
     async fn rc_list_methods(&self) -> Result<Vec<String>, StatusError> {
         std::future::ready(()).await;
-        let body = serde_json::to_vec(&serde_json::json!({}))
-            .map_err(|_| StatusError::Unavailable)?;
+        let body =
+            serde_json::to_vec(&serde_json::json!({})).map_err(|_| StatusError::Unavailable)?;
         let value = self.config_request("/rc/list", &body)?;
         let commands = value
             .get("commands")
@@ -1147,7 +1146,12 @@ impl RcClient for HttpRcClient {
             .ok_or(StatusError::Unavailable)?;
         Ok(commands
             .iter()
-            .filter_map(|command| command.get("Path").and_then(Value::as_str).map(str::to_owned))
+            .filter_map(|command| {
+                command
+                    .get("Path")
+                    .and_then(Value::as_str)
+                    .map(str::to_owned)
+            })
             .collect())
     }
 
