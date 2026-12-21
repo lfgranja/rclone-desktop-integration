@@ -1844,23 +1844,20 @@ impl MountProfile {
 
     /// Records the intent for one remote; an older update never wins.
     pub fn set(&mut self, remote: &str, desired: bool, updated_at: u64) {
-        match self
+        if let Some(entry) = self
             .entries
             .iter_mut()
             .find(|entry| entry.remote() == remote)
         {
-            Some(entry) => {
-                if updated_at >= entry.updated_at {
-                    entry.desired = desired;
-                    entry.updated_at = updated_at;
-                }
+            if updated_at >= entry.updated_at {
+                entry.desired = desired;
+                entry.updated_at = updated_at;
             }
-            None => {
-                self.entries
-                    .push(MountIntent::new(remote.to_owned(), desired, updated_at));
-                self.entries
-                    .sort_by(|left, right| left.remote.cmp(&right.remote));
-            }
+        } else {
+            self.entries
+                .push(MountIntent::new(remote.to_owned(), desired, updated_at));
+            self.entries
+                .sort_by(|left, right| left.remote.cmp(&right.remote));
         }
     }
 

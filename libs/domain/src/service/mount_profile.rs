@@ -65,14 +65,14 @@ mod tests {
         let mounted_fs = names(&["b:/mnt/b"]);
         let plan = plan_reconcile(&profile, &configured, &mounted_fs);
         assert_eq!(plan.to_mount(), ["a".to_owned()]);
-        assert!(plan.orphans().is_empty());
+        assert_eq!(plan.orphans(), &[] as &[String]);
     }
 
     #[test]
     fn desired_remote_without_configuration_is_an_orphan() {
         let profile = profile(&[("gone", true)]);
         let plan = plan_reconcile(&profile, &names(&["other"]), &[]);
-        assert!(plan.to_mount().is_empty());
+        assert_eq!(plan.to_mount(), &[] as &[String]);
         assert_eq!(plan.orphans(), ["gone".to_owned()]);
     }
 
@@ -80,7 +80,7 @@ mod tests {
     fn mounted_remote_without_intent_is_left_alone() {
         let profile = profile(&[]);
         let plan = plan_reconcile(&profile, &names(&["x"]), &names(&["x:/mnt/x"]));
-        assert!(plan.is_empty());
+        assert_eq!(plan, ReconcilePlan::default());
     }
 
     #[test]

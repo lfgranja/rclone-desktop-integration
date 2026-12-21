@@ -166,8 +166,7 @@ mod tests {
     fn temp_path() -> PathBuf {
         let unique = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_nanos())
-            .unwrap_or_default();
+            .map_or(0, |elapsed| elapsed.as_nanos());
         std::env::temp_dir().join(format!(
             "rclone-profile-{}-{unique}/mounts.json",
             std::process::id()
