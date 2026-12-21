@@ -1,8 +1,8 @@
 use rclone_domain::{
     CanonicalState, CopyOutcome, DiskState, MountOption, MountOptionType, MountOptionsSchema,
     OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota,
-    TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth,
-    VfsQueueSnapshot,
+    TransferHistory, TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats,
+    VfsHealth, VfsQueueSnapshot,
 };
 use rclone_infra::OverlayHostStatus;
 use serde::{Deserialize, Serialize};
@@ -531,6 +531,48 @@ impl UnmountQueueDto {
             item_count: 0,
             total_bytes: 0,
             items: Vec::new(),
+        }
+    }
+}
+
+/// One completed transfer crossing the IPC boundary (spec 016).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferredItemDto {
+    pub name: String,
+    pub size: u64,
+    pub bytes: u64,
+    pub error: String,
+    pub what: String,
+    pub group: String,
+    pub src_fs: Option<String>,
+    pub dst_fs: Option<String>,
+}
+
+/// Completed transfers crossing the IPC boundary (spec 016).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TransferHistoryDto {
+    pub items: Vec<TransferredItemDto>,
+}
+
+impl From<&TransferHistory> for TransferHistoryDto {
+    fn from(history: &TransferHistory) -> Self {
+        Self {
+            items: history
+                .items()
+                .iter()
+                .map(|item| TransferredItemDto {
+                    name: item.name().to_owned(),
+                    size: item.size(),
+                    bytes: item.bytes(),
+                    error: item.error().to_owned(),
+                    what: item.what().to_owned(),
+                    group: item.group().to_owned(),
+                    src_fs: item.src_fs().map(str::to_owned),
+                    dst_fs: item.dst_fs().map(str::to_owned),
+                })
+                .collect(),
         }
     }
 }

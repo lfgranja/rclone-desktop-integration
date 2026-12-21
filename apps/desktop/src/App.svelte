@@ -52,6 +52,11 @@
     type TransfersClient,
     type TransfersPanelMock,
   } from './lib/stores/transfers.svelte';
+  import {
+    queryTransferHistory,
+    resetTransferStats,
+    unmountAllRemotes,
+  } from './lib/api/transfer_history';
   import { overlaySupport } from './lib/api/overlay';
   import { installDolphinOverlay, removeDolphinOverlay } from './lib/api/overlay_setup';
   import {
@@ -300,6 +305,9 @@
         listTransfers,
         stopTransfer: stopTransferRpc,
         remoteQuota,
+        transferHistory: queryTransferHistory,
+        resetStats: resetTransferStats,
+        unmountAll: unmountAllRemotes,
       };
   const transfersStore = createTransfersStore(transfersClient);
 
@@ -429,6 +437,8 @@
         setSnapshot: (snapshot) => mockTransfersClient.setSnapshot(snapshot),
         setQuotas: (quotas) => mockTransfersClient.setQuotas(quotas),
         setFailure: (message) => mockTransfersClient.setFailure(message),
+        setHistory: (history) => mockTransfersClient.setHistory(history),
+        setActionFailure: (message) => mockTransfersClient.setActionFailure(message),
         refresh: () => transfersStore.refresh(),
         stop: (jobId) => transfersStore.stop(jobId),
       };

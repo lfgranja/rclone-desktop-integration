@@ -16,8 +16,9 @@ use std::time::{Duration, Instant};
 use rclone_domain::{
     CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, RcClient, RcConfig,
-    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferSnapshot, TransferView,
-    VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
+    RemoteConfig, RemoteQuota, StatusError, StatusSource, TransferHistory, TransferredItem,
+    TransferSnapshot, TransferView, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot,
+    WizardStatus,
 };
 use serde_json::Value;
 
@@ -1091,6 +1092,59 @@ impl RcClient for HttpRcClient {
         let body = serde_json::to_vec(&serde_json::json!({ "id": id, "expiry": expiry_secs }))
             .map_err(|_| StatusError::Unavailable)?;
         self.config_request("/vfs/queue-set-expiry", &body)?;
+        Ok(())
+    }
+
+    /// Reads completed transfers from `/core/transferred` (spec 016).
+    ///
+    /// A response without a `transferred` array is [`StatusError::Unavailable`];
+    /// an item without `name` is skipped, never invented.
+    async fn transferred(&self) -> Result<TransferHistory, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({}))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/core/transferred", &body)?;
+        let transferred = value
+            .get("transferred")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?;
+        let items = transferred
+            .iter()
+            .filter_map(|item| {
+                Some(
+                    TransferredItem::new(
+                        item.get("name").and_then(Value::as_str)?,
+                        item.get("size").and_then(json_u64).unwrap_or(0),
+                        item.get("bytes").and_then(json_u64).unwrap_or(0),
+                        item.get("error").and_then(Value::as_str).unwrap_or(""),
+                        item.get("what").and_then(Value::as_str).unwrap_or(""),
+                        item.get("group").and_then(Value::as_str).unwrap_or(""),
+                    )
+                    .with_fs(
+                        item.get("srcFs").and_then(Value::as_str).map(str::to_owned),
+                        item.get("dstFs").and_then(Value::as_str).map(str::to_owned),
+                    ),
+                )
+            })
+            .collect();
+        Ok(TransferHistory::new(items))
+    }
+
+    /// Resets the daemon counters via `/core/stats-reset` (spec 016).
+    async fn reset_stats(&self) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({}))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/core/stats-reset", &body)?;
+        Ok(())
+    }
+
+    /// Unmounts every mount via `/mount/unmountall` (spec 016).
+    async fn unmount_all(&self) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({}))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/mount/unmountall", &body)?;
         Ok(())
     }
 

@@ -10,7 +10,8 @@ use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
     DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, OAuthError,
     OAuthWizard, PathClassifier, PathStatus, RcClient, RemoteConfig, RemoteQuota, StatusError,
-    StatusSource, TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
+    StatusSource, TransferHistory, TransferSnapshot, VfsCacheStats, VfsQueueSnapshot,
+    WizardStatus,
 };
 use rclone_infra::{BrokerServer, OverlayProjectionPublisher, RcOverlayActionService};
 
@@ -138,6 +139,39 @@ pub trait ErasedRcClient: Send + Sync {
         &'a self,
         _id: i64,
         _expiry_secs: u64,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Reads the completed transfers (spec 016).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn transferred<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<TransferHistory, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Resets the daemon's transfer counters (spec 016).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn reset_stats<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Unmounts every mount of the daemon (spec 016).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn unmount_all<'a>(
+        &'a self,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
         Box::pin(async { Err(StatusError::Unavailable) })
     }
@@ -295,6 +329,24 @@ impl<T: RcClient> ErasedRcClient for T {
         expiry_secs: u64,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::vfs_queue_set_expiry(self, id, expiry_secs))
+    }
+
+    fn transferred<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<TransferHistory, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::transferred(self))
+    }
+
+    fn reset_stats<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::reset_stats(self))
+    }
+
+    fn unmount_all<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::unmount_all(self))
     }
 
     fn add_remote<'a>(
@@ -655,6 +707,48 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .vfs_queue_set_expiry(id, expiry_secs)
+            .await
+    }
+
+    /// Reads the completed transfers through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the history cannot be read.
+    pub(crate) async fn transferred(&self) -> Result<TransferHistory, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .transferred()
+            .await
+    }
+
+    /// Resets the daemon counters through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the counters cannot be reset.
+    pub(crate) async fn reset_stats(&self) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .reset_stats()
+            .await
+    }
+
+    /// Unmounts every mount through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the unmount fails.
+    pub(crate) async fn unmount_all(&self) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .unmount_all()
             .await
     }
 
