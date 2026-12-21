@@ -14,6 +14,7 @@ fn main() {
             "mount_remote",
             "mount_remote_with_options",
             "query_mount_options",
+            "query_provider_options",
             "unmount_remote",
             "overlay_support",
             "install_dolphin_overlay",

@@ -1,36 +1,35 @@
-# Decision: formulário dinâmico de remoto
+# Decision: remote-form
 
 - **Slug**: remote-form
-- **Decided**: 2026-12-20
+- **Decided**: 2026-12-21
 - **Verdict**: go
 - **Go scope**: conditional
 - **Conditions**:
-  1. Sonda do fork confirma `config/providers` (falhou ⇒ fallback rotulado e escalar).
-  2. Só no criar; editar continua bruto com "em branco = manter"; nada de `config/get` pré-preenchendo campo.
-  3. `Sensitive` **e** `IsPassword` mascarados, nunca preenchidos; provider normalizado a partir da lista.
-  4. OAuth segue pelo wizard atual (create comum não é usado para OAuth); `token` só como avançado/fallback mascarado.
-  5. Editor bruto permanece como fallback visível e rotulado.
+  1. Só campos anunciados pelo daemon; tipo desconhecido vira texto identificado, nunca input inventado.
+  2. Segredo nunca é ecoado em claro (mascarado no formulário e nunca em log/DTO).
+  3. Schema indisponível degrada para o texto livre atual, sem erro cru.
+  4. O payload final é o mapa de parâmetros que `config/create` já recebe; a API de criação não muda.
 - **Artifacts reviewed**: intake.md · research.md · problem.md · concept.md
 
 ## Scorecard
 
 | Criterion | Rating | Justification |
 |-----------|--------|---------------|
-| Problem validity | strong | Setup por texto livre é a maior fonte de erro de uso. |
-| Evidence strength | strong | Schema sondado ao vivo; app e limitações de segredo confirmados no código. |
-| Value vs. inaction | strong | Melhora a primeira conta e reduz erro de parâmetro. |
-| Feasibility / appetite | adequate | Formulário + validação + testes; sem persistência nova. |
-| Strategic fit | strong | Configuração honesta e guiada pelo que o rclone anuncia. |
-| Risk posture | adequate | Riscos de segredo mitigados pelas condições 2/3/4. |
+| Problem validity | strong | Setup de remotes é a dor mais visível da UI (#10). |
+| Evidence strength | strong | Sonda ao vivo do fork devolve o schema completo `[EV]`. |
+| Value vs. inaction | strong | Maior ganho de usabilidade do backlog sem mexer na API. |
+| Feasibility / appetite | adequate | Muitas opções por provedor exigem avançadas/busca; sem dependência nova. |
+| Strategic fit | strong | É a GUI do rclone com estado honesto. |
+| Risk posture | adequate | Degradação honesta e nenhuma escrita nova no rclone além do create existente. |
 
 ## Verdict & Rationale
 
-`go` condicional para C: o que dá para fazer com segurança hoje. O stepper completo (E) e o wizard generalizado (D) ficam em fatias próprias; o editor bruto nunca é removido.
+`go` condicional para o recorte A: o schema existe e é provado ao vivo; o risco é de UI (muitas opções) e é mitigado por avançadas + degradação.
 
 ## Handoff to /speckit.specify
 
-- **Concept**: Option C — formulário no criar a partir de `config/providers`.
-- **Problem**: setup de remote por texto livre.
-- **In scope / out of scope**: criar guiado, máscara de segredo, fallback · fora: edição com read-back, wizard generalizado, cache persistente.
-- **Success metrics**: parâmetros equivalentes ao texto livre; segredo nunca exibido; OAuth intacto.
-- **Carried-forward open questions**: cache do schema; stepper E; sonda do fork.
+- **Concept**: A - formulário tipado por provedor no create.
+- **Problem**: parâmetros em texto livre sem tipo, obrigatoriedade ou máscara.
+- **In scope / out of scope**: criar remote tipado, avançadas, exemplos, segredo mascarado, degradação · fora: editar remote, validação além do tipo, condicionais.
+- **Success metrics**: uma vez por opção, obrigatórios visíveis, segredo mascarado, fallback honesto.
+- **Carried-forward open questions**: nenhuma.

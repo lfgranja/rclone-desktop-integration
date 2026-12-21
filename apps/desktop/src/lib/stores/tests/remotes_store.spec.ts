@@ -874,3 +874,69 @@ describe('remotes store mount profile (spec 017)', () => {
     expect(store.profileError).toBeNull();
   });
 });
+
+describe('remotes store provider form (spec 018)', () => {
+  const schema = {
+    name: 's3',
+    prefix: 's3',
+    options: [
+      {
+        name: 'provider',
+        kind: 'enum' as const,
+        required: false,
+        advanced: false,
+        sensitive: false,
+        default: '',
+        help: '',
+        examples: ['AWS'],
+      },
+      {
+        name: 'access_key_id',
+        kind: 'string' as const,
+        required: true,
+        advanced: false,
+        sensitive: false,
+        default: '',
+        help: '',
+        examples: [],
+      },
+    ],
+  };
+
+  it('loads a provider schema and assembles only announced values', async () => {
+    const client = new MockRemotesClient();
+    client.setProviderSchema(schema);
+    const store = createRemotesStore(client, {});
+
+    await store.loadProviderSchema('s3');
+    expect(store.providerSchema?.name).toBe('s3');
+
+    store.setProviderValue('provider', ' AWS ');
+    store.setProviderValue('access_key_id', '   ');
+    store.setProviderValue('unknown', 'x');
+    expect(store.providerParameters()).toEqual({ provider: 'AWS' });
+  });
+
+  it('discards the previous provider values with a notice', async () => {
+    const client = new MockRemotesClient();
+    client.setProviderSchema(schema);
+    const store = createRemotesStore(client, {});
+    await store.loadProviderSchema('s3');
+    store.setProviderValue('provider', 'AWS');
+
+    await store.loadProviderSchema('drive');
+
+    expect(store.providerValues).toEqual({});
+    expect(store.providerNotice).toBe('os valores do provedor anterior foram descartados');
+  });
+
+  it('reports an unavailable schema and keeps the free-text path', async () => {
+    const client = new MockRemotesClient();
+    const store = createRemotesStore(client, {});
+
+    await store.loadProviderSchema('nope');
+
+    expect(store.providerSchema).toBeNull();
+    expect(store.providerError).toBe('opções do provedor indisponíveis');
+  });
+});

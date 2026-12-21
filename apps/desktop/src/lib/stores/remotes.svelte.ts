@@ -15,6 +15,7 @@ import type {
 } from '../api/remotes';
 import type { UnmountQueueEntry } from '../api/unmount_queue';
 import type { MountIntent, ReconcileOutcome } from '../api/mount_profile';
+import type { ProviderSchema } from '../api/remotes';
 
 export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
@@ -32,6 +33,8 @@ export interface RemotesClient {
   disconnect(name: string): Promise<string>;
   /** The stored mount intents (spec 017); absent = no profile. */
   mountProfile?(): Promise<MountIntent[]>;
+  /** The options one provider announces (spec 018); absent = free text. */
+  providerOptions?(provider: string): Promise<ProviderSchema>;
   /** Records one intent (spec 017). */
   mountIntentSet?(remote: string, desired: boolean): Promise<void>;
   /** Restores the desired mounts once per session (spec 017). */
@@ -71,6 +74,8 @@ export interface RemotesPanelMock {
   connect(name: string): Promise<void>;
   connectWithOptions(name: string, selections: MountSelection[]): Promise<void>;
   setMountOptions(schema: MountOptionsSchema): void;
+  setProviderSchema(schema: ProviderSchema | null): void;
+  lastCreated(): RemoteDraft | null;
   lastSelections(): MountSelection[];
   setUnmountQueue(entries: UnmountQueueEntry[]): void;
   expiryCalls(): number[];
@@ -117,6 +122,20 @@ export interface RemotesStore {
   readonly profileError: string | null;
   /** Restores the desired mounts once, then refreshes (spec 017). */
   reconcileMounts(): Promise<void>;
+  /** The announced options of the last provider, or null (spec 018). */
+  readonly providerSchema: ProviderSchema | null;
+  /** Values typed in the dynamic form (spec 018). */
+  readonly providerValues: Record<string, string>;
+  /** Last provider-schema failure, fixed text (spec 018). */
+  readonly providerError: string | null;
+  /** Notice about discarded values when the provider changed (spec 018). */
+  readonly providerNotice: string | null;
+  /** Reads the provider options, caching per provider (spec 018). */
+  loadProviderSchema(provider: string): Promise<void>;
+  /** Records one typed value (spec 018). */
+  setProviderValue(name: string, value: string): void;
+  /** The typed parameters for the create call (spec 018). */
+  providerParameters(): Record<string, string>;
   /** Pending uploads of an open unmount warning, or null (spec 015). */
   readonly unmountWarning: UnmountQueueEntry[] | null;
   /** Whether the observed drain is polling (spec 015). */
@@ -186,6 +205,8 @@ export class MockRemotesClient implements RemotesClient {
   #unmountQueue: UnmountQueueEntry[] = [];
   #expiryCalls: number[] = [];
   #mountProfile: MountIntent[] = [];
+  #providerSchema: ProviderSchema | null = null;
+  #lastCreated: RemoteDraft | null = null;
   #reconcileOutcomes: ReconcileOutcome[] = [];
   #stickyQueue = false;
   #unmountQueueFailure: string | null = null;
@@ -257,11 +278,26 @@ export class MockRemotesClient implements RemotesClient {
     if (this.#createFailure !== null) {
       throw new Error(this.#createFailure);
     }
+    this.#lastCreated = {
+      name: draft.name.trim(),
+      provider: draft.provider,
+      parameters: { ...draft.parameters },
+    };
     const name = draft.name.trim();
     this.#remotes = [
       ...this.#remotes.filter((remote) => remote.name !== name),
       { name, lifecycle: 'Disconnected' },
     ];
+  }
+
+  /** Draft received by the last `create` (spec 018). */
+  lastCreated(): RemoteDraft | null {
+    return this.#lastCreated === null
+      ? null
+      : {
+          ...this.#lastCreated,
+          parameters: { ...this.#lastCreated.parameters },
+        };
   }
 
   async update(name: string, parameters: Record<string, string>): Promise<void> {
@@ -335,6 +371,16 @@ export class MockRemotesClient implements RemotesClient {
   /** Replaces the reconciliation outcomes the mock serves (spec 017). */
   setReconcileOutcomes(outcomes: ReconcileOutcome[]): void {
     this.#reconcileOutcomes = outcomes.map((outcome) => ({ ...outcome }));
+  }
+
+  /** Replaces the provider schema the mock serves (spec 018). */
+  setProviderSchema(schema: ProviderSchema | null): void {
+    this.#providerSchema = schema;
+  }
+
+  async providerOptions(): Promise<ProviderSchema> {
+    if (this.#providerSchema === null) throw new Error('provider options unavailable');
+    return this.#providerSchema;
   }
 
   async mountProfile(): Promise<MountIntent[]> {
@@ -610,6 +656,49 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     }
   }
 
+  async function loadProviderSchema(provider: string): Promise<void> {
+    const target = provider.trim();
+    // Every entry invalidates older requests, including the cache hit and the
+    // clear: two in-flight reads can resolve out of order and the last one wins.
+    const revision = ++providerRevision;
+    if (target === '') {
+      providerSchema = null;
+      providerValues = {};
+      providerError = null;
+      providerNotice = null;
+      return;
+    }
+    if (providerSchema?.name === target) return;
+    try {
+      const schema = (await client.providerOptions?.(target)) ?? null;
+      if (revision !== providerRevision) return;
+      const discarded = providerSchema !== null && Object.keys(providerValues).length > 0;
+      providerSchema = schema;
+      providerValues = {};
+      providerError = null;
+      providerNotice = discarded ? 'os valores do provedor anterior foram descartados' : null;
+    } catch {
+      if (revision !== providerRevision) return;
+      providerSchema = null;
+      providerValues = {};
+      providerError = 'opções do provedor indisponíveis';
+    }
+  }
+
+  function setProviderValue(name: string, value: string): void {
+    providerValues = { ...providerValues, [name]: value };
+  }
+
+  /** The typed parameters for the create call (spec 018). */
+  function providerParameters(): Record<string, string> {
+    const parameters: Record<string, string> = {};
+    for (const option of providerSchema?.options ?? []) {
+      const value = (providerValues[option.name] ?? '').trim();
+      if (value !== '') parameters[option.name] = value;
+    }
+    return parameters;
+  }
+
   async function loadProfile(): Promise<void> {
     if (!client.mountProfile) {
       profile = [];
@@ -720,6 +809,11 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let profile = $state<MountIntent[]>([]);
   let reconcileOutcomes = $state<ReconcileOutcome[]>([]);
   let profileError = $state<string | null>(null);
+  let providerSchema = $state<ProviderSchema | null>(null);
+  let providerValues = $state<Record<string, string>>({});
+  let providerError = $state<string | null>(null);
+  let providerNotice = $state<string | null>(null);
+  let providerRevision = 0;
 
   function stopDrain(): void {
     if (drainTimer !== null) {
@@ -1041,6 +1135,21 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       return profileError;
     },
     reconcileMounts,
+    get providerSchema() {
+      return providerSchema;
+    },
+    get providerValues() {
+      return providerValues;
+    },
+    get providerError() {
+      return providerError;
+    },
+    get providerNotice() {
+      return providerNotice;
+    },
+    loadProviderSchema,
+    setProviderValue,
+    providerParameters,
     get wizardPhase() {
       return wizardPhase;
     },

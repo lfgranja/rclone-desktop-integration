@@ -264,3 +264,70 @@ export async function oauthWizardCancel(): Promise<{ ok: boolean; code: string }
 export async function openOAuthUrl(url: string): Promise<{ ok: boolean; code: string }> {
   return validateSetupAction(await invoke<unknown>('open_oauth_url', { url }));
 }
+
+/** One option a provider announces (spec 018). */
+export interface ProviderOption {
+  name: string;
+  kind: 'bool' | 'int' | 'string' | 'enum' | 'unknown';
+  required: boolean;
+  advanced: boolean;
+  sensitive: boolean;
+  default: string;
+  help: string;
+  examples: string[];
+}
+
+/** The options one provider announces (spec 018). */
+export interface ProviderSchema {
+  name: string;
+  prefix: string;
+  options: ProviderOption[];
+}
+
+const PROVIDER_OPTION_KINDS = new Set(['bool', 'int', 'string', 'enum', 'unknown']);
+
+function validateProviderOption(value: unknown): ProviderOption {
+  if (typeof value !== 'object' || value === null) {
+    throw new Error('invalid provider options payload');
+  }
+  const record = value as Record<string, unknown>;
+  if (typeof record.name !== 'string' || !PROVIDER_OPTION_KINDS.has(String(record.kind))) {
+    throw new Error('invalid provider options payload');
+  }
+  if (
+    typeof record.required !== 'boolean' ||
+    typeof record.advanced !== 'boolean' ||
+    typeof record.sensitive !== 'boolean'
+  ) {
+    throw new Error('invalid provider options payload');
+  }
+  if (typeof record.default !== 'string' || typeof record.help !== 'string') {
+    throw new Error('invalid provider options payload');
+  }
+  if (!Array.isArray(record.examples) || record.examples.some((e) => typeof e !== 'string')) {
+    throw new Error('invalid provider options payload');
+  }
+  return {
+    name: record.name,
+    kind: record.kind as ProviderOption['kind'],
+    required: record.required,
+    advanced: record.advanced,
+    sensitive: record.sensitive,
+    default: record.default,
+    help: record.help,
+    examples: record.examples,
+  };
+}
+
+/** Reads the options one provider announces (spec 018). */
+export async function queryProviderOptions(provider: string): Promise<ProviderSchema> {
+  const result: unknown = await invoke('query_provider_options', { provider });
+  if (typeof result !== 'object' || result === null) {
+    throw new Error('invalid provider options payload');
+  }
+  const record = result as Record<string, unknown>;
+  if (typeof record.name !== 'string' || typeof record.prefix !== 'string' || !Array.isArray(record.options)) {
+    throw new Error('invalid provider options payload');
+  }
+  return { name: record.name, prefix: record.prefix, options: record.options.map(validateProviderOption) };
+}

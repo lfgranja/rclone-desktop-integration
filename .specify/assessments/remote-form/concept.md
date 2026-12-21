@@ -1,40 +1,32 @@
-# Concept: formulário dinâmico de remoto
+# Concept: remote-form
 
 - **Slug**: remote-form
-- **Created**: 2026-12-20
-- **Recommended option**: C
+- **Created**: 2026-12-21
+- **Recommended option**: A
 
 ## Options
 
-### Option A — Substituir o editor por formulário dinâmico
-Provider dropdown → campos tipados → avançados, com "parâmetros brutos" como escape.
-- Prós: ganho máximo. Contras: edição hoje não tem read-back seguro (defer); risco de perder o fallback.
+### Option A - Formulário tipado por provedor no create (recomendada)
+Ao escolher o provider, buscar `config/providers` e renderizar as opções: bool → select sim/não, enum por `Examples` → select, segredo → input mascarado, número → input numérico, obrigatório marcado, avançadas sob demanda, resto → texto identificado. O payload continua `Record<string,string>` para `config/create`.
+- Prós: usa o schema existente, não muda a API, cobre o setup inteiro, reaproveita o padrão tipado do 014.
+- Contras: provedores com muitas opções exigem "avançadas" e busca; o schema é estático (sem condicionais).
 
-### Option B — Dois modos (bruto padrão + aba "Assistido")
-- Prós: baixo risco. Contras: duplica estado e não resolve a dor sozinho.
+### Option B - Manter o texto livre + sugestões
+Autocompletar os nomes das opções, mantendo o parse `chave=valor`.
+- Prós: menor. Contras: não resolve tipagem, obrigatórios nem segredo mascarado; é só um paliativo.
 
-### Option C — Formulário só no criar; editar continua bruto (recomendada)
-Criação guiada pelo schema (provider da lista normalizado, campos por `Type`, avançados colapsados, `Sensitive`/`IsPassword` mascarados e nunca preenchidos, validação no cliente), editor bruto mantido para edição/fallback, OAuth pelo wizard atual.
-- Prós: evita o problema de segredo armazenado, cobre a primeira conta, mantém o fallback.
-- Contras: edição segue crua.
-
-### Option D — Wizard dirigido por perguntas
-`config/create` nonInteractive com `continue/state/result` genéricos.
-- Prós: OAuth arbitrário. Contras: custo alto (generalizar `wizard_answer` e o loop).
-
-### Option E — Stepper provider-first (A+D em fases)
-Melhor cobertura; defer até sondar o fork.
+### Option C - Do nothing
+- Prós: zero risco. Contras: a dor #10 segue.
 
 ## Recommendation
 
-**C agora**, **E em fases** depois (D como fatia própria). A é killar o fallback; B não paga o custo.
+**A**, com o mesmo recorte do 014: só o que o daemon anuncia, degradação honesta e nenhum campo inventado.
 
 ## Out of Scope (for the recommended option)
 
-Edição com read-back, wizard OAuth generalizado, cache persistente do schema, Windows/macOS.
+Edição de remote existente (o update hoje é texto livre e fica como está), validação de valor além do tipo, condicionais do schema.
 
 ## Assumptions to Validate
 
-- O fork expõe `config/providers`.
-- O create comum não é usado para OAuth.
-- O formulário comporta 52 campos do drive com colapso.
+- O OAuth wizard continua funcionando com o formulário tipado (campos obrigatórios do provedor antes do wizard).
+- O payload tipado não quebra `config/create`.

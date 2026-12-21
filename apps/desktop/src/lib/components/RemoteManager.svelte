@@ -32,6 +32,8 @@
   let name = $state('');
   let provider = $state('');
   let parametersText = $state('');
+  let showAdvancedOptions = $state(false);
+  let optionSearch = $state('');
   let parametersError = $state<string | null>(null);
   let editing = $state<string | null>(null);
   let editText = $state('');
@@ -117,7 +119,10 @@
   }
 
   async function submit(): Promise<void> {
-    const parameters = parseParameters(parametersText);
+    const parameters =
+      store.providerSchema !== null
+        ? store.providerParameters()
+        : parseParameters(parametersText);
     if (parameters === null) {
       parametersError = 'Cada linha precisa estar no formato chave=valor.';
       return;
@@ -128,6 +133,7 @@
       name = '';
       provider = '';
       parametersText = '';
+      void store.loadProviderSchema('');
     }
   }
 
@@ -168,7 +174,10 @@
   });
 
   async function startWizard(): Promise<void> {
-    const parameters = parseParameters(parametersText);
+    const parameters =
+      store.providerSchema !== null
+        ? store.providerParameters()
+        : parseParameters(parametersText);
     if (parameters === null) {
       parametersError = 'Cada linha precisa estar no formato chave=valor.';
       return;
@@ -263,6 +272,12 @@
           data-testid="remote-provider"
           type="text"
           bind:value={provider}
+          onchange={() => {
+            optionSearch = '';
+            // Deferred so a click already in flight is not lost when the
+            // options block re-renders under the pointer.
+            setTimeout(() => void store.loadProviderSchema(provider), 0);
+          }}
           placeholder="local, s3, drive…"
           autocomplete="off"
           spellcheck="false"
@@ -270,6 +285,7 @@
         />
       </div>
 
+      {#if store.providerSchema === null}
       <div class="flex min-w-0 flex-col gap-1 col-span-full">
         <label class="text-text-secondary text-[length:var(--ds-text-micro)] font-semibold tracking-[0.02em]" for="remote-params">Parâmetros</label>
         <textarea
@@ -286,6 +302,99 @@
           }}
         ></textarea>
       </div>
+      {:else}
+        <p class="col-span-full m-0 text-text-muted text-[length:var(--ds-text-small)]" data-testid="provider-options-note">
+          O formulário tipado abaixo substitui o texto livre.
+        </p>
+      {/if}
+
+      {#if store.providerSchema !== null}
+        <div class="col-span-full flex flex-col gap-2" data-testid="provider-options">
+          <input
+            class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+            data-testid="provider-options-search"
+            aria-label="Buscar opção do provedor"
+            placeholder="buscar opção"
+            bind:value={optionSearch}
+          />
+          {#if store.providerNotice !== null}
+            <p class="m-0 [color:var(--ds-color-warning)] text-[length:var(--ds-text-small)]" data-testid="provider-options-notice">
+              {store.providerNotice}
+            </p>
+          {/if}
+          {#each store.providerSchema.options.filter((option) => option.name.toLowerCase().includes(optionSearch.trim().toLowerCase())) as option (option.name)}
+            {#if !option.advanced || showAdvancedOptions}
+              <label class="flex min-w-0 items-center gap-2 text-[length:var(--ds-text-small)]">
+                <span class="ds-mono min-w-[16ch] truncate" title={option.help}>
+                  {option.name}{option.required ? ' *' : ''}
+                </span>
+                {#if option.sensitive}
+                  <input
+                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]"
+                    type="password"
+                    data-testid="provider-option-{option.name}"
+                    autocomplete="off"
+                    value={store.providerValues[option.name] ?? ''}
+                    oninput={(event) => store.setProviderValue(option.name, event.currentTarget.value)}
+                  />
+                {:else if option.kind === 'bool'}
+                  <select
+                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+                    data-testid="provider-option-{option.name}"
+                    value={store.providerValues[option.name] ?? ''}
+                    onchange={(event) => store.setProviderValue(option.name, event.currentTarget.value)}
+                  >
+                    <option value="">padrão ({option.default})</option>
+                    <option value="true">sim</option>
+                    <option value="false">não</option>
+                  </select>
+                {:else if option.kind === 'enum'}
+                  <select
+                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+                    data-testid="provider-option-{option.name}"
+                    value={store.providerValues[option.name] ?? ''}
+                    onchange={(event) => store.setProviderValue(option.name, event.currentTarget.value)}
+                  >
+                    <option value="">padrão ({option.default})</option>
+                    {#each option.examples as example (example)}
+                      <option value={example}>{example}</option>
+                    {/each}
+                  </select>
+                {:else if option.kind === 'unknown'}
+                  <input
+                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]"
+                    data-testid="provider-option-{option.name}"
+                    placeholder={option.default}
+                    value={store.providerValues[option.name] ?? ''}
+                    oninput={(event) => store.setProviderValue(option.name, event.currentTarget.value)}
+                  />
+                  <span class="text-text-muted text-[length:var(--ds-text-micro)]">
+                    tipo não suportado (texto)
+                  </span>
+                {:else}
+                  <input
+                    class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-font-mono)] text-[length:var(--ds-text-code)]"
+                    type={option.sensitive ? 'password' : option.kind === 'int' ? 'number' : 'text'}
+                    data-testid="provider-option-{option.name}"
+                    placeholder={option.default}
+                    autocomplete="off"
+                    value={store.providerValues[option.name] ?? ''}
+                    oninput={(event) => store.setProviderValue(option.name, event.currentTarget.value)}
+                  />
+                {/if}
+              </label>
+            {/if}
+          {/each}
+          <label class="flex items-center gap-2 text-[length:var(--ds-text-small)]">
+            <input type="checkbox" bind:checked={showAdvancedOptions} data-testid="provider-options-advanced" />
+            mostrar opções avançadas
+          </label>
+        </div>
+      {:else if store.providerError !== null}
+        <p class="col-span-full m-0 [color:var(--ds-color-warning)] text-[length:var(--ds-text-small)]" data-testid="provider-options-error" role="alert">
+          {store.providerError}
+        </p>
+      {/if}
 
       {#if oauthPrecondition !== null}
         <div

@@ -12,6 +12,7 @@ pub mod mount_options;
 pub mod mount_profile;
 pub mod overlay_decision;
 pub mod path_classifier;
+pub mod remote_form;
 pub mod remote_lifecycle;
 pub mod remote_service;
 pub mod status_service;
@@ -24,6 +25,7 @@ pub use mount_options::set_option;
 pub use mount_profile::plan_reconcile;
 pub use overlay_decision::OverlayDecisionService;
 pub use path_classifier::{MountScope, PathClassifier};
+pub use remote_form::parameter_map;
 pub use remote_lifecycle::{
     project_lifecycle, project_remote_lifecycles, RemoteLifecycle, RemoteLifecycleEntry,
 };

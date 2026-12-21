@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Formulário dinâmico de remote</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 33px; margin: 8px 0 2px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 10px; margin-top: 8px; }
+  .node { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; flex: 1; }
+  .node h2 { font-size: 12px; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .node p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .node code { color: var(--text); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; }
+  .arrow { align-self: center; color: var(--orange); font-size: 18px; font-weight: 700; }
+  .row { display: flex; gap: 18px; margin-top: 8px; align-items: flex-start; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); }
+  td b { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .t-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .t-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .t-brand { background: rgba(0,119,182,.18); color: var(--accent); }
+  .shot { width: 460px; flex: none; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .cap { color: var(--muted); font-size: 10.5px; margin: 6px 4px 2px; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .foot { margin-top: 8px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 8px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · remote-form · 2026-12-21</span>
+</header>
+
+<h1>O formulário sabe o que o provedor aceita</h1>
+<p class="sub">Spec 018 · <b>config/providers como fonte</b> · obrigatórios visíveis · segredo mascarado · degradação honesta</p>
+
+<div class="flow">
+  <div class="node">
+    <h2>Daemon</h2>
+    <p><code>config/providers</code>: por provedor, opções com <code>Name</code>, tipo, obrigatório, sensível, default, ajuda e exemplos</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Domínio puro</h2>
+    <p><code>ProviderSchema</code>/<code>ProviderOption</code>: tipo mapeado (bool, int, string, enum por exemplos, desconhecido)</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Ponte Tauri</h2>
+    <p><code>query_provider_options</code>: só o anunciado cruza o IPC, sem segredo</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Formulário</h2>
+    <p>campos por provedor · obrigatórios marcados · avançadas recolhidas · busca</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Create</h2>
+    <p><code>config/create</code> com o mapa de parâmetros de sempre</p>
+  </div>
+</div>
+
+<div class="row">
+  <table>
+    <tr><th>Situação</th><th>O formulário mostra</th><th>Nunca</th></tr>
+    <tr><td><b>opção comum</b></td><td>campo do tipo anunciado</td><td>campo inventado</td></tr>
+    <tr><td><b>enum</b></td><td>select com os exemplos + ajuda</td><td>valor por ordem do array</td></tr>
+    <tr><td><b>sensível</b></td><td>input mascarado</td><td>segredo em claro no DTO/log</td></tr>
+    <tr><td><b>obrigatório</b></td><td>marcado com <code>*</code></td><td>escondido em silêncio</td></tr>
+    <tr><td><b>avançada</b></td><td>recolhida até pedir</td><td>poluir o formulário</td></tr>
+    <tr><td><b>tipo desconhecido</b></td><td>texto identificado com aviso</td><td>select vazio</td></tr>
+    <tr><td><b>schema indisponível</b></td><td>texto livre atual + mensagem fixa</td><td>erro cru</td></tr>
+  </table>
+  <figure class="shot">
+    <img src="assets/01-provider-form.png" alt="Recorte da janela real do app em desenvolvimento sob Xvfb: painel de remotes com o formulário de criação (nome, provedor e parâmetros) e o painel de transferências ao lado">
+    <figcaption class="cap">app real sob Xvfb · fork pinado · formulário de remote (spec 018)</figcaption>
+  </figure>
+</div>
+
+<div class="foot">
+  <b>Evidência:</b> schema real capturado do fork (69 provedores; s3 com 78 opções) · mapeamento de tipos puro no domínio com proptest do payload · contrato HTTP de <code>config/providers</code> com path fixado ·
+  validador no frontend · formulário com testes de componente e e2e · gate completo no CI.
+</div>
+</body>
+</html>

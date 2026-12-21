@@ -1,8 +1,8 @@
 use rclone_domain::{
     CanonicalState, CopyOutcome, DiskState, MountIntent, MountOption, MountOptionType,
-    MountOptionsSchema, OverlaySupport, PathStatus, RemoteLifecycle, RemoteLifecycleEntry,
-    RemoteQuota, TransferHistory, TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState,
-    VfsCacheStats, VfsHealth, VfsQueueSnapshot,
+    MountOptionsSchema, OverlaySupport, PathStatus, ProviderOptionKind, ProviderSchema,
+    RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota, TransferHistory, TransferSnapshot,
+    TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth, VfsQueueSnapshot,
 };
 use rclone_infra::OverlayHostStatus;
 use serde::{Deserialize, Serialize};
@@ -602,4 +602,66 @@ impl From<&MountIntent> for MountIntentDto {
 pub struct ReconcileOutcomeDto {
     pub remote: String,
     pub outcome: String,
+}
+
+/// One provider option crossing the IPC boundary (spec 018).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderOptionDto {
+    pub name: String,
+    pub kind: String,
+    pub required: bool,
+    pub advanced: bool,
+    pub sensitive: bool,
+    pub default: String,
+    pub help: String,
+    pub examples: Vec<String>,
+}
+
+/// One provider schema crossing the IPC boundary (spec 018).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderSchemaDto {
+    pub name: String,
+    pub prefix: String,
+    pub options: Vec<ProviderOptionDto>,
+}
+
+impl From<&ProviderSchema> for ProviderSchemaDto {
+    fn from(schema: &ProviderSchema) -> Self {
+        Self {
+            name: schema.name().to_owned(),
+            prefix: schema.prefix().to_owned(),
+            options: schema
+                .options()
+                .iter()
+                .map(|option| ProviderOptionDto {
+                    name: option.name().to_owned(),
+                    kind: provider_kind_name(option.kind()).to_owned(),
+                    required: option.required(),
+                    advanced: option.advanced(),
+                    sensitive: option.sensitive(),
+                    // A secret default never crosses the IPC nor renders as a
+                    // visible placeholder.
+                    default: if option.sensitive() {
+                        String::new()
+                    } else {
+                        option.default_value().to_owned()
+                    },
+                    help: option.help().to_owned(),
+                    examples: option.examples().to_vec(),
+                })
+                .collect(),
+        }
+    }
+}
+
+fn provider_kind_name(kind: ProviderOptionKind) -> &'static str {
+    match kind {
+        ProviderOptionKind::Bool => "bool",
+        ProviderOptionKind::Int => "int",
+        ProviderOptionKind::String => "string",
+        ProviderOptionKind::Enum => "enum",
+        ProviderOptionKind::Unknown => "unknown",
+    }
 }
