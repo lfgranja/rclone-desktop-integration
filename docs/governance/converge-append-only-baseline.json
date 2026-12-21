@@ -64,6 +64,10 @@
     "specs/017-mount-persistence/converge.md": {
       "sha256": "adc682129d3694ea92c4d9d9da19c621e17f22f48bbe19ba88db62bc01f376c7",
       "bytes": 772
+    },
+    "specs/018-remote-form/converge.md": {
+      "sha256": "0b2b0c4bcb8234f335217fa016801fe23a8eec0cfd93feb79c93c18c438f14f2",
+      "bytes": 1099
     }
   },
   "schema_version": "087.1.0"

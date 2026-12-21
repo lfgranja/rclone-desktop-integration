@@ -1,42 +1,41 @@
 # Problem Definition: formulário dinâmico de remoto
 
 - **Slug**: remote-form
-- **Created**: 2026-12-20
+- **Created**: 2026-12-21
 - **Inputs used**: intake.md · research.md
 
 ## Problem Statement
 
-Criar um remote hoje significa decorar nomes de parâmetros e digitá-los como `chave=valor` num textarea, sem tipos, defaults ou ajuda - e um typo só aparece como erro críptico do backend (ou pior, vira um remote meio-configurado).
+Criar um remote pela UI exige digitar parâmetros em texto livre, sem saber quais existem, quais são obrigatórios, quais são segredo nem quais valores são aceitos - e um erro de digitação só aparece quando o daemon recusa.
 
 ## Affected Users & Stakeholders
 
-- Quem adiciona a primeira conta ou troca de provedor.
-- Suporte: erros de parâmetro sem contexto.
+- Quem configura um remote pela primeira vez (a maioria dos usuários).
+- Suporte: erros de configuração digitados à mão.
 
 ## Goals
 
-- G1: no criar, escolher o provider de uma lista e preencher campos tipados com defaults/ajuda/exemplos do próprio rclone.
-- G2: nunca exibir nem pré-preencher segredo (`Sensitive` ou `IsPassword`).
-- G3: manter o editor bruto como fallback rotulado.
-- G4: não quebrar o wizard OAuth existente.
+- G1: campos certos por provedor, tipados a partir do que o daemon anuncia.
+- G2: obrigatórios visíveis; segredos mascarados; exemplos como escolha quando anunciados.
+- G3: o que o schema não tipa vira texto identificado, nunca campo inventado.
+- G4: o payload final continua sendo o mapa de parâmetros que `config/create` já recebe.
 
 ## Non-Goals
 
-- Editar valores existentes com read-back (defer).
-- Generalizar o wizard OAuth para perguntas arbitrárias (fatia própria).
-- Substituir o editor bruto.
+- Mudar a API de criação no daemon.
+- Editar remotes existentes (o recorte do create entra no shape como alternativa).
+- Validação de valor além do que o schema anuncia (o daemon valida ao criar).
 
 ## Success Metrics
 
-- Um remote criado pelo formulário tem os mesmos parâmetros que o texto livre equivalente.
-- Campos sensíveis aparecem mascarados e nunca são preenchidos.
-- O OAuth segue funcionando pelo wizard.
-- Fallback rotulado quando o schema falha.
+- Com o schema disponível, cada opção aparece uma vez, com tipo e obrigatoriedade reais.
+- Segredo nunca é ecoado em claro no formulário.
+- Schema indisponível → cai no texto livre atual, sem erro cru.
 
 ## Cost of Inaction
 
-Setup de remotes continua sendo a maior fonte de erro de uso.
+O setup de remotes continua sendo a parte mais frágil da UI (dor #10, concorrente #17 alto).
 
 ## Open Questions
 
-- O cache do schema é por sessão apenas?
+Nenhuma aberta: o recorte criar-vs-editar é decidido no shape.

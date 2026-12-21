@@ -14,7 +14,7 @@ use rclone_domain::{
 };
 use tauri::State;
 
-use crate::dto::{MountOptionsSchemaDto, MountSelectionDto, RemoteLifecycleDto};
+use crate::dto::{MountOptionsSchemaDto, MountSelectionDto, ProviderSchemaDto, RemoteLifecycleDto};
 use crate::state::AppState;
 
 /// The pinned `RcClient` port exposes remote names but not their provider.
@@ -464,6 +464,27 @@ pub async fn mount_remote_with_options_impl(
         .mount_remote_with_options(name, &mount_point, &draft)
         .await
         .map_err(|_| "unable to mount rclone remote".to_owned())
+}
+
+/// IPC command: the options one provider announces (spec 018).
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message when the daemon cannot be read.
+#[tauri::command]
+pub async fn query_provider_options(
+    state: State<'_, AppState>,
+    provider: String,
+) -> Result<ProviderSchemaDto, String> {
+    let provider = provider.trim();
+    if provider.is_empty() {
+        return Err("provider is required".to_owned());
+    }
+    let schema = state
+        .config_providers(provider)
+        .await
+        .map_err(|_| "provider options unavailable".to_owned())?;
+    Ok(ProviderSchemaDto::from(&schema))
 }
 
 /// Whether the system's fuse.conf enables `user_allow_other`.

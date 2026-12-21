@@ -15,6 +15,8 @@ interface RemotesPanelMock {
   setUpdateFailure(message: string | null): void;
   setConnectFailure(message: string | null): void;
   setMountOptions(schema: unknown): void;
+  setProviderSchema(schema: unknown): void;
+  lastCreated(): { name: string; provider: string; parameters: Record<string, string> } | null;
   lastSelections(): { block: 'vfs' | 'mount'; field: string; value: string }[];
   setUnmountQueue(entries: unknown): void;
   expiryCalls(): number[];
@@ -425,5 +427,36 @@ test.describe('remotes panel (mock client)', () => {
 
     await expect(page.getByTestId('mount-profile-item')).toContainText('alpha');
     await expect(page.getByTestId('mount-reconcile-outcome')).toContainText('alpha: mounted');
+  });
+
+  test('renders the provider options and sends the typed parameters', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, []);
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setProviderSchema({
+        name: 's3',
+        prefix: 's3',
+        options: [
+          { name: 'provider', kind: 'enum', required: false, advanced: false, sensitive: false, default: '', help: '', examples: ['AWS', 'Minio'] },
+          { name: 'access_key_id', kind: 'string', required: true, advanced: false, sensitive: false, default: '', help: '', examples: [] },
+        ],
+      });
+    });
+
+    await page.getByTestId('remote-provider').fill('s3');
+    await page.getByTestId('remote-provider').dispatchEvent('change');
+    await expect(page.getByTestId('provider-option-provider')).toBeVisible();
+    await page.getByTestId('provider-option-provider').selectOption('AWS');
+
+    await page.getByTestId('remote-name').fill('typed');
+    await page.getByTestId('provider-option-access_key_id').fill('KEY');
+    await page.getByTestId('remote-create-submit').click();
+    await expect(page.getByTestId('remotes-panel')).toContainText('typed');
+    const created = await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      return panel?.lastCreated() ?? null;
+    });
+    expect(created?.parameters).toEqual({ provider: 'AWS', access_key_id: 'KEY' });
   });
 });
