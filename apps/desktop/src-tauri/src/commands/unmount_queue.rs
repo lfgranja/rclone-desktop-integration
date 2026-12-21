@@ -36,14 +36,9 @@ pub async fn query_unmount_queue_impl(
         .map_err(|_| UNAVAILABLE.to_owned())?;
     let vfs = state.vfs_list().await.map_err(|_| UNAVAILABLE.to_owned())?;
     let plan = rclone_domain::plan_mounts(&mounts, &vfs);
-    let target = match name {
-        Some(name) => Some(
-            state
-                .mount_point(name)
-                .ok_or_else(|| "mount root is not configured".to_owned())?
-                .to_string_lossy()
-                .into_owned(),
-        ),
+    let prefix = match name {
+        Some(name) if !name.trim().is_empty() => Some(format!("{}:", name.trim())),
+        Some(_) => return Err("remote name is required".to_owned()),
         None => None,
     };
     let mut out = Vec::new();
@@ -51,8 +46,8 @@ pub async fn query_unmount_queue_impl(
         if entry.ambiguous() {
             continue;
         }
-        if let Some(target) = &target {
-            if entry.mount_point() != target {
+        if let Some(prefix) = &prefix {
+            if !entry.fs().starts_with(prefix.as_str()) {
                 continue;
             }
         }
