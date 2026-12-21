@@ -11,12 +11,13 @@ pub mod ports;
 pub mod service;
 
 pub use error::{
-    AuthError, DaemonError, OAuthError, OverlayActionError, OverlayError, ProvisionError,
-    StatusError, StoreError,
+    AuthError, DaemonError, MountOptionError, OAuthError, OverlayActionError, OverlayError,
+    ProvisionError, StatusError, StoreError,
 };
 pub use model::{
     verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CopyOutcome,
-    CredentialRef, DiskState, DiskUsage, ManagedPath, MenuActionItem, MenuVerb, MountEntry,
+    CredentialRef, DiskState, DiskUsage, ManagedPath, MenuActionItem, MenuVerb, MountBlock,
+    MountEntry, MountGuards, MountOption, MountOptionType, MountOptionsDraft, MountOptionsSchema,
     OverlayCapabilities, OverlayDecision, OverlaySupport, PathCandidate, PathStatus, Preference,
     RcConfig, RemoteConfig, RemoteQuota, TransferSnapshot, TransferView, VfsCacheMode,
     VfsCacheState, VfsCacheStats, VfsHealth, WizardStatus,
@@ -26,6 +27,7 @@ pub use ports::{
     OverlayAdapter, RcClient, StateStore, StatusSource,
 };
 pub use service::{
-    assemble, plan_mounts, project_lifecycle, project_remote_lifecycles, OverlayDecisionService,
-    PathClassifier, RemoteLifecycle, RemoteLifecycleEntry, RemoteService, VfsPlanEntry,
+    assemble, plan_mounts, project_lifecycle, project_remote_lifecycles, set_option,
+    OverlayDecisionService, PathClassifier, RemoteLifecycle, RemoteLifecycleEntry, RemoteService,
+    VfsPlanEntry,
 };

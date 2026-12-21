@@ -8,6 +8,7 @@
 
 pub mod batch_coalescer;
 pub mod degradation;
+pub mod mount_options;
 pub mod overlay_decision;
 pub mod path_classifier;
 pub mod remote_lifecycle;
@@ -17,6 +18,7 @@ pub mod vfs_health;
 
 pub use batch_coalescer::{BatchCoalescer, BatchPlan};
 pub use degradation::{RetryPolicy, RetryState};
+pub use mount_options::set_option;
 pub use overlay_decision::OverlayDecisionService;
 pub use path_classifier::{MountScope, PathClassifier};
 pub use remote_lifecycle::{

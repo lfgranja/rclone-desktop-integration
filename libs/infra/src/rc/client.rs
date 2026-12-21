@@ -10,8 +10,9 @@ use std::future::Future;
 use std::sync::RwLock;
 
 use rclone_domain::{
-    CopyOutcome, DiskUsage, ManagedPath, MountEntry, PathStatus, RcClient, RcConfig, RemoteConfig,
-    RemoteQuota, StatusError, TransferSnapshot, VfsCacheStats,
+    CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema,
+    PathStatus, RcClient, RcConfig, RemoteConfig, RemoteQuota, StatusError, TransferSnapshot,
+    VfsCacheStats,
 };
 
 /// Deterministic RC client holding its configuration and answers in memory.
@@ -439,5 +440,29 @@ impl RcClient for InMemoryRcClient {
     async fn disk_usage(&self, _path: &str) -> Result<DiskUsage, StatusError> {
         std::future::ready(()).await;
         Err(StatusError::Unavailable)
+    }
+
+    /// The in-memory client announces no mount options.
+    async fn mount_options_schema(&self) -> Result<MountOptionsSchema, StatusError> {
+        std::future::ready(()).await;
+        Ok(MountOptionsSchema::default())
+    }
+
+    /// Records the mount exactly like `mount_remote`: options do not change
+    /// the in-memory bookkeeping.
+    async fn mount_remote_with_options(
+        &self,
+        name: &str,
+        mount_point: &str,
+        _options: &MountOptionsDraft,
+    ) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        self.mounts
+            .write()
+            .map(|mut mounts| {
+                mounts.retain(|mount| mount.mount_point() != mount_point);
+                mounts.push(MountEntry::new(format!("{name}:"), mount_point));
+            })
+            .map_err(|_| StatusError::Unavailable)
     }
 }

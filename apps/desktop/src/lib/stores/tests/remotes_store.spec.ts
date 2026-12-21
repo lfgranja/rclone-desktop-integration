@@ -71,6 +71,8 @@ describe('remotes store', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => "/mnt/rclone/mock",
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -155,6 +157,8 @@ describe('remotes store', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => "/mnt/rclone/mock",
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -182,6 +186,8 @@ describe('remotes store', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => "/mnt/rclone/mock",
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -280,6 +286,8 @@ describe('remotes store', () => {
       create,
       update: async () => {},
       connect: async () => {},
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => "/mnt/rclone/mock",
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -340,6 +348,8 @@ describe('remotes store', () => {
       create: async () => {},
       update,
       connect: async () => {},
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => "/mnt/rclone/mock",
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -377,6 +387,8 @@ describe('remotes store auto refresh', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => "/mnt/rclone/mock",
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -420,6 +432,8 @@ describe('remotes store auto refresh', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => "/mnt/rclone/mock",
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -535,6 +549,8 @@ describe('remotes store auto refresh', () => {
       create: async () => {},
       update: async () => {},
       connect,
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect,
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -558,6 +574,8 @@ describe('remotes store auto refresh', () => {
       create: async () => {},
       update: async () => {},
       connect,
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => "/mnt/rclone/mock",
       wizardStart: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
       wizardStatus: async () => ({ status: 'idle' as const, authUrl: null, code: 'ok' }),
@@ -641,6 +659,8 @@ describe('remotes store OAuth wizard (spec 010 tranche 2)', () => {
       create: async () => {},
       update: async () => {},
       connect: async () => {},
+      connectWithOptions: async () => {},
+      mountOptions: async () => ({ vfs: [], mount: [] }),
       disconnect: async () => '/mnt/rclone/mock',
       wizardStart: async () => ({
         status: 'running' as const,
@@ -659,5 +679,32 @@ describe('remotes store OAuth wizard (spec 010 tranche 2)', () => {
     expect(store.wizardPhase).toBe('failed');
     expect(store.wizardError).toBe('open_failed');
     expect(store.wizardAuthUrl).toBe('http://127.0.0.1:53682/auth?state=keep');
+  });
+
+  it('serves the mount option schema and forwards selections on connect', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'alpha', lifecycle: 'Disconnected' }]);
+    const schema = {
+      vfs: [
+        {
+          name: 'vfs-cache-mode',
+          fieldName: 'CacheMode',
+          kind: 'int' as const,
+          default: '0',
+          help: 'Cache mode',
+          advanced: false,
+          examples: [],
+        },
+      ],
+      mount: [],
+    };
+    client.setMountOptions(schema);
+    const store = createRemotesStore(client);
+
+    await expect(store.mountOptions()).resolves.toEqual(schema);
+    const selections = [{ block: 'vfs' as const, field: 'CacheMode', value: '2' }];
+    await expect(store.connectWithOptions('alpha', selections)).resolves.toBe(true);
+    expect(client.lastSelections()).toEqual(selections);
+    expect(store.remotes[0]?.lifecycle).toBe('Connected');
   });
 });

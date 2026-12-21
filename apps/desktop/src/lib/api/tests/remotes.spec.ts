@@ -4,12 +4,14 @@ const invoke = vi.hoisted(() => vi.fn());
 vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 
 import {
+  connectRemoteWithOptions,
   disconnectRemote,
   listRemotes,
   oauthWizardCancel,
   oauthWizardStart,
   oauthWizardStatus,
   openOAuthUrl,
+  queryMountOptions,
   remoteLifecycle,
   remoteLifecycles,
   removeRemote,
@@ -155,6 +157,61 @@ describe('oauth wizard cancel/open api (A1)', () => {
     await expect(openOAuthUrl('http://8.8.8.8/x')).resolves.toEqual({
       ok: false,
       code: 'invalid_url',
+    });
+  });
+});
+
+describe('mount options api (spec 014)', () => {
+  const SCHEMA = {
+    vfs: [
+      {
+        name: 'vfs-cache-mode',
+        fieldName: 'CacheMode',
+        kind: 'int',
+        default: '0',
+        help: 'Cache mode',
+        advanced: false,
+        examples: ['off', 'writes'],
+      },
+    ],
+    mount: [
+      {
+        name: 'read-only',
+        fieldName: 'ReadOnly',
+        kind: 'bool',
+        default: 'false',
+        help: 'Mount read only',
+        advanced: false,
+        examples: [],
+      },
+    ],
+  };
+
+  it('validates the schema payload', async () => {
+    invoke.mockResolvedValueOnce(SCHEMA);
+    await expect(queryMountOptions()).resolves.toEqual(SCHEMA);
+    expect(invoke).toHaveBeenCalledWith('query_mount_options');
+  });
+
+  it('rejects malformed entries', async () => {
+    invoke.mockResolvedValueOnce({ vfs: [{ name: 'x' }], mount: [] });
+    await expect(queryMountOptions()).rejects.toThrow('invalid mount options payload');
+    invoke.mockResolvedValueOnce({
+      vfs: [],
+      mount: [{ ...SCHEMA.mount[0], kind: 'weird' }],
+    });
+    await expect(queryMountOptions()).rejects.toThrow('invalid mount options payload');
+    invoke.mockResolvedValueOnce({ vfs: 'no' });
+    await expect(queryMountOptions()).rejects.toThrow('invalid mount options payload');
+  });
+
+  it('invokes mount_remote_with_options with the selections', async () => {
+    invoke.mockResolvedValueOnce(null);
+    const selections = [{ block: 'vfs' as const, field: 'CacheMode', value: '2' }];
+    await expect(connectRemoteWithOptions('gdrive', selections)).resolves.toBeUndefined();
+    expect(invoke).toHaveBeenCalledWith('mount_remote_with_options', {
+      name: 'gdrive',
+      selections,
     });
   });
 });
