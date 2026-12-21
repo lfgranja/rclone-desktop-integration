@@ -1,3 +1,4 @@
+pub mod capabilities;
 pub mod mount_profile;
 pub mod oauth;
 pub mod overlay;

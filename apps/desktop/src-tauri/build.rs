@@ -38,6 +38,8 @@ fn main() {
             "mount_profile_get",
             "mount_intent_set",
             "mount_reconcile",
+            "query_capabilities",
+            "query_remote_features",
             "setup_diagnostics",
             "setup_generate_credential",
             "setup_provision_binary",

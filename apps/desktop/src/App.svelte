@@ -30,6 +30,8 @@
     updateRemote,
   } from './lib/api/remotes';
   import { bringUploadExpiryForward, queryUnmountQueue } from './lib/api/unmount_queue';
+  import { queryCapabilities } from './lib/api/capabilities';
+  import { createCapabilitiesStore, MockCapabilitiesClient } from './lib/stores/capabilities.svelte';
   import {
     mountIntentSet,
     mountProfileGet,
@@ -235,6 +237,12 @@
     replacePathsInLocation(normalized);
   }
 
+  const mockCapabilitiesClient = new MockCapabilitiesClient();
+  const capabilitiesClient = isMock
+    ? mockCapabilitiesClient
+    : { capabilities: queryCapabilities };
+  const capabilitiesStore = createCapabilitiesStore(capabilitiesClient);
+
   const mockRemotesClient = new MockRemotesClient();
   const remotesClient: RemotesClient = isMock
     ? mockRemotesClient
@@ -319,7 +327,7 @@
         resetStats: resetTransferStats,
         unmountAll: unmountAllRemotes,
       };
-  const transfersStore = createTransfersStore(transfersClient);
+  const transfersStore = createTransfersStore(transfersClient, capabilitiesStore.supports);
 
   const mockVfsHealthClient = new MockVfsHealthClient();
   const vfsHealthClient: VfsHealthClient = isMock
@@ -539,8 +547,17 @@
   // claims it once per session, so a second call cannot remount what the
   // user unmounted during the session.
   onMount(() => {
-    if (isMock) return;
-    void remotesStore.reconcileMounts();
+    void (async () => {
+      await capabilitiesStore.load();
+      if (isMock) return;
+      // A daemon that cannot list mounts is not reconciled: no hidden call.
+      if (
+        capabilitiesStore.supports('mount/listmounts') &&
+        capabilitiesStore.supports('mount/mount')
+      ) {
+        void remotesStore.reconcileMounts();
+      }
+    })();
   });
 
   // The daemon close question is a window-level event (spec 011 FR-006):
@@ -651,8 +668,8 @@
   </main>
 
   <aside class="aside" aria-label="Configuração e contexto">
-    <RemoteManager store={remotesStore} />
-    <TransfersPanel store={transfersStore} />
+    <RemoteManager store={remotesStore} supports={capabilitiesStore.supports} />
+    <TransfersPanel store={transfersStore} supports={capabilitiesStore.supports} />
     <VfsHealthPanel store={vfsHealthStore} />
     <OverlayNotice store={overlayStore} />
     <OverlaySetup support={overlayStore} setup={overlaySetupStore} pythonSetup={overlayPythonSetupStore} />
