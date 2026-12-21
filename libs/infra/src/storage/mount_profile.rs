@@ -49,7 +49,8 @@ fn parse(text: &str) -> Result<MountProfile, StoreError> {
         let remote = entry
             .get("remote")
             .and_then(Value::as_str)
-            .ok_or_else(|| invalid("remote must be a string"))?;
+            .filter(|remote| !remote.is_empty())
+            .ok_or_else(|| invalid("remote must be a non-empty string"))?;
         let desired = entry
             .get("desired")
             .and_then(Value::as_bool)

@@ -6,7 +6,7 @@
 use tauri::State;
 
 use crate::{
-    commands::status::now_ms,
+    commands::{remotes::validate_remote_name, status::now_ms},
     dto::{MountIntentDto, ReconcileOutcomeDto},
     state::AppState,
 };
@@ -43,8 +43,9 @@ pub fn mount_intent_set(
     remote: String,
     desired: bool,
 ) -> Result<(), String> {
+    let remote = validate_remote_name(&remote)?;
     state
-        .set_mount_intent(remote.trim(), desired, now_ms())
+        .set_mount_intent(remote, desired, now_ms())
         .map_err(|_| PROFILE_UNAVAILABLE.to_owned())
 }
 
@@ -93,6 +94,15 @@ pub async fn mount_reconcile_impl(state: &AppState) -> Result<Vec<ReconcileOutco
         });
     }
     for remote in plan.to_mount() {
+        // The profile is a persisted input: re-validate before deriving a
+        // mount point from it (the same guard the IPC path uses).
+        if validate_remote_name(remote).is_err() {
+            outcomes.push(ReconcileOutcomeDto {
+                remote: remote.clone(),
+                outcome: "failed".to_owned(),
+            });
+            continue;
+        }
         let outcome = match state.mount_point(remote) {
             Some(point) => match state.mount_remote(remote, &point.to_string_lossy()).await {
                 Ok(()) => "mounted",

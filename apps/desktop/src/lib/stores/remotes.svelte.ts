@@ -627,6 +627,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     if (!client.mountIntentSet) return;
     try {
       await client.mountIntentSet(remote, desired);
+      profileError = null;
       await loadProfile();
     } catch (cause) {
       // The mount action already succeeded: report the profile failure
