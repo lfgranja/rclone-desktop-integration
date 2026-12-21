@@ -1074,7 +1074,7 @@ impl RcClient for HttpRcClient {
         let options = provider
             .get("Options")
             .and_then(Value::as_array)
-            .map(|options| {
+            .map_or_else(Vec::new, |options| {
                 options
                     .iter()
                     .filter_map(|option| {
@@ -1082,7 +1082,7 @@ impl RcClient for HttpRcClient {
                         let examples: Vec<String> = option
                             .get("Examples")
                             .and_then(Value::as_array)
-                            .map(|examples| {
+                            .map_or_else(Vec::new, |examples| {
                                 examples
                                     .iter()
                                     .filter_map(|example| {
@@ -1092,8 +1092,7 @@ impl RcClient for HttpRcClient {
                                             .map(str::to_owned)
                                     })
                                     .collect()
-                            })
-                            .unwrap_or_default();
+                            });
                         let kind = ProviderOptionKind::from_rc(
                             option.get("Type").and_then(Value::as_str).unwrap_or(""),
                             !examples.is_empty(),
@@ -1125,8 +1124,7 @@ impl RcClient for HttpRcClient {
                         )
                     })
                     .collect()
-            })
-            .unwrap_or_default();
+            });
         Ok(ProviderSchema::new(name, prefix, options))
     }
 
