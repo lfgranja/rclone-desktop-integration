@@ -14,9 +14,7 @@ use rclone_domain::{
 };
 use tauri::State;
 
-use crate::dto::{
-    MountOptionsSchemaDto, MountSelectionDto, ProviderSchemaDto, RemoteLifecycleDto,
-};
+use crate::dto::{MountOptionsSchemaDto, MountSelectionDto, ProviderSchemaDto, RemoteLifecycleDto};
 use crate::state::AppState;
 
 /// The pinned `RcClient` port exposes remote names but not their provider.

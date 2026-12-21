@@ -795,7 +795,10 @@ impl AppState {
     ///
     /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
     /// bridge's error when the schema cannot be read.
-    pub(crate) async fn config_providers(&self, provider: &str) -> Result<ProviderSchema, StatusError> {
+    pub(crate) async fn config_providers(
+        &self,
+        provider: &str,
+    ) -> Result<ProviderSchema, StatusError> {
         self.rc
             .as_deref()
             .ok_or(StatusError::Unavailable)?

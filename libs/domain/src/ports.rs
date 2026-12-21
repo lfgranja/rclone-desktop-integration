@@ -11,8 +11,8 @@ use crate::error::{
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
     MountOptionsDraft, MountOptionsSchema, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteQuota, TransferHistory, TransferSnapshot,
-    VfsCacheStats, VfsQueueSnapshot, WizardStatus,
+    Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteQuota, TransferHistory,
+    TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 
 /// Source of canonical per-path status; implemented by infrastructure adapters.

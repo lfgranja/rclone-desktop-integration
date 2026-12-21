@@ -105,7 +105,6 @@ fn client(endpoint: String) -> HttpRcClient {
     HttpRcClient::new(config, "u", "p", RcContractConfig::Fork)
 }
 
-
 #[test]
 fn providers_decode_options_and_skip_unnamed_ones() {
     let (endpoint, server) = fake_server(http_response(
@@ -126,12 +125,21 @@ fn providers_decode_options_and_skip_unnamed_ones() {
     let provider = schema.option("provider").expect("announced");
     assert_eq!(provider.kind(), ProviderOptionKind::Enum);
     assert_eq!(provider.examples(), ["AWS", "Minio"]);
-    assert!(schema.option("access_key_id").expect("announced").required());
+    assert!(schema
+        .option("access_key_id")
+        .expect("announced")
+        .required());
     assert!(schema.option("secret").expect("announced").sensitive());
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /config/providers "), "endpoint must be pinned: {text}");
-    assert!(text.contains("\"provider\":\"s3\""), "provider must be sent: {text}");
+    assert!(
+        text.contains("POST /config/providers "),
+        "endpoint must be pinned: {text}"
+    );
+    assert!(
+        text.contains("\"provider\":\"s3\""),
+        "provider must be sent: {text}"
+    );
 }
 
 #[test]

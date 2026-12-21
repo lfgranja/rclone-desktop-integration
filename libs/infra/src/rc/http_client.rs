@@ -1101,12 +1101,24 @@ impl RcClient for HttpRcClient {
                         Some(
                             ProviderOption::new(name, kind)
                                 .with_flags(
-                                    option.get("Required").and_then(Value::as_bool).unwrap_or(false),
-                                    option.get("Advanced").and_then(Value::as_bool).unwrap_or(false),
-                                    option.get("Sensitive").and_then(Value::as_bool).unwrap_or(false),
+                                    option
+                                        .get("Required")
+                                        .and_then(Value::as_bool)
+                                        .unwrap_or(false),
+                                    option
+                                        .get("Advanced")
+                                        .and_then(Value::as_bool)
+                                        .unwrap_or(false),
+                                    option
+                                        .get("Sensitive")
+                                        .and_then(Value::as_bool)
+                                        .unwrap_or(false),
                                 )
                                 .with_details(
-                                    option.get("DefaultStr").and_then(Value::as_str).unwrap_or(""),
+                                    option
+                                        .get("DefaultStr")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or(""),
                                     option.get("Help").and_then(Value::as_str).unwrap_or(""),
                                     examples,
                                 ),
