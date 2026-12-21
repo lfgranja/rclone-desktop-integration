@@ -8,11 +8,18 @@
  */
 
 import type { RemoteQuota, TransferSnapshot } from '../api/parity';
+import type { TransferredItem } from '../api/transfer_history';
 
 export interface TransfersClient {
   listTransfers(): Promise<TransferSnapshot>;
   stopTransfer(jobId: string): Promise<void>;
   remoteQuota(fs: string): Promise<RemoteQuota | null>;
+  /** Completed transfers of the daemon (spec 016); absent = unobservable. */
+  transferHistory?(): Promise<TransferredItem[]>;
+  /** Zeroes the daemon counters (spec 016). */
+  resetStats?(): Promise<void>;
+  /** Unmounts every mount of the daemon (spec 016). */
+  unmountAll?(): Promise<void>;
 }
 
 /** Handle installed on `window` when the app runs in mock mode. */
@@ -20,6 +27,9 @@ export interface TransfersPanelMock {
   setSnapshot(snapshot: TransferSnapshot): void;
   setQuotas(quotas: Record<string, RemoteQuota | null>): void;
   setFailure(message: string | null): void;
+  setHistory(history: TransferredItem[]): void;
+  setActionFailure(message: string | null): void;
+  actionCalls(): { reset: number; unmountAll: number };
   refresh(): Promise<void>;
   stop(jobId: string): Promise<void>;
 }
@@ -30,7 +40,19 @@ export interface TransfersStore {
   readonly error: string | null;
   /** True while a manual `refresh()` that started the request is in flight. */
   readonly refreshing: boolean;
+  /** Completed transfers reported by the daemon (spec 016). */
+  readonly history: TransferredItem[];
+  /** Outcome of the last reset/unmount-all (spec 016). */
+  readonly actionError: string | null;
+  /** Which daemon-wide action is running, if any (spec 016). */
+  readonly actionRunning: string | null;
   refresh(): Promise<void>;
+  /** Reads the completed transfers; an unobservable history stays empty. */
+  loadHistory(): Promise<void>;
+  /** Zeroes the counters, then refreshes (confirm in the UI first). */
+  resetStats(): Promise<boolean>;
+  /** Unmounts everything, then refreshes (confirm in the UI first). */
+  unmountAll(): Promise<boolean>;
   /** Replaces the remotes whose quotas are loaded and refreshes. */
   setRemoteNames(names: readonly string[]): Promise<void>;
   /** Stops one job, then refreshes. Errors propagate to the caller. */
@@ -82,6 +104,10 @@ export class MockTransfersClient implements TransfersClient {
   #quotas: Record<string, RemoteQuota | null> = {};
   #failure: string | null = null;
   #delayMs = 0;
+  #history: TransferredItem[] = [];
+  #actionFailure: string | null = null;
+  #resetCalls = 0;
+  #unmountAllCalls = 0;
 
   setSnapshot(snapshot: TransferSnapshot): void {
     this.#snapshot = cloneSnapshot(snapshot);
@@ -99,6 +125,14 @@ export class MockTransfersClient implements TransfersClient {
     this.#delayMs = ms;
   }
 
+  setHistory(history: TransferredItem[]): void {
+    this.#history = history.map((item) => ({ ...item }));
+  }
+
+  setActionFailure(message: string | null): void {
+    this.#actionFailure = message;
+  }
+
   async #gate(): Promise<void> {
     if (this.#delayMs > 0) await sleep(this.#delayMs);
     if (this.#failure !== null) throw new Error(this.#failure);
@@ -107,6 +141,29 @@ export class MockTransfersClient implements TransfersClient {
   async listTransfers(): Promise<TransferSnapshot> {
     await this.#gate();
     return cloneSnapshot(this.#snapshot);
+  }
+
+  async transferHistory(): Promise<TransferredItem[]> {
+    await this.#gate();
+    return this.#history.map((item) => ({ ...item }));
+  }
+
+  async resetStats(): Promise<void> {
+    await this.#gate();
+    if (this.#actionFailure !== null) throw new Error(this.#actionFailure);
+    this.#resetCalls += 1;
+    this.#history = [];
+  }
+
+  async unmountAll(): Promise<void> {
+    await this.#gate();
+    if (this.#actionFailure !== null) throw new Error(this.#actionFailure);
+    this.#unmountAllCalls += 1;
+  }
+
+  /** How many daemon-wide actions the mock really executed. */
+  actionCalls(): { reset: number; unmountAll: number } {
+    return { reset: this.#resetCalls, unmountAll: this.#unmountAllCalls };
   }
 
   async stopTransfer(jobId: string): Promise<void> {
@@ -151,6 +208,9 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
   // before the change cannot present quotas for the previous set (same
   // revision discipline as the status store).
   let revision = 0;
+  let history = $state<TransferredItem[]>([]);
+  let actionError = $state<string | null>(null);
+  let actionRunning = $state<string | null>(null);
 
   const stopAutoRefresh = (): void => {
     if (timer !== null) {
@@ -173,6 +233,7 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
     error = reason instanceof Error ? reason.message : String(reason);
     snapshot = cloneSnapshot(EMPTY_SNAPSHOT);
     quotas = {};
+    // The history is kept on purpose: it is past data, not a claim about now.
   }
 
   async function loadAll(): Promise<{
@@ -200,6 +261,8 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
         snapshot = cloneSnapshot(next.snapshot);
         quotas = cloneQuotas(next.quotas);
         error = null;
+        // The history rides the same poll but never fails the refresh.
+        await loadHistory();
       } catch (cause) {
         if (startedAt !== revision) return;
         clearPresentedState(cause);
@@ -232,6 +295,55 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
     await runRefresh(true).catch(() => {});
   }
 
+  async function loadHistory(): Promise<void> {
+    if (!client.transferHistory) {
+      history = [];
+      return;
+    }
+    try {
+      history = await client.transferHistory();
+    } catch {
+      // Unobservable history degrades to empty, never to invented rows.
+      history = [];
+    }
+  }
+
+  async function runAction(kind: 'reset' | 'unmount-all'): Promise<boolean> {
+    if (actionRunning !== null) return false;
+    actionRunning = kind;
+    actionError = null;
+    try {
+      if (kind === 'reset') {
+        if (!client.resetStats) {
+          actionError = 'reset unavailable';
+          return false;
+        }
+        await client.resetStats();
+      } else {
+        if (!client.unmountAll) {
+          actionError = 'unmount-all unavailable';
+          return false;
+        }
+        await client.unmountAll();
+      }
+      await runRefresh(true).catch(() => {});
+      return true;
+    } catch (cause) {
+      actionError = cause instanceof Error ? cause.message : String(cause);
+      return false;
+    } finally {
+      actionRunning = null;
+    }
+  }
+
+  function resetStats(): Promise<boolean> {
+    return runAction('reset');
+  }
+
+  function unmountAll(): Promise<boolean> {
+    return runAction('unmount-all');
+  }
+
   return {
     get snapshot() {
       return snapshot;
@@ -245,7 +357,19 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
     get refreshing() {
       return refreshing;
     },
+    get history() {
+      return history;
+    },
+    get actionError() {
+      return actionError;
+    },
+    get actionRunning() {
+      return actionRunning;
+    },
     refresh,
+    loadHistory,
+    resetStats,
+    unmountAll,
     setRemoteNames,
     stop,
     startAutoRefresh,

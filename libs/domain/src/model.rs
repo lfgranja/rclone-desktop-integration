@@ -1636,6 +1636,143 @@ impl VfsQueueSnapshot {
     }
 }
 
+/// One completed transfer reported by the daemon (spec 016).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TransferredItem {
+    name: String,
+    size: u64,
+    bytes: u64,
+    error: String,
+    what: String,
+    group: String,
+    src_fs: Option<String>,
+    dst_fs: Option<String>,
+}
+
+impl TransferredItem {
+    /// Builds one history item from the daemon fields.
+    #[must_use]
+    pub fn new(
+        name: impl Into<String>,
+        size: u64,
+        bytes: u64,
+        error: impl Into<String>,
+        what: impl Into<String>,
+        group: impl Into<String>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            size,
+            bytes,
+            error: error.into(),
+            what: what.into(),
+            group: group.into(),
+            src_fs: None,
+            dst_fs: None,
+        }
+    }
+
+    /// Attaches the source and destination filesystems when announced.
+    #[must_use]
+    pub fn with_fs(mut self, src_fs: Option<String>, dst_fs: Option<String>) -> Self {
+        self.src_fs = src_fs;
+        self.dst_fs = dst_fs;
+        self
+    }
+
+    /// The transferred name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The declared size.
+    #[must_use]
+    pub const fn size(&self) -> u64 {
+        self.size
+    }
+
+    /// The bytes actually moved.
+    #[must_use]
+    pub const fn bytes(&self) -> u64 {
+        self.bytes
+    }
+
+    /// The daemon's error text (empty on success).
+    #[must_use]
+    pub fn error(&self) -> &str {
+        &self.error
+    }
+
+    /// What the daemon was doing (`transferring`, `checking`, …).
+    #[must_use]
+    pub fn what(&self) -> &str {
+        &self.what
+    }
+
+    /// The job group (`job/N`) that produced this item.
+    #[must_use]
+    pub fn group(&self) -> &str {
+        &self.group
+    }
+
+    /// The source filesystem, when announced.
+    #[must_use]
+    pub fn src_fs(&self) -> Option<&str> {
+        self.src_fs.as_deref()
+    }
+
+    /// The destination filesystem, when announced.
+    #[must_use]
+    pub fn dst_fs(&self) -> Option<&str> {
+        self.dst_fs.as_deref()
+    }
+
+    /// Whether the daemon reported an error for this transfer.
+    #[must_use]
+    pub fn is_failure(&self) -> bool {
+        !self.error.is_empty()
+    }
+}
+
+/// Completed transfers reported by the daemon (spec 016).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct TransferHistory {
+    items: Vec<TransferredItem>,
+}
+
+impl TransferHistory {
+    /// Builds the history from the items the daemon reported.
+    #[must_use]
+    pub fn new(items: Vec<TransferredItem>) -> Self {
+        Self { items }
+    }
+
+    /// The completed items.
+    #[must_use]
+    pub fn items(&self) -> &[TransferredItem] {
+        &self.items
+    }
+
+    /// How many transfers completed.
+    #[must_use]
+    pub fn item_count(&self) -> usize {
+        self.items.len()
+    }
+
+    /// How many of them failed.
+    #[must_use]
+    pub fn failure_count(&self) -> usize {
+        self.items.iter().filter(|item| item.is_failure()).count()
+    }
+
+    /// Whether the daemon reported nothing completed.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+}
+
 /// A mount option type as announced by the daemon (spec 014).
 ///
 /// Only types this client can validate are known; anything else is

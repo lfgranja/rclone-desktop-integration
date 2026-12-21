@@ -56,6 +56,10 @@
     "specs/015-safe-unmount/converge.md": {
       "sha256": "5bd54a6ffff2b3675b5fcf683db2907790c403ad81032a21f73a62de3066afcc",
       "bytes": 881
+    },
+    "specs/016-transfer-history/converge.md": {
+      "sha256": "7b25f9f8c8c1f2b63cf0d97cac2f49a8e5566bab479cd4adae7524cbf0891365",
+      "bytes": 700
     }
   },
   "schema_version": "087.1.0"

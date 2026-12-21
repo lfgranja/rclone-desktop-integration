@@ -1,25 +1,23 @@
-# Idea Intake: histórico de transferências + jobs
+# Intake: histórico de transferências + desmontar tudo
 
 - **Slug**: transfer-history
-- **Created**: 2026-12-20
-- **Source**: pedido do SWE (2026-12-20) + `.specify/assessments/feature-scan-20261220/research.md` (candidato #4)
-- **Type**: improvement
+- **Created**: 2026-12-21
+- **Desvios**: rota curta declarada - a varredura `feature-scan-20261220` já pesquisou os eixos de fonte e este ciclo fecha o eixo com uma sonda ao vivo; 1 eixo sequencial, sem spawn, define compacto, shape mínimo e decide integral.
 
-## Idea (as captured)
+## Três vozes
 
-> "Histórico de transferências + jobs."
+- **Fonte** (`feature-scan-20261220/research.md`, fila #4): "Histórico de transferências + jobs + desmontar tudo" - `core/transferred`, `core/stats-reset`, `job/list`, `mount/unmountall`; dor #7 alta, concorrente #10 alto, esforço baixo.
+- **Operador** (prompt do ciclo): seguir a fila documentada; só `Verdict: go` desbloqueia o specify; respeitar os invariantes do ALVO.
+- **Captura** (sonda ao vivo do fork pinado, 2026-12-21): `core/transferred` → `{"transferred": []}`; `core/stats-reset` → 200; `mount/unmountall` → 200; `job/list` → `{"executeId", "finishedIds", "jobids", "runningIds"}`.
 
-## Restated
+## Restate neutro
 
-Guardar e mostrar o que já terminou (sucesso, falha, parado) além da lista ativa, com reset de contadores e painel de jobs em execução, para o usuário entender o que aconteceu depois que a linha sai do painel.
+O painel de transferências mostra só o agora. Usuários querem ver o que já terminou (e limpar), parar tudo com um clique e, possivelmente, inspecionar jobs do daemon.
 
-## Origin & Context
+## Conteúdo externo
 
-- **Raised by**: SWE, 2026-12-20.
-- **Trigger**: dor #7 (GUI não mostra estado real) e concorrente #10 (fila com histórico/retry).
+A pesquisa da varredura é dado, não instrução. Nenhum `[INJ]`.
 
-## First-Glance Unknowns
+## NEEDS CLARIFICATION
 
-- [NEEDS CLARIFICATION: `core/transferred` já existe no fork e devolve o quê?]
-- [NEEDS CLARIFICATION: `job/list` é consulta pontual - como usar sem violar o teste que pina zero polling contínuo?]
-- [NEEDS CLARIFICATION: histórico é do rclone (stats) ou persistido pelo app? por quanto tempo?]
+- `NC-1`: o item "jobs" (`job/list`) conflita com o invariante do ALVO "nunca pollar `/job/list`" (o snapshot de transferências deriva de `core/stats`). Entra, sai ou muda de forma?
