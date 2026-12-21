@@ -68,6 +68,7 @@ fn render(profile: &MountProfile) -> Result<Vec<u8>, StoreError> {
     let mounts: Vec<Value> = profile
         .entries()
         .iter()
+        .filter(|entry| !entry.remote().is_empty())
         .map(|entry| {
             serde_json::json!({
                 "remote": entry.remote(),

@@ -1,13 +1,13 @@
 # Evidence: 017 mount-persistence
 
-**Head de código**: `a4e8a87` (branch `feature/017-mount-persistence`; commits de evidência são docs-only). **Data**: 2026-12-21 · **PR**: a abrir.
+**Head de código**: `48ab2c7` + consertos da ACR r2 (branch `feature/017-mount-persistence`; commits de evidência são docs-only). **Data**: 2026-12-21 · **PR**: #749.
 
 ## Roteiro executado
 
 ### 1–2. Domínio e infra
 
 ```bash
-cargo nextest run -p rclone-domain -p rclone-infra --locked   # 366 tests run: 366 passed, 8 skipped
+cargo nextest run -p rclone-domain -p rclone-infra --locked   # 368 tests run: 368 passed, 8 skipped
 ```
 
 Inclui o plano de reconciliação puro (4 testes) e o store de arquivo do perfil (3 testes: arquivo ausente = perfil vazio, round-trip com modo `0600` e intenção mais nova vencendo, documento inválido rejeitado inteiro).
