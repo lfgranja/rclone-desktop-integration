@@ -543,7 +543,7 @@ export class MockRemotesClient implements RemotesClient {
   }
 
   async remoteFeatures(remote: string): Promise<RemoteFeatures> {
-    return { name: remote, features: ['Move', 'Copy', 'CanHaveEmptyDirectories'], hashes: ['md5'] };
+    return { name: remote, features: ['Move', 'Copy', 'CanHaveEmptyDirectories', 'PublicLink'], hashes: ['md5', 'sha1'] };
   }
 
   async mountProfile(): Promise<MountIntent[]> {
@@ -1035,7 +1035,12 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       void client
         .remoteFeatures(remote)
         .then((features) => {
+          // A slow answer for a remote already left must not stick.
+          if (toolsRemote !== remote) return;
           toolsFeatures = features;
+          if (features.hashes.length > 0 && !features.hashes.includes(hashType)) {
+            hashType = features.hashes[0];
+          }
         })
         .catch(() => {
           // Unknown features stay fail-open: nothing is hidden.
@@ -1069,6 +1074,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     if (remote === null || toolsBusy) return;
     toolsBusy = true;
     toolsError = null;
+    toolsNotice = null;
     try {
       checkReport = (await client.verifyPaths?.(remote, toolsPath, remote, toolsDst)) ?? null;
     } catch (cause) {
@@ -1086,6 +1092,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     if (remote === null || toolsBusy) return;
     toolsBusy = true;
     toolsError = null;
+    toolsNotice = null;
     try {
       hashLines = (await client.hashPath?.(remote, toolsPath, hashType)) ?? [];
     } catch (cause) {
@@ -1101,6 +1108,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     if (remote === null || toolsBusy) return;
     toolsBusy = true;
     toolsError = null;
+    toolsNotice = null;
     try {
       measure = (await client.measurePath?.(remote, toolsPath)) ?? null;
     } catch (cause) {

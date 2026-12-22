@@ -66,9 +66,9 @@ pub async fn hash_remote_path(
     path: String,
     hash_type: String,
 ) -> Result<Vec<HashLineDto>, String> {
-    let (fs, _) = target(&remote, &path)?;
+    let (root, relative) = target(&remote, &path)?;
     let lines = state
-        .operations_hashsum(&fs, hash_type.trim())
+        .operations_hashsum(&format!("{root}{relative}"), hash_type.trim())
         .await
         .map_err(|_| HASHSUM_FAILED.to_owned())?;
     Ok(lines.iter().map(HashLineDto::from).collect())
@@ -86,9 +86,9 @@ pub async fn measure_remote_path(
     remote: String,
     path: String,
 ) -> Result<PathMeasureDto, String> {
-    let (fs, _) = target(&remote, &path)?;
+    let (root, relative) = target(&remote, &path)?;
     let measure = state
-        .operations_size(&fs)
+        .operations_size(&format!("{root}{relative}"))
         .await
         .map_err(|_| SIZE_FAILED.to_owned())?;
     Ok(PathMeasureDto::from(measure))

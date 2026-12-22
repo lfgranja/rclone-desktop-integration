@@ -808,7 +808,16 @@
             <button type="button" class="ds-button ds-button--ghost" data-testid="tools-verify" disabled={store.toolsBusy} onclick={() => void store.verifyPaths()}>
               Verificar
             </button>
-            <button type="button" class="ds-button ds-button--ghost" data-testid="tools-hash" disabled={store.toolsBusy} onclick={() => void store.hashPath()}>
+            <button
+              type="button"
+              class="ds-button ds-button--ghost"
+              data-testid="tools-hash"
+              title={store.toolsSupports(`hash:${store.hashType}`)
+                ? 'Hashear o caminho'
+                : 'O backend não anuncia esse hash'}
+              disabled={store.toolsBusy || !store.toolsSupports(`hash:${store.hashType}`)}
+              onclick={() => void store.hashPath()}
+            >
               Hashear
             </button>
             <button type="button" class="ds-button ds-button--ghost" data-testid="tools-measure" disabled={store.toolsBusy} onclick={() => void store.measurePath()}>
