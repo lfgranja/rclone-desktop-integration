@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Promoção dev → main</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 33px; margin: 8px 0 2px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 10px; margin-top: 8px; }
+  .node { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; flex: 1; }
+  .node h2 { font-size: 12px; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .node p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .node code { color: var(--text); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; }
+  .arrow { align-self: center; color: var(--orange); font-size: 18px; font-weight: 700; }
+  .row { display: flex; gap: 18px; margin-top: 8px; align-items: flex-start; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); }
+  td b { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .t-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .t-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .t-brand { background: rgba(0,119,182,.18); color: var(--accent); }
+  .shot { width: 460px; flex: none; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .cap { color: var(--muted); font-size: 10.5px; margin: 6px 4px 2px; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .foot { margin-top: 8px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 8px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · promoção dev → main · 2026-12-22</span>
+</header>
+
+<h1>Promoção <code>dev → main</code>: o trem <code>v0.0.x-alpha</code> fecha o teste do painel</h1>
+<p class="sub">1 feature desde o último release · <b>reconciliação de topologia</b> antes do merge · gate remoto verde no head exato · o merge em <code>main</code> é do SWE (Tier 4)</p>
+
+<div class="flow">
+  <div class="node">
+    <h2>dev</h2>
+    <p>head promovido · 1 feature desde o último release</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Gate remoto</h2>
+    <p><code>verify.sh</code> + ponte Tauri no CI · frontend e contratos · verde no head do #777 (<code>8c976ef</code>)</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>main</h2>
+    <p><code>81ce594</code> · último merge de promoção (#776)</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>SWE</h2>
+    <p>revisa o pacote de evidência e mescla · nunca auto-merge</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Release</h2>
+    <p>tag <code>v0.0.x-alpha</code> · deploy disparado pelo merge em main</p>
+  </div>
+</div>
+
+<div class="row">
+  <table>
+    <tr><th>PR</th><th>Tipo</th><th>O que entra</th></tr>
+    <tr><td><b>#773</b></td><td><span class="tag t-ok">test</span></td><td><b>verified-gaps (spec 023)</b>: testes dos validadores e do controle de banda, e2e, timeout do Playwright e registro do Dolphin corrigido · sem mudança de produto
+    <tr><td><b>#778</b></td><td><span class="tag t-warn">chore</span></td><td>reconciliação <code>main → dev</code> (topologia; sem mudança de conteúdo)</td></tr>
+    <tr><td colspan="3">Fronteira: nenhum bump de versão nesta promoção — tag e SemVer são decisão do SWE.</td></tr>
+  </table>
+  <figure class="shot">
+    <img src="assets/01-real-window.png" alt="Recorte da janela real do app em desenvolvimento sob Xvfb: painel de transferências, onde o controle de limite de banda vive">
+    <figcaption class="cap">app real sob Xvfb · fork pinado · painel coberto (021-B)</figcaption>
+  </figure>
+</div>
+
+<div class="foot">
+  <b>Evidência:</b> #777 verde no CI (<code>verify.sh</code> heavy gate) no head <code>8c976ef</code> · ACR independente em contexto limpo nesta sessão: duas rodadas, advisory (3 baixos de força de asserção) aplicados e médios/baixos corrigidos ·
+  roteiro executado com <code>evidence.md</code> no head de código · reconciliação (#778, merge -s ours) restaura a ancestralidade antes da promoção · o merge em <code>main</code> e o deploy não são feitos por agente.
+</div>
+</body>
+</html>
