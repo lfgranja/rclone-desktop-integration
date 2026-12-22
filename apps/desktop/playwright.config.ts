@@ -10,5 +10,7 @@ export default defineConfig({
     cwd: import.meta.dirname,
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: true,
+    // Cold Vite can exceed the 60 s default on a loaded host; CI stays authoritative.
+    timeout: 120_000,
   },
 });

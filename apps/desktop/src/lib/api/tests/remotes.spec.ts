@@ -12,6 +12,7 @@ import {
   oauthWizardStatus,
   openOAuthUrl,
   queryMountOptions,
+  queryProviderOptions,
   remoteLifecycle,
   remoteLifecycles,
   removeRemote,
@@ -213,5 +214,36 @@ describe('mount options api (spec 014)', () => {
       name: 'gdrive',
       selections,
     });
+  });
+});
+
+describe('queryProviderOptions (spec 018)', () => {
+  it('invokes the bridge and returns the validated schema', async () => {
+    invoke.mockResolvedValueOnce({
+      name: 's3',
+      prefix: 's3',
+      options: [
+        {
+          name: 'provider',
+          kind: 'enum',
+          required: false,
+          advanced: false,
+          sensitive: false,
+          default: '',
+          help: '',
+          examples: ['AWS'],
+        },
+      ],
+    });
+
+    const schema = await queryProviderOptions('s3');
+
+    expect(invoke).toHaveBeenCalledWith('query_provider_options', { provider: 's3' });
+    expect(schema.options[0].kind).toBe('enum');
+  });
+
+  it('rejects a malformed payload instead of trusting the bridge', async () => {
+    invoke.mockResolvedValueOnce({ name: 's3', prefix: 's3', options: [{ name: 'x', kind: 'weird' }] });
+    await expect(queryProviderOptions('s3')).rejects.toThrow();
   });
 });
