@@ -13,7 +13,7 @@ use std::task::{Context, Poll, Waker};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
-use rclone_domain::{BindMode, RcClient, RcConfig, StatusError};
+use rclone_domain::{BindMode, RcClient, RcConfig};
 use rclone_infra::{HttpRcClient, RcContractConfig};
 
 fn block_on<F: Future>(future: F) -> F::Output {
