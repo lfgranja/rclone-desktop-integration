@@ -1,7 +1,7 @@
 use rclone_domain::{
     CanonicalState, CopyOutcome, DiskState, MountIntent, MountOption, MountOptionType,
     MountOptionsSchema, OverlaySupport, PathStatus, ProviderOptionKind, ProviderSchema,
-    RemoteFeatures, RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota, TransferHistory,
+    RemoteEntry, RemoteFeatures, RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota, TransferHistory,
     TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth,
     VfsQueueSnapshot,
 };
@@ -691,6 +691,27 @@ impl RemoteFeaturesDto {
             name: features.name().to_owned(),
             features: features.features().iter().cloned().collect(),
             hashes: features.hashes().iter().cloned().collect(),
+        }
+    }
+}
+
+/// One remote directory entry crossing the IPC boundary (spec 020).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoteEntryDto {
+    pub path: String,
+    pub name: String,
+    pub size: u64,
+    pub is_dir: bool,
+}
+
+impl From<&RemoteEntry> for RemoteEntryDto {
+    fn from(entry: &RemoteEntry) -> Self {
+        Self {
+            path: entry.path().to_owned(),
+            name: entry.name().to_owned(),
+            size: entry.size(),
+            is_dir: entry.is_dir(),
         }
     }
 }

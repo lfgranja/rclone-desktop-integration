@@ -16,11 +16,27 @@ use std::time::{Duration, Instant};
 use rclone_domain::{
     CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, ProviderOption,
-    ProviderOptionKind, ProviderSchema, RcClient, RcConfig, RemoteConfig, RemoteFeatures,
+    ProviderOptionKind, ProviderSchema, RcClient, RcConfig, RemoteConfig, RemoteEntry,
+    RemoteFeatures,
     RemoteQuota, StatusError, StatusSource, TransferHistory, TransferSnapshot, TransferView,
     TransferredItem, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
 use serde_json::Value;
+
+/// Parses one `operations/*` item; a mistyped field omits the entry.
+fn parse_entry(item: &Value) -> Option<RemoteEntry> {
+    let path = item.get("Path").and_then(Value::as_str)?;
+    let name = item.get("Name").and_then(Value::as_str)?;
+    let size = match item.get("Size") {
+        None => Some(0),
+        Some(value) => json_u64(value),
+    }?;
+    let is_dir = match item.get("IsDir") {
+        None => Some(false),
+        Some(value) => value.as_bool(),
+    }?;
+    Some(RemoteEntry::new(path, name, size, is_dir))
+}
 
 use super::contract::invalid_config;
 use super::{parse_contract, RcContractConfig};
@@ -1191,6 +1207,95 @@ impl RcClient for HttpRcClient {
                         .collect::<Vec<_>>()
                 });
         Ok(RemoteFeatures::new(name, features, hashes))
+    }
+
+    /// Lists one directory from `/operations/list` (spec 020).
+    ///
+    /// A response without a `list` array is [`StatusError::Unavailable`];
+    /// entries without `Path`/`Name` are skipped, never invented.
+    async fn operations_list(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> Result<Vec<RemoteEntry>, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs, "remote": remote }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/list", &body)?;
+        let list = value
+            .get("list")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?;
+        Ok(list.iter().filter_map(parse_entry).collect())
+    }
+
+    /// Inspects one item from `/operations/stat` (spec 020).
+    async fn operations_stat(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> Result<RemoteEntry, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs, "remote": remote }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/stat", &body)?;
+        value
+            .get("item")
+            .and_then(parse_entry)
+            .ok_or(StatusError::Unavailable)
+    }
+
+    /// Creates a directory via `/operations/mkdir` (spec 020).
+    async fn operations_mkdir(&self, fs: &str, remote: &str) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs, "remote": remote }))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/operations/mkdir", &body)?;
+        Ok(())
+    }
+
+    /// Moves one item via `/operations/movefile` (spec 020).
+    async fn operations_movefile(
+        &self,
+        src_fs: &str,
+        src: &str,
+        dst_fs: &str,
+        dst: &str,
+    ) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({
+            "srcFs": src_fs,
+            "srcRemote": src,
+            "dstFs": dst_fs,
+            "dstRemote": dst,
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/operations/movefile", &body)?;
+        Ok(())
+    }
+
+    /// Deletes one item via `/operations/delete` (spec 020).
+    async fn operations_delete(&self, fs: &str, remote: &str) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs, "remote": remote }))
+            .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/operations/delete", &body)?;
+        Ok(())
+    }
+
+    /// Starts an asynchronous copy via `/sync/copy` (spec 020).
+    ///
+    /// The job is followed by the transfers panel through `core/stats`.
+    async fn sync_copy_async(&self, src_fs: &str, dst_fs: &str) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({
+            "srcFs": src_fs,
+            "dstFs": dst_fs,
+            "_async": true,
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/sync/copy", &body)?;
+        Ok(())
     }
 
     /// Reads the VFS writeback queue from `/vfs/queue` (spec 015).

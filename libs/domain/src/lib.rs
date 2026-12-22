@@ -20,7 +20,8 @@ pub use model::{
     MountBlock, MountEntry, MountGuards, MountIntent, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, MountProfile, OverlayCapabilities, OverlayDecision,
     OverlaySupport, PathCandidate, PathStatus, Preference, ProviderOption, ProviderOptionKind,
-    ProviderSchema, RcConfig, ReconcilePlan, RemoteConfig, RemoteFeatures, RemoteQuota,
+    ProviderSchema, RcConfig, ReconcilePlan, RemoteConfig, RemoteEntry, RemoteFeatures,
+    RemoteOperation, RemoteQuota,
     TransferHistory, TransferSnapshot, TransferView, TransferredItem, VfsCacheMode, VfsCacheState,
     VfsCacheStats, VfsHealth, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
@@ -29,7 +30,8 @@ pub use ports::{
     OverlayAdapter, RcClient, StateStore, StatusSource,
 };
 pub use service::{
-    assemble, parameter_map, plan_mounts, plan_reconcile, project_lifecycle,
+    assemble, normalize_relative_path, parameter_map, plan_mounts, plan_reconcile,
+    project_lifecycle,
     project_remote_lifecycles, prompt_for, set_option, DrainSession, DrainTick,
     OverlayDecisionService, PathClassifier, RemoteLifecycle, RemoteLifecycleEntry, RemoteService,
     UnmountPrompt, VfsPlanEntry, DRAIN_TIMEOUT_MS,

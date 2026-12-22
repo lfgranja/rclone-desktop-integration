@@ -23,6 +23,8 @@ interface RemotesPanelMock {
   setMountProfile(profile: { remote: string; desired: boolean; updatedAt: number }[]): void;
   setReconcileOutcomes(outcomes: { remote: string; outcome: string }[]): void;
   reconcile(): Promise<void>;
+  setEntries(entries: unknown): void;
+  operationCalls(): string[];
   setDisconnectFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
@@ -458,5 +460,32 @@ test.describe('remotes panel (mock client)', () => {
       return panel?.lastCreated() ?? null;
     });
     expect(created?.parameters).toEqual({ provider: 'AWS', access_key_id: 'KEY' });
+  });
+
+  test('browses a remote and confirms a delete', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 'alpha', lifecycle: 'Disconnected' }]);
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setEntries([{ path: 'a.txt', name: 'a.txt', size: 6, isDir: false }]);
+    });
+
+    await page.getByTestId('remote-browse').first().click();
+    await expect(page.getByTestId('browser-entry')).toContainText('a.txt');
+
+    await page.getByTestId('browser-delete').click();
+    await expect(page.getByTestId('browser-delete')).toHaveText('Confirmar apagar?');
+    const armed = await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      return panel?.operationCalls() ?? [];
+    });
+    expect(armed.some((call) => call.startsWith('delete:'))).toBe(false);
+
+    await page.getByTestId('browser-delete').click();
+    const executed = await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      return panel?.operationCalls() ?? [];
+    });
+    expect(executed).toContain('delete:a.txt');
   });
 });

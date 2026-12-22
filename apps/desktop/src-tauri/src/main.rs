@@ -31,6 +31,9 @@ use commands::overlay::{
 use commands::parity::{
     cancel_copy, confirm_copy, list_transfers, pending_copy_request, remote_quota, stop_transfer,
 };
+use commands::remote_browser::{
+    list_remote_entries, remote_copy, remote_delete, remote_mkdir, remote_move,
+};
 use commands::remotes::{
     create_remote, list_remotes, mount_remote, mount_remote_with_options, query_mount_options,
     query_provider_options, remote_lifecycle, remote_lifecycles, remove_remote, unmount_remote,
@@ -292,6 +295,11 @@ fn main() -> Result<(), Box<dyn Error>> {
             mount_remote_with_options,
             query_mount_options,
             query_provider_options,
+            list_remote_entries,
+            remote_mkdir,
+            remote_move,
+            remote_delete,
+            remote_copy,
             unmount_remote,
             overlay_support,
             install_dolphin_overlay,

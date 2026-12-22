@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Navegador e operações de remote</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 33px; margin: 8px 0 2px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 10px; margin-top: 8px; }
+  .node { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; flex: 1; }
+  .node h2 { font-size: 12px; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .node p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .node code { color: var(--text); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; }
+  .arrow { align-self: center; color: var(--orange); font-size: 18px; font-weight: 700; }
+  .row { display: flex; gap: 18px; margin-top: 8px; align-items: flex-start; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); }
+  td b { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .t-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .t-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .t-brand { background: rgba(0,119,182,.18); color: var(--accent); }
+  .shot { width: 460px; flex: none; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .cap { color: var(--muted); font-size: 10.5px; margin: 6px 4px 2px; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .foot { margin-top: 8px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 8px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · remote-browser · 2026-12-21</span>
+</header>
+
+<h1>O app deixa de ser só observador: navegar e operar um remote</h1>
+<p class="sub">Spec 020 · <b>rclone executa, o app aciona via RC</b> · destrutivas com confirmação em dois passos · sem motor de sync próprio</p>
+
+<div class="flow">
+  <div class="node">
+    <h2>Daemon</h2>
+    <p><code>operations/list|stat|mkdir|movefile|delete</code> · <code>sync/copy</code> com <code>_async</code> · <code>fsinfo</code> por fs</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Domínio puro</h2>
+    <p>guard do caminho relativo (nunca escapa da raiz) · habilitação por feature · destrutiva exige intenção</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Ponte Tauri</h2>
+    <p>nome do remote validado antes de derivar o caminho · erros fixos e sem segredo</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Painel</h2>
+    <p>navegador por remote · listar/abrir · criar pasta · copiar · mover/apagar com 2 cliques</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Resultado</h2>
+    <p>o rclone executa; a UI recarrega e mostra o que mudou · cópia longa segue no painel de transferências</p>
+  </div>
+</div>
+
+<div class="row">
+  <table>
+    <tr><th>Situação</th><th>O app faz</th><th>Nunca</th></tr>
+    <tr><td><b>listar</b></td><td>entradas reais do daemon</td><td>conteúdo inventado</td></tr>
+    <tr><td><b>abrir diretório</b></td><td>caminho atual muda e recarrega</td><td>sair da raiz do remote</td></tr>
+    <tr><td><b>criar pasta</b></td><td>uma chamada e recarrega</td><td>criar sem intenção</td></tr>
+    <tr><td><b>copiar</b></td><td><code>sync/copy</code> async, job no painel</td><td>motor de sync próprio</td></tr>
+    <tr><td><b>mover/apagar</b></td><td>1º clique arma, 2º executa</td><td>chamada sem confirmação</td></tr>
+    <tr><td><b>backend sem suporte</b></td><td>ação desabilitada por feature</td><td>botão que só falha</td></tr>
+    <tr><td><b>caminho inválido</b></td><td>rejeitado antes do RC</td><td><code>..</code> ou absoluto</td></tr>
+    <tr><td><b>erro do daemon</b></td><td>mensagem fixa e lista intacta</td><td>fingir sucesso</td></tr>
+  </table>
+  <figure class="shot">
+    <img src="assets/01-browser.png" alt="Recorte da janela real do app em desenvolvimento sob Xvfb: navegador de um remote com o caminho atual, a listagem de arquivos e as ações criar pasta, copiar, mover e apagar">
+    <figcaption class="cap">app real sob Xvfb · fork pinado · navegador do remote (spec 020)</figcaption>
+  </figure>
+</div>
+
+<div class="foot">
+  <b>Evidência:</b> guard de caminho puro com proptest (nunca escapa, idempotente) · habilitação por feature testada · contratos HTTP dos seis endpoints com paths e corpos fixados ·
+  ponte Tauri com guard de nome · store com confirmação em dois passos e erro honesto · e2e do navegador · gate completo no CI.
+</div>
+</body>
+</html>

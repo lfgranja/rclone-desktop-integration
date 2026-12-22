@@ -10,6 +10,7 @@ use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
     DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, MountProfile,
     OAuthError, OAuthWizard, PathClassifier, PathStatus, ProviderSchema, RcClient, RemoteConfig,
+    RemoteEntry,
     RemoteFeatures, RemoteQuota, StatusError, StatusSource, StoreError, TransferHistory,
     TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
@@ -177,6 +178,86 @@ pub trait ErasedRcClient: Send + Sync {
         &'a self,
         _fs: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<RemoteFeatures, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Lists one remote directory (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn operations_list<'a>(
+        &'a self,
+        _fs: &'a str,
+        _remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<RemoteEntry>, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Inspects one remote item (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn operations_stat<'a>(
+        &'a self,
+        _fs: &'a str,
+        _remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<RemoteEntry, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Creates one remote directory (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn operations_mkdir<'a>(
+        &'a self,
+        _fs: &'a str,
+        _remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Moves one remote item (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn operations_movefile<'a>(
+        &'a self,
+        _src_fs: &'a str,
+        _src: &'a str,
+        _dst_fs: &'a str,
+        _dst: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Deletes one remote item (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn operations_delete<'a>(
+        &'a self,
+        _fs: &'a str,
+        _remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Starts an asynchronous copy (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn sync_copy_async<'a>(
+        &'a self,
+        _src_fs: &'a str,
+        _dst_fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
         Box::pin(async { Err(StatusError::Unavailable) })
     }
 
@@ -392,6 +473,56 @@ impl<T: RcClient> ErasedRcClient for T {
         fs: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<RemoteFeatures, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::fs_info(self, fs))
+    }
+
+    fn operations_list<'a>(
+        &'a self,
+        fs: &'a str,
+        remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<RemoteEntry>, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::operations_list(self, fs, remote))
+    }
+
+    fn operations_stat<'a>(
+        &'a self,
+        fs: &'a str,
+        remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<RemoteEntry, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::operations_stat(self, fs, remote))
+    }
+
+    fn operations_mkdir<'a>(
+        &'a self,
+        fs: &'a str,
+        remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::operations_mkdir(self, fs, remote))
+    }
+
+    fn operations_movefile<'a>(
+        &'a self,
+        src_fs: &'a str,
+        src: &'a str,
+        dst_fs: &'a str,
+        dst: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::operations_movefile(self, src_fs, src, dst_fs, dst))
+    }
+
+    fn operations_delete<'a>(
+        &'a self,
+        fs: &'a str,
+        remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::operations_delete(self, fs, remote))
+    }
+
+    fn sync_copy_async<'a>(
+        &'a self,
+        src_fs: &'a str,
+        dst_fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::sync_copy_async(self, src_fs, dst_fs))
     }
 
     fn reset_stats<'a>(
@@ -903,6 +1034,116 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .fs_info(fs)
+            .await
+    }
+
+    /// Lists one remote directory through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the directory cannot be read.
+    pub(crate) async fn operations_list(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> Result<Vec<RemoteEntry>, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .operations_list(fs, remote)
+            .await
+    }
+
+    /// Inspects one remote item through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the item cannot be read.
+    pub(crate) async fn operations_stat(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> Result<RemoteEntry, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .operations_stat(fs, remote)
+            .await
+    }
+
+    /// Creates one remote directory through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the directory cannot be created.
+    pub(crate) async fn operations_mkdir(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .operations_mkdir(fs, remote)
+            .await
+    }
+
+    /// Moves one remote item through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the item cannot be moved.
+    pub(crate) async fn operations_movefile(
+        &self,
+        src_fs: &str,
+        src: &str,
+        dst_fs: &str,
+        dst: &str,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .operations_movefile(src_fs, src, dst_fs, dst)
+            .await
+    }
+
+    /// Deletes one remote item through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the item cannot be deleted.
+    pub(crate) async fn operations_delete(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .operations_delete(fs, remote)
+            .await
+    }
+
+    /// Starts an asynchronous copy through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the copy cannot be started.
+    pub(crate) async fn sync_copy_async(
+        &self,
+        src_fs: &str,
+        dst_fs: &str,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .sync_copy_async(src_fs, dst_fs)
             .await
     }
 

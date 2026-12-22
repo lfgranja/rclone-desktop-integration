@@ -3,6 +3,7 @@ pub mod mount_profile;
 pub mod oauth;
 pub mod overlay;
 pub mod parity;
+pub mod remote_browser;
 pub mod remotes;
 pub mod setup;
 pub mod status;

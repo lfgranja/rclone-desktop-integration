@@ -940,3 +940,43 @@ describe('remotes store provider form (spec 018)', () => {
     expect(store.providerError).toBe('opções do provedor indisponíveis');
   });
 });
+
+describe('remotes store browser (spec 020)', () => {
+  it('lists a directory and navigates into it', async () => {
+    const client = new MockRemotesClient();
+    client.setEntries([{ path: 'sub', name: 'sub', size: 0, isDir: true }]);
+    const store = createRemotesStore(client, {});
+
+    await store.toggleBrowser('demo');
+    expect(store.browserRemote).toBe('demo');
+    expect(store.browserEntries).toHaveLength(1);
+
+    await store.browseTo('sub');
+    expect(client.operationCalls()).toContain('list:sub');
+  });
+
+  it('requires a second call for a destructive action', async () => {
+    const client = new MockRemotesClient();
+    client.setEntries([{ path: 'a.txt', name: 'a.txt', size: 6, isDir: false }]);
+    const store = createRemotesStore(client, {});
+    await store.toggleBrowser('demo');
+    const entry = store.browserEntries[0];
+
+    await store.deleteEntry(entry);
+    expect(client.operationCalls().some((call) => call.startsWith('delete:'))).toBe(false);
+    expect(store.armedOperation).toBe('delete:a.txt');
+
+    await store.deleteEntry(entry);
+    expect(client.operationCalls()).toContain('delete:a.txt');
+  });
+
+  it('reports a failed operation without dropping the list', async () => {
+    const client = new MockRemotesClient();
+    client.setEntries([{ path: 'a.txt', name: 'a.txt', size: 6, isDir: false }]);
+    client.setOperationFailure('unable to run the remote operation');
+    const store = createRemotesStore(client, {});
+    await store.toggleBrowser('demo');
+    await store.browseTo('');
+    expect(store.browserError).toBe('unable to run the remote operation');
+  });
+});

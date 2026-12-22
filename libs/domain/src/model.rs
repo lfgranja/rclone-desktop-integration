@@ -2179,6 +2179,85 @@ impl RemoteFeatures {
     }
 }
 
+/// One entry of a remote directory (spec 020).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RemoteEntry {
+    path: String,
+    name: String,
+    size: u64,
+    is_dir: bool,
+}
+
+impl RemoteEntry {
+    /// Builds one directory entry.
+    #[must_use]
+    pub fn new(path: impl Into<String>, name: impl Into<String>, size: u64, is_dir: bool) -> Self {
+        Self {
+            path: path.into(),
+            name: name.into(),
+            size,
+            is_dir,
+        }
+    }
+
+    /// The full path reported by the daemon.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+
+    /// The entry name.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The announced size in bytes.
+    #[must_use]
+    pub const fn size(&self) -> u64 {
+        self.size
+    }
+
+    /// Whether the entry is a directory.
+    #[must_use]
+    pub const fn is_dir(&self) -> bool {
+        self.is_dir
+    }
+}
+
+/// A remote operation the browser can offer (spec 020).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RemoteOperation {
+    List,
+    Stat,
+    Mkdir,
+    Move,
+    Delete,
+    Copy,
+}
+
+impl RemoteOperation {
+    /// Whether the backend features allow the action.
+    ///
+    /// Unknown features answer true (spec 019: fail-open), so an old daemon
+    /// keeps the action visible and the daemon decides.
+    #[must_use]
+    pub fn enabled_by(self, has_feature: impl Fn(&str) -> bool) -> bool {
+        match self {
+            Self::List | Self::Stat | Self::Delete => true,
+            Self::Mkdir => has_feature("CanHaveEmptyDirectories"),
+            Self::Move => has_feature("Move"),
+            Self::Copy => has_feature("Copy") || has_feature("ServerSideCopy"),
+        }
+    }
+
+    /// Whether the action needs an explicit two-step confirmation.
+    #[must_use]
+    pub const fn destructive(self) -> bool {
+        matches!(self, Self::Move | Self::Delete)
+    }
+}
+
 /// A mount option type as announced by the daemon (spec 014).
 ///
 /// Only types this client can validate are known; anything else is
