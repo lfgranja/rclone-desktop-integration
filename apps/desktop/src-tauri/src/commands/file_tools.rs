@@ -23,7 +23,9 @@ fn target(remote: &str, path: &str) -> Result<(String, String), String> {
     let remote = validate_remote_name(remote)?;
     let relative =
         rclone_domain::normalize_relative_path(path).ok_or_else(|| INVALID_PATH.to_owned())?;
-    Ok((format!("{remote}:{relative}"), relative))
+    // `fs` is the remote root: the path travels only in `remote` (or as a
+    // suffix for tree-wide endpoints), never doubled.
+    Ok((format!("{remote}:"), relative))
 }
 
 /// IPC command: verifies a source path against a destination path.
@@ -40,8 +42,10 @@ pub async fn verify_remote_paths(
     dst_remote: String,
     dst: String,
 ) -> Result<CheckReportDto, String> {
-    let (src_fs, _) = target(&remote, &src)?;
-    let (dst_fs, _) = target(&dst_remote, &dst)?;
+    let (src_root, src) = target(&remote, &src)?;
+    let (dst_root, dst) = target(&dst_remote, &dst)?;
+    let src_fs = format!("{src_root}{src}");
+    let dst_fs = format!("{dst_root}{dst}");
     let report = state
         .operations_check(&src_fs, &dst_fs)
         .await

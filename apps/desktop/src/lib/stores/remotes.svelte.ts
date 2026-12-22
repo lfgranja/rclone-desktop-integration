@@ -186,6 +186,12 @@ export interface RemotesStore {
   readonly toolsError: string | null;
   readonly toolsBusy: boolean;
   readonly armedTools: string | null;
+  /** Last successful tools action, fixed text (spec 021). */
+  readonly toolsNotice: string | null;
+  /** Backend features of the tools remote (spec 021). */
+  readonly toolsFeatures: RemoteFeatures | null;
+  /** Whether the backend announces a feature or hash (fail-open) (spec 021). */
+  toolsSupports(feature: string): boolean;
   toggleTools(remote: string): void;
   setToolsPath(path: string): void;
   setToolsDst(path: string): void;
@@ -1022,7 +1028,28 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     hashLines = [];
     measure = null;
     toolsError = null;
+    toolsNotice = null;
     armedTools = null;
+    toolsFeatures = null;
+    if (toolsRemote !== null && client.remoteFeatures) {
+      void client
+        .remoteFeatures(remote)
+        .then((features) => {
+          toolsFeatures = features;
+        })
+        .catch(() => {
+          // Unknown features stay fail-open: nothing is hidden.
+          toolsFeatures = null;
+        });
+    }
+  }
+
+  /** Whether the backend announces a feature or a hash (fail-open). */
+  function toolsSupports(feature: string): boolean {
+    const announced = toolsFeatures;
+    if (announced === null) return true;
+    if (feature.startsWith('hash:')) return announced.hashes.includes(feature.slice(5));
+    return announced.features.includes(feature);
   }
 
   function setToolsPath(path: string): void {
@@ -1045,6 +1072,9 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     try {
       checkReport = (await client.verifyPaths?.(remote, toolsPath, remote, toolsDst)) ?? null;
     } catch (cause) {
+      // A failure clears the presented report: stale numbers never sit next
+      // to an error.
+      checkReport = null;
       toolsError = cause instanceof Error ? cause.message : String(cause);
     } finally {
       toolsBusy = false;
@@ -1059,6 +1089,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     try {
       hashLines = (await client.hashPath?.(remote, toolsPath, hashType)) ?? [];
     } catch (cause) {
+      hashLines = [];
       toolsError = cause instanceof Error ? cause.message : String(cause);
     } finally {
       toolsBusy = false;
@@ -1073,6 +1104,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     try {
       measure = (await client.measurePath?.(remote, toolsPath)) ?? null;
     } catch (cause) {
+      measure = null;
       toolsError = cause instanceof Error ? cause.message : String(cause);
     } finally {
       toolsBusy = false;
@@ -1092,7 +1124,9 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     toolsError = null;
     try {
       await client.revokeLink?.(remote, toolsPath);
+      toolsNotice = 'link revogado';
     } catch (cause) {
+      toolsNotice = null;
       toolsError = cause instanceof Error ? cause.message : String(cause);
     } finally {
       toolsBusy = false;
@@ -1187,6 +1221,8 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let toolsError = $state<string | null>(null);
   let toolsBusy = $state(false);
   let armedTools = $state<string | null>(null);
+  let toolsFeatures = $state<RemoteFeatures | null>(null);
+  let toolsNotice = $state<string | null>(null);
   let providerSchema = $state<ProviderSchema | null>(null);
   let providerValues = $state<Record<string, string>>({});
   let providerError = $state<string | null>(null);
@@ -1569,6 +1605,13 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     get armedTools() {
       return armedTools;
     },
+    get toolsNotice() {
+      return toolsNotice;
+    },
+    get toolsFeatures() {
+      return toolsFeatures;
+    },
+    toolsSupports,
     toggleTools,
     setToolsPath,
     setToolsDst,

@@ -1379,8 +1379,14 @@ impl RcClient for HttpRcClient {
             .map_err(|_| StatusError::Unavailable)?;
         let value = self.config_request("/operations/size", &body)?;
         Ok(PathMeasure::new(
-            value.get("count").and_then(json_u64).unwrap_or(0),
-            value.get("bytes").and_then(json_u64).unwrap_or(0),
+            value
+                .get("count")
+                .and_then(json_u64)
+                .ok_or(StatusError::Unavailable)?,
+            value
+                .get("bytes")
+                .and_then(json_u64)
+                .ok_or(StatusError::Unavailable)?,
             value.get("sizeless").and_then(json_u64).unwrap_or(0),
         ))
     }

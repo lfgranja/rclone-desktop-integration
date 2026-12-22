@@ -783,13 +783,26 @@
               value={store.toolsDst}
               oninput={(event) => store.setToolsDst(event.currentTarget.value)}
             />
-            <input
-              class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
-              data-testid="tools-hash-type"
-              placeholder="md5"
-              value={store.hashType}
-              oninput={(event) => store.setHashType(event.currentTarget.value)}
-            />
+            {#if store.toolsFeatures !== null && store.toolsFeatures.hashes.length > 0}
+              <select
+                class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+                data-testid="tools-hash-type"
+                value={store.hashType}
+                onchange={(event) => store.setHashType(event.currentTarget.value)}
+              >
+                {#each store.toolsFeatures.hashes as hash (hash)}
+                  <option value={hash}>{hash}</option>
+                {/each}
+              </select>
+            {:else}
+              <input
+                class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+                data-testid="tools-hash-type"
+                placeholder="md5"
+                value={store.hashType}
+                oninput={(event) => store.setHashType(event.currentTarget.value)}
+              />
+            {/if}
           </div>
           <div class="flex flex-wrap gap-2">
             <button type="button" class="ds-button ds-button--ghost" data-testid="tools-verify" disabled={store.toolsBusy} onclick={() => void store.verifyPaths()}>
@@ -801,7 +814,16 @@
             <button type="button" class="ds-button ds-button--ghost" data-testid="tools-measure" disabled={store.toolsBusy} onclick={() => void store.measurePath()}>
               Medir
             </button>
-            <button type="button" class="ds-button ds-button--ghost" data-testid="tools-revoke" disabled={store.toolsBusy} onclick={() => void store.revokeLink()}>
+            <button
+              type="button"
+              class="ds-button ds-button--ghost"
+              data-testid="tools-revoke"
+              title={store.toolsSupports('PublicLink')
+                ? 'Revogar o link público'
+                : 'O backend não suporta links públicos'}
+              disabled={store.toolsBusy || !store.toolsSupports('PublicLink')}
+              onclick={() => void store.revokeLink()}
+            >
               {store.armedTools === `revoke:${store.toolsPath}` ? 'Confirmar revogar?' : 'Revogar link'}
             </button>
           </div>
@@ -815,6 +837,16 @@
               {store.checkReport.status} · hash {store.checkReport.hashType} · divergentes {store.checkReport.differ.length} ·
               faltantes na origem {store.checkReport.missingOnSrc.length} · no destino {store.checkReport.missingOnDst.length}
             </p>
+            {#each [{ label: 'divergentes', names: store.checkReport.differ }, { label: 'faltantes na origem', names: store.checkReport.missingOnSrc }, { label: 'faltantes no destino', names: store.checkReport.missingOnDst }, { label: 'erros', names: store.checkReport.errors }] as report (report.label)}
+              {#if report.names.length > 0}
+                <p class="m-0 text-[length:var(--ds-text-small)]" data-testid="tools-check-{report.label}">
+                  {report.label}: {report.names.join(', ')}
+                </p>
+              {/if}
+            {/each}
+          {/if}
+          {#if store.toolsNotice !== null}
+            <p class="m-0 text-[length:var(--ds-text-small)]" data-testid="tools-notice">{store.toolsNotice}</p>
           {/if}
           {#if store.hashLines.length > 0}
             <ul class="m-0 flex flex-col gap-0.5 p-0 list-none text-[length:var(--ds-text-small)]" data-testid="tools-hashes">

@@ -3025,3 +3025,30 @@ mod remote_operation_tests {
         }
     }
 }
+
+#[cfg(test)]
+mod file_tools_tests {
+    use super::{CheckReport, HashLine};
+
+    #[test]
+    fn hash_lines_reject_malformed_input() {
+        assert!(HashLine::parse("not a line").is_none());
+        assert!(HashLine::parse("  only-path").is_none());
+        assert!(HashLine::parse("hash  ").is_none());
+        let line = HashLine::parse("abc123  dir/a.txt").expect("a valid line");
+        assert_eq!(line.hash(), "abc123");
+        assert_eq!(line.path(), "dir/a.txt");
+    }
+
+    #[test]
+    fn a_report_is_clean_only_without_findings() {
+        assert!(CheckReport::new("md5", true, "0 differences found").is_clean());
+        assert!(!CheckReport::new("md5", false, "1 differences found").is_clean());
+        assert!(!CheckReport::new("md5", true, "ok")
+            .with_lists(vec!["a".to_owned()], vec![], vec![], vec![])
+            .is_clean());
+        assert!(!CheckReport::new("md5", true, "ok")
+            .with_lists(vec![], vec![], vec![], vec!["boom".to_owned()])
+            .is_clean());
+    }
+}

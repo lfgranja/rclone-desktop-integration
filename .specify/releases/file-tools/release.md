@@ -13,7 +13,7 @@
 - Revogar o link público criado pelo app (com confirmação).
 - Ações desabilitadas quando o backend não anuncia suporte; caminho validado antes de qualquer chamada.
 
-Fecha: FR-001..FR-009 do `specs/021-file-tools/spec.md`.
+Fecha: FR-001..FR-009 do `specs/021-file-tools/spec.md`; o gate por `fsinfo` (FR-005) cobre o tipo de hash e `PublicLink` no painel, com fail-open quando o fsinfo não responde.
 
 ## Rollback
 
