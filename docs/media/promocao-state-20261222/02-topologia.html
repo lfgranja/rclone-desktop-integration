@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Topologia dev/main</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 31px; margin: 10px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .cols { display: flex; gap: 18px; }
+  .card { flex: 1; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+  .card h2 { font-size: 13px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .card.bad h2 { color: var(--bad); }
+  .card.good h2 { color: var(--ok); }
+  .lane { display: flex; align-items: center; gap: 8px; margin: 7px 0; font-size: 12.5px; color: var(--muted); flex-wrap: wrap; }
+  .lane .name { width: 46px; color: var(--text); font-weight: 700; }
+  .c { display: inline-block; padding: 3px 9px; border-radius: 8px; background: var(--panel); border: 1px solid var(--line); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 11.5px; color: var(--text); }
+  .c.m { border-color: rgba(248,113,113,.5); }
+  .c.d { border-color: rgba(56,189,248,.5); }
+  .c.ok { border-color: rgba(16,185,129,.5); }
+  .note { font-size: 11.5px; color: var(--muted); line-height: 1.5; margin: 10px 0 0; }
+  .note b { color: var(--text); }
+  .mid { display: flex; align-items: center; justify-content: center; margin: 12px 0; color: var(--orange); font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+  .foot { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 9px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · topologia dev/main · 2026-12-22</span>
+</header>
+
+<h1>Por que reconciliar antes de promover</h1>
+<p class="sub">A promoção é <b>squash</b>: <code>main</code> ganha um commit novo que <code>dev</code> não tem · a reconciliação devolve <code>main</code> à ancestralidade <b>sem tocar na árvore</b></p>
+
+<div class="cols">
+  <div class="card bad">
+    <h2>Antes · main não é ancestral de dev</h2>
+    <div class="lane"><span class="name">main</span><span class="c m">0eac0df</span> promoção #780 (squash)</div>
+    <div class="lane"><span class="name">dev</span><span class="c d">c3be7f0</span> + 4 commits (test/docs)</div>
+    <div class="lane"><span class="name">check</span><span class="c">git merge-base --is-ancestor origin/main origin/dev</span> <b style="color:var(--bad)">exit 1</b></div>
+    <p class="note">O merge de promoção em <code>main</code> é um commit <b>squash</b>: seu conteúdo já existe em <code>dev</code>, mas o commit não. Promover de novo sem reconciliar quebra o invariante <code>dev → main</code>.</p>
+  </div>
+  <div class="card good">
+    <h2>Depois · #781 reconcilia</h2>
+    <div class="lane"><span class="name">merge</span><span class="c ok">4ffdf4b</span> main como 2º parent</div>
+    <div class="lane"><span class="name">tree</span><span class="c ok">git diff origin/dev HEAD</span> <b style="color:var(--ok)">vazio</b></div>
+    <div class="lane"><span class="name">check</span><span class="c">merge-base --is-ancestor</span> <b style="color:var(--ok)">exit 0</b></div>
+    <p class="note">O merge só restaura a topologia: <b>nenhum arquivo muda</b> (árvore de <code>dev</code> preservada byte a byte). É seguro porque <code>main</code> não tem conteúdo que <code>dev</code> não possua.</p>
+  </div>
+</div>
+
+<div class="mid">dev c3be7f0 → #781 (reconcile) → #782 (docs) → gate remoto → PR dev → main → SWE → release</div>
+
+<div class="cols">
+  <div class="card">
+    <h2>Invariantes que o ciclo preserva</h2>
+    <p class="note">
+      <b>[EV]</b> head exato: CI pesado verde no head do PR, recheck antes do merge · <b>[EV]</b> árvore da reconciliação idêntica a <code>dev</code> ·
+      <b>Tier 4</b>: nenhum agente mescla <code>main</code>, promove ou faz deploy · <b>sem força</b>: nunca force-push em branch compartilhada ·
+      <b>preservação</b>: branches não mergeadas ficam registradas com motivo, nunca apagadas.
+    </p>
+  </div>
+  <div class="card">
+    <h2>O que o SWE ainda decide</h2>
+    <p class="note">
+      O merge do PR de promoção (Tier 4) e o <b>bump/tag</b> do trem <code>v0.0.x-alpha</code>: a versão segue <code>0.0.16-alpha</code> nos três sítios vivos, e só um bump no <code>tauri.conf.json</code> faz o <code>release.yml</code> publicar uma tag nova.
+    </p>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Fonte:</b> <code>git log origin/main..origin/dev</code>, <code>git merge-base --is-ancestor</code>, <code>gh release list</code> e o ledger de concorrência · identidade MDMV, 1400×900 · gerado por agente nesta sessão.
+</div>
+</body>
+</html>

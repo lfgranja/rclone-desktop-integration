@@ -1,3 +1,7 @@
+## 2026-12-22 — release train: estado verificado e reconciliação de topologia
+
+- **Evidência `[EV]`**: `dev = origin/dev = c3be7f0`, CI-heavy verde (run 51135574891), nenhum PR aberto e sem worktrees extras; última release `v0.0.16-alpha` (2026-12-19, `.deb`+`.rpm` conferidos) e `origin/main = 0eac0df` (promoção #780) não era ancestral de `dev` → reconciliação no PR #781. Specs 013–023 com `converge.md`; `AGENTS.md`/`ROADMAP.md`/`OBJETIVO.md` reconciliados com a árvore (faixa de specs, pre-commit genérico, refresh de 2 s inclui VFS health, CI path-aware). Pendências de assinatura R4/R7 e superfícies multiplataforma seguem no `ROADMAP.md` §7.
+
 ## 2026-12-20 — spec 012 (escrita Android) implementada e validada; `[NV]` reduzidos
 
 - **Evidência `[EV]`**: PR #707 (escrita SAF no provider com staging fail-closed; ACR r1→r2), #719 (teste instrumentado + permissão `INTERNET` do APK de teste; escrita em nuvem real no 2201117TY), #722 (input real de teclado/mouse na janela Tauri por XTest e menu do Dolphin nas duas bases Fedora), #723 (status de remote de nuvem pelo produto: mount read-only do OneDrive, `/vfs/file-status` real, caminho redigido). Releases `v0.0.14-alpha` (#703) e `v0.0.15-alpha` (#710) publicadas no intervalo; spec 012 em `specs/012-android-write/`.
