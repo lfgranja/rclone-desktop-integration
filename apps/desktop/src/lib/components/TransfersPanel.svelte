@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import Icon from '../design/Icon.svelte';
   import { formatEta } from './transfersFormat';
   import type { RemoteQuota, TransferView } from '../api/parity';
@@ -11,6 +12,12 @@
   }
 
   let { store, supports = () => true }: Props = $props();
+  let bandwidthDraft = $state('');
+
+  // The limit is read once when the panel opens, never polled (spec 022).
+  onMount(() => {
+    void store.loadBandwidth();
+  });
 
   let stopError = $state<string | null>(null);
   let stoppingJobId = $state<string | null>(null);
@@ -164,6 +171,50 @@
           <li><code>{jobId}</code> falhou</li>
         {/each}
       </ul>
+    {/if}
+
+    {#if supports('core/bwlimit')}
+      <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">
+        Limite de banda (global do daemon)
+      </h3>
+      <p class="m-0 text-text-muted text-[length:var(--ds-text-small)]">
+        Afeta todos os mounts e transferências deste daemon · separado da cota.
+      </p>
+      <p class="m-0 text-[length:var(--ds-text-small)]" data-testid="bandwidth-current">
+        Atual: {store.bandwidth === null
+          ? 'desconhecido'
+          : store.bandwidth.rate === 'off'
+            ? 'sem limite'
+            : store.bandwidth.rate}
+        {#if store.bandwidth !== null && store.bandwidth.rate !== 'off'}
+          · envio {store.bandwidth.tx} B/s · recebimento {store.bandwidth.rx} B/s
+        {/if}
+      </p>
+      <div class="flex flex-wrap gap-2">
+        <input
+          class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+          data-testid="bandwidth-input"
+          aria-label="Novo limite de banda"
+          placeholder="1M, 1M:2M ou off"
+          bind:value={bandwidthDraft}
+        />
+        <button
+          type="button"
+          class="ds-button ds-button--ghost"
+          data-testid="bandwidth-apply"
+          onclick={() => void store.applyBandwidth(bandwidthDraft)}
+        >
+          Aplicar
+        </button>
+      </div>
+      <p class="m-0 text-text-muted text-[length:var(--ds-text-small)]">
+        Vale até o daemon reiniciar.
+      </p>
+      {#if store.bandwidthError !== null}
+        <p role="alert" class="m-0 [color:var(--ds-color-danger)] text-[length:var(--ds-text-small)]" data-testid="bandwidth-error">
+          {store.bandwidthError}
+        </p>
+      {/if}
     {/if}
 
     {#if supports('core/transferred')}

@@ -31,6 +31,7 @@
   } from './lib/api/remotes';
   import { bringUploadExpiryForward, queryUnmountQueue } from './lib/api/unmount_queue';
   import { queryCapabilities, queryRemoteFeatures } from './lib/api/capabilities';
+  import { queryBandwidth, setBandwidth } from './lib/api/bwlimit';
   import { createCapabilitiesStore, MockCapabilitiesClient } from './lib/stores/capabilities.svelte';
   import {
     mountIntentSet,
@@ -348,6 +349,8 @@
         stopTransfer: stopTransferRpc,
         remoteQuota,
         transferHistory: queryTransferHistory,
+        bandwidth: queryBandwidth,
+        setBandwidth,
         resetStats: resetTransferStats,
         unmountAll: unmountAllRemotes,
       };
@@ -492,6 +495,8 @@
         setFailure: (message) => mockTransfersClient.setFailure(message),
         setHistory: (history) => mockTransfersClient.setHistory(history),
         setActionFailure: (message) => mockTransfersClient.setActionFailure(message),
+        setBandwidthState: (state) => mockTransfersClient.setBandwidthState(state),
+        setBandwidthFailure: (message) => mockTransfersClient.setBandwidthFailure(message),
         actionCalls: () => mockTransfersClient.actionCalls(),
         refresh: () => transfersStore.refresh(),
         stop: (jobId) => transfersStore.stop(jobId),

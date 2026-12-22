@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
-    CheckReport, DiskUsage, HashLine, ManagedPath, MountEntry, MountOptionsDraft,
+    BandwidthState, CheckReport, DiskUsage, HashLine, ManagedPath, MountEntry, MountOptionsDraft,
     MountOptionsSchema, MountProfile, OAuthError, OAuthWizard, PathClassifier, PathMeasure,
     PathStatus, ProviderSchema, RcClient, RemoteConfig, RemoteEntry, RemoteFeatures, RemoteQuota,
     StatusError, StatusSource, StoreError, TransferHistory, TransferSnapshot, VfsCacheStats,
@@ -299,6 +299,29 @@ pub trait ErasedRcClient: Send + Sync {
         Box::pin(async { Err(StatusError::Unavailable) })
     }
 
+    /// Reads the daemon bandwidth limit (spec 022).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn bandwidth_state<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<BandwidthState, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Applies a bandwidth limit (spec 022).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn set_bandwidth<'a>(
+        &'a self,
+        _rate: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<BandwidthState, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
     /// Reads the completed transfers (spec 016).
     ///
     /// # Errors
@@ -542,6 +565,19 @@ impl<T: RcClient> ErasedRcClient for T {
         fs: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<RemoteFeatures, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::fs_info(self, fs))
+    }
+
+    fn bandwidth_state<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<BandwidthState, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::bandwidth_state(self))
+    }
+
+    fn set_bandwidth<'a>(
+        &'a self,
+        rate: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<BandwidthState, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::set_bandwidth(self, rate))
     }
 
     fn operations_list<'a>(
@@ -1165,6 +1201,34 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .fs_info(fs)
+            .await
+    }
+
+    /// Reads the daemon bandwidth limit through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the limit cannot be read.
+    pub(crate) async fn bandwidth_state(&self) -> Result<BandwidthState, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .bandwidth_state()
+            .await
+    }
+
+    /// Applies a bandwidth limit through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the limit cannot be applied.
+    pub(crate) async fn set_bandwidth(&self, rate: &str) -> Result<BandwidthState, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .set_bandwidth(rate)
             .await
     }
 

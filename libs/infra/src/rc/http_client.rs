@@ -14,14 +14,34 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use rclone_domain::{
-    CheckReport, CopyOutcome, DiskUsage, HashLine, ManagedPath, MountEntry, MountOption,
-    MountOptionType, MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathMeasure,
-    PathStatus, ProviderOption, ProviderOptionKind, ProviderSchema, RcClient, RcConfig,
-    RemoteConfig, RemoteEntry, RemoteFeatures, RemoteQuota, StatusError, StatusSource,
+    BandwidthState, CheckReport, CopyOutcome, DiskUsage, HashLine, ManagedPath, MountEntry,
+    MountOption, MountOptionType, MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard,
+    PathMeasure, PathStatus, ProviderOption, ProviderOptionKind, ProviderSchema, RcClient,
+    RcConfig, RemoteConfig, RemoteEntry, RemoteFeatures, RemoteQuota, StatusError, StatusSource,
     TransferHistory, TransferSnapshot, TransferView, TransferredItem, VfsCacheMode, VfsCacheStats,
     VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
 use serde_json::Value;
+
+/// Parses the four `core/bwlimit` fields; a missing one is a protocol error.
+fn parse_bandwidth_state(value: &Value) -> Result<BandwidthState, StatusError> {
+    let rate = value
+        .get("rate")
+        .and_then(Value::as_str)
+        .ok_or(StatusError::Unavailable)?;
+    let number = |key: &str| {
+        value
+            .get(key)
+            .and_then(Value::as_i64)
+            .ok_or(StatusError::Unavailable)
+    };
+    Ok(BandwidthState::new(
+        rate,
+        number("bytesPerSecond")?,
+        number("bytesPerSecondTx")?,
+        number("bytesPerSecondRx")?,
+    ))
+}
 
 /// Parses one `operations/*` item; a mistyped field omits the entry.
 fn parse_entry(item: &Value) -> Option<RemoteEntry> {
@@ -1402,6 +1422,27 @@ impl RcClient for HttpRcClient {
         .map_err(|_| StatusError::Unavailable)?;
         self.config_request("/operations/publiclink", &body)?;
         Ok(())
+    }
+
+    /// Reads the daemon bandwidth limit from `/core/bwlimit` (spec 022).
+    ///
+    /// A response without `rate` is [`StatusError::Unavailable`]; the four
+    /// fields are always read together.
+    async fn bandwidth_state(&self) -> Result<BandwidthState, StatusError> {
+        std::future::ready(()).await;
+        let body =
+            serde_json::to_vec(&serde_json::json!({})).map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/core/bwlimit", &body)?;
+        parse_bandwidth_state(&value)
+    }
+
+    /// Applies a bandwidth limit via `/core/bwlimit` (spec 022).
+    async fn set_bandwidth(&self, rate: &str) -> Result<BandwidthState, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "rate": rate }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/core/bwlimit", &body)?;
+        parse_bandwidth_state(&value)
     }
 
     /// Reads the VFS writeback queue from `/vfs/queue` (spec 015).
