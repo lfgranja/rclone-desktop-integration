@@ -36,6 +36,8 @@
   let parametersText = $state('');
   let showAdvancedOptions = $state(false);
   let optionSearch = $state('');
+  let folderName = $state('');
+  let destination = $state('');
   let parametersError = $state<string | null>(null);
   let editing = $state<string | null>(null);
   let editText = $state('');
@@ -562,6 +564,15 @@
               >
                 <Icon name={remote.lifecycle === 'Connected' ? 'cloud-off' : 'cloud'} size={16} />
               </button>
+              <button
+                class="ds-button ds-button--ghost"
+                type="button"
+                data-testid="remote-browse"
+                title="Navegar no conteúdo do remote"
+                onclick={() => void store.toggleBrowser(remote.name)}
+              >
+                Navegar
+              </button>
               {#if remote.lifecycle !== 'Connected'}
                 <button
                   class="ds-button ds-button--ghost"
@@ -739,6 +750,111 @@
         <span class="grid size-9 place-items-center border border-border rounded-[var(--ds-radius-md)] [background:color-mix(in_srgb,var(--ds-color-text)_4%,transparent)]" aria-hidden="true"><Icon name="remote" size={20} /></span>
         <p class="text-text-secondary font-semibold" data-testid="remotes-empty">Nenhum remote configurado</p>
         <span>Adicione um remote no rclone para vê-lo aqui.</span>
+      </div>
+    {/if}
+
+    {#if supports('operations/list')}
+      <div class="flex flex-col gap-2 border-t border-border pt-2" data-testid="remote-browser">
+        {#if store.browserRemote !== null}
+          <div class="flex flex-wrap items-center gap-2">
+            <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">
+              Navegador · {store.browserRemote}
+            </h3>
+            <code class="ds-mono text-[length:var(--ds-text-code)]">/{store.browserPath}</code>
+            {#if store.browserPath !== ''}
+              <button
+                type="button"
+                class="ds-button ds-button--ghost"
+                data-testid="browser-up"
+                onclick={() => {
+                  const parts = store.browserPath.split('/');
+                  parts.pop();
+                  void store.browseTo(parts.join('/'));
+                }}
+              >
+                Subir
+              </button>
+            {/if}
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <input
+              class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+              data-testid="browser-folder"
+              placeholder="nova pasta"
+              bind:value={folderName}
+            />
+            <button
+              type="button"
+              class="ds-button ds-button--ghost"
+              data-testid="browser-mkdir"
+              title={store.browserSupports('CanHaveEmptyDirectories')
+                ? 'Criar pasta'
+                : 'O backend não suporta diretórios vazios'}
+              disabled={store.browserBusy || !store.browserSupports('CanHaveEmptyDirectories')}
+              onclick={() => void store.createFolder(folderName)}
+            >
+              Criar pasta
+            </button>
+            <input
+              class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+              data-testid="browser-destination"
+              placeholder="destino (ex.: backup/2026)"
+              bind:value={destination}
+            />
+          </div>
+          {#if store.browserError !== null}
+            <p role="alert" class="m-0 [color:var(--ds-color-danger)] text-[length:var(--ds-text-small)]" data-testid="browser-error">
+              {store.browserError}
+            </p>
+          {/if}
+          <ul class="m-0 flex flex-col gap-1 p-0 list-none" data-testid="browser-entries">
+            {#each store.browserEntries as entry (entry.path)}
+              <li class="flex flex-wrap items-center gap-2 text-[length:var(--ds-text-small)]" data-testid="browser-entry">
+                <span class="ds-mono">{entry.isDir ? 'dir' : 'file'} {entry.name}</span>
+                {#if entry.isDir}
+                  <button
+                    type="button"
+                    class="ds-button ds-button--ghost"
+                    data-testid="browser-open"
+                    onclick={() => void store.browseTo(entry.path)}
+                  >
+                    Abrir
+                  </button>
+                {/if}
+                {#if entry.isDir && store.browserSupports('Copy')}
+                  <button
+                    type="button"
+                    class="ds-button ds-button--ghost"
+                    data-testid="browser-copy"
+                    onclick={() => void store.copyEntry(entry, destination)}
+                  >
+                    Copiar para…
+                  </button>
+                {/if}
+                {#if !entry.isDir && store.browserSupports('Move')}
+                  <button
+                    type="button"
+                    class="ds-button ds-button--ghost"
+                    data-testid="browser-move"
+                    onclick={() => void store.moveEntry(entry, destination)}
+                  >
+                    {store.isArmed(`move:${entry.path}:${destination.trim()}`)
+                      ? 'Confirmar mover?'
+                      : 'Mover para…'}
+                  </button>
+                {/if}
+                <button
+                  type="button"
+                  class="ds-button ds-button--ghost"
+                  data-testid="browser-delete"
+                  onclick={() => void store.deleteEntry(entry)}
+                >
+                  {store.isArmed(`delete:${entry.path}`) ? 'Confirmar apagar?' : 'Apagar'}
+                </button>
+              </li>
+            {/each}
+          </ul>
+        {/if}
       </div>
     {/if}
 

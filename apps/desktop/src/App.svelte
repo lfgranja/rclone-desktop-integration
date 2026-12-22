@@ -30,13 +30,20 @@
     updateRemote,
   } from './lib/api/remotes';
   import { bringUploadExpiryForward, queryUnmountQueue } from './lib/api/unmount_queue';
-  import { queryCapabilities } from './lib/api/capabilities';
+  import { queryCapabilities, queryRemoteFeatures } from './lib/api/capabilities';
   import { createCapabilitiesStore, MockCapabilitiesClient } from './lib/stores/capabilities.svelte';
   import {
     mountIntentSet,
     mountProfileGet,
     mountReconcile,
   } from './lib/api/mount_profile';
+  import {
+    listRemoteEntries,
+    remoteCopy,
+    remoteDelete,
+    remoteMkdir,
+    remoteMove,
+  } from './lib/api/operations';
   import {
     cancelCopy,
     confirmCopy,
@@ -260,6 +267,12 @@
         mountProfile: mountProfileGet,
         mountIntentSet,
         mountReconcile,
+        operationsList: listRemoteEntries,
+        operationsMkdir: remoteMkdir,
+        operationsMove: remoteMove,
+        operationsDelete: remoteDelete,
+        operationsCopy: remoteCopy,
+        remoteFeatures: queryRemoteFeatures,
         disconnect: disconnectRemote,
         wizardStart: oauthWizardStart,
         wizardStatus: oauthWizardStatus,
@@ -434,6 +447,8 @@
         setMountProfile: (profile) => mockRemotesClient.setMountProfile(profile),
         setReconcileOutcomes: (outcomes) => mockRemotesClient.setReconcileOutcomes(outcomes),
         reconcile: () => remotesStore.reconcileMounts(),
+        setEntries: (entries) => mockRemotesClient.setEntries(entries),
+        operationCalls: () => mockRemotesClient.operationCalls(),
         disconnect: (name) => mockRemotesClient.disconnect(name),
       };
       window.__remotesPanel = remotesPanel;
