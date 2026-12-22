@@ -43,6 +43,8 @@ impl Drop for TestDir {
     }
 }
 
+// The store writes through secure Unix file modes; unavailable on non-Unix.
+#[cfg(unix)]
 #[test]
 fn state_store_trait_round_trip() -> Result<(), Box<dyn Error>> {
     let dir = TestDir::new()?;
