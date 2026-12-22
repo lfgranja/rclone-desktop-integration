@@ -136,4 +136,45 @@ describe('TransfersPanel', () => {
     expect(body).not.toContain('data-testid="unmount-all"');
     expect(body).not.toContain('data-testid="reset-stats"');
   });
+
+  it('renders the bandwidth control honestly', async () => {
+    const client = new MockTransfersClient();
+    client.setBandwidthState({ rate: '1Mi:2Mi', bytesPerSecond: 2097152, tx: 1048576, rx: 2097152 });
+    const store = createTransfersStore(client);
+    await store.loadBandwidth();
+
+    const { body } = render(TransfersPanel, { props: { store } });
+
+    expect(body).toContain('1Mi:2Mi');
+    expect(body).toContain('envio 1048576 B/s');
+    expect(body).toContain('recebimento 2097152 B/s');
+    expect(body).toContain('data-testid="bandwidth-input"');
+    expect(body).toContain('Vale até o daemon reiniciar');
+  });
+
+  it('renders an unlimited bandwidth as no limit', async () => {
+    const client = new MockTransfersClient();
+    client.setBandwidthState({ rate: 'off', bytesPerSecond: -1, tx: -1, rx: -1 });
+    const store = createTransfersStore(client);
+    await store.loadBandwidth();
+
+    const { body } = render(TransfersPanel, { props: { store } });
+
+    expect(body).toContain('sem limite');
+    expect(body).not.toContain('-1 B/s');
+  });
+
+  it('does not invent bandwidth numbers when the limit is unknown', async () => {
+    const client = new MockTransfersClient();
+    client.setBandwidthFailure('bandwidth unavailable');
+    const store = createTransfersStore(client);
+    await store.loadBandwidth();
+
+    const { body } = render(TransfersPanel, { props: { store } });
+
+    expect(body).toContain('desconhecido');
+    expect(body).not.toContain('B/s');
+    expect(body).toContain('bandwidth unavailable');
+    expect(body).toContain('role="alert"');
+  });
 });

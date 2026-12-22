@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lote de verificação</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 33px; margin: 8px 0 2px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 10px; margin-top: 8px; }
+  .node { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; flex: 1; }
+  .node h2 { font-size: 12px; margin: 0 0 5px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .node p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .node code { color: var(--text); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; }
+  .arrow { align-self: center; color: var(--orange); font-size: 18px; font-weight: 700; }
+  .row { display: flex; gap: 18px; margin-top: 8px; align-items: flex-start; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); }
+  td b { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .t-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .t-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .t-brand { background: rgba(0,119,182,.18); color: var(--accent); }
+  .shot { width: 460px; flex: none; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+  .shot img { display: block; width: 100%; border-radius: 6px; }
+  .cap { color: var(--muted); font-size: 10.5px; margin: 6px 4px 2px; font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .foot { margin-top: 8px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 8px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · verified-gaps · 2026-12-22</span>
+</header>
+
+<h1>Fechar as lacunas baratas: o que agora tem prova</h1>
+<p class="sub">Spec 023 · <b>4 testes S + timeout do e2e + registro corrigido</b> · sem mudar o que o gate prova · bloqueados seguem defer</p>
+
+<div class="flow">
+  <div class="node">
+    <h2>Lacunas das ACRs</h2>
+    <p>018/021/022: validadores e controle de banda sem teste unitário/componente/e2e</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Testes S</h2>
+    <p>018-A · 021-A · 022-A (SSR) · 022-B (e2e), todos com mock, sem daemon</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Gate estável</h2>
+    <p><code>webServer.timeout</code> 120 s, mesmo comando <code>vite dev</code></p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Registro fiel</h2>
+    <p>Dolphin lista provada sai do <code>[NV]</code>; temas/Qt seguem lá</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Evidência honesta</h2>
+    <p>o que tem prova é `[EV]`; o resto mantém gatilho nomeado</p>
+  </div>
+</div>
+
+<div class="row">
+  <table>
+    <tr><th>Frente</th><th>Neste ciclo</th><th>Gatilho / próximo</th></tr>
+    <tr><td><b>018-A</b> validador do provedor</td><td class="ok">teste unitário</td><td>—</td></tr>
+    <tr><td><b>021-A</b> validadores de ferramentas</td><td class="ok">testes unitários</td><td>—</td></tr>
+    <tr><td><b>022-A</b> controle de banda SSR</td><td class="ok">limite, off, desconhecido, erro</td><td>021-B (painel de ferramentas) no próximo ciclo</td></tr>
+    <tr><td><b>022-B</b> controle de banda e2e</td><td class="ok">aplicar atualiza a linha</td><td>e2e-preview via SDD</td></tr>
+    <tr><td><b>timeout do e2e</b></td><td class="ok">120 s</td><td>servir o build muda o gate: SDD próprio</td></tr>
+    <tr><td><b>Dolphin</b></td><td class="ok">registro/mídia corrigidos</td><td>temas/outros DEs até empacotar</td></tr>
+    <tr><td><b>Android per-file</b></td><td>defer</td><td>gatilho C3 (fork: VFS sem mount nativo ou status RC independente)</td></tr>
+  </table>
+  <figure class="shot">
+    <img src="assets/01-transfers.png" alt="Recorte da janela real do app em desenvolvimento sob Xvfb: painel de transferências com o histórico do daemon e as ações zerar contadores e desmontar tudo">
+    <figcaption class="cap">app real sob Xvfb · fork pinado · painel coberto pelo lote (spec 023)</figcaption>
+  </figure>
+</div>
+
+<div class="foot">
+  <b>Evidência:</b> 31 testes unitários novos/atualizados nos três arquivos de spec · 1 e2e do controle de banda com servidor aquecido · <code>check</code> limpo ·
+  registro do Dolphin alinhado a <code>.specify/validations/dolphin-menu-gui/evidence.md</code> · CI remoto como gate agregado.
+</div>
+</body>
+</html>
