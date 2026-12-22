@@ -1000,3 +1000,54 @@ describe('remotes store browser confirmations (spec 020)', () => {
     expect(store.isArmed('delete:b.txt')).toBe(false);
   });
 });
+
+describe('remotes store file tools (spec 021)', () => {
+  it('verifies two paths and presents the real report', async () => {
+    const client = new MockRemotesClient();
+    client.setCheckReport({
+      hashType: 'md5',
+      success: false,
+      status: '1 differences found',
+      differ: ['a.txt'],
+      missingOnSrc: [],
+      missingOnDst: ['c.txt'],
+      errors: [],
+    });
+    const store = createRemotesStore(client, {});
+    store.toggleTools('demo');
+    store.setToolsPath('src');
+    store.setToolsDst('dst');
+
+    await store.verifyPaths();
+
+    expect(store.checkReport?.differ).toEqual(['a.txt']);
+    expect(store.checkReport?.missingOnDst).toEqual(['c.txt']);
+    expect(store.toolsError).toBeNull();
+  });
+
+  it('requires a second call to revoke a link', async () => {
+    const client = new MockRemotesClient();
+    const store = createRemotesStore(client, {});
+    store.toggleTools('demo');
+    store.setToolsPath('a.txt');
+
+    await store.revokeLink();
+    expect(client.operationCalls()).not.toContain('revoke-link');
+    expect(store.armedTools).toBe('revoke:a.txt');
+
+    await store.revokeLink();
+    expect(client.operationCalls()).toContain('revoke-link');
+  });
+
+  it('reports a failed tool without inventing numbers', async () => {
+    const client = new MockRemotesClient();
+    client.setToolsFailure('unable to measure the path');
+    const store = createRemotesStore(client, {});
+    store.toggleTools('demo');
+
+    await store.measurePath();
+
+    expect(store.toolsError).toBe('unable to measure the path');
+    expect(store.measure).toBeNull();
+  });
+});

@@ -20,6 +20,9 @@ mod state;
 use tauri::{Emitter, Manager};
 
 use commands::capabilities::{query_capabilities, query_remote_features};
+use commands::file_tools::{
+    hash_remote_path, measure_remote_path, revoke_public_link, verify_remote_paths,
+};
 use commands::mount_profile::{mount_intent_set, mount_profile_get, mount_reconcile};
 use commands::oauth::{
     oauth_wizard_cancel, oauth_wizard_start, oauth_wizard_status, open_oauth_url,
@@ -324,6 +327,10 @@ fn main() -> Result<(), Box<dyn Error>> {
             mount_intent_set,
             mount_reconcile,
             query_capabilities,
+            verify_remote_paths,
+            hash_remote_path,
+            measure_remote_path,
+            revoke_public_link,
             query_remote_features,
             setup_diagnostics,
             setup_generate_credential,

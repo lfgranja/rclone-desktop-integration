@@ -1,9 +1,9 @@
 use rclone_domain::{
-    CanonicalState, CopyOutcome, DiskState, MountIntent, MountOption, MountOptionType,
-    MountOptionsSchema, OverlaySupport, PathStatus, ProviderOptionKind, ProviderSchema,
-    RemoteEntry, RemoteFeatures, RemoteLifecycle, RemoteLifecycleEntry, RemoteQuota,
-    TransferHistory, TransferSnapshot, TransferView, VfsCacheMode, VfsCacheState, VfsCacheStats,
-    VfsHealth, VfsQueueSnapshot,
+    CanonicalState, CheckReport, CopyOutcome, DiskState, HashLine, MountIntent, MountOption,
+    MountOptionType, MountOptionsSchema, OverlaySupport, PathMeasure, PathStatus,
+    ProviderOptionKind, ProviderSchema, RemoteEntry, RemoteFeatures, RemoteLifecycle,
+    RemoteLifecycleEntry, RemoteQuota, TransferHistory, TransferSnapshot, TransferView,
+    VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth, VfsQueueSnapshot,
 };
 use rclone_infra::OverlayHostStatus;
 use serde::{Deserialize, Serialize};
@@ -712,6 +712,69 @@ impl From<&RemoteEntry> for RemoteEntryDto {
             name: entry.name().to_owned(),
             size: entry.size(),
             is_dir: entry.is_dir(),
+        }
+    }
+}
+
+/// Report of a source/destination verification (spec 021).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CheckReportDto {
+    pub hash_type: String,
+    pub success: bool,
+    pub status: String,
+    pub differ: Vec<String>,
+    pub missing_on_src: Vec<String>,
+    pub missing_on_dst: Vec<String>,
+    pub errors: Vec<String>,
+}
+
+impl From<&CheckReport> for CheckReportDto {
+    fn from(report: &CheckReport) -> Self {
+        Self {
+            hash_type: report.hash_type().to_owned(),
+            success: report.success(),
+            status: report.status().to_owned(),
+            differ: report.differ().to_vec(),
+            missing_on_src: report.missing_on_src().to_vec(),
+            missing_on_dst: report.missing_on_dst().to_vec(),
+            errors: report.errors().to_vec(),
+        }
+    }
+}
+
+/// One hash line crossing the IPC boundary (spec 021).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct HashLineDto {
+    pub hash: String,
+    pub path: String,
+}
+
+impl From<&HashLine> for HashLineDto {
+    fn from(line: &HashLine) -> Self {
+        Self {
+            hash: line.hash().to_owned(),
+            path: line.path().to_owned(),
+        }
+    }
+}
+
+/// Totals of one path crossing the IPC boundary (spec 021).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PathMeasureDto {
+    pub count: u64,
+    pub bytes: u64,
+    pub sizeless: u64,
+}
+
+impl From<PathMeasure> for PathMeasureDto {
+    fn from(measure: PathMeasure) -> Self {
+        Self {
+            count: measure.count(),
+            bytes: measure.bytes(),
+            sizeless: measure.sizeless(),
         }
     }
 }

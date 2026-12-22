@@ -573,6 +573,15 @@
               >
                 Navegar
               </button>
+              <button
+                class="ds-button ds-button--ghost"
+                type="button"
+                data-testid="remote-tools"
+                title="Ferramentas de manutenção do remote"
+                onclick={() => store.toggleTools(remote.name)}
+              >
+                Ferramentas
+              </button>
               {#if remote.lifecycle !== 'Connected'}
                 <button
                   class="ds-button ds-button--ghost"
@@ -750,6 +759,76 @@
         <span class="grid size-9 place-items-center border border-border rounded-[var(--ds-radius-md)] [background:color-mix(in_srgb,var(--ds-color-text)_4%,transparent)]" aria-hidden="true"><Icon name="remote" size={20} /></span>
         <p class="text-text-secondary font-semibold" data-testid="remotes-empty">Nenhum remote configurado</p>
         <span>Adicione um remote no rclone para vê-lo aqui.</span>
+      </div>
+    {/if}
+
+    {#if supports('operations/check')}
+      <div class="flex flex-col gap-2 border-t border-border pt-2" data-testid="remote-tools-panel">
+        {#if store.toolsRemote !== null}
+          <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">
+            Ferramentas · {store.toolsRemote}
+          </h3>
+          <div class="flex flex-wrap gap-2">
+            <input
+              class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+              data-testid="tools-path"
+              placeholder="caminho"
+              value={store.toolsPath}
+              oninput={(event) => store.setToolsPath(event.currentTarget.value)}
+            />
+            <input
+              class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+              data-testid="tools-dst"
+              placeholder="destino (verificar)"
+              value={store.toolsDst}
+              oninput={(event) => store.setToolsDst(event.currentTarget.value)}
+            />
+            <input
+              class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
+              data-testid="tools-hash-type"
+              placeholder="md5"
+              value={store.hashType}
+              oninput={(event) => store.setHashType(event.currentTarget.value)}
+            />
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" class="ds-button ds-button--ghost" data-testid="tools-verify" disabled={store.toolsBusy} onclick={() => void store.verifyPaths()}>
+              Verificar
+            </button>
+            <button type="button" class="ds-button ds-button--ghost" data-testid="tools-hash" disabled={store.toolsBusy} onclick={() => void store.hashPath()}>
+              Hashear
+            </button>
+            <button type="button" class="ds-button ds-button--ghost" data-testid="tools-measure" disabled={store.toolsBusy} onclick={() => void store.measurePath()}>
+              Medir
+            </button>
+            <button type="button" class="ds-button ds-button--ghost" data-testid="tools-revoke" disabled={store.toolsBusy} onclick={() => void store.revokeLink()}>
+              {store.armedTools === `revoke:${store.toolsPath}` ? 'Confirmar revogar?' : 'Revogar link'}
+            </button>
+          </div>
+          {#if store.toolsError !== null}
+            <p role="alert" class="m-0 [color:var(--ds-color-danger)] text-[length:var(--ds-text-small)]" data-testid="tools-error">
+              {store.toolsError}
+            </p>
+          {/if}
+          {#if store.checkReport !== null}
+            <p class="m-0 text-[length:var(--ds-text-small)]" data-testid="tools-check">
+              {store.checkReport.status} · hash {store.checkReport.hashType} · divergentes {store.checkReport.differ.length} ·
+              faltantes na origem {store.checkReport.missingOnSrc.length} · no destino {store.checkReport.missingOnDst.length}
+            </p>
+          {/if}
+          {#if store.hashLines.length > 0}
+            <ul class="m-0 flex flex-col gap-0.5 p-0 list-none text-[length:var(--ds-text-small)]" data-testid="tools-hashes">
+              {#each store.hashLines as line (line.hash + line.path)}
+                <li><code>{line.hash}</code> {line.path}</li>
+              {/each}
+            </ul>
+          {/if}
+          {#if store.measure !== null}
+            <p class="m-0 text-[length:var(--ds-text-small)]" data-testid="tools-measure-result">
+              {store.measure.count} objetos · {store.measure.bytes} bytes · sem tamanho {store.measure.sizeless}
+            </p>
+          {/if}
+        {/if}
       </div>
     {/if}
 

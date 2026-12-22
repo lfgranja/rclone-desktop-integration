@@ -25,6 +25,8 @@ interface RemotesPanelMock {
   reconcile(): Promise<void>;
   setEntries(entries: unknown): void;
   operationCalls(): string[];
+  setCheckReport(report: unknown): void;
+  setToolsFailure(message: string | null): void;
   setDisconnectFailure(message: string | null): void;
   refresh(): Promise<void>;
   remove(name: string): Promise<void>;
@@ -487,5 +489,41 @@ test.describe('remotes panel (mock client)', () => {
       return panel?.operationCalls() ?? [];
     });
     expect(executed).toContain('delete:a.txt');
+  });
+
+  test('runs the read-only tools and confirms a link revoke', async ({ page }) => {
+    await openMockPanel(page);
+    await applyRemotes(page, [{ name: 'alpha', lifecycle: 'Disconnected' }]);
+    await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      panel?.setCheckReport({
+        hashType: 'md5',
+        success: true,
+        status: '0 differences found',
+        differ: [],
+        missingOnSrc: [],
+        missingOnDst: [],
+        errors: [],
+      });
+    });
+
+    await page.getByTestId('remote-tools').first().click();
+    await page.getByTestId('tools-path').fill('src');
+    await page.getByTestId('tools-verify').click();
+    await expect(page.getByTestId('tools-check')).toContainText('0 differences found');
+
+    await page.getByTestId('tools-revoke').click();
+    await expect(page.getByTestId('tools-revoke')).toHaveText('Confirmar revogar?');
+    const armed = await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      return panel?.operationCalls() ?? [];
+    });
+    expect(armed).not.toContain('revoke-link');
+    await page.getByTestId('tools-revoke').click();
+    const executed = await page.evaluate(() => {
+      const panel = (window as Window & { __remotesPanel?: RemotesPanelMock }).__remotesPanel;
+      return panel?.operationCalls() ?? [];
+    });
+    expect(executed).toContain('revoke-link');
   });
 });

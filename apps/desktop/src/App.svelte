@@ -38,6 +38,12 @@
     mountReconcile,
   } from './lib/api/mount_profile';
   import {
+    hashRemotePath,
+    measureRemotePath,
+    revokePublicLink,
+    verifyRemotePaths,
+  } from './lib/api/file_tools';
+  import {
     listRemoteEntries,
     remoteCopy,
     remoteDelete,
@@ -273,6 +279,11 @@
         operationsDelete: remoteDelete,
         operationsCopy: remoteCopy,
         remoteFeatures: queryRemoteFeatures,
+        verifyPaths: (remote, src, dstRemote, dst) =>
+          verifyRemotePaths(remote, src, dstRemote, dst),
+        hashPath: (remote, path, hashType) => hashRemotePath(remote, path, hashType),
+        measurePath: (remote, path) => measureRemotePath(remote, path),
+        revokeLink: (remote, path) => revokePublicLink(remote, path),
         disconnect: disconnectRemote,
         wizardStart: oauthWizardStart,
         wizardStatus: oauthWizardStatus,
@@ -448,6 +459,10 @@
         setReconcileOutcomes: (outcomes) => mockRemotesClient.setReconcileOutcomes(outcomes),
         reconcile: () => remotesStore.reconcileMounts(),
         setEntries: (entries) => mockRemotesClient.setEntries(entries),
+        setCheckReport: (report) => mockRemotesClient.setCheckReport(report),
+        setHashLines: (lines) => mockRemotesClient.setHashLines(lines),
+        setMeasure: (measure) => mockRemotesClient.setMeasure(measure),
+        setToolsFailure: (message) => mockRemotesClient.setToolsFailure(message),
         operationCalls: () => mockRemotesClient.operationCalls(),
         disconnect: (name) => mockRemotesClient.disconnect(name),
       };

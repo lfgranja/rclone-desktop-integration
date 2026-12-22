@@ -14,12 +14,12 @@ use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use rclone_domain::{
-    CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
-    MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, ProviderOption,
-    ProviderOptionKind, ProviderSchema, RcClient, RcConfig, RemoteConfig, RemoteEntry,
-    RemoteFeatures, RemoteQuota, StatusError, StatusSource, TransferHistory, TransferSnapshot,
-    TransferView, TransferredItem, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot,
-    WizardStatus,
+    CheckReport, CopyOutcome, DiskUsage, HashLine, ManagedPath, MountEntry, MountOption,
+    MountOptionType, MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathMeasure,
+    PathStatus, ProviderOption, ProviderOptionKind, ProviderSchema, RcClient, RcConfig,
+    RemoteConfig, RemoteEntry, RemoteFeatures, RemoteQuota, StatusError, StatusSource,
+    TransferHistory, TransferSnapshot, TransferView, TransferredItem, VfsCacheMode, VfsCacheStats,
+    VfsQueueItem, VfsQueueSnapshot, WizardStatus,
 };
 use serde_json::Value;
 
@@ -1294,6 +1294,108 @@ impl RcClient for HttpRcClient {
         }))
         .map_err(|_| StatusError::Unavailable)?;
         self.config_request("/sync/copy", &body)?;
+        Ok(())
+    }
+
+    /// Verifies two trees from `/operations/check` (spec 021).
+    ///
+    /// A response without `status` is [`StatusError::Unavailable`]; the lists
+    /// are exactly what the daemon returned (this build has no `match`).
+    async fn operations_check(
+        &self,
+        src_fs: &str,
+        dst_fs: &str,
+    ) -> Result<CheckReport, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({
+            "srcFs": src_fs,
+            "dstFs": dst_fs,
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/check", &body)?;
+        let status = value
+            .get("status")
+            .and_then(Value::as_str)
+            .ok_or(StatusError::Unavailable)?;
+        let text_list = |key: &str| {
+            value
+                .get(key)
+                .and_then(Value::as_array)
+                .map(|entries| {
+                    entries
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_owned)
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default()
+        };
+        Ok(CheckReport::new(
+            value.get("hashType").and_then(Value::as_str).unwrap_or(""),
+            value
+                .get("success")
+                .and_then(Value::as_bool)
+                .unwrap_or(false),
+            status,
+        )
+        .with_lists(
+            text_list("differ"),
+            text_list("missingOnSrc"),
+            text_list("missingOnDst"),
+            text_list("error"),
+        ))
+    }
+
+    /// Hashes one path from `/operations/hashsum` (spec 021).
+    ///
+    /// `hashsum` is an array of `"<hex>  <relpath>"` lines; malformed lines are
+    /// rejected, never half-parsed.
+    async fn operations_hashsum(
+        &self,
+        fs: &str,
+        hash_type: &str,
+    ) -> Result<Vec<HashLine>, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({
+            "fs": fs,
+            "hashType": hash_type,
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/hashsum", &body)?;
+        let lines = value
+            .get("hashsum")
+            .and_then(Value::as_array)
+            .ok_or(StatusError::Unavailable)?;
+        Ok(lines
+            .iter()
+            .filter_map(Value::as_str)
+            .filter_map(HashLine::parse)
+            .collect())
+    }
+
+    /// Measures one path from `/operations/size` (spec 021).
+    async fn operations_size(&self, fs: &str) -> Result<PathMeasure, StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({ "fs": fs }))
+            .map_err(|_| StatusError::Unavailable)?;
+        let value = self.config_request("/operations/size", &body)?;
+        Ok(PathMeasure::new(
+            value.get("count").and_then(json_u64).unwrap_or(0),
+            value.get("bytes").and_then(json_u64).unwrap_or(0),
+            value.get("sizeless").and_then(json_u64).unwrap_or(0),
+        ))
+    }
+
+    /// Revokes one public link via `/operations/publiclink` (spec 021).
+    async fn public_link_unlink(&self, fs: &str, remote: &str) -> Result<(), StatusError> {
+        std::future::ready(()).await;
+        let body = serde_json::to_vec(&serde_json::json!({
+            "fs": fs,
+            "remote": remote,
+            "unlink": true,
+        }))
+        .map_err(|_| StatusError::Unavailable)?;
+        self.config_request("/operations/publiclink", &body)?;
         Ok(())
     }
 
