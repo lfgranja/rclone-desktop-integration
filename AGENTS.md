@@ -2,9 +2,9 @@
 
 Linux desktop GUI for rclone: Tauri 2 + Svelte 5 (SvelteKit static SPA) in `apps/desktop`, an Android SAF `DocumentsProvider` in `apps/android` (Kotlin/Gradle, staged write path over the in-process engine), shell integrations in `shell_integration/`. Status/overlay views are read-only; remote create/update/remove/mount and broker actions (refresh, public-link, download-copy) mutate through rclone's RC API, while overlay install/remove are local file-copy Tauri commands.
 
-Specs live in `specs/` (001 product, 002 design system, 003–013 feature specs; 012 is the Android SAF write path, 013 the per-mount VFS health panel). New candidates go through the assessment funnel first (`.specify/assessments/<slug>/`), then a numbered spec, with records under `.specify/validations/<slug>/`. In `.specify/memory/STATE.md` only the top block is current. `OBJETIVO.md`/`ROADMAP.md` are product intent, non-normative.
+Specs live in `specs/` (001 product, 002 design system, 003+ feature specs; e.g. 012 is the Android SAF write path). New candidates go through the assessment funnel first (`.specify/assessments/<slug>/`), then a numbered spec, with records under `.specify/validations/<slug>/`. In `.specify/memory/STATE.md` only the top block is current. `OBJETIVO.md`/`ROADMAP.md` are product intent, non-normative.
 
-Ignore the legacy Python/GTK tree (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): Tier D, out of scope, not in `verify.sh`. `.pre-commit-config.yaml` hooks target that tree only. Trust code/config over prose (`README.md` is the product readme); `QWEN.md`, `LLXPRT.md`, `WORKFLOW.md`, `AGENTIC.md` are generic agent prose, not instructions for this tree.
+Ignore the legacy Python/GTK tree (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): Tier D, out of scope, not in `verify.sh`. `.pre-commit-config.yaml` is generic hygiene (its ruff hook also sees `shell_integration/nautilus`), not the gate. Trust code/config over prose (`README.md` is the product readme); `QWEN.md`, `LLXPRT.md`, `WORKFLOW.md`, `AGENTIC.md` are generic agent prose, not instructions for this tree.
 
 ## Architecture
 
@@ -62,7 +62,7 @@ Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` → `StatusService`
 
 - Svelte 5 runes only (`$state/$derived/$props/$effect`); no `export let`, no legacy stores. Stores are getter objects from `create*Store(client,…)`; `runRefresh(markBusy)` single-flights (background polls must not toggle `refreshing`); failures clear presented state.
 - Mock mode is explicit (`?mock=1`) and installs `window.__statusPanel/...` (Playwright depends on these). Production never falls back to mock.
-- `App.svelte` auto-refreshes status, remotes and transfers every 2s; overlay availability is fetched once and re-read via setup-change callbacks.
+- `App.svelte` auto-refreshes status, remotes, transfers and VFS health every 2s; overlay availability is fetched once and re-read via setup-change callbacks.
 - Paths come from `?paths=` (comma-separated, deduped, order-preserved via `lib/paths.ts`); URL updates use `history.replaceState`.
 - API clients in `lib/api/*.ts` validate untrusted Tauri payloads (shape/state/generation/percentage/stale/observedAt) before returning; don't trust `invoke` results blindly.
 - Styling: `--ds-*` tokens only (`lib/styles/tokens.css`) — no raw hex, no parallel palette, no new font. Tailwind v4 is wired (theme + utilities layers only, **no preflight/reset by design**) and so is `lucide-svelte`; shadcn-svelte components are not (ADR 0007 debt 4). `lib/components` panels carry no scoped CSS (utilities); `App.svelte` and `lib/design/*` may keep their own styles. Keep 44px targets, visible focus and `prefers-reduced-motion`. The only `localStorage` keys are `vfs-observatory-theme` and the overlay-setup dismissal.
@@ -90,6 +90,8 @@ bash verify.sh
 ```
 
 The Python count is pinned in `verify.sh`: update that line when adding/removing a test. Docs gates live only in `scripts/ci/docs_gates.sh` (shared with the docs-only CI path) — edit the list there.
+
+CI (`ci.yml`) deliberately has no `paths:` filter, so the workflow always starts: a classifier routes docs-only changes to `verify_light` (secrets scan + `docs_gates.sh`) and everything else to `verify_heavy` (`verify.sh` plus real-RCD integration, real Tauri window smoke, Dolphin build, deb bundle, clean-install and latency probes). `android.yml` is path-filtered to `apps/android/**`.
 
 `verify.sh` does not cover the Tauri crate:
 
