@@ -68,4 +68,17 @@ test.describe('transfers history (spec 016)', () => {
       'unable to unmount all remotes',
     );
   });
+
+  test('applies a bandwidth limit through the panel', async ({ page }) => {
+    await openMockPanel(page);
+    const panel = panelMock(page);
+    await expect(panel.getByTestId('bandwidth-current')).toContainText('sem limite', {
+      timeout: 10000,
+    });
+
+    await panel.getByTestId('bandwidth-input').fill('1M');
+    await panel.getByTestId('bandwidth-apply').click();
+
+    await expect(panel.getByTestId('bandwidth-current')).toContainText('1M');
+  });
 });
