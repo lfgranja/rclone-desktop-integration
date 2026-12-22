@@ -32,7 +32,8 @@ use commands::overlay::{
     python_overlay_installed, remove_dolphin_overlay, remove_python_overlay,
 };
 use commands::parity::{
-    cancel_copy, confirm_copy, list_transfers, pending_copy_request, remote_quota, stop_transfer,
+    cancel_copy, confirm_copy, list_transfers, pending_copy_request, query_bandwidth, remote_quota,
+    set_bandwidth, stop_transfer,
 };
 use commands::remote_browser::{
     list_remote_entries, remote_copy, remote_delete, remote_mkdir, remote_move,
@@ -317,6 +318,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             list_transfers,
             stop_transfer,
             remote_quota,
+            query_bandwidth,
+            set_bandwidth,
             query_vfs_health,
             query_unmount_queue,
             query_transfer_history,

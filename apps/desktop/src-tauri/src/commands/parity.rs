@@ -203,3 +203,39 @@ pub async fn remote_quota_impl(
         .map_err(|_| "unable to read remote quota".to_owned())?;
     Ok(quota.as_ref().map(RemoteQuotaDto::from))
 }
+
+/// IPC command: the daemon bandwidth limit (spec 022).
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message when the daemon cannot be read.
+#[tauri::command]
+pub async fn query_bandwidth(
+    state: State<'_, AppState>,
+) -> Result<crate::dto::BandwidthStateDto, String> {
+    let state = state
+        .bandwidth_state()
+        .await
+        .map_err(|_| "bandwidth unavailable".to_owned())?;
+    Ok(crate::dto::BandwidthStateDto::from(&state))
+}
+
+/// IPC command: applies a bandwidth limit (spec 022).
+///
+/// # Errors
+///
+/// Returns a fixed, secret-free message for an invalid rate or when the daemon
+/// refuses.
+#[tauri::command]
+pub async fn set_bandwidth(
+    state: State<'_, AppState>,
+    rate: String,
+) -> Result<crate::dto::BandwidthStateDto, String> {
+    let rate = rclone_domain::parse_bandwidth_rate(&rate)
+        .ok_or_else(|| "invalid bandwidth rate".to_owned())?;
+    let state = state
+        .set_bandwidth(&rate)
+        .await
+        .map_err(|_| "unable to apply the bandwidth limit".to_owned())?;
+    Ok(crate::dto::BandwidthStateDto::from(&state))
+}

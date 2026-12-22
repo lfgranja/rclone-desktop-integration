@@ -2432,6 +2432,122 @@ impl HashLine {
     }
 }
 
+/// Bandwidth limit state of the daemon (spec 022).
+///
+/// `-1` in the byte fields means "no limit" on that direction, exactly as the
+/// daemon reports it; the state is global to the daemon and lives in memory.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct BandwidthState {
+    rate: String,
+    bytes_per_second: i64,
+    tx: i64,
+    rx: i64,
+}
+
+impl BandwidthState {
+    /// Builds the state from the daemon fields.
+    #[must_use]
+    pub fn new(rate: impl Into<String>, bytes_per_second: i64, tx: i64, rx: i64) -> Self {
+        Self {
+            rate: rate.into(),
+            bytes_per_second,
+            tx,
+            rx,
+        }
+    }
+
+    /// The canonical textual rate (`off`, `1Mi`, `1Mi:2Mi`).
+    #[must_use]
+    pub fn rate(&self) -> &str {
+        &self.rate
+    }
+
+    /// The overall bytes/s (`-1` when unlimited).
+    #[must_use]
+    pub const fn bytes_per_second(&self) -> i64 {
+        self.bytes_per_second
+    }
+
+    /// Upload bytes/s (`-1` when unlimited).
+    #[must_use]
+    pub const fn tx(&self) -> i64 {
+        self.tx
+    }
+
+    /// Download bytes/s (`-1` when unlimited).
+    #[must_use]
+    pub const fn rx(&self) -> i64 {
+        self.rx
+    }
+
+    /// Whether no limit is applied.
+    #[must_use]
+    pub const fn is_unlimited(&self) -> bool {
+        self.bytes_per_second < 0
+    }
+}
+
+/// Validates and normalizes one `core/bwlimit` rate (spec 022).
+///
+/// Grammar (rclone): `off` or `N[.N][suffix]`, one or two sides separated by
+/// `:` (`UP:DOWN`). Suffixes are binary (`B|K|M|G|T|P`, optional `i`/`iB`/`B`).
+/// Returns `None` for anything this spec rejects: the daemon's `E` suffix is
+/// outside the spec's `B|K|M|G|T|P` set and a bare `B` tail after a unit is
+/// refused (the daemon rejects `1KB`/`1MB`/`1Bi` too).
+#[must_use]
+pub fn parse_bandwidth_rate(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let mut sides = trimmed.split(':');
+    let up = parse_bandwidth_side(sides.next()?)?;
+    let down = match sides.next() {
+        Some(side) => Some(parse_bandwidth_side(side)?),
+        None => None,
+    };
+    if sides.next().is_some() {
+        return None;
+    }
+    Some(match down {
+        Some(down) => format!("{up}:{down}"),
+        None => up,
+    })
+}
+
+fn parse_bandwidth_side(raw: &str) -> Option<String> {
+    let side = raw.trim();
+    if side.eq_ignore_ascii_case("off") {
+        return Some("off".to_owned());
+    }
+    let mut number = String::new();
+    let mut rest = "";
+    for (index, ch) in side.char_indices() {
+        if ch.is_ascii_digit() || ch == '.' {
+            number.push(ch);
+        } else {
+            rest = &side[index..];
+            break;
+        }
+    }
+    if number.is_empty() || number.parse::<f64>().is_err() {
+        return None;
+    }
+    if rest.is_empty() {
+        return Some(number);
+    }
+    let mut chars = rest.chars();
+    let unit = chars.next()?.to_ascii_uppercase();
+    if !"BKMGTP".contains(unit) {
+        return None;
+    }
+    let tail: String = chars.collect();
+    if !matches!(tail.to_ascii_lowercase().as_str(), "" | "i" | "ib") {
+        return None;
+    }
+    Some(format!("{number}{unit}"))
+}
+
 /// A mount option type as announced by the daemon (spec 014).
 ///
 /// Only types this client can validate are known; anything else is

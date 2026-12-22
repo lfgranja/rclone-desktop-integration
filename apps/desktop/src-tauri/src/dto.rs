@@ -1,6 +1,6 @@
 use rclone_domain::{
-    CanonicalState, CheckReport, CopyOutcome, DiskState, HashLine, MountIntent, MountOption,
-    MountOptionType, MountOptionsSchema, OverlaySupport, PathMeasure, PathStatus,
+    BandwidthState, CanonicalState, CheckReport, CopyOutcome, DiskState, HashLine, MountIntent,
+    MountOption, MountOptionType, MountOptionsSchema, OverlaySupport, PathMeasure, PathStatus,
     ProviderOptionKind, ProviderSchema, RemoteEntry, RemoteFeatures, RemoteLifecycle,
     RemoteLifecycleEntry, RemoteQuota, TransferHistory, TransferSnapshot, TransferView,
     VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth, VfsQueueSnapshot,
@@ -775,6 +775,27 @@ impl From<PathMeasure> for PathMeasureDto {
             count: measure.count(),
             bytes: measure.bytes(),
             sizeless: measure.sizeless(),
+        }
+    }
+}
+
+/// Bandwidth limit crossing the IPC boundary (spec 022).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BandwidthStateDto {
+    pub rate: String,
+    pub bytes_per_second: i64,
+    pub tx: i64,
+    pub rx: i64,
+}
+
+impl From<&BandwidthState> for BandwidthStateDto {
+    fn from(state: &BandwidthState) -> Self {
+        Self {
+            rate: state.rate().to_owned(),
+            bytes_per_second: state.bytes_per_second(),
+            tx: state.tx(),
+            rx: state.rx(),
         }
     }
 }

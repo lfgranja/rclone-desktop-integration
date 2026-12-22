@@ -37,6 +37,8 @@
     "allow-list-transfers",
     "allow-stop-transfer",
     "allow-remote-quota",
+    "allow-query-bandwidth",
+    "allow-set-bandwidth",
     "allow-query-vfs-health",
     "allow-query-unmount-queue",
     "allow-bring-upload-expiry-forward",
