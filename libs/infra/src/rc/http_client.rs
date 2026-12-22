@@ -1321,14 +1321,13 @@ impl RcClient for HttpRcClient {
             value
                 .get(key)
                 .and_then(Value::as_array)
-                .map(|entries| {
+                .map_or_else(Vec::new, |entries| {
                     entries
                         .iter()
                         .filter_map(Value::as_str)
                         .map(str::to_owned)
                         .collect::<Vec<_>>()
                 })
-                .unwrap_or_default()
         };
         Ok(CheckReport::new(
             value.get("hashType").and_then(Value::as_str).unwrap_or(""),
