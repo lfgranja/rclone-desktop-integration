@@ -180,11 +180,13 @@ describe('RemoteManager', () => {
     const { body } = render(RemoteManager, { props: { store } });
 
     expect(body).toContain('1 differences found');
+    expect(body).toContain('divergentes 1');
+    expect(body).toContain('no destino 1');
     expect(body).toContain('divergentes: a.txt');
     expect(body).toContain('faltantes no destino: c.txt');
     expect(body).toContain('abc123');
     expect(body).toContain('2 objetos · 12 bytes');
-    expect(body).toContain('data-testid="tools-hash-type"');
+    expect(body).toContain('<option value="md5"');
   });
 
   it('arms the link revoke and reports a tools failure honestly', async () => {
@@ -199,9 +201,14 @@ describe('RemoteManager', () => {
 
     const armed = render(RemoteManager, { props: { store } });
     expect(armed.body).toContain('Confirmar revogar?');
+    // Arming never calls the daemon.
+    expect(client.operationCalls()).not.toContain('revoke-link');
 
     await store.measurePath();
     const failed = render(RemoteManager, { props: { store } });
     expect(failed.body).toContain('unable to measure the path');
+    expect(failed.body).toContain('role="alert"');
+    // A failure clears the previously presented measure.
+    expect(failed.body).not.toContain('2 objetos');
   });
 });
