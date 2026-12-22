@@ -65,6 +65,9 @@ fn status_pipeline_is_identical_across_three_runs() {
     }
 }
 
+// The projection writes into a Unix runtime directory through secure file
+// modes; it is unavailable on non-Unix platforms by design.
+#[cfg(unix)]
 #[test]
 fn overlay_projection_is_identical_across_three_runs() {
     let temp = tempfile::tempdir().expect("tempdir");
