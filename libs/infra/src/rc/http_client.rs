@@ -17,9 +17,9 @@ use rclone_domain::{
     CopyOutcome, DiskUsage, ManagedPath, MountEntry, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, OAuthError, OAuthWizard, PathStatus, ProviderOption,
     ProviderOptionKind, ProviderSchema, RcClient, RcConfig, RemoteConfig, RemoteEntry,
-    RemoteFeatures,
-    RemoteQuota, StatusError, StatusSource, TransferHistory, TransferSnapshot, TransferView,
-    TransferredItem, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot, WizardStatus,
+    RemoteFeatures, RemoteQuota, StatusError, StatusSource, TransferHistory, TransferSnapshot,
+    TransferView, TransferredItem, VfsCacheMode, VfsCacheStats, VfsQueueItem, VfsQueueSnapshot,
+    WizardStatus,
 };
 use serde_json::Value;
 
@@ -1230,11 +1230,7 @@ impl RcClient for HttpRcClient {
     }
 
     /// Inspects one item from `/operations/stat` (spec 020).
-    async fn operations_stat(
-        &self,
-        fs: &str,
-        remote: &str,
-    ) -> Result<RemoteEntry, StatusError> {
+    async fn operations_stat(&self, fs: &str, remote: &str) -> Result<RemoteEntry, StatusError> {
         std::future::ready(()).await;
         let body = serde_json::to_vec(&serde_json::json!({ "fs": fs, "remote": remote }))
             .map_err(|_| StatusError::Unavailable)?;

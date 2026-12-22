@@ -6,11 +6,7 @@
 
 use tauri::State;
 
-use crate::{
-    commands::remotes::validate_remote_name,
-    dto::RemoteEntryDto,
-    state::AppState,
-};
+use crate::{commands::remotes::validate_remote_name, dto::RemoteEntryDto, state::AppState};
 
 /// Fixed, secret-free failure messages.
 const LIST_FAILED: &str = "unable to list the remote";
@@ -20,8 +16,8 @@ const INVALID_PATH: &str = "invalid remote path";
 /// Validates the remote name and normalizes the path under it.
 fn target(remote: &str, path: &str) -> Result<(String, String), String> {
     let remote = validate_remote_name(remote)?;
-    let relative = rclone_domain::normalize_relative_path(path)
-        .ok_or_else(|| INVALID_PATH.to_owned())?;
+    let relative =
+        rclone_domain::normalize_relative_path(path).ok_or_else(|| INVALID_PATH.to_owned())?;
     Ok((format!("{remote}:"), relative))
 }
 

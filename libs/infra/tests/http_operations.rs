@@ -106,7 +106,6 @@ fn client(endpoint: String) -> HttpRcClient {
     HttpRcClient::new(config, "u", "p", RcContractConfig::Fork)
 }
 
-
 #[test]
 fn operations_list_decodes_entries_and_skips_mistyped_ones() {
     let (endpoint, server) = fake_server(http_response(
@@ -128,9 +127,15 @@ fn operations_list_decodes_entries_and_skips_mistyped_ones() {
     assert!(entries[1].is_dir());
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /operations/list "), "endpoint must be pinned: {text}");
+    assert!(
+        text.contains("POST /operations/list "),
+        "endpoint must be pinned: {text}"
+    );
     assert!(text.contains("\"fs\":\"demo:\""), "fs must be sent: {text}");
-    assert!(text.contains("\"remote\":\"sub\""), "remote must be sent: {text}");
+    assert!(
+        text.contains("\"remote\":\"sub\""),
+        "remote must be sent: {text}"
+    );
 }
 
 #[test]
@@ -145,9 +150,11 @@ fn operations_stat_reads_the_item() {
     assert_eq!(entry.path(), "a.txt");
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /operations/stat "), "endpoint must be pinned: {text}");
+    assert!(
+        text.contains("POST /operations/stat "),
+        "endpoint must be pinned: {text}"
+    );
 }
-
 
 #[test]
 fn operations_mkdir_is_pinned() {
@@ -157,8 +164,14 @@ fn operations_mkdir_is_pinned() {
         .expect("a 200 answer must succeed");
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /operations/mkdir "), "endpoint must be pinned: {text}");
-    assert!(text.contains("\"remote\":\"new\""), "remote must be sent: {text}");
+    assert!(
+        text.contains("POST /operations/mkdir "),
+        "endpoint must be pinned: {text}"
+    );
+    assert!(
+        text.contains("\"remote\":\"new\""),
+        "remote must be sent: {text}"
+    );
 }
 
 #[test]
@@ -169,7 +182,10 @@ fn operations_movefile_sends_all_four_fields() {
         .expect("a 200 answer must succeed");
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /operations/movefile "), "endpoint must be pinned: {text}");
+    assert!(
+        text.contains("POST /operations/movefile "),
+        "endpoint must be pinned: {text}"
+    );
     for field in [
         "\"srcFs\":\"a:\"",
         "\"srcRemote\":\"x\"",
@@ -188,7 +204,10 @@ fn operations_delete_is_pinned() {
         .expect("a 200 answer must succeed");
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /operations/delete "), "endpoint must be pinned: {text}");
+    assert!(
+        text.contains("POST /operations/delete "),
+        "endpoint must be pinned: {text}"
+    );
 }
 
 #[test]
@@ -199,6 +218,12 @@ fn sync_copy_starts_an_async_job() {
         .expect("a 200 answer must succeed");
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
-    assert!(text.contains("POST /sync/copy "), "endpoint must be pinned: {text}");
-    assert!(text.contains("\"_async\":true"), "the copy must be async: {text}");
+    assert!(
+        text.contains("POST /sync/copy "),
+        "endpoint must be pinned: {text}"
+    );
+    assert!(
+        text.contains("\"_async\":true"),
+        "the copy must be async: {text}"
+    );
 }

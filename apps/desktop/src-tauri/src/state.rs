@@ -10,9 +10,8 @@ use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
     DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, MountProfile,
     OAuthError, OAuthWizard, PathClassifier, PathStatus, ProviderSchema, RcClient, RemoteConfig,
-    RemoteEntry,
-    RemoteFeatures, RemoteQuota, StatusError, StatusSource, StoreError, TransferHistory,
-    TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
+    RemoteEntry, RemoteFeatures, RemoteQuota, StatusError, StatusSource, StoreError,
+    TransferHistory, TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 use rclone_infra::{
     BrokerServer, MountProfileStore, OverlayProjectionPublisher, RcOverlayActionService,
@@ -506,7 +505,9 @@ impl<T: RcClient> ErasedRcClient for T {
         dst_fs: &'a str,
         dst: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
-        Box::pin(<T as RcClient>::operations_movefile(self, src_fs, src, dst_fs, dst))
+        Box::pin(<T as RcClient>::operations_movefile(
+            self, src_fs, src, dst_fs, dst,
+        ))
     }
 
     fn operations_delete<'a>(
@@ -1079,11 +1080,7 @@ impl AppState {
     ///
     /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
     /// bridge's error when the directory cannot be created.
-    pub(crate) async fn operations_mkdir(
-        &self,
-        fs: &str,
-        remote: &str,
-    ) -> Result<(), StatusError> {
+    pub(crate) async fn operations_mkdir(&self, fs: &str, remote: &str) -> Result<(), StatusError> {
         self.rc
             .as_deref()
             .ok_or(StatusError::Unavailable)?

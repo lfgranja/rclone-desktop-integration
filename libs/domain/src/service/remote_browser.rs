@@ -34,7 +34,10 @@ mod tests {
     fn normalizes_to_a_clean_relative_path() {
         assert_eq!(normalize_relative_path(""), Some(String::new()));
         assert_eq!(normalize_relative_path("."), Some(String::new()));
-        assert_eq!(normalize_relative_path("a//b/./c"), Some("a/b/c".to_owned()));
+        assert_eq!(
+            normalize_relative_path("a//b/./c"),
+            Some("a/b/c".to_owned())
+        );
         assert_eq!(normalize_relative_path(" a/b "), Some("a/b".to_owned()));
     }
 
