@@ -16,7 +16,7 @@ pub use error::{
 };
 pub use model::{
     verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CapabilityMap,
-    CopyOutcome, CredentialRef, DiskState, DiskUsage, ManagedPath, MenuActionItem, MenuVerb,
+    CheckReport, CopyOutcome, HashLine, CredentialRef, DiskState, DiskUsage, ManagedPath, MenuActionItem, MenuVerb,
     MountBlock, MountEntry, MountGuards, MountIntent, MountOption, MountOptionType,
     MountOptionsDraft, MountOptionsSchema, MountProfile, OverlayCapabilities, OverlayDecision,
     OverlaySupport, PathCandidate, PathStatus, Preference, ProviderOption, ProviderOptionKind,

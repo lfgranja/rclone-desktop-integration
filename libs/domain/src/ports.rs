@@ -9,9 +9,9 @@ use crate::error::{
     StatusError, StoreError,
 };
 use crate::model::{
-    AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
+    AuthSession, CheckReport, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
     MountOptionsDraft, MountOptionsSchema, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteEntry, RemoteFeatures, RemoteQuota,
+    HashLine, PathMeasure, Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteEntry, RemoteFeatures, RemoteQuota,
     TransferHistory, TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 
@@ -379,6 +379,62 @@ pub trait RcClient: Send + Sync {
         dst_fs: &str,
     ) -> impl Future<Output = Result<(), StatusError>> + Send {
         let _ = (src_fs, dst_fs);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Verifies a source against a destination (spec 021).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn operations_check(
+        &self,
+        src_fs: &str,
+        dst_fs: &str,
+    ) -> impl Future<Output = Result<CheckReport, StatusError>> + Send {
+        let _ = (src_fs, dst_fs);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Hashes one path with an announced hash type (spec 021).
+    ///
+    /// # Errors
+    ///
+    /// See [`operations_check`](RcClient::operations_check).
+    fn operations_hashsum(
+        &self,
+        fs: &str,
+        hash_type: &str,
+    ) -> impl Future<Output = Result<Vec<HashLine>, StatusError>> + Send {
+        let _ = (fs, hash_type);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Measures one path (spec 021).
+    ///
+    /// # Errors
+    ///
+    /// See [`operations_check`](RcClient::operations_check).
+    fn operations_size(
+        &self,
+        fs: &str,
+    ) -> impl Future<Output = Result<PathMeasure, StatusError>> + Send {
+        let _ = fs;
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Revokes the public link of one item (spec 021).
+    ///
+    /// # Errors
+    ///
+    /// See [`operations_check`](RcClient::operations_check).
+    fn public_link_unlink(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let _ = (fs, remote);
         async { Err(StatusError::Unavailable) }
     }
 

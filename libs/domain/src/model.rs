@@ -2258,6 +2258,180 @@ impl RemoteOperation {
     }
 }
 
+/// Report of a source/destination verification (spec 021).
+///
+/// Every list is exactly what the daemon returned: an absent field stays
+/// empty and is never filled with an invented name.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CheckReport {
+    hash_type: String,
+    success: bool,
+    status: String,
+    differ: Vec<String>,
+    missing_on_src: Vec<String>,
+    missing_on_dst: Vec<String>,
+    errors: Vec<String>,
+}
+
+impl CheckReport {
+    /// Builds the report header from the daemon fields.
+    #[must_use]
+    pub fn new(hash_type: impl Into<String>, success: bool, status: impl Into<String>) -> Self {
+        Self {
+            hash_type: hash_type.into(),
+            success,
+            status: status.into(),
+            differ: Vec::new(),
+            missing_on_src: Vec::new(),
+            missing_on_dst: Vec::new(),
+            errors: Vec::new(),
+        }
+    }
+
+    /// Attaches the reported lists.
+    #[must_use]
+    pub fn with_lists(
+        mut self,
+        differ: Vec<String>,
+        missing_on_src: Vec<String>,
+        missing_on_dst: Vec<String>,
+        errors: Vec<String>,
+    ) -> Self {
+        self.differ = differ;
+        self.missing_on_src = missing_on_src;
+        self.missing_on_dst = missing_on_dst;
+        self.errors = errors;
+        self
+    }
+
+    /// The hash used for the comparison.
+    #[must_use]
+    pub fn hash_type(&self) -> &str {
+        &self.hash_type
+    }
+
+    /// Whether the daemon reported success.
+    #[must_use]
+    pub const fn success(&self) -> bool {
+        self.success
+    }
+
+    /// The daemon's one-line status.
+    #[must_use]
+    pub fn status(&self) -> &str {
+        &self.status
+    }
+
+    /// Files that differ.
+    #[must_use]
+    pub fn differ(&self) -> &[String] {
+        &self.differ
+    }
+
+    /// Files missing on the source side.
+    #[must_use]
+    pub fn missing_on_src(&self) -> &[String] {
+        &self.missing_on_src
+    }
+
+    /// Files missing on the destination side.
+    #[must_use]
+    pub fn missing_on_dst(&self) -> &[String] {
+        &self.missing_on_dst
+    }
+
+    /// Errors the daemon reported.
+    #[must_use]
+    pub fn errors(&self) -> &[String] {
+        &self.errors
+    }
+
+    /// Whether nothing was reported.
+    #[must_use]
+    pub fn is_clean(&self) -> bool {
+        self.success
+            && self.differ.is_empty()
+            && self.missing_on_src.is_empty()
+            && self.missing_on_dst.is_empty()
+            && self.errors.is_empty()
+    }
+}
+
+/// Totals of one path (spec 021).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PathMeasure {
+    count: u64,
+    bytes: u64,
+    sizeless: u64,
+}
+
+impl PathMeasure {
+    /// Builds the measure from the daemon fields.
+    #[must_use]
+    pub const fn new(count: u64, bytes: u64, sizeless: u64) -> Self {
+        Self {
+            count,
+            bytes,
+            sizeless,
+        }
+    }
+
+    /// How many objects were counted.
+    #[must_use]
+    pub const fn count(&self) -> u64 {
+        self.count
+    }
+
+    /// Total bytes.
+    #[must_use]
+    pub const fn bytes(&self) -> u64 {
+        self.bytes
+    }
+
+    /// Objects whose size the backend does not know.
+    #[must_use]
+    pub const fn sizeless(&self) -> u64 {
+        self.sizeless
+    }
+}
+
+/// One hash line reported by the daemon (spec 021).
+///
+/// The daemon returns `"<hex>  <relpath>"`; the line is kept as a pair and
+/// never re-split into invented fields.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HashLine {
+    hash: String,
+    path: String,
+}
+
+impl HashLine {
+    /// Parses one `"<hex>  <relpath>"` line; malformed lines are rejected.
+    #[must_use]
+    pub fn parse(raw: &str) -> Option<Self> {
+        let (hash, path) = raw.split_once("  ")?;
+        if hash.is_empty() || path.is_empty() {
+            return None;
+        }
+        Some(Self {
+            hash: hash.to_owned(),
+            path: path.to_owned(),
+        })
+    }
+
+    /// The hex digest.
+    #[must_use]
+    pub fn hash(&self) -> &str {
+        &self.hash
+    }
+
+    /// The relative path.
+    #[must_use]
+    pub fn path(&self) -> &str {
+        &self.path
+    }
+}
+
 /// A mount option type as announced by the daemon (spec 014).
 ///
 /// Only types this client can validate are known; anything else is
