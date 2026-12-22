@@ -387,7 +387,7 @@ export function createTransfersStore(
   }
 
   async function loadBandwidth(): Promise<void> {
-    if (!client.bandwidth) return;
+    if (!client.bandwidth || !supports('core/bwlimit')) return;
     try {
       bandwidth = await client.bandwidth();
       bandwidthError = null;
@@ -397,14 +397,19 @@ export function createTransfersStore(
     }
   }
 
+  let bandwidthBusy = false;
+
   async function applyBandwidth(rate: string): Promise<void> {
     const trimmed = rate.trim();
-    if (trimmed === '' || !client.setBandwidth) return;
+    if (trimmed === '' || !client.setBandwidth || bandwidthBusy) return;
+    bandwidthBusy = true;
     bandwidthError = null;
     try {
       bandwidth = await client.setBandwidth(trimmed);
     } catch (cause) {
       bandwidthError = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      bandwidthBusy = false;
     }
   }
 

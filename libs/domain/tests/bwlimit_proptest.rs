@@ -25,3 +25,10 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn the_daemons_canonical_forms_are_accepted() {
+    for rate in ["off", "1Mi", "1Mi:2Mi", "off:1Mi", "1Mi:off", "512Ki"] {
+        assert!(parse_bandwidth_rate(rate).is_some(), "{rate}");
+    }
+}

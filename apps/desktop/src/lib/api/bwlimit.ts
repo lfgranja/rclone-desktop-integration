@@ -24,7 +24,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function integer(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isSafeInteger(value)) {
+  // The daemon uses -1 for "unlimited"; anything below that is a bad payload.
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < -1) {
     throw new Error('invalid bandwidth payload');
   }
   return value;

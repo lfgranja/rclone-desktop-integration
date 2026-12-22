@@ -2491,7 +2491,9 @@ impl BandwidthState {
 ///
 /// Grammar (rclone): `off` or `N[.N][suffix]`, one or two sides separated by
 /// `:` (`UP:DOWN`). Suffixes are binary (`B|K|M|G|T|P`, optional `i`/`iB`/`B`).
-/// Returns `None` for anything the daemon would reject.
+/// Returns `None` for anything this spec rejects: the daemon's `E` suffix is
+/// outside the spec's `B|K|M|G|T|P` set and a bare `B` tail after a unit is
+/// refused (the daemon rejects `1KB`/`1MB`/`1Bi` too).
 #[must_use]
 pub fn parse_bandwidth_rate(raw: &str) -> Option<String> {
     let trimmed = raw.trim();
@@ -2540,7 +2542,7 @@ fn parse_bandwidth_side(raw: &str) -> Option<String> {
         return None;
     }
     let tail: String = chars.collect();
-    if !matches!(tail.to_ascii_lowercase().as_str(), "" | "i" | "ib" | "b") {
+    if !matches!(tail.to_ascii_lowercase().as_str(), "" | "i" | "ib") {
         return None;
     }
     Some(format!("{number}{unit}"))

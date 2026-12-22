@@ -186,11 +186,15 @@
           : store.bandwidth.rate === 'off'
             ? 'sem limite'
             : store.bandwidth.rate}
+        {#if store.bandwidth !== null && store.bandwidth.rate !== 'off'}
+          · envio {store.bandwidth.tx} B/s · recebimento {store.bandwidth.rx} B/s
+        {/if}
       </p>
       <div class="flex flex-wrap gap-2">
         <input
           class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
           data-testid="bandwidth-input"
+          aria-label="Novo limite de banda"
           placeholder="1M, 1M:2M ou off"
           bind:value={bandwidthDraft}
         />
