@@ -193,19 +193,6 @@ pub trait ErasedRcClient: Send + Sync {
         Box::pin(async { Err(StatusError::Unavailable) })
     }
 
-    /// Inspects one remote item (spec 020).
-    ///
-    /// # Errors
-    ///
-    /// Returns [`StatusError`] when the endpoint cannot answer the query.
-    fn operations_stat<'a>(
-        &'a self,
-        _fs: &'a str,
-        _remote: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Result<RemoteEntry, StatusError>> + Send + 'a>> {
-        Box::pin(async { Err(StatusError::Unavailable) })
-    }
-
     /// Creates one remote directory (spec 020).
     ///
     /// # Errors
@@ -480,14 +467,6 @@ impl<T: RcClient> ErasedRcClient for T {
         remote: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<Vec<RemoteEntry>, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::operations_list(self, fs, remote))
-    }
-
-    fn operations_stat<'a>(
-        &'a self,
-        fs: &'a str,
-        remote: &'a str,
-    ) -> Pin<Box<dyn Future<Output = Result<RemoteEntry, StatusError>> + Send + 'a>> {
-        Box::pin(<T as RcClient>::operations_stat(self, fs, remote))
     }
 
     fn operations_mkdir<'a>(
