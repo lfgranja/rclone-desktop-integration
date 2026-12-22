@@ -19,6 +19,7 @@ mod state;
 
 use tauri::{Emitter, Manager};
 
+use commands::capabilities::{query_capabilities, query_remote_features};
 use commands::mount_profile::{mount_intent_set, mount_profile_get, mount_reconcile};
 use commands::oauth::{
     oauth_wizard_cancel, oauth_wizard_start, oauth_wizard_status, open_oauth_url,
@@ -314,6 +315,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             mount_profile_get,
             mount_intent_set,
             mount_reconcile,
+            query_capabilities,
+            query_remote_features,
             setup_diagnostics,
             setup_generate_credential,
             setup_provision_binary,

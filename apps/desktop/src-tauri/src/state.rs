@@ -10,8 +10,8 @@ use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
     DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, MountProfile,
     OAuthError, OAuthWizard, PathClassifier, PathStatus, ProviderSchema, RcClient, RemoteConfig,
-    RemoteQuota, StatusError, StatusSource, StoreError, TransferHistory, TransferSnapshot,
-    VfsCacheStats, VfsQueueSnapshot, WizardStatus,
+    RemoteFeatures, RemoteQuota, StatusError, StatusSource, StoreError, TransferHistory,
+    TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 use rclone_infra::{
     BrokerServer, MountProfileStore, OverlayProjectionPublisher, RcOverlayActionService,
@@ -154,6 +154,29 @@ pub trait ErasedRcClient: Send + Sync {
         &'a self,
         _provider: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<ProviderSchema, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Lists the RC methods the daemon serves (spec 019).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn rc_list_methods<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Reads the features of one fs (spec 019).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn fs_info<'a>(
+        &'a self,
+        _fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<RemoteFeatures, StatusError>> + Send + 'a>> {
         Box::pin(async { Err(StatusError::Unavailable) })
     }
 
@@ -356,6 +379,19 @@ impl<T: RcClient> ErasedRcClient for T {
         provider: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<ProviderSchema, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::config_providers(self, provider))
+    }
+
+    fn rc_list_methods<'a>(
+        &'a self,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<String>, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::rc_list_methods(self))
+    }
+
+    fn fs_info<'a>(
+        &'a self,
+        fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<RemoteFeatures, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::fs_info(self, fs))
     }
 
     fn reset_stats<'a>(
@@ -839,6 +875,34 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .config_providers(provider)
+            .await
+    }
+
+    /// Lists the daemon's RC methods through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the list cannot be read.
+    pub(crate) async fn rc_list_methods(&self) -> Result<Vec<String>, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .rc_list_methods()
+            .await
+    }
+
+    /// Reads one fs's features through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the features cannot be read.
+    pub(crate) async fn fs_info(&self, fs: &str) -> Result<RemoteFeatures, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .fs_info(fs)
             .await
     }
 

@@ -68,6 +68,10 @@
     "specs/018-remote-form/converge.md": {
       "sha256": "0b2b0c4bcb8234f335217fa016801fe23a8eec0cfd93feb79c93c18c438f14f2",
       "bytes": 1099
+    },
+    "specs/019-capability-discovery/converge.md": {
+      "sha256": "004d6269d8ef21a24f72e3bb619bea474152e0cd31d10ed0ec33df706f0b3f41",
+      "bytes": 740
     }
   },
   "schema_version": "087.1.0"

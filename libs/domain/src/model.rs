@@ -2,7 +2,7 @@
 
 use crate::error::StatusError;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::path::{Path, PathBuf};
 use subtle::ConstantTimeEq;
@@ -2083,6 +2083,99 @@ impl ProviderSchema {
     #[must_use]
     pub fn option(&self, name: &str) -> Option<&ProviderOption> {
         self.options.iter().find(|option| option.name == name)
+    }
+}
+
+/// What the daemon announced it can do (spec 019).
+///
+/// Fail-open by design: an unknown map (empty) answers `supports == true`,
+/// so a failed discovery never hides an action.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CapabilityMap {
+    methods: BTreeSet<String>,
+}
+
+impl CapabilityMap {
+    /// Builds the map from the announced method paths.
+    #[must_use]
+    pub fn new(methods: impl IntoIterator<Item = String>) -> Self {
+        Self {
+            methods: methods.into_iter().collect(),
+        }
+    }
+
+    /// A map that knows nothing (every action stays available).
+    #[must_use]
+    pub fn unknown() -> Self {
+        Self::default()
+    }
+
+    /// Whether the daemon actually answered.
+    #[must_use]
+    pub fn is_known(&self) -> bool {
+        !self.methods.is_empty()
+    }
+
+    /// The announced method paths.
+    #[must_use]
+    pub fn methods(&self) -> &BTreeSet<String> {
+        &self.methods
+    }
+
+    /// Whether `method` is available; unknown maps answer true.
+    #[must_use]
+    pub fn supports(&self, method: &str) -> bool {
+        self.methods.is_empty() || self.methods.contains(method)
+    }
+}
+
+/// Features and hashes announced for one fs (spec 019).
+///
+/// Fail-open like [`CapabilityMap`]: no announced features means unknown.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RemoteFeatures {
+    name: String,
+    features: BTreeSet<String>,
+    hashes: BTreeSet<String>,
+}
+
+impl RemoteFeatures {
+    /// Builds one fs description from the daemon fields.
+    #[must_use]
+    pub fn new(
+        name: impl Into<String>,
+        features: impl IntoIterator<Item = String>,
+        hashes: impl IntoIterator<Item = String>,
+    ) -> Self {
+        Self {
+            name: name.into(),
+            features: features.into_iter().collect(),
+            hashes: hashes.into_iter().collect(),
+        }
+    }
+
+    /// The backend name reported by the daemon.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The enabled feature flags.
+    #[must_use]
+    pub fn features(&self) -> &BTreeSet<String> {
+        &self.features
+    }
+
+    /// The supported hash names.
+    #[must_use]
+    pub fn hashes(&self) -> &BTreeSet<String> {
+        &self.hashes
+    }
+
+    /// Whether `feature` is enabled; unknown descriptions answer true.
+    #[must_use]
+    pub fn has_feature(&self, feature: &str) -> bool {
+        self.features.is_empty() || self.features.contains(feature)
     }
 }
 

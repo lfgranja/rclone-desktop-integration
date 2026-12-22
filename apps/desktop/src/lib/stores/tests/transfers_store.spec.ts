@@ -231,4 +231,17 @@ describe('transfers store history and daemon actions (spec 016)', () => {
     expect(store.actionError).toBe('unable to unmount all remotes');
     expect(store.actionRunning).toBeNull();
   });
+
+  it('never calls a hidden action', async () => {
+    const client = new MockTransfersClient();
+    const history = vi.spyOn(client, 'transferHistory');
+    const reset = vi.spyOn(client, 'resetStats');
+    const store = createTransfersStore(client, () => false);
+
+    await store.loadHistory();
+    expect(history).not.toHaveBeenCalled();
+    expect(await store.resetStats()).toBe(false);
+    expect(reset).not.toHaveBeenCalled();
+    expect(store.actionError).toBe('reset unavailable');
+  });
 });

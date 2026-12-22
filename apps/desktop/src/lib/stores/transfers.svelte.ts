@@ -196,7 +196,10 @@ export class MockTransfersClient implements TransfersClient {
   }
 }
 
-export function createTransfersStore(client: TransfersClient): TransfersStore {
+export function createTransfersStore(
+  client: TransfersClient,
+  supports: (method: string) => boolean = () => true,
+): TransfersStore {
   let snapshot = $state<TransferSnapshot>(cloneSnapshot(EMPTY_SNAPSHOT));
   let quotas = $state<Record<string, RemoteQuota | null>>({});
   let error = $state<string | null>(null);
@@ -296,7 +299,8 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
   }
 
   async function loadHistory(): Promise<void> {
-    if (!client.transferHistory) {
+    // A hidden action is never called: the capability map gates the poll too.
+    if (!supports('core/transferred') || !client.transferHistory) {
       history = [];
       return;
     }
@@ -313,6 +317,14 @@ export function createTransfersStore(client: TransfersClient): TransfersStore {
     actionRunning = kind;
     actionError = null;
     try {
+      if (kind === 'reset' && !supports('core/stats-reset')) {
+        actionError = 'reset unavailable';
+        return false;
+      }
+      if (kind === 'unmount-all' && !supports('mount/unmountall')) {
+        actionError = 'unmount-all unavailable';
+        return false;
+      }
       if (kind === 'reset') {
         if (!client.resetStats) {
           actionError = 'reset unavailable';

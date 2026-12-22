@@ -12,9 +12,11 @@
 
   interface Props {
     store: RemotesStore;
+    /** Capability lookup (spec 019); unknown answers true. */
+    supports?: (method: string) => boolean;
   }
 
-  let { store }: Props = $props();
+  let { store, supports = () => true }: Props = $props();
 
   const lifecycleMeta: Record<
     RemoteLifecycle,
@@ -274,6 +276,7 @@
           bind:value={provider}
           onchange={() => {
             optionSearch = '';
+            if (!supports('config/providers')) return;
             // Deferred so a click already in flight is not lost when the
             // options block re-renders under the pointer.
             setTimeout(() => void store.loadProviderSchema(provider), 0);
@@ -308,7 +311,7 @@
         </p>
       {/if}
 
-      {#if store.providerSchema !== null}
+      {#if supports('config/providers') && store.providerSchema !== null}
         <div class="col-span-full flex flex-col gap-2" data-testid="provider-options">
           <input
             class="min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-text-code)]"
@@ -739,6 +742,7 @@
       </div>
     {/if}
 
+    {#if supports('mount/listmounts')}
     <div class="flex flex-col gap-2 border-t border-border pt-2" data-testid="mount-profile">
       <h3 class="m-0 text-[length:var(--ds-text-small)] font-semibold">Perfil de mounts</h3>
       {#if store.profile.length === 0}
@@ -766,6 +770,7 @@
         </p>
       {/if}
     </div>
+    {/if}
   </div>
   <UnmountQueueDialog {store} />
 </section>
