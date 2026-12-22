@@ -17,6 +17,7 @@ import type { UnmountQueueEntry } from '../api/unmount_queue';
 import type { MountIntent, ReconcileOutcome } from '../api/mount_profile';
 import type { ProviderSchema } from '../api/remotes';
 import type { RemoteEntry } from '../api/operations';
+import type { CheckReport, HashLine, PathMeasure } from '../api/file_tools';
 import type { RemoteFeatures } from '../api/capabilities';
 
 export interface RemotesClient {
@@ -49,6 +50,14 @@ export interface RemotesClient {
   operationsCopy?(remote: string, src: string, dstRemote: string, dst: string): Promise<void>;
   /** Backend features of one remote (spec 019/020). */
   remoteFeatures?(remote: string): Promise<RemoteFeatures>;
+  /** Verifies two trees (spec 021). */
+  verifyPaths?(remote: string, src: string, dstRemote: string, dst: string): Promise<CheckReport>;
+  /** Hashes one path (spec 021). */
+  hashPath?(remote: string, path: string, hashType: string): Promise<HashLine[]>;
+  /** Measures one path (spec 021). */
+  measurePath?(remote: string, path: string): Promise<PathMeasure>;
+  /** Revokes one public link (spec 021). */
+  revokeLink?(remote: string, path: string): Promise<void>;
   wizardStart(draft: RemoteDraft): Promise<OAuthWizardState>;
   wizardStatus(): Promise<OAuthWizardState>;
   wizardCancel(): Promise<{ ok: boolean; code: string }>;
@@ -93,6 +102,10 @@ export interface RemotesPanelMock {
   setReconcileOutcomes(outcomes: ReconcileOutcome[]): void;
   setEntries(entries: RemoteEntry[]): void;
   operationCalls(): string[];
+  setCheckReport(report: CheckReport | null): void;
+  setHashLines(lines: HashLine[]): void;
+  setMeasure(measure: PathMeasure | null): void;
+  setToolsFailure(message: string | null): void;
   reconcile(): Promise<void>;
   disconnect(name: string): Promise<string>;
 }
@@ -162,6 +175,31 @@ export interface RemotesStore {
   copyEntry(entry: RemoteEntry, destination: string): Promise<void>;
   /** Moves an entry to a destination path (the second call executes) (spec 020). */
   moveEntry(entry: RemoteEntry, destination: string): Promise<void>;
+  /** Remote whose tools panel is open (spec 021). */
+  readonly toolsRemote: string | null;
+  readonly toolsPath: string;
+  readonly toolsDst: string;
+  readonly hashType: string;
+  readonly checkReport: CheckReport | null;
+  readonly hashLines: HashLine[];
+  readonly measure: PathMeasure | null;
+  readonly toolsError: string | null;
+  readonly toolsBusy: boolean;
+  readonly armedTools: string | null;
+  /** Last successful tools action, fixed text (spec 021). */
+  readonly toolsNotice: string | null;
+  /** Backend features of the tools remote (spec 021). */
+  readonly toolsFeatures: RemoteFeatures | null;
+  /** Whether the backend announces a feature or hash (fail-open) (spec 021). */
+  toolsSupports(feature: string): boolean;
+  toggleTools(remote: string): void;
+  setToolsPath(path: string): void;
+  setToolsDst(path: string): void;
+  setHashType(value: string): void;
+  verifyPaths(): Promise<void>;
+  hashPath(): Promise<void>;
+  measurePath(): Promise<void>;
+  revokeLink(): Promise<void>;
   /** The announced options of the last provider, or null (spec 018). */
   readonly providerSchema: ProviderSchema | null;
   /** Values typed in the dynamic form (spec 018). */
@@ -248,6 +286,10 @@ export class MockRemotesClient implements RemotesClient {
   #entries: RemoteEntry[] = [];
   #operationFailure: string | null = null;
   #operationCalls: string[] = [];
+  #checkReport: CheckReport | null = null;
+  #hashLines: HashLine[] = [];
+  #measure: PathMeasure | null = null;
+  #toolsFailure: string | null = null;
   #providerSchema: ProviderSchema | null = null;
   #lastCreated: RemoteDraft | null = null;
   #reconcileOutcomes: ReconcileOutcome[] = [];
@@ -464,8 +506,44 @@ export class MockRemotesClient implements RemotesClient {
     if (this.#operationFailure !== null) throw new Error(this.#operationFailure);
   }
 
+  setCheckReport(report: CheckReport | null): void {
+    this.#checkReport = report;
+  }
+
+  setHashLines(lines: HashLine[]): void {
+    this.#hashLines = lines.map((line) => ({ ...line }));
+  }
+
+  setMeasure(measure: PathMeasure | null): void {
+    this.#measure = measure;
+  }
+
+  setToolsFailure(message: string | null): void {
+    this.#toolsFailure = message;
+  }
+
+  async verifyPaths(): Promise<CheckReport> {
+    if (this.#toolsFailure !== null) throw new Error(this.#toolsFailure);
+    return this.#checkReport ?? { hashType: '', success: true, status: 'no differences found', differ: [], missingOnSrc: [], missingOnDst: [], errors: [] };
+  }
+
+  async hashPath(): Promise<HashLine[]> {
+    if (this.#toolsFailure !== null) throw new Error(this.#toolsFailure);
+    return this.#hashLines.map((line) => ({ ...line }));
+  }
+
+  async measurePath(): Promise<PathMeasure> {
+    if (this.#toolsFailure !== null) throw new Error(this.#toolsFailure);
+    return this.#measure ?? { count: 0, bytes: 0, sizeless: 0 };
+  }
+
+  async revokeLink(): Promise<void> {
+    if (this.#toolsFailure !== null) throw new Error(this.#toolsFailure);
+    this.#operationCalls.push('revoke-link');
+  }
+
   async remoteFeatures(remote: string): Promise<RemoteFeatures> {
-    return { name: remote, features: ['Move', 'Copy', 'CanHaveEmptyDirectories'], hashes: ['md5'] };
+    return { name: remote, features: ['Move', 'Copy', 'CanHaveEmptyDirectories', 'PublicLink'], hashes: ['md5', 'sha1'] };
   }
 
   async mountProfile(): Promise<MountIntent[]> {
@@ -944,6 +1022,125 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     });
   }
 
+  function toggleTools(remote: string): void {
+    toolsRemote = toolsRemote === remote ? null : remote;
+    checkReport = null;
+    hashLines = [];
+    measure = null;
+    toolsError = null;
+    toolsNotice = null;
+    armedTools = null;
+    toolsFeatures = null;
+    if (toolsRemote !== null && client.remoteFeatures) {
+      void client
+        .remoteFeatures(remote)
+        .then((features) => {
+          // A slow answer for a remote already left must not stick.
+          if (toolsRemote !== remote) return;
+          toolsFeatures = features;
+          if (features.hashes.length > 0 && !features.hashes.includes(hashType)) {
+            hashType = features.hashes[0];
+          }
+        })
+        .catch(() => {
+          // Unknown features stay fail-open: nothing is hidden.
+          toolsFeatures = null;
+        });
+    }
+  }
+
+  /** Whether the backend announces a feature or a hash (fail-open). */
+  function toolsSupports(feature: string): boolean {
+    const announced = toolsFeatures;
+    if (announced === null) return true;
+    if (feature.startsWith('hash:')) return announced.hashes.includes(feature.slice(5));
+    return announced.features.includes(feature);
+  }
+
+  function setToolsPath(path: string): void {
+    toolsPath = path;
+  }
+
+  function setToolsDst(path: string): void {
+    toolsDst = path;
+  }
+
+  function setHashType(value: string): void {
+    hashType = value;
+  }
+
+  async function verifyPaths(): Promise<void> {
+    const remote = toolsRemote;
+    if (remote === null || toolsBusy) return;
+    toolsBusy = true;
+    toolsError = null;
+    toolsNotice = null;
+    try {
+      checkReport = (await client.verifyPaths?.(remote, toolsPath, remote, toolsDst)) ?? null;
+    } catch (cause) {
+      // A failure clears the presented report: stale numbers never sit next
+      // to an error.
+      checkReport = null;
+      toolsError = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      toolsBusy = false;
+    }
+  }
+
+  async function hashPath(): Promise<void> {
+    const remote = toolsRemote;
+    if (remote === null || toolsBusy) return;
+    toolsBusy = true;
+    toolsError = null;
+    toolsNotice = null;
+    try {
+      hashLines = (await client.hashPath?.(remote, toolsPath, hashType)) ?? [];
+    } catch (cause) {
+      hashLines = [];
+      toolsError = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      toolsBusy = false;
+    }
+  }
+
+  async function measurePath(): Promise<void> {
+    const remote = toolsRemote;
+    if (remote === null || toolsBusy) return;
+    toolsBusy = true;
+    toolsError = null;
+    toolsNotice = null;
+    try {
+      measure = (await client.measurePath?.(remote, toolsPath)) ?? null;
+    } catch (cause) {
+      measure = null;
+      toolsError = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      toolsBusy = false;
+    }
+  }
+
+  async function revokeLink(): Promise<void> {
+    const remote = toolsRemote;
+    if (remote === null || toolsBusy) return;
+    const key = `revoke:${toolsPath}`;
+    if (armedTools !== key) {
+      armedTools = key;
+      return;
+    }
+    armedTools = null;
+    toolsBusy = true;
+    toolsError = null;
+    try {
+      await client.revokeLink?.(remote, toolsPath);
+      toolsNotice = 'link revogado';
+    } catch (cause) {
+      toolsNotice = null;
+      toolsError = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      toolsBusy = false;
+    }
+  }
+
   async function mountWith(
     name: string,
     action: (target: string) => Promise<void>,
@@ -1022,6 +1219,18 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let browserBusy = $state(false);
   let browserFeatures = $state<RemoteFeatures | null>(null);
   let armedOperation = $state<string | null>(null);
+  let toolsRemote = $state<string | null>(null);
+  let toolsPath = $state('');
+  let toolsDst = $state('');
+  let hashType = $state('md5');
+  let checkReport = $state<CheckReport | null>(null);
+  let hashLines = $state<HashLine[]>([]);
+  let measure = $state<PathMeasure | null>(null);
+  let toolsError = $state<string | null>(null);
+  let toolsBusy = $state(false);
+  let armedTools = $state<string | null>(null);
+  let toolsFeatures = $state<RemoteFeatures | null>(null);
+  let toolsNotice = $state<string | null>(null);
   let providerSchema = $state<ProviderSchema | null>(null);
   let providerValues = $state<Record<string, string>>({});
   let providerError = $state<string | null>(null);
@@ -1374,6 +1583,51 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     deleteEntry,
     copyEntry,
     moveEntry,
+    get toolsRemote() {
+      return toolsRemote;
+    },
+    get toolsPath() {
+      return toolsPath;
+    },
+    get toolsDst() {
+      return toolsDst;
+    },
+    get hashType() {
+      return hashType;
+    },
+    get checkReport() {
+      return checkReport;
+    },
+    get hashLines() {
+      return hashLines;
+    },
+    get measure() {
+      return measure;
+    },
+    get toolsError() {
+      return toolsError;
+    },
+    get toolsBusy() {
+      return toolsBusy;
+    },
+    get armedTools() {
+      return armedTools;
+    },
+    get toolsNotice() {
+      return toolsNotice;
+    },
+    get toolsFeatures() {
+      return toolsFeatures;
+    },
+    toolsSupports,
+    toggleTools,
+    setToolsPath,
+    setToolsDst,
+    setHashType,
+    verifyPaths,
+    hashPath,
+    measurePath,
+    revokeLink,
     get providerSchema() {
       return providerSchema;
     },

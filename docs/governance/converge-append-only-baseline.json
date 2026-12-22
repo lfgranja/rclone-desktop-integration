@@ -76,6 +76,10 @@
     "specs/020-remote-browser/converge.md": {
       "sha256": "db2da850ed5f381cd3994f3c2e224a8bf473533510a0ccbb5949efea4d46370e",
       "bytes": 599
+    },
+    "specs/021-file-tools/converge.md": {
+      "sha256": "c550cb34908635fdcd10ea41d87f1d9f52fe813376c022eeddf7a2d9d3d30819",
+      "bytes": 572
     }
   },
   "schema_version": "087.1.0"
