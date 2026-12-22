@@ -1056,24 +1056,6 @@ impl AppState {
             .await
     }
 
-    /// Inspects one remote item through the attached RC bridge.
-    ///
-    /// # Errors
-    ///
-    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
-    /// bridge's error when the item cannot be read.
-    pub(crate) async fn operations_stat(
-        &self,
-        fs: &str,
-        remote: &str,
-    ) -> Result<RemoteEntry, StatusError> {
-        self.rc
-            .as_deref()
-            .ok_or(StatusError::Unavailable)?
-            .operations_stat(fs, remote)
-            .await
-    }
-
     /// Creates one remote directory through the attached RC bridge.
     ///
     /// # Errors
