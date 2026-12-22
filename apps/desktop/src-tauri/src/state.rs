@@ -8,10 +8,11 @@ use std::time::Duration;
 
 use rclone_domain::service::{BatchCoalescer, RetryPolicy, StatusService};
 use rclone_domain::{
-    DiskUsage, ManagedPath, MountEntry, MountOptionsDraft, MountOptionsSchema, MountProfile,
-    OAuthError, OAuthWizard, PathClassifier, PathStatus, ProviderSchema, RcClient, RemoteConfig,
-    RemoteEntry, RemoteFeatures, RemoteQuota, StatusError, StatusSource, StoreError,
-    TransferHistory, TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
+    CheckReport, DiskUsage, HashLine, ManagedPath, MountEntry, MountOptionsDraft,
+    MountOptionsSchema, MountProfile, OAuthError, OAuthWizard, PathClassifier, PathMeasure,
+    PathStatus, ProviderSchema, RcClient, RemoteConfig, RemoteEntry, RemoteFeatures, RemoteQuota,
+    StatusError, StatusSource, StoreError, TransferHistory, TransferSnapshot, VfsCacheStats,
+    VfsQueueSnapshot, WizardStatus,
 };
 use rclone_infra::{
     BrokerServer, MountProfileStore, OverlayProjectionPublisher, RcOverlayActionService,
@@ -247,6 +248,57 @@ pub trait ErasedRcClient: Send + Sync {
         Box::pin(async { Err(StatusError::Unavailable) })
     }
 
+    /// Verifies two trees (spec 021).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn operations_check<'a>(
+        &'a self,
+        _src_fs: &'a str,
+        _dst_fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<CheckReport, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Hashes one path (spec 021).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn operations_hashsum<'a>(
+        &'a self,
+        _fs: &'a str,
+        _hash_type: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<HashLine>, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Measures one path (spec 021).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the query.
+    fn operations_size<'a>(
+        &'a self,
+        _fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<PathMeasure, StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
+    /// Revokes one public link (spec 021).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint cannot answer the request.
+    fn public_link_unlink<'a>(
+        &'a self,
+        _fs: &'a str,
+        _remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(async { Err(StatusError::Unavailable) })
+    }
+
     /// Reads the completed transfers (spec 016).
     ///
     /// # Errors
@@ -446,6 +498,37 @@ impl<T: RcClient> ErasedRcClient for T {
         provider: &'a str,
     ) -> Pin<Box<dyn Future<Output = Result<ProviderSchema, StatusError>> + Send + 'a>> {
         Box::pin(<T as RcClient>::config_providers(self, provider))
+    }
+
+    fn operations_check<'a>(
+        &'a self,
+        src_fs: &'a str,
+        dst_fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<CheckReport, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::operations_check(self, src_fs, dst_fs))
+    }
+
+    fn operations_hashsum<'a>(
+        &'a self,
+        fs: &'a str,
+        hash_type: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<Vec<HashLine>, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::operations_hashsum(self, fs, hash_type))
+    }
+
+    fn operations_size<'a>(
+        &'a self,
+        fs: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<PathMeasure, StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::operations_size(self, fs))
+    }
+
+    fn public_link_unlink<'a>(
+        &'a self,
+        fs: &'a str,
+        remote: &'a str,
+    ) -> Pin<Box<dyn Future<Output = Result<(), StatusError>> + Send + 'a>> {
+        Box::pin(<T as RcClient>::public_link_unlink(self, fs, remote))
     }
 
     fn rc_list_methods<'a>(
@@ -986,6 +1069,74 @@ impl AppState {
             .as_deref()
             .ok_or(StatusError::Unavailable)?
             .config_providers(provider)
+            .await
+    }
+
+    /// Verifies two trees through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the check cannot run.
+    pub(crate) async fn operations_check(
+        &self,
+        src_fs: &str,
+        dst_fs: &str,
+    ) -> Result<CheckReport, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .operations_check(src_fs, dst_fs)
+            .await
+    }
+
+    /// Hashes one path through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the hashes cannot be read.
+    pub(crate) async fn operations_hashsum(
+        &self,
+        fs: &str,
+        hash_type: &str,
+    ) -> Result<Vec<HashLine>, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .operations_hashsum(fs, hash_type)
+            .await
+    }
+
+    /// Measures one path through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the path cannot be measured.
+    pub(crate) async fn operations_size(&self, fs: &str) -> Result<PathMeasure, StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .operations_size(fs)
+            .await
+    }
+
+    /// Revokes one public link through the attached RC bridge.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError::Unavailable`] when no bridge is attached, or the
+    /// bridge's error when the link cannot be revoked.
+    pub(crate) async fn public_link_unlink(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> Result<(), StatusError> {
+        self.rc
+            .as_deref()
+            .ok_or(StatusError::Unavailable)?
+            .public_link_unlink(fs, remote)
             .await
     }
 
