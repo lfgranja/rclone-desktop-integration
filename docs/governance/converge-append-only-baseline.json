@@ -72,6 +72,10 @@
     "specs/019-capability-discovery/converge.md": {
       "sha256": "004d6269d8ef21a24f72e3bb619bea474152e0cd31d10ed0ec33df706f0b3f41",
       "bytes": 740
+    },
+    "specs/020-remote-browser/converge.md": {
+      "sha256": "db2da850ed5f381cd3994f3c2e224a8bf473533510a0ccbb5949efea4d46370e",
+      "bytes": 599
     }
   },
   "schema_version": "087.1.0"
