@@ -785,7 +785,9 @@ impl BrokerServer {
     pub fn stop(self) {}
 }
 
-#[cfg(test)]
+// The broker is a Unix-socket service over Unix paths; its tests are
+// Unix-only by design (the non-Unix stub reports Unavailable).
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use crate::RcContractConfig;

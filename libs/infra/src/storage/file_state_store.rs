@@ -220,6 +220,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn round_trip_preference() -> Result<(), Box<dyn Error>> {
         let dir = TestDir::new("round-trip")?;
@@ -239,6 +240,7 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(unix)]
     #[test]
     fn serialized_file_contains_no_operational_state() -> Result<(), Box<dyn Error>> {
         let dir = TestDir::new("fields")?;

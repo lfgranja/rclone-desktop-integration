@@ -96,6 +96,10 @@ fn fake_server(response: Vec<u8>) -> (String, JoinHandle<Vec<u8>>) {
                 Err(error) => panic!("accept failed: {error}"),
             }
         };
+        // Accepted sockets can inherit the listener's non-blocking flag on
+        // some platforms (macOS); the reader below expects a blocking socket
+        // with a read timeout.
+        stream.set_nonblocking(false).expect("set blocking");
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .expect("set read timeout");

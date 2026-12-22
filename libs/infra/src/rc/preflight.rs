@@ -285,6 +285,7 @@ mod tests {
         assert_eq!(diagnose_credential(None), CredentialCheck::EnvMissing);
     }
 
+    #[cfg(unix)]
     #[test]
     fn missing_file_is_file_missing() {
         let root = TempRoot::new();
@@ -294,6 +295,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn valid_0600_material_is_ok() {
         let root = TempRoot::new();
@@ -301,6 +303,7 @@ mod tests {
         assert_eq!(diagnose_credential(Some(&root.path)), CredentialCheck::Ok);
     }
 
+    #[cfg(unix)]
     #[test]
     fn group_readable_file_is_permission_too_open() {
         let root = TempRoot::new();
@@ -311,6 +314,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn trailing_newline_is_its_own_code() {
         let root = TempRoot::new();
@@ -321,6 +325,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn malformed_material_is_bad_format() {
         for bytes in [&b"noseparator"[..], b":s3cret", b"alice:"] {
@@ -334,6 +339,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn non_utf8_material_is_not_utf8() {
         let root = TempRoot::new();
@@ -344,6 +350,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn generated_credential_classifies_ok_and_is_0600_without_newline() {
         let root = TempRoot::new();
@@ -371,6 +378,7 @@ mod tests {
         assert_eq!(after, b"alice:original");
     }
 
+    #[cfg(unix)]
     #[test]
     fn generation_creates_root_with_0700_when_absent() {
         let parent = TempRoot::new();
