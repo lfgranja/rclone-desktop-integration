@@ -9,7 +9,7 @@ use crate::error::{
     StatusError, StoreError,
 };
 use crate::model::{
-    AuthSession, CheckReport, CopyOutcome, CredentialRef, DiskUsage, HashLine, ManagedPath,
+    AuthSession, BandwidthState, CheckReport, CopyOutcome, CredentialRef, DiskUsage, HashLine, ManagedPath,
     MenuActionItem, MountEntry, MountOptionsDraft, MountOptionsSchema, OverlayCapabilities,
     OverlayDecision, PathMeasure, PathStatus, Preference, ProviderSchema, RcConfig, RemoteConfig,
     RemoteEntry, RemoteFeatures, RemoteQuota, TransferHistory, TransferSnapshot, VfsCacheStats,
@@ -480,6 +480,29 @@ pub trait RcClient: Send + Sync {
         provider: &str,
     ) -> impl Future<Output = Result<ProviderSchema, StatusError>> + Send {
         let _ = provider;
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Reads the daemon bandwidth limit (spec 022).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn bandwidth_state(&self) -> impl Future<Output = Result<BandwidthState, StatusError>> + Send {
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Applies a bandwidth limit to the daemon (spec 022).
+    ///
+    /// # Errors
+    ///
+    /// See [`bandwidth_state`](RcClient::bandwidth_state).
+    fn set_bandwidth(
+        &self,
+        rate: &str,
+    ) -> impl Future<Output = Result<BandwidthState, StatusError>> + Send {
+        let _ = rate;
         async { Err(StatusError::Unavailable) }
     }
 

@@ -15,7 +15,9 @@ pub use error::{
     ProvisionError, StatusError, StoreError,
 };
 pub use model::{
-    verify_credentials, AuthSession, BadgeKind, BindMode, CanonicalState, CapabilityMap,
+    parse_bandwidth_rate,
+    verify_credentials, AuthSession, BadgeKind, BandwidthState, BindMode, CanonicalState,
+    CapabilityMap,
     CheckReport, CopyOutcome, CredentialRef, DiskState, DiskUsage, HashLine, ManagedPath,
     MenuActionItem, MenuVerb, MountBlock, MountEntry, MountGuards, MountIntent, MountOption,
     MountOptionType, MountOptionsDraft, MountOptionsSchema, MountProfile, OverlayCapabilities,
