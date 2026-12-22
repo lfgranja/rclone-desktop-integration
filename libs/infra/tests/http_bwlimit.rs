@@ -109,7 +109,7 @@ fn client(endpoint: String) -> HttpRcClient {
 fn bandwidth_query_sends_an_empty_body_and_decodes_the_state() {
     let (endpoint, server) = fake_server(http_response(
         "200 OK",
-        r#"{"rate":"1Mi:2Mi","bytesPerSecond":2_097_152,"bytesPerSecondTx":1_048_576,"bytesPerSecondRx":2_097_152}"#,
+        r#"{"rate":"1Mi:2Mi","bytesPerSecond":2097152,"bytesPerSecondTx":1048576,"bytesPerSecondRx":2097152}"#,
     ));
     let client = client(endpoint);
     let state =
