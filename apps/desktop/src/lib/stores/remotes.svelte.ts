@@ -148,6 +148,8 @@ export interface RemotesStore {
   readonly armedOperation: string | null;
   /** Whether the backend announces the feature (fail-open) (spec 020). */
   browserSupports(feature: string): boolean;
+  /** Whether `key` is the armed action of the current browser context (spec 020). */
+  isArmed(key: string): boolean;
   /** Opens or closes the browser for one remote (spec 020). */
   toggleBrowser(remote: string): Promise<void>;
   /** Lists a path inside the open browser (spec 020). */
@@ -463,7 +465,7 @@ export class MockRemotesClient implements RemotesClient {
   }
 
   async remoteFeatures(remote: string): Promise<RemoteFeatures> {
-    return { name: remote, features: ['Move', 'Copy'], hashes: ['md5'] };
+    return { name: remote, features: ['Move', 'Copy', 'CanHaveEmptyDirectories'], hashes: ['md5'] };
   }
 
   async mountProfile(): Promise<MountIntent[]> {
@@ -819,6 +821,11 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     }
     await loadProfile();
     await runRefresh(true).catch(() => {});
+  }
+
+  /** Whether `key` is the armed action of the current browser context. */
+  function isArmed(key: string): boolean {
+    return browserRemote !== null && armedOperation === `${browserRemote}:${key}`;
   }
 
   function joinRemotePath(base: string, name: string): string {
@@ -1360,6 +1367,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       return armedOperation;
     },
     browserSupports,
+    isArmed,
     toggleBrowser,
     browseTo,
     createFolder,

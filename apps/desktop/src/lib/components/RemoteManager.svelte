@@ -787,6 +787,9 @@
               type="button"
               class="ds-button ds-button--ghost"
               data-testid="browser-mkdir"
+              title={store.browserSupports('CanHaveEmptyDirectories')
+                ? 'Criar pasta'
+                : 'O backend não suporta diretórios vazios'}
               disabled={store.browserBusy || !store.browserSupports('CanHaveEmptyDirectories')}
               onclick={() => void store.createFolder(folderName)}
             >
@@ -835,7 +838,7 @@
                     data-testid="browser-move"
                     onclick={() => void store.moveEntry(entry, destination)}
                   >
-                    {store.armedOperation === `move:${entry.path}:${destination.trim()}`
+                    {store.isArmed(`move:${entry.path}:${destination.trim()}`)
                       ? 'Confirmar mover?'
                       : 'Mover para…'}
                   </button>
@@ -846,7 +849,7 @@
                   data-testid="browser-delete"
                   onclick={() => void store.deleteEntry(entry)}
                 >
-                  {store.armedOperation === `delete:${entry.path}` ? 'Confirmar apagar?' : 'Apagar'}
+                  {store.isArmed(`delete:${entry.path}`) ? 'Confirmar apagar?' : 'Apagar'}
                 </button>
               </li>
             {/each}

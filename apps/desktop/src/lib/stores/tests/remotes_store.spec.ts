@@ -980,3 +980,23 @@ describe('remotes store browser (spec 020)', () => {
     expect(store.browserError).toBe('unable to run the remote operation');
   });
 });
+
+describe('remotes store browser confirmations (spec 020)', () => {
+  it('executes non-destructive actions on the first call', async () => {
+    const client = new MockRemotesClient();
+    const store = createRemotesStore(client, {});
+    await store.toggleBrowser('demo');
+    await store.createFolder('nova');
+    expect(client.operationCalls()).toContain('mkdir:nova');
+  });
+
+  it('exposes the armed key of the current browser context', async () => {
+    const client = new MockRemotesClient();
+    client.setEntries([{ path: 'a.txt', name: 'a.txt', size: 6, isDir: false }]);
+    const store = createRemotesStore(client, {});
+    await store.toggleBrowser('demo');
+    await store.deleteEntry(store.browserEntries[0]);
+    expect(store.isArmed('delete:a.txt')).toBe(true);
+    expect(store.isArmed('delete:b.txt')).toBe(false);
+  });
+});

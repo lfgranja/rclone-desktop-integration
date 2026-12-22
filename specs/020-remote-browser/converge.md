@@ -16,3 +16,5 @@ Append-only. Cada item registra o que mudou em relação ao plano original e por
 - Copiar aparece só para diretórios e mover só para arquivos (os endpoints são específicos); criar pasta é gateado por `CanHaveEmptyDirectories`.
 - `operations/stat` existe na porta e no adapter (com contrato), mas não há comando Tauri nem consumidor de UI: corte registrado; `validate.md` e `release.md` corrigidos.
 - `RemoteOperation::enabled_by` ainda não é a fonte da UI (o painel consulta `browserSupports` com os nomes do fsinfo); ganhou testes unitários no domínio e fica como decisão de referência.
+
+- Correção do registro anterior: a chave armada é limpa ao ABRIR o navegador e ao NAVEGAR; ao fechar, a lista desmonta e não há alvo clicável. O painel compara pela chave com o remote (helper `isArmed`).
