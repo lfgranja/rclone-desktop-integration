@@ -154,4 +154,54 @@ describe('RemoteManager', () => {
     expect(body).toContain('alpha');
     expect(body).not.toContain('data-testid="remotes-error"');
   });
+
+  it('renders the tools report with its named lists, hashes and measure', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+    client.setCheckReport({
+      hashType: 'md5',
+      success: false,
+      status: '1 differences found',
+      differ: ['a.txt'],
+      missingOnSrc: [],
+      missingOnDst: ['c.txt'],
+      errors: [],
+    });
+    client.setHashLines([{ hash: 'abc123', path: 'a.txt' }]);
+    client.setMeasure({ count: 2, bytes: 12, sizeless: 0 });
+    const store = createRemotesStore(client);
+    await store.refresh();
+    store.toggleTools('demo');
+    store.setToolsPath('src');
+    await store.verifyPaths();
+    await store.hashPath();
+    await store.measurePath();
+
+    const { body } = render(RemoteManager, { props: { store } });
+
+    expect(body).toContain('1 differences found');
+    expect(body).toContain('divergentes: a.txt');
+    expect(body).toContain('faltantes no destino: c.txt');
+    expect(body).toContain('abc123');
+    expect(body).toContain('2 objetos · 12 bytes');
+    expect(body).toContain('data-testid="tools-hash-type"');
+  });
+
+  it('arms the link revoke and reports a tools failure honestly', async () => {
+    const client = new MockRemotesClient();
+    client.setRemotes([{ name: 'demo', lifecycle: 'Connected' }]);
+    client.setToolsFailure('unable to measure the path');
+    const store = createRemotesStore(client);
+    await store.refresh();
+    store.toggleTools('demo');
+    store.setToolsPath('a.txt');
+    await store.revokeLink();
+
+    const armed = render(RemoteManager, { props: { store } });
+    expect(armed.body).toContain('Confirmar revogar?');
+
+    await store.measurePath();
+    const failed = render(RemoteManager, { props: { store } });
+    expect(failed.body).toContain('unable to measure the path');
+  });
 });
