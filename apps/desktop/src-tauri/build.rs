@@ -34,6 +34,8 @@ fn main() {
             "list_transfers",
             "stop_transfer",
             "remote_quota",
+            "query_bandwidth",
+            "set_bandwidth",
             "query_vfs_health",
             "query_unmount_queue",
             "bring_upload_expiry_forward",

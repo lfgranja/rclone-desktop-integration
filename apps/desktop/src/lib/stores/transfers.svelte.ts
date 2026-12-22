@@ -9,6 +9,7 @@
 
 import type { RemoteQuota, TransferSnapshot } from '../api/parity';
 import type { TransferredItem } from '../api/transfer_history';
+import type { BandwidthState } from '../api/bwlimit';
 
 export interface TransfersClient {
   listTransfers(): Promise<TransferSnapshot>;
@@ -20,6 +21,10 @@ export interface TransfersClient {
   resetStats?(): Promise<void>;
   /** Unmounts every mount of the daemon (spec 016). */
   unmountAll?(): Promise<void>;
+  /** Daemon bandwidth limit (spec 022); absent = unobservable. */
+  bandwidth?(): Promise<BandwidthState>;
+  /** Applies a bandwidth limit (spec 022). */
+  setBandwidth?(rate: string): Promise<BandwidthState>;
 }
 
 /** Handle installed on `window` when the app runs in mock mode. */
@@ -29,6 +34,8 @@ export interface TransfersPanelMock {
   setFailure(message: string | null): void;
   setHistory(history: TransferredItem[]): void;
   setActionFailure(message: string | null): void;
+  setBandwidthState(state: BandwidthState | null): void;
+  setBandwidthFailure(message: string | null): void;
   actionCalls(): { reset: number; unmountAll: number };
   refresh(): Promise<void>;
   stop(jobId: string): Promise<void>;
@@ -46,6 +53,14 @@ export interface TransfersStore {
   readonly actionError: string | null;
   /** Which daemon-wide action is running, if any (spec 016). */
   readonly actionRunning: string | null;
+  /** Daemon bandwidth limit, or null when unknown (spec 022). */
+  readonly bandwidth: BandwidthState | null;
+  /** Outcome of the last bandwidth action (spec 022). */
+  readonly bandwidthError: string | null;
+  /** Reads the limit once (panel open); never polled (spec 022). */
+  loadBandwidth(): Promise<void>;
+  /** Applies a rate and presents the canonical answer (spec 022). */
+  applyBandwidth(rate: string): Promise<void>;
   refresh(): Promise<void>;
   /** Reads the completed transfers; an unobservable history stays empty. */
   loadHistory(): Promise<void>;
@@ -108,6 +123,8 @@ export class MockTransfersClient implements TransfersClient {
   #actionFailure: string | null = null;
   #resetCalls = 0;
   #unmountAllCalls = 0;
+  #bandwidth: BandwidthState | null = null;
+  #bandwidthFailure: string | null = null;
 
   setSnapshot(snapshot: TransferSnapshot): void {
     this.#snapshot = cloneSnapshot(snapshot);
@@ -159,6 +176,25 @@ export class MockTransfersClient implements TransfersClient {
     await this.#gate();
     if (this.#actionFailure !== null) throw new Error(this.#actionFailure);
     this.#unmountAllCalls += 1;
+  }
+
+  setBandwidthState(state: BandwidthState | null): void {
+    this.#bandwidth = state === null ? null : { ...state };
+  }
+
+  setBandwidthFailure(message: string | null): void {
+    this.#bandwidthFailure = message;
+  }
+
+  async bandwidth(): Promise<BandwidthState> {
+    if (this.#bandwidthFailure !== null) throw new Error(this.#bandwidthFailure);
+    return this.#bandwidth ?? { rate: 'off', bytesPerSecond: -1, tx: -1, rx: -1 };
+  }
+
+  async setBandwidth(rate: string): Promise<BandwidthState> {
+    if (this.#bandwidthFailure !== null) throw new Error(this.#bandwidthFailure);
+    this.#bandwidth = { rate, bytesPerSecond: 1, tx: 1, rx: 1 };
+    return this.#bandwidth;
   }
 
   /** How many daemon-wide actions the mock really executed. */
@@ -214,6 +250,8 @@ export function createTransfersStore(
   let history = $state<TransferredItem[]>([]);
   let actionError = $state<string | null>(null);
   let actionRunning = $state<string | null>(null);
+  let bandwidth = $state<BandwidthState | null>(null);
+  let bandwidthError = $state<string | null>(null);
 
   const stopAutoRefresh = (): void => {
     if (timer !== null) {
@@ -348,6 +386,28 @@ export function createTransfersStore(
     }
   }
 
+  async function loadBandwidth(): Promise<void> {
+    if (!client.bandwidth) return;
+    try {
+      bandwidth = await client.bandwidth();
+      bandwidthError = null;
+    } catch (cause) {
+      bandwidth = null;
+      bandwidthError = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
+
+  async function applyBandwidth(rate: string): Promise<void> {
+    const trimmed = rate.trim();
+    if (trimmed === '' || !client.setBandwidth) return;
+    bandwidthError = null;
+    try {
+      bandwidth = await client.setBandwidth(trimmed);
+    } catch (cause) {
+      bandwidthError = cause instanceof Error ? cause.message : String(cause);
+    }
+  }
+
   function resetStats(): Promise<boolean> {
     return runAction('reset');
   }
@@ -378,6 +438,14 @@ export function createTransfersStore(
     get actionRunning() {
       return actionRunning;
     },
+    get bandwidth() {
+      return bandwidth;
+    },
+    get bandwidthError() {
+      return bandwidthError;
+    },
+    loadBandwidth,
+    applyBandwidth,
     refresh,
     loadHistory,
     resetStats,

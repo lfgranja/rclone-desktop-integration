@@ -245,3 +245,29 @@ describe('transfers store history and daemon actions (spec 016)', () => {
     expect(store.actionError).toBe('reset unavailable');
   });
 });
+
+describe('transfers store bandwidth (spec 022)', () => {
+  it('reads the limit once and presents the canonical answer', async () => {
+    const client = new MockTransfersClient();
+    client.setBandwidthState({ rate: '1Mi', bytesPerSecond: 1048576, tx: 1048576, rx: 1048576 });
+    const store = createTransfersStore(client);
+
+    await store.loadBandwidth();
+    expect(store.bandwidth?.rate).toBe('1Mi');
+
+    await store.applyBandwidth('2M');
+    expect(store.bandwidth?.rate).toBe('2M');
+    expect(store.bandwidthError).toBeNull();
+  });
+
+  it('keeps no stale state when the limit cannot be read', async () => {
+    const client = new MockTransfersClient();
+    client.setBandwidthFailure('bandwidth unavailable');
+    const store = createTransfersStore(client);
+
+    await store.loadBandwidth();
+
+    expect(store.bandwidth).toBeNull();
+    expect(store.bandwidthError).toBe('bandwidth unavailable');
+  });
+});
