@@ -4,18 +4,27 @@
 //! temporary file in the destination directory (mode `0o600`), which is
 //! written, synced and finally renamed over the destination.
 
-use std::fs::{self, OpenOptions};
-use std::io::{self, Write};
+use std::fs;
+#[cfg(unix)]
+use std::fs::OpenOptions;
+#[cfg(unix)]
+use std::io;
+#[cfg(unix)]
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::AtomicU64;
+#[cfg(unix)]
+use std::sync::atomic::Ordering;
 
 #[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt};
 
 use crate::storage::StoreError;
 
+#[cfg(unix)]
 static TEMP_NONCE: AtomicU64 = AtomicU64::new(0);
 
+#[cfg(unix)]
 const MAX_TEMP_ATTEMPTS: u8 = 8;
 
 /// Creates directories and writes files with restrictive permissions.
@@ -167,11 +176,13 @@ impl SecureFileCreator {
 }
 
 /// Removes the temporary file unless the write has been committed.
+#[cfg(unix)]
 struct TempFileGuard {
     path: PathBuf,
     armed: bool,
 }
 
+#[cfg(unix)]
 impl TempFileGuard {
     fn new(path: PathBuf) -> Self {
         Self { path, armed: true }
@@ -182,6 +193,7 @@ impl TempFileGuard {
     }
 }
 
+#[cfg(unix)]
 impl Drop for TempFileGuard {
     fn drop(&mut self) {
         if self.armed {

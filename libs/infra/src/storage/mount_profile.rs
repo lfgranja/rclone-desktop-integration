@@ -6,6 +6,7 @@
 
 use std::fs;
 use std::io::Write;
+#[cfg(unix)]
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 
@@ -131,19 +132,30 @@ impl MountProfileStore {
         let Some(parent) = self.path.parent() else {
             return Err(StoreError::InvalidPath(self.path.display().to_string()));
         };
-        fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(parent)
-            .map_err(|error| StoreError::Io(error.to_string()))?;
+        #[cfg(unix)]
+        {
+            fs::DirBuilder::new()
+                .recursive(true)
+                .mode(0o700)
+                .create(parent)
+                .map_err(|error| StoreError::Io(error.to_string()))?;
+        }
+        #[cfg(not(unix))]
+        {
+            // Windows has no Unix mode bits; the user profile directory is
+            // already owner-scoped by its ACLs.
+            fs::create_dir_all(parent).map_err(|error| StoreError::Io(error.to_string()))?;
+        }
         let payload = render(profile)?;
         let temporary = self.path.with_extension("json.tmp");
         {
-            let mut handle = fs::OpenOptions::new()
-                .write(true)
-                .create(true)
-                .truncate(true)
-                .mode(0o600)
+            let mut options = fs::OpenOptions::new();
+            options.write(true).create(true).truncate(true);
+            #[cfg(unix)]
+            {
+                options.mode(0o600);
+            }
+            let mut handle = options
                 .open(&temporary)
                 .map_err(|error| StoreError::Io(error.to_string()))?;
             handle
@@ -159,6 +171,7 @@ impl MountProfileStore {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
 
     use rclone_domain::MountIntent;
@@ -194,12 +207,15 @@ mod tests {
         store.save(&profile).expect("profile saves");
         let loaded = store.load().expect("profile loads");
         assert_eq!(loaded.get("demo").map(MountIntent::desired), Some(false));
-        let mode = fs::metadata(&path)
-            .expect("file exists")
-            .permissions()
-            .mode()
-            & 0o777;
-        assert_eq!(mode, 0o600);
+        #[cfg(unix)]
+        {
+            let mode = fs::metadata(&path)
+                .expect("file exists")
+                .permissions()
+                .mode()
+                & 0o777;
+            assert_eq!(mode, 0o600);
+        }
         if let Some(parent) = path.parent() {
             let _ = fs::remove_dir_all(parent);
         }

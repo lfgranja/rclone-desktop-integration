@@ -11,12 +11,17 @@
 //! credential material is ever returned.
 
 use std::collections::HashMap;
+#[cfg(unix)]
 use std::io::{BufRead, BufReader, Write};
+#[cfg(unix)]
 use std::os::unix::fs::PermissionsExt;
+#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Component, Path, PathBuf};
+#[cfg(unix)]
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+#[cfg(unix)]
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -619,6 +624,7 @@ pub fn broker_socket_path(runtime_dir: &Path) -> PathBuf {
 ///
 /// Returns [`OverlayActionError::Unavailable`] when the directory cannot be
 /// created or its permissions cannot be tightened.
+#[cfg(unix)]
 pub fn ensure_runtime_dir(dir: &Path) -> Result<(), OverlayActionError> {
     use std::os::unix::fs::DirBuilderExt;
     std::fs::DirBuilder::new()
@@ -630,8 +636,16 @@ pub fn ensure_runtime_dir(dir: &Path) -> Result<(), OverlayActionError> {
         .map_err(|_| OverlayActionError::Unavailable)
 }
 
+/// Non-Unix platforms have no Unix socket: the broker is unavailable there.
+#[cfg(not(unix))]
+pub fn ensure_runtime_dir(dir: &Path) -> Result<(), OverlayActionError> {
+    let _ = dir;
+    Err(OverlayActionError::Unavailable)
+}
+
 /// Running broker listener. Dropping or stopping it closes the socket and
 /// removes the socket file; the listener thread never outlives the handle.
+#[cfg(unix)]
 #[derive(Debug)]
 pub struct BrokerServer {
     socket_path: PathBuf,
@@ -640,6 +654,7 @@ pub struct BrokerServer {
     handle: Option<JoinHandle<()>>,
 }
 
+#[cfg(unix)]
 impl BrokerServer {
     /// Binds the broker socket at `socket_path` and serves on a background
     /// thread until [`Self::stop`] or drop.
@@ -729,10 +744,45 @@ impl BrokerServer {
     }
 }
 
+#[cfg(unix)]
 impl Drop for BrokerServer {
     fn drop(&mut self) {
         self.stop_inner();
     }
+}
+
+/// Non-Unix stub: keeps the call sites compiling while the Unix socket
+/// broker is unavailable on the platform.
+#[cfg(not(unix))]
+#[derive(Debug)]
+pub struct BrokerServer {
+    socket_path: PathBuf,
+}
+
+#[cfg(not(unix))]
+impl BrokerServer {
+    /// Always unavailable: the broker speaks over a Unix socket.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`OverlayActionError::Unavailable`] on non-Unix platforms.
+    pub fn serve(
+        socket_path: PathBuf,
+        service: Arc<RcOverlayActionService>,
+    ) -> Result<Self, OverlayActionError> {
+        let _ = service;
+        let _ = socket_path;
+        Err(OverlayActionError::Unavailable)
+    }
+
+    /// Socket path this server would listen on.
+    #[must_use]
+    pub fn socket_path(&self) -> &Path {
+        &self.socket_path
+    }
+
+    /// No listener exists to stop on non-Unix platforms.
+    pub fn stop(self) {}
 }
 
 #[cfg(test)]
@@ -825,9 +875,16 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn socket_server_answers_and_cleans_up() {
-        let dir = tempfile::tempdir().expect("tempdir");
+        // Keep the runtime path short: `sun_path` is capped at ~104 bytes on
+        // macOS, and the default tempdir under /var/folders already eats most
+        // of that budget.
+        let dir = tempfile::Builder::new()
+            .prefix("rdi-broker")
+            .tempdir_in("/tmp")
+            .expect("tempdir");
         let file = dir.path().join("a.txt");
         std::fs::write(&file, b"x").expect("seed file");
         let runtime = dir.path().join("runtime");
@@ -853,6 +910,21 @@ mod tests {
 
         server.stop();
         assert!(!socket.exists(), "socket file removed on stop");
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn overlong_socket_path_fails_closed() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        // A path beyond `sun_path` never binds: the broker must report
+        // Unavailable instead of panicking or serving elsewhere.
+        let runtime = dir.path().join("x".repeat(120));
+        let socket = broker_socket_path(&runtime);
+        let service = Arc::new(service_with_mount(dir.path()));
+        assert_eq!(
+            BrokerServer::serve(socket, service).err(),
+            Some(OverlayActionError::Unavailable)
+        );
     }
 
     fn http_response(body: &str) -> Vec<u8> {

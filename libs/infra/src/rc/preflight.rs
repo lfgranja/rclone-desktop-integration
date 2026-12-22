@@ -261,10 +261,16 @@ mod tests {
         }
 
         fn write_credential(&self, bytes: &[u8], mode: u32) {
-            use std::os::unix::fs::PermissionsExt;
             let file = self.path.join("rclone-rc");
             fs::write(&file, bytes).expect("write credential fixture");
-            fs::set_permissions(&file, fs::Permissions::from_mode(mode)).expect("set fixture mode");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&file, fs::Permissions::from_mode(mode))
+                    .expect("set fixture mode");
+            }
+            #[cfg(not(unix))]
+            let _ = mode;
         }
     }
 
@@ -340,13 +346,16 @@ mod tests {
 
     #[test]
     fn generated_credential_classifies_ok_and_is_0600_without_newline() {
-        use std::os::unix::fs::PermissionsExt;
         let root = TempRoot::new();
         let check = write_credential_no_clobber(&root.path).expect("write credential");
         assert_eq!(check, CredentialCheck::Ok);
         let file = root.path.join("rclone-rc");
-        let mode = fs::metadata(&file).expect("metadata").permissions().mode();
-        assert_eq!(mode & 0o777, 0o600);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&file).expect("metadata").permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
         let bytes = fs::read(&file).expect("read generated");
         assert!(!bytes.ends_with(b"\n"));
         assert_eq!(classify_credential_bytes(&bytes), CredentialCheck::Ok);
@@ -364,16 +373,19 @@ mod tests {
 
     #[test]
     fn generation_creates_root_with_0700_when_absent() {
-        use std::os::unix::fs::PermissionsExt;
         let parent = TempRoot::new();
         let nested = parent.path.join("deep").join("cred-root");
         let check = write_credential_no_clobber(&nested).expect("write nested");
         assert_eq!(check, CredentialCheck::Ok);
-        let mode = fs::metadata(&nested)
-            .expect("metadata")
-            .permissions()
-            .mode();
-        assert_eq!(mode & 0o777, 0o700);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&nested)
+                .expect("metadata")
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o777, 0o700);
+        }
     }
 
     #[test]
