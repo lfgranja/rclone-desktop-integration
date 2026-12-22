@@ -16,3 +16,5 @@ Append-only. Cada item registra o que mudou em relação ao plano original e por
 - Falha de ferramenta limpa o resultado apresentado; revogação bem-sucedida mostra um aviso curto.
 - `operations/size` exige `count`/`bytes`: campo ausente é indisponível, nunca zero inventado.
 - Testes de domínio do relatório e das linhas de hash adicionados; validador unitário do cliente e teste de componente do painel seguem como `[NV]`.
+
+- 021-B fechado: teste de componente do painel de ferramentas (relatório com listas nomeadas, hashes, medida, armar a revogação e erro honesto) em `remote_manager.spec.ts`.
