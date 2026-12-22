@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Promoção dev → main</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 31px; margin: 10px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 10px; margin-top: 16px; }
+  .node { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; flex: 1; }
+  .node h2 { font-size: 12px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .node p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .node code { color: var(--text); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; }
+  .arrow { align-self: center; color: var(--orange); font-size: 18px; font-weight: 700; }
+  .row { display: flex; gap: 18px; margin-top: 16px; align-items: flex-start; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--text); font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); line-height: 1.45; }
+  td b { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .t-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .t-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .t-brand { background: rgba(0,119,182,.18); color: var(--accent); }
+  .side { width: 430px; flex: none; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .side h3 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .side ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+  .side li b { color: var(--text); }
+  .foot { margin-top: 16px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 9px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+  code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 12px; color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · promoção dev → main · 2026-12-22</span>
+</header>
+
+<h1>Promoção <code>dev → main</code>: topologia reconciliada e estado documental verificado</h1>
+<p class="sub">0 features de produto nesta leva · <b>1 reconciliação de topologia</b> · 1 PR documental · gate remoto verde no head exato · o merge em <code>main</code> é do SWE (Tier 4)</p>
+
+<div class="flow">
+  <div class="node">
+    <h2>dev</h2>
+    <p>head <code>c3be7f0</code> + reconciliação <code>main → dev</code> (#781) + docs (#782)</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Gate remoto</h2>
+    <p><code>verify.sh</code> pesado + crate Tauri + rcd real + smoke de janela · verde no head exato</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>main</h2>
+    <p><code>0eac0df</code> · última promoção (#780)</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>SWE</h2>
+    <p>revisa o pacote e mescla · nunca auto-merge</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Release</h2>
+    <p><code>release.yml</code> lê a versão do <code>tauri.conf.json</code> · sem bump nesta promoção</p>
+  </div>
+</div>
+
+<div class="row">
+  <table>
+    <tr><th>PR</th><th>Tipo</th><th>O que entra</th></tr>
+    <tr>
+      <td><b>#781</b></td><td><span class="tag t-warn">chore</span></td>
+      <td><b>Reconciliação <code>main → dev</code></b>: merge de <code>origin/main</code> (<code>0eac0df</code>) em <code>dev</code>; árvore idêntica a <code>dev</code> (<code>git diff origin/dev HEAD</code> vazio), <code>main</code> volta a ser ancestral.</td>
+    </tr>
+    <tr>
+      <td><b>#782</b></td><td><span class="tag t-brand">docs</span></td>
+      <td><b>Estado documental</b>: <code>AGENTS.md</code> (faixa de specs, pre-commit, refresh de 2 s com VFS health, CI path-aware), blocos datados em <code>ROADMAP.md</code>/<code>OBJETIVO.md</code> e delta em <code>STATE.md</code>.</td>
+    </tr>
+    <tr>
+      <td colspan="3">Fronteira: <b>sem bump de versão e sem tag</b> nesta promoção — a decisão de SemVer continua com o SWE; nenhuma mudança de produto ou de comportamento entra aqui.</td>
+    </tr>
+  </table>
+  <div class="side">
+    <h3>Estado verificado (2026-12-22)</h3>
+    <ul>
+      <li><b>dev</b> = <code>origin/dev</code> = <code>c3be7f0</code> · CI-heavy verde (run 51135574891)</li>
+      <li><b>main</b> = <code>0eac0df</code> · 1 promoção à frente, 4 commits atrás de <code>dev</code></li>
+      <li><b>Última release</b>: <code>v0.0.16-alpha</code> (2026-12-19, <code>.deb</code> + <code>.rpm</code>)</li>
+      <li><b>PRs abertos</b>: nenhum antes deste ciclo · <b>worktrees extras</b>: nenhuma</li>
+      <li><b>Specs</b>: 013–023 com <code>converge.md</code>; 012 sem <code>analyze</code>/<code>converge</code>; 021/022 sem <code>validate</code></li>
+    </ul>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Evidência:</b> ancestry verificada por <code>git merge-base --is-ancestor origin/main origin/dev</code> (falha antes, passa depois do #781) · árvore do merge idêntica à de <code>dev</code> · gate pesado do ALVO verde no head do PR · ACR independente em contexto limpo · o merge em <code>main</code> e o deploy não são feitos por agente (Tier 4).
+</div>
+</body>
+</html>
