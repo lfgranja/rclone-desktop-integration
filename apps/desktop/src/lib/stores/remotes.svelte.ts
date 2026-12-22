@@ -16,6 +16,8 @@ import type {
 import type { UnmountQueueEntry } from '../api/unmount_queue';
 import type { MountIntent, ReconcileOutcome } from '../api/mount_profile';
 import type { ProviderSchema } from '../api/remotes';
+import type { RemoteEntry } from '../api/operations';
+import type { RemoteFeatures } from '../api/capabilities';
 
 export interface RemotesClient {
   lifecycles(): Promise<RemoteLifecycleEntry[]>;
@@ -39,6 +41,14 @@ export interface RemotesClient {
   mountIntentSet?(remote: string, desired: boolean): Promise<void>;
   /** Restores the desired mounts once per session (spec 017). */
   mountReconcile?(): Promise<ReconcileOutcome[]>;
+  /** Lists one remote directory (spec 020). */
+  operationsList?(remote: string, path: string): Promise<RemoteEntry[]>;
+  operationsMkdir?(remote: string, path: string): Promise<void>;
+  operationsMove?(remote: string, src: string, dst: string): Promise<void>;
+  operationsDelete?(remote: string, path: string): Promise<void>;
+  operationsCopy?(remote: string, src: string, dstRemote: string, dst: string): Promise<void>;
+  /** Backend features of one remote (spec 019/020). */
+  remoteFeatures?(remote: string): Promise<RemoteFeatures>;
   wizardStart(draft: RemoteDraft): Promise<OAuthWizardState>;
   wizardStatus(): Promise<OAuthWizardState>;
   wizardCancel(): Promise<{ ok: boolean; code: string }>;
@@ -81,6 +91,8 @@ export interface RemotesPanelMock {
   expiryCalls(): number[];
   setMountProfile(profile: MountIntent[]): void;
   setReconcileOutcomes(outcomes: ReconcileOutcome[]): void;
+  setEntries(entries: RemoteEntry[]): void;
+  operationCalls(): string[];
   reconcile(): Promise<void>;
   disconnect(name: string): Promise<string>;
 }
@@ -122,6 +134,34 @@ export interface RemotesStore {
   readonly profileError: string | null;
   /** Restores the desired mounts once, then refreshes (spec 017). */
   reconcileMounts(): Promise<void>;
+  /** Remote whose browser is open, if any (spec 020). */
+  readonly browserRemote: string | null;
+  /** Current path inside the browser (spec 020). */
+  readonly browserPath: string;
+  /** Entries of the current path (spec 020). */
+  readonly browserEntries: RemoteEntry[];
+  /** Outcome of the last browser action (spec 020). */
+  readonly browserError: string | null;
+  /** True while a browser call is in flight (spec 020). */
+  readonly browserBusy: boolean;
+  /** Key of the armed destructive action, if any (spec 020). */
+  readonly armedOperation: string | null;
+  /** Whether the backend announces the feature (fail-open) (spec 020). */
+  browserSupports(feature: string): boolean;
+  /** Whether `key` is the armed action of the current browser context (spec 020). */
+  isArmed(key: string): boolean;
+  /** Opens or closes the browser for one remote (spec 020). */
+  toggleBrowser(remote: string): Promise<void>;
+  /** Lists a path inside the open browser (spec 020). */
+  browseTo(path: string): Promise<void>;
+  /** Creates a folder (confirmed by the second call) (spec 020). */
+  createFolder(name: string): Promise<void>;
+  /** Deletes an entry (the second call executes) (spec 020). */
+  deleteEntry(entry: RemoteEntry): Promise<void>;
+  /** Copies an entry to a destination path (spec 020). */
+  copyEntry(entry: RemoteEntry, destination: string): Promise<void>;
+  /** Moves an entry to a destination path (the second call executes) (spec 020). */
+  moveEntry(entry: RemoteEntry, destination: string): Promise<void>;
   /** The announced options of the last provider, or null (spec 018). */
   readonly providerSchema: ProviderSchema | null;
   /** Values typed in the dynamic form (spec 018). */
@@ -205,6 +245,9 @@ export class MockRemotesClient implements RemotesClient {
   #unmountQueue: UnmountQueueEntry[] = [];
   #expiryCalls: number[] = [];
   #mountProfile: MountIntent[] = [];
+  #entries: RemoteEntry[] = [];
+  #operationFailure: string | null = null;
+  #operationCalls: string[] = [];
   #providerSchema: ProviderSchema | null = null;
   #lastCreated: RemoteDraft | null = null;
   #reconcileOutcomes: ReconcileOutcome[] = [];
@@ -381,6 +424,48 @@ export class MockRemotesClient implements RemotesClient {
   async providerOptions(): Promise<ProviderSchema> {
     if (this.#providerSchema === null) throw new Error('provider options unavailable');
     return this.#providerSchema;
+  }
+
+  setEntries(entries: RemoteEntry[]): void {
+    this.#entries = entries.map((entry) => ({ ...entry }));
+  }
+
+  setOperationFailure(message: string | null): void {
+    this.#operationFailure = message;
+  }
+
+  operationCalls(): string[] {
+    return [...this.#operationCalls];
+  }
+
+  async operationsList(_remote: string, path: string): Promise<RemoteEntry[]> {
+    this.#operationCalls.push(`list:${path}`);
+    if (this.#operationFailure !== null) throw new Error(this.#operationFailure);
+    return this.#entries.map((entry) => ({ ...entry }));
+  }
+
+  async operationsMkdir(_remote: string, path: string): Promise<void> {
+    this.#operationCalls.push(`mkdir:${path}`);
+    if (this.#operationFailure !== null) throw new Error(this.#operationFailure);
+  }
+
+  async operationsMove(_remote: string, src: string, dst: string): Promise<void> {
+    this.#operationCalls.push(`move:${src}->${dst}`);
+    if (this.#operationFailure !== null) throw new Error(this.#operationFailure);
+  }
+
+  async operationsDelete(_remote: string, path: string): Promise<void> {
+    this.#operationCalls.push(`delete:${path}`);
+    if (this.#operationFailure !== null) throw new Error(this.#operationFailure);
+  }
+
+  async operationsCopy(_remote: string, src: string, dstRemote: string, dst: string): Promise<void> {
+    this.#operationCalls.push(`copy:${src}->${dstRemote}:${dst}`);
+    if (this.#operationFailure !== null) throw new Error(this.#operationFailure);
+  }
+
+  async remoteFeatures(remote: string): Promise<RemoteFeatures> {
+    return { name: remote, features: ['Move', 'Copy', 'CanHaveEmptyDirectories'], hashes: ['md5'] };
   }
 
   async mountProfile(): Promise<MountIntent[]> {
@@ -738,6 +823,127 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     await runRefresh(true).catch(() => {});
   }
 
+  /** Whether `key` is the armed action of the current browser context. */
+  function isArmed(key: string): boolean {
+    return browserRemote !== null && armedOperation === `${browserRemote}:${key}`;
+  }
+
+  function joinRemotePath(base: string, name: string): string {
+    const clean = name.trim();
+    if (clean === '') return base;
+    return base === '' ? clean : `${base}/${clean}`;
+  }
+
+  function browserSupports(feature: string): boolean {
+    if (browserFeatures === null) return true;
+    return browserFeatures.features.includes(feature);
+  }
+
+  async function toggleBrowser(remote: string): Promise<void> {
+    if (browserRemote === remote) {
+      browserRemote = null;
+      browserEntries = [];
+      browserFeatures = null;
+      browserError = null;
+      return;
+    }
+    armedOperation = null;
+    browserRemote = remote;
+    browserPath = '';
+    browserEntries = [];
+    browserFeatures = null;
+    browserError = null;
+    if (client.remoteFeatures) {
+      try {
+        browserFeatures = await client.remoteFeatures(remote);
+      } catch {
+        // Unknown features stay fail-open: nothing is hidden.
+        browserFeatures = null;
+      }
+    }
+    await browseTo('');
+  }
+
+  async function browseTo(path: string): Promise<void> {
+    const remote = browserRemote;
+    if (remote === null) return;
+    armedOperation = null;
+    browserBusy = true;
+    browserError = null;
+    try {
+      browserEntries = (await client.operationsList?.(remote, path)) ?? [];
+      browserPath = path;
+    } catch (cause) {
+      browserEntries = [];
+      browserError = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      browserBusy = false;
+    }
+  }
+
+  async function runBrowser(
+    key: string,
+    action: (remote: string) => Promise<void>,
+    options: { reload?: boolean; confirm?: boolean } = {},
+  ): Promise<void> {
+    const remote = browserRemote;
+    if (remote === null || browserBusy) return;
+    // The remote is part of the key: an armed action never crosses contexts.
+    const fullKey = `${remote}:${key}`;
+    if ((options.confirm ?? true) && armedOperation !== fullKey) {
+      armedOperation = fullKey;
+      return;
+    }
+    armedOperation = null;
+    browserBusy = true;
+    browserError = null;
+    try {
+      await action(remote);
+      if (options.reload ?? true) await browseTo(browserPath);
+    } catch (cause) {
+      browserError = cause instanceof Error ? cause.message : String(cause);
+    } finally {
+      browserBusy = false;
+    }
+  }
+
+  async function createFolder(name: string): Promise<void> {
+    const target = joinRemotePath(browserPath, name);
+    await runBrowser(
+      `mkdir:${target}`,
+      async (remote) => {
+        await client.operationsMkdir?.(remote, target);
+      },
+      { confirm: false },
+    );
+  }
+
+  async function deleteEntry(entry: RemoteEntry): Promise<void> {
+    await runBrowser(`delete:${entry.path}`, async (remote) => {
+      await client.operationsDelete?.(remote, entry.path);
+    });
+  }
+
+  async function copyEntry(entry: RemoteEntry, destination: string): Promise<void> {
+    const dst = destination.trim();
+    if (dst === '') return;
+    await runBrowser(
+      `copy:${entry.path}:${dst}`,
+      async (remote) => {
+        await client.operationsCopy?.(remote, entry.path, remote, dst);
+      },
+      { reload: false, confirm: false },
+    );
+  }
+
+  async function moveEntry(entry: RemoteEntry, destination: string): Promise<void> {
+    const dst = destination.trim();
+    if (dst === '') return;
+    await runBrowser(`move:${entry.path}:${dst}`, async (remote) => {
+      await client.operationsMove?.(remote, entry.path, dst);
+    });
+  }
+
   async function mountWith(
     name: string,
     action: (target: string) => Promise<void>,
@@ -809,6 +1015,13 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let profile = $state<MountIntent[]>([]);
   let reconcileOutcomes = $state<ReconcileOutcome[]>([]);
   let profileError = $state<string | null>(null);
+  let browserRemote = $state<string | null>(null);
+  let browserPath = $state('');
+  let browserEntries = $state<RemoteEntry[]>([]);
+  let browserError = $state<string | null>(null);
+  let browserBusy = $state(false);
+  let browserFeatures = $state<RemoteFeatures | null>(null);
+  let armedOperation = $state<string | null>(null);
   let providerSchema = $state<ProviderSchema | null>(null);
   let providerValues = $state<Record<string, string>>({});
   let providerError = $state<string | null>(null);
@@ -1135,6 +1348,32 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       return profileError;
     },
     reconcileMounts,
+    get browserRemote() {
+      return browserRemote;
+    },
+    get browserPath() {
+      return browserPath;
+    },
+    get browserEntries() {
+      return browserEntries;
+    },
+    get browserError() {
+      return browserError;
+    },
+    get browserBusy() {
+      return browserBusy;
+    },
+    get armedOperation() {
+      return armedOperation;
+    },
+    browserSupports,
+    isArmed,
+    toggleBrowser,
+    browseTo,
+    createFolder,
+    deleteEntry,
+    copyEntry,
+    moveEntry,
     get providerSchema() {
       return providerSchema;
     },

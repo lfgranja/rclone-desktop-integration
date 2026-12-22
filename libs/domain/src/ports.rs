@@ -11,7 +11,7 @@ use crate::error::{
 use crate::model::{
     AuthSession, CopyOutcome, CredentialRef, DiskUsage, ManagedPath, MenuActionItem, MountEntry,
     MountOptionsDraft, MountOptionsSchema, OverlayCapabilities, OverlayDecision, PathStatus,
-    Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteFeatures, RemoteQuota,
+    Preference, ProviderSchema, RcConfig, RemoteConfig, RemoteEntry, RemoteFeatures, RemoteQuota,
     TransferHistory, TransferSnapshot, VfsCacheStats, VfsQueueSnapshot, WizardStatus,
 };
 
@@ -289,6 +289,96 @@ pub trait RcClient: Send + Sync {
         expiry_secs: u64,
     ) -> impl Future<Output = Result<(), StatusError>> + Send {
         let _ = (id, expiry_secs);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Lists one directory of a remote (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StatusError`] when the endpoint is unavailable, credentials
+    /// are rejected, the request times out or the response is invalid.
+    fn operations_list(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> impl Future<Output = Result<Vec<RemoteEntry>, StatusError>> + Send {
+        let _ = (fs, remote);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Inspects one item of a remote (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// See [`operations_list`](RcClient::operations_list).
+    fn operations_stat(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> impl Future<Output = Result<RemoteEntry, StatusError>> + Send {
+        let _ = (fs, remote);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Creates a directory on a remote (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// See [`operations_list`](RcClient::operations_list).
+    fn operations_mkdir(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let _ = (fs, remote);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Moves one item between remotes (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// See [`operations_list`](RcClient::operations_list).
+    fn operations_movefile(
+        &self,
+        src_fs: &str,
+        src: &str,
+        dst_fs: &str,
+        dst: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let _ = (src_fs, src, dst_fs, dst);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Deletes one item of a remote (spec 020).
+    ///
+    /// # Errors
+    ///
+    /// See [`operations_list`](RcClient::operations_list).
+    fn operations_delete(
+        &self,
+        fs: &str,
+        remote: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let _ = (fs, remote);
+        async { Err(StatusError::Unavailable) }
+    }
+
+    /// Starts an asynchronous copy (spec 020).
+    ///
+    /// The job is tracked by the existing transfers panel through
+    /// `core/stats`; this call never waits for it.
+    ///
+    /// # Errors
+    ///
+    /// See [`operations_list`](RcClient::operations_list).
+    fn sync_copy_async(
+        &self,
+        src_fs: &str,
+        dst_fs: &str,
+    ) -> impl Future<Output = Result<(), StatusError>> + Send {
+        let _ = (src_fs, dst_fs);
         async { Err(StatusError::Unavailable) }
     }
 
