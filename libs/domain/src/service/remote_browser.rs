@@ -17,7 +17,9 @@ pub fn normalize_relative_path(raw: &str) -> Option<String> {
     }
     let mut segments: Vec<&str> = Vec::new();
     for segment in trimmed.split('/') {
-        match segment {
+        // Trim every segment so a second pass cannot shorten the result
+        // (unicode whitespace inside a segment would be cut at the ends).
+        match segment.trim() {
             "" | "." => {}
             ".." => return None,
             other => segments.push(other),

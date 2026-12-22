@@ -787,7 +787,7 @@
               type="button"
               class="ds-button ds-button--ghost"
               data-testid="browser-mkdir"
-              disabled={store.browserBusy}
+              disabled={store.browserBusy || !store.browserSupports('CanHaveEmptyDirectories')}
               onclick={() => void store.createFolder(folderName)}
             >
               Criar pasta
@@ -818,7 +818,7 @@
                     Abrir
                   </button>
                 {/if}
-                {#if store.browserSupports('Copy')}
+                {#if entry.isDir && store.browserSupports('Copy')}
                   <button
                     type="button"
                     class="ds-button ds-button--ghost"
@@ -828,7 +828,7 @@
                     Copiar para…
                   </button>
                 {/if}
-                {#if store.browserSupports('Move')}
+                {#if !entry.isDir && store.browserSupports('Move')}
                   <button
                     type="button"
                     class="ds-button ds-button--ghost"

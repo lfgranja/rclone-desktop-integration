@@ -840,6 +840,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       browserError = null;
       return;
     }
+    armedOperation = null;
     browserRemote = remote;
     browserPath = '';
     browserEntries = [];
@@ -859,6 +860,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   async function browseTo(path: string): Promise<void> {
     const remote = browserRemote;
     if (remote === null) return;
+    armedOperation = null;
     browserBusy = true;
     browserError = null;
     try {
@@ -875,12 +877,14 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   async function runBrowser(
     key: string,
     action: (remote: string) => Promise<void>,
-    reload = true,
+    options: { reload?: boolean; confirm?: boolean } = {},
   ): Promise<void> {
     const remote = browserRemote;
     if (remote === null || browserBusy) return;
-    if (armedOperation !== key) {
-      armedOperation = key;
+    // The remote is part of the key: an armed action never crosses contexts.
+    const fullKey = `${remote}:${key}`;
+    if ((options.confirm ?? true) && armedOperation !== fullKey) {
+      armedOperation = fullKey;
       return;
     }
     armedOperation = null;
@@ -888,7 +892,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     browserError = null;
     try {
       await action(remote);
-      if (reload) await browseTo(browserPath);
+      if (options.reload ?? true) await browseTo(browserPath);
     } catch (cause) {
       browserError = cause instanceof Error ? cause.message : String(cause);
     } finally {
@@ -898,9 +902,13 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
 
   async function createFolder(name: string): Promise<void> {
     const target = joinRemotePath(browserPath, name);
-    await runBrowser(`mkdir:${target}`, async (remote) => {
-      await client.operationsMkdir?.(remote, target);
-    });
+    await runBrowser(
+      `mkdir:${target}`,
+      async (remote) => {
+        await client.operationsMkdir?.(remote, target);
+      },
+      { confirm: false },
+    );
   }
 
   async function deleteEntry(entry: RemoteEntry): Promise<void> {
@@ -917,7 +925,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
       async (remote) => {
         await client.operationsCopy?.(remote, entry.path, remote, dst);
       },
-      false,
+      { reload: false, confirm: false },
     );
   }
 

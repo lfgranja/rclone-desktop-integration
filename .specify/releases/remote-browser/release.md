@@ -12,7 +12,7 @@
 - Operações: criar pasta, copiar (job assíncrono acompanhado pelo painel de transferências), mover e apagar com confirmação em dois passos.
 - Ações desabilitadas quando o backend não anuncia a feature; caminho validado antes de qualquer chamada.
 
-Fecha: FR-001..FR-010 do `specs/020-remote-browser/spec.md`.
+Fecha: FR-001, FR-003..FR-006 e FR-008..FR-010 do `specs/020-remote-browser/spec.md`; FR-002 e FR-007 ficam parciais (registrado no `converge.md`).
 
 ## Rollback
 

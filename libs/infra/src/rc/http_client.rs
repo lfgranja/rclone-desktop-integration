@@ -27,13 +27,16 @@ use serde_json::Value;
 fn parse_entry(item: &Value) -> Option<RemoteEntry> {
     let path = item.get("Path").and_then(Value::as_str)?;
     let name = item.get("Name").and_then(Value::as_str)?;
-    let size = match item.get("Size") {
-        None => Some(0),
-        Some(value) => json_u64(value),
-    }?;
     let is_dir = match item.get("IsDir") {
         None => Some(false),
         Some(value) => value.as_bool(),
+    }?;
+    let size = match item.get("Size") {
+        None => Some(0),
+        // rclone reports -1 for synthetic directories: a directory has no
+        // byte size, so it is normalized instead of dropping the entry.
+        Some(value) if is_dir && value.as_i64().is_some_and(|size| size < 0) => Some(0),
+        Some(value) => json_u64(value),
     }?;
     Some(RemoteEntry::new(path, name, size, is_dir))
 }

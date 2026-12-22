@@ -2812,3 +2812,42 @@ mod provider_kind_tests {
         );
     }
 }
+
+#[cfg(test)]
+mod remote_operation_tests {
+    use super::RemoteOperation;
+
+    fn features(announced: &'static [&'static str]) -> impl Fn(&str) -> bool {
+        move |feature| announced.contains(&feature)
+    }
+
+    #[test]
+    fn enablement_follows_the_announced_features() {
+        assert!(RemoteOperation::List.enabled_by(features(&[])));
+        assert!(RemoteOperation::Delete.enabled_by(features(&[])));
+        assert!(RemoteOperation::Mkdir.enabled_by(features(&["CanHaveEmptyDirectories"])));
+        assert!(!RemoteOperation::Mkdir.enabled_by(features(&[])));
+        assert!(RemoteOperation::Move.enabled_by(features(&["Move"])));
+        assert!(!RemoteOperation::Move.enabled_by(features(&[])));
+        assert!(RemoteOperation::Copy.enabled_by(features(&["Copy"])));
+        assert!(!RemoteOperation::Copy.enabled_by(features(&[])));
+    }
+
+    #[test]
+    fn only_move_and_delete_are_destructive() {
+        for operation in [
+            RemoteOperation::List,
+            RemoteOperation::Stat,
+            RemoteOperation::Mkdir,
+            RemoteOperation::Move,
+            RemoteOperation::Delete,
+            RemoteOperation::Copy,
+        ] {
+            assert_eq!(
+                operation.destructive(),
+                matches!(operation, RemoteOperation::Move | RemoteOperation::Delete),
+                "{operation:?}"
+            );
+        }
+    }
+}

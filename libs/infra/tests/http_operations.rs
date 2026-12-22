@@ -115,16 +115,19 @@ fn operations_list_decodes_entries_and_skips_mistyped_ones() {
             {"Path":"dir","Name":"dir","Size":0,"IsDir":true},
             {"Name":"no-path","Size":1},
             {"Path":"bad-size","Name":"bad-size","Size":-1},
+            {"Path":"sub","Name":"sub","Size":-1,"IsDir":true},
             {"Path":"bad-isdir","Name":"bad-isdir","Size":1,"IsDir":"yes"}
         ]}"#,
     ));
     let client = client(endpoint);
     let entries = block_on(async { client.operations_list("demo:", "sub").await })
         .expect("a valid listing must decode");
-    assert_eq!(entries.len(), 2);
+    assert_eq!(entries.len(), 3);
     assert_eq!(entries[0].name(), "a.txt");
     assert_eq!(entries[0].size(), 6);
     assert!(entries[1].is_dir());
+    assert_eq!(entries[2].name(), "sub");
+    assert_eq!(entries[2].size(), 0);
     let request = server.join().expect("server must finish");
     let text = String::from_utf8_lossy(&request);
     assert!(

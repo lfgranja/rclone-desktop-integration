@@ -964,7 +964,7 @@ describe('remotes store browser (spec 020)', () => {
 
     await store.deleteEntry(entry);
     expect(client.operationCalls().some((call) => call.startsWith('delete:'))).toBe(false);
-    expect(store.armedOperation).toBe('delete:a.txt');
+    expect(store.armedOperation).toBe('demo:delete:a.txt');
 
     await store.deleteEntry(entry);
     expect(client.operationCalls()).toContain('delete:a.txt');
