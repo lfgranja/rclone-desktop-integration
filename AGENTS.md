@@ -4,7 +4,7 @@ Linux desktop GUI for rclone: Tauri 2 + Svelte 5 (SvelteKit static SPA) in `apps
 
 Specs live in `specs/` (001 product, 002 design system, 003+ feature specs; e.g. 012 is the Android SAF write path). New candidates go through the assessment funnel first (`.specify/assessments/<slug>/`), then a numbered spec, with records under `.specify/validations/<slug>/`. In `.specify/memory/STATE.md` only the top block is current. `OBJETIVO.md`/`ROADMAP.md` are product intent, non-normative.
 
-Ignore the legacy Python/GTK tree (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): Tier D, out of scope, not in `verify.sh`. `.pre-commit-config.yaml` is generic hygiene (its ruff hook also sees `shell_integration/nautilus`), not the gate. Trust code/config over prose (`README.md` is the product readme); `QWEN.md`, `LLXPRT.md`, `WORKFLOW.md`, `AGENTIC.md` are generic agent prose, not instructions for this tree.
+Ignore the legacy Python/GTK tree (`gui/`, `rclone_rc_client/`, `rclone-vfs-native-library/`, `pyproject.toml`, `uv.lock`): Tier D, out of scope, not in `verify.sh`. `.pre-commit-config.yaml` is generic hygiene plus legacy local hooks (poetry `pytest --picked`/`mypy` with a hard-coded `MYPYPATH`), not the gate; its ruff hook also sees `shell_integration/nautilus`. Trust code/config over prose (`README.md` is the product readme); `QWEN.md`, `LLXPRT.md`, `WORKFLOW.md`, `AGENTIC.md` are generic agent prose, not instructions for this tree.
 
 ## Architecture
 
@@ -71,7 +71,7 @@ Flow: rclone RC JSON → `HttpRcClient` → `parse_contract` → `StatusService`
 
 ### Android provider (`apps/android`)
 
-- Separate Gradle build (AGP 8.7.3, Kotlin 2.0.21, `compileSdk 35`, `minSdk 26`, Java 17 target; CI JDK 21), not covered by `verify.sh`. CI is `.github/workflows/android.yml`, path-filtered to `apps/android/**`.
+- Separate Gradle build (AGP 8.7.3, Kotlin 2.0.21, `compileSdk 35`, `minSdk 26`, Java 17 target; CI JDK 21), not covered by `verify.sh`. CI is `.github/workflows/android.yml`, path-filtered to `apps/android/**` (plus the workflow file itself).
 - `provider/libs/gomobile.aar` is not committed: `downloadGomobileAar` fetches the pinned AAR and enforces SHA-256 `062f981a…`. It is `compileOnly` in the provider (the `:app` module packages it) — don't switch to `implementation` or commit the AAR.
 - Filter ABI per install: `-PtargetAbi=arm64-v8a` on a device, default `x86_64` for the emulator (unfiltered test APK ~260 MB fails to install).
 - SAF (`MANAGE_DOCUMENTS`), one root per remote, talking only to `StatusBridge`/`WriteBridge` (never rclone directly). Writes are staged on private storage and fail closed: the destination is only touched when the upload succeeds, and an FD closed without bytes never truncates it. Status travels in custom columns `mdmv_state`/`mdmv_percentage`; `libs/domain/src/android.rs` is the Rust reference, Kotlin `SafStatusMapper` the tested mirror (proptest) - no third mapping.
@@ -91,7 +91,7 @@ bash verify.sh
 
 The Python count is pinned in `verify.sh`: update that line when adding/removing a test. Docs gates live only in `scripts/ci/docs_gates.sh` (shared with the docs-only CI path) — edit the list there.
 
-CI (`ci.yml`) deliberately has no `paths:` filter, so the workflow always starts: a classifier routes docs-only changes to `verify_light` (secrets scan + `docs_gates.sh`) and everything else to `verify_heavy` (`verify.sh` plus real-RCD integration, real Tauri window smoke, Dolphin build, deb bundle, clean-install and latency probes). `android.yml` is path-filtered to `apps/android/**`.
+CI (`ci.yml`) deliberately has no `paths:` filter, so the workflow always starts: a classifier routes docs-only changes to `verify_light` (secrets scan + `docs_gates.sh`) and everything else to `verify_heavy` (`verify.sh` plus real-RCD integration, real Tauri window smoke, Dolphin build, deb bundle, clean-install and latency probes). `android.yml` is path-filtered to `apps/android/**` (plus the workflow file itself).
 
 `verify.sh` does not cover the Tauri crate:
 
