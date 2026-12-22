@@ -84,6 +84,10 @@
     "specs/022-bwlimit/converge.md": {
       "sha256": "d4999317968fe1bf239d66f35d2fe5f13c151a49e9f1ac0b334b781057cc845d",
       "bytes": 519
+    },
+    "specs/023-verified-gaps/converge.md": {
+      "sha256": "13c3fec4c3c5ad1f2607c3116ed6579d394f70bc0a902b16c5a4faa8145badc4",
+      "bytes": 553
     }
   },
   "schema_version": "087.1.0"
