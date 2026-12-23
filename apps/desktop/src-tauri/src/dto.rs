@@ -1,7 +1,7 @@
 use rclone_domain::{
     BandwidthState, CanonicalState, CheckReport, CopyOutcome, DiskState, HashLine, MountIntent,
-    MountOption, MountOptionType, MountOptionsSchema, OverlaySupport, PathMeasure, PathStatus,
-    ProviderOptionKind, ProviderSchema, RemoteEntry, RemoteFeatures, RemoteLifecycle,
+    MountLiveness, MountOption, MountOptionType, MountOptionsSchema, OverlaySupport, PathMeasure,
+    PathStatus, ProviderOptionKind, ProviderSchema, RemoteEntry, RemoteFeatures, RemoteLifecycle,
     RemoteLifecycleEntry, RemoteQuota, TransferHistory, TransferSnapshot, TransferView,
     VfsCacheMode, VfsCacheState, VfsCacheStats, VfsHealth, VfsQueueSnapshot,
 };
@@ -262,15 +262,43 @@ pub struct VfsHealthDto {
     pub mount_point: String,
     pub cache: VfsCacheStateDto,
     pub disk: DiskStateDto,
+    /// Probe verdict (spec 024); absent only when the mount was not probed.
+    pub liveness: Option<LivenessDto>,
 }
 
-impl From<&VfsHealth> for VfsHealthDto {
-    fn from(health: &VfsHealth) -> Self {
+impl VfsHealthDto {
+    /// Builds the payload from one assembled health plus its probe verdict.
+    #[must_use]
+    pub fn new(health: &VfsHealth, liveness: Option<MountLiveness>) -> Self {
         Self {
             fs: health.fs().to_owned(),
             mount_point: health.mount_point().to_owned(),
             cache: VfsCacheStateDto::from(health.cache()),
             disk: DiskStateDto::from(health.disk()),
+            liveness: liveness.map(LivenessDto::from),
+        }
+    }
+}
+
+/// What one probe proved about a mount (spec 024).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LivenessDto {
+    Responsive,
+    Slow,
+    Unresponsive,
+    Disconnected,
+    StaleAfterResume,
+}
+
+impl From<MountLiveness> for LivenessDto {
+    fn from(liveness: MountLiveness) -> Self {
+        match liveness {
+            MountLiveness::Responsive => Self::Responsive,
+            MountLiveness::Slow => Self::Slow,
+            MountLiveness::Unresponsive => Self::Unresponsive,
+            MountLiveness::Disconnected => Self::Disconnected,
+            MountLiveness::StaleAfterResume => Self::StaleAfterResume,
         }
     }
 }

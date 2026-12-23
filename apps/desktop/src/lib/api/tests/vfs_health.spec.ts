@@ -36,6 +36,16 @@ describe('validateVfsHealth', () => {
     expect(validateVfsHealth(off)).toEqual(off);
   });
 
+  it('accepts a known liveness verdict and drops a null one', () => {
+    const withLiveness = { ...ACTIVE, liveness: 'slow' };
+    expect(validateVfsHealth(withLiveness)).toEqual(withLiveness);
+    expect(validateVfsHealth({ ...ACTIVE, liveness: null })).toEqual(ACTIVE);
+  });
+
+  it('rejects an unknown liveness verdict', () => {
+    expect(() => validateVfsHealth({ ...ACTIVE, liveness: 'zombie' })).toThrow();
+  });
+
   it('rejects a non-active verdict smuggling numbers', () => {
     expect(() =>
       validateVfsHealth({ ...ACTIVE, cache: { kind: 'ambiguous', bytesUsed: 1 } }),

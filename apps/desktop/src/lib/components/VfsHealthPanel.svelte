@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { DiskState, VfsCacheState, VfsHealth } from '../api/vfs_health';
+  import type { DiskState, VfsCacheState, VfsHealth, VfsLiveness } from '../api/vfs_health';
   import type { VfsHealthStore } from '../stores/vfs_health.svelte';
 
   interface Props {
@@ -7,6 +7,18 @@
   }
 
   let { store }: Props = $props();
+
+  const LIVENESS_TEXT: Record<VfsLiveness, string> = {
+    responsive: 'Responde',
+    slow: 'Responde com lentidão',
+    unresponsive: 'Montado, sem resposta',
+    disconnected: 'Daemon desconectado',
+    staleAfterResume: 'Estado obsoleto após suspensão',
+  };
+
+  function livenessAlarm(liveness: VfsLiveness): boolean {
+    return liveness !== 'responsive';
+  }
 
   function formatBytes(value: number): string {
     if (value < 1024) return `${value} B`;
@@ -94,6 +106,16 @@
                 {entry.mountPoint}
               </span>
             </div>
+            {#if entry.liveness !== undefined}
+              <span
+                class="text-[length:var(--ds-text-small)] {livenessAlarm(entry.liveness)
+                  ? 'text-[color:var(--ds-color-danger)]'
+                  : 'opacity-70'}"
+                data-testid="vfs-health-liveness"
+              >
+                Resposta: {LIVENESS_TEXT[entry.liveness]}
+              </span>
+            {/if}
             <span class="text-[length:var(--ds-text-small)]">
               Cache: {cacheVerdict(entry.cache)}
               {#if entry.cache.kind === 'active'}
