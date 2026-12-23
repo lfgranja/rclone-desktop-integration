@@ -9,6 +9,10 @@ Roteiro: `test-roadmap.md`.
 - `cargo metadata --locked --no-deps`: `cargo lock consistent`.
 - `grep rclone-desktop Cargo.lock` (raiz): ausente.
 
+## Portabilidade citada no CHANGELOG
+
+- Probe `platform-probe.yml` no head de código `408516c` (base do bump): `windows-latest` e `macos-latest` verdes (run 51210339477); a leitura anterior em `cb96746` foi o run 51203554668.
+
 ## Remoto
 
-- Preenchido no PR pelo gate pesado (`verify.sh` + crate Tauri) no head exato.
+- Gate pesado (`verify.sh` + crate Tauri) do PR #787: registrado no corpo do PR com o run id no head exato (o merge só ocorre com ele verde).
