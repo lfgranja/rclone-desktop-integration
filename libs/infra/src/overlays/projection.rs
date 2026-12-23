@@ -594,7 +594,8 @@ fn aggregate_visuals(visuals: impl IntoIterator<Item = BadgeVisual>) -> Option<B
 }
 
 // The projection writes into a Unix runtime directory through secure file
-// modes; the tests exercise that Unix-only surface.
+// modes; most tests exercise that Unix-only surface, and the pure mapping
+// tests ride along in the same module (also skipped on non-Unix).
 #[cfg(all(test, unix))]
 mod tests {
     use super::*;

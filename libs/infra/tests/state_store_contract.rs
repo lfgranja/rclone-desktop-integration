@@ -1,5 +1,9 @@
 //! Contract test: `FileStateStore` must be usable through the domain's
 //! `StateStore` port, not only through its inherent methods.
+//!
+//! Unix only: the store writes through secure Unix file modes.
+
+#![cfg(unix)]
 
 use std::error::Error;
 use std::path::PathBuf;

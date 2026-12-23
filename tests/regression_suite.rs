@@ -12,7 +12,9 @@ use std::task::{Context, Poll, Waker};
 
 use rclone_domain::service::{BatchCoalescer, PathClassifier, RetryPolicy, StatusService};
 use rclone_domain::{CanonicalState, ManagedPath, PathStatus};
-use rclone_infra::{FakeStatusSource, OverlayProjectionPublisher};
+use rclone_infra::FakeStatusSource;
+#[cfg(unix)]
+use rclone_infra::OverlayProjectionPublisher;
 
 const RUNS: usize = 3;
 const NOW: u64 = 100;

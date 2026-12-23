@@ -222,22 +222,33 @@ pub fn write_credential_no_clobber(
 }
 
 fn generate_credential_material() -> Result<String, CredentialWriteError> {
-    use std::fmt::Write as _;
-    use std::io::Read as _;
-    let mut bytes = [0u8; 32];
-    let mut file =
-        std::fs::File::open("/dev/urandom").map_err(|_| CredentialWriteError::IoFailed)?;
-    file.read_exact(&mut bytes)
-        .map_err(|_| CredentialWriteError::IoFailed)?;
-    let mut hex = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        write!(hex, "{byte:02x}").map_err(|_| CredentialWriteError::IoFailed)?;
+    #[cfg(not(unix))]
+    {
+        // No /dev/urandom and no portable RNG dependency in this crate yet:
+        // credential generation stays Unix-only until a platform RNG lands.
+        return Err(CredentialWriteError::IoFailed);
     }
-    Ok(format!("rclone-ui:{hex}"))
+    #[cfg(unix)]
+    {
+        use std::fmt::Write as _;
+        use std::io::Read as _;
+        let mut bytes = [0u8; 32];
+        let mut file =
+            std::fs::File::open("/dev/urandom").map_err(|_| CredentialWriteError::IoFailed)?;
+        file.read_exact(&mut bytes)
+            .map_err(|_| CredentialWriteError::IoFailed)?;
+        let mut hex = String::with_capacity(bytes.len() * 2);
+        for byte in bytes {
+            write!(hex, "{byte:02x}").map_err(|_| CredentialWriteError::IoFailed)?;
+        }
+        Ok(format!("rclone-ui:{hex}"))
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    // Mode-dependent tests are Unix-only: on non-Unix `FileAuthProvider`
+    // answers Permission by design (there are no mode bits to inspect).
     use super::*;
     use std::fs;
     use std::path::PathBuf;
@@ -394,6 +405,16 @@ mod tests {
                 .mode();
             assert_eq!(mode & 0o777, 0o700);
         }
+    }
+
+    #[cfg(not(unix))]
+    #[test]
+    fn generation_is_unavailable_without_a_platform_rng() {
+        let root = TempRoot::new();
+        assert_eq!(
+            write_credential_no_clobber(&root.path),
+            Err(CredentialWriteError::IoFailed)
+        );
     }
 
     #[test]

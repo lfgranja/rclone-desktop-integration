@@ -2,7 +2,8 @@
 //!
 //! The file holds the app's intent, never the operational truth: rclone stays
 //! authoritative for what is mounted (constitution VII). Writes are atomic and
-//! `0600`; unknown keys reject the whole document instead of a partial read.
+//! `0600` on Unix (elsewhere the user profile ACL applies); unknown keys reject
+//! the whole document instead of a partial read.
 
 use std::fs;
 use std::io::Write;
@@ -121,7 +122,8 @@ impl MountProfileStore {
         parse(&text)
     }
 
-    /// Writes the profile atomically with `0600` permissions.
+    /// Writes the profile atomically with `0600` permissions on Unix
+    /// (default user-profile ACLs elsewhere).
     ///
     /// # Errors
     ///

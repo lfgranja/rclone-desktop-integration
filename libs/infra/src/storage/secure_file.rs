@@ -4,6 +4,7 @@
 //! temporary file in the destination directory (mode `0o600`), which is
 //! written, synced and finally renamed over the destination.
 
+#[cfg(unix)]
 use std::fs;
 #[cfg(unix)]
 use std::fs::OpenOptions;
@@ -11,7 +12,10 @@ use std::fs::OpenOptions;
 use std::io;
 #[cfg(unix)]
 use std::io::Write;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(unix)]
+use std::path::PathBuf;
+#[cfg(unix)]
 use std::sync::atomic::AtomicU64;
 #[cfg(unix)]
 use std::sync::atomic::Ordering;
