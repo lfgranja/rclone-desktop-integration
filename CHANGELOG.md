@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.17-alpha] — 2026-12-22
+
+Onda de paridade máxima sobre o daemon (specs 013–023) mais a portabilidade do workspace. Saúde do VFS por mount (013: `vfs/stats` + `core/du` por mount), opções de montagem tipadas no diálogo (#735), unmount seguro com drenagem da fila de uploads (#739), histórico de transferências com reset de stats e desmontar-tudo (#743), persistência de mounts com reconciliação na abertura (#749), formulário dinâmico de remote com opções do provider (#753), mapa de capacidades do daemon e consumidores (#757), navegador e operações de remote (#761), ferramentas de arquivo read-only e revogação de link público (#765), limitador de banda em runtime (#769) e o lote de verificação de validadores, painel de banda, e2e e registro do Dolphin (#773). O workspace raiz (`rclone-domain` + `rclone-infra`) passa a compilar e testar em Windows e macOS, com as fronteiras Unix escopadas em `cfg(unix)` (#784). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.17-alpha` é criada pelo workflow de release na promoção a `main`.
+
 ## [0.0.16-alpha] — 2026-12-19
 
 Shell do desktop ajustado à janela (PR #714): o frame passa a ocupar exatamente `100dvh` com rolagem interna por coluna (`workspace` e `aside`) em vez de a página inteira crescer — em 1024×768 a página media 1761px e em 1160×928, 2577px; agora igual à janela, com todos os painéis alcançáveis por rolagem própria. Corrige também o encolhimento dos painéis dentro da coluna lateral (`flex-shrink: 0` via `:global`, achado pelo `paths.spec`). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.16-alpha` é criada pelo workflow de release na promoção a `main`.

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Release 0.0.17-alpha</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; height: 900px; overflow: hidden; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 31px; margin: 10px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 10px; }
+  .node { background: var(--inner); border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; flex: 1; }
+  .node h2 { font-size: 12px; margin: 0 0 6px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .node p { margin: 0; font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+  .node code { color: var(--text); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 10.5px; }
+  .arrow { align-self: center; color: var(--orange); font-size: 18px; font-weight: 700; }
+  .cols { display: flex; gap: 16px; margin-top: 14px; }
+  .card { flex: 1; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .card h2 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .card li b { color: var(--text); }
+  .card code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 11px; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); }
+  td b { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+  .t-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .t-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .foot { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 9px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · release 0.0.17-alpha · 2026-12-22</span>
+</header>
+
+<h1>Bump <code>0.0.17-alpha</code>: a promoção libera a onda 013–023</h1>
+<p class="sub">13 releases reais desde a <code>v0.0.1-alpha</code> · <b>o merge em main é do SWE</b> (Tier 4) e dispara o <code>release.yml</code> · nenhuma tag nova é criada por agente</p>
+
+<div class="flow">
+  <div class="node">
+    <h2>dev</h2>
+    <p>onda de paridade 013–023 + portabilidade do workspace · versão bumpada</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>Gate remoto</h2>
+    <p><code>verify.sh</code> + crate Tauri + rcd real + probes · verde no head exato</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>PR dev → main</h2>
+    <p>pacote de promoção com ACR e babysitter · <b>nunca mesclado por agente</b></p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>SWE</h2>
+    <p>revisa e mescla · Tier 4</p>
+  </div>
+  <div class="arrow">→</div>
+  <div class="node">
+    <h2>release.yml</h2>
+    <p>lê a versão do <code>tauri.conf.json</code> · cria <code>v0.0.17-alpha</code> · <code>.deb</code> + <code>.rpm</code></p>
+  </div>
+</div>
+
+<div class="cols">
+  <div class="card">
+    <h2>O que a release libera (desde 0.0.16)</h2>
+    <ul>
+      <li><b>013</b> saúde do VFS por mount · <b>014</b> opções de montagem</li>
+      <li><b>015</b> unmount seguro · <b>016</b> histórico de transferências</li>
+      <li><b>017</b> persistência de mounts · <b>018</b> formulário de remote</li>
+      <li><b>019</b> capacidades · <b>020</b> navegador de remote</li>
+      <li><b>021</b> ferramentas de arquivo · <b>022</b> bwlimit</li>
+      <li><b>023</b> lote de verificação · <b>#784</b> portabilidade Win/macOS</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>Os três sítios do version (sincronizados)</h2>
+    <table>
+      <tr><th>Arquivo</th><th>Valor</th></tr>
+      <tr><td><b>tauri.conf.json</b></td><td><code>0.0.17-alpha</code></td></tr>
+      <tr><td><b>src-tauri/Cargo.toml</b></td><td><code>0.0.17-alpha</code></td></tr>
+      <tr><td><b>src-tauri/Cargo.lock</b></td><td><code>0.0.17-alpha</code></td></tr>
+      <tr><td colspan="2">O <code>Cargo.lock</code> raiz não tem o pacote <code>rclone-desktop</code>; o <code>release.yml</code> lê só o <code>tauri.conf.json</code>.</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Fronteira</h2>
+    <ul>
+      <li><span class="tag t-ok">agente</span> bump, CHANGELOG, PR para <code>dev</code>, promoção babysitada.</li>
+      <li><span class="tag t-warn">humano</span> merge em <code>main</code>, tag e deploy.</li>
+      <li>Última release publicada: <code>v0.0.16-alpha</code>; <code>v0.0.17-alpha</code> ainda não existe.</li>
+    </ul>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Evidência:</b> versão conferida nos três sítios (<code>grep</code>), <code>tauri.conf.json</code> parseado, <code>cargo metadata --locked</code> consistente · o CHANGELOG lista o conteúdo real promovido desde a <code>v0.0.16-alpha</code> · gate remoto no head do PR · a tag e o deploy só acontecem no merge em <code>main</code> pelo SWE.
+</div>
+</body>
+</html>
