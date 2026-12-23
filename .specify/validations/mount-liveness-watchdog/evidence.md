@@ -13,10 +13,10 @@
 
 ```text
 cargo nextest run -p rclone-domain --locked
-  → 177 passed, 0 skipped (7 unitários + 6 invariantes proptest novos de liveness)
+  → 179 passed, 0 skipped (9 unitários + 6 propriedades proptest de liveness)
 
 cargo nextest run --workspace --locked
-  → 422 passed, 8 skipped
+  → 424 passed, 9 skipped
 
 cargo fmt --all -- --check            → limpo
 cargo clippy --all-targets --locked -- -D warnings → No issues found

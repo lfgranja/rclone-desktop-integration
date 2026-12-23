@@ -133,7 +133,7 @@ impl Drop for HungMount {
                 .arg("-uz")
                 .arg(self.mount.path())
                 .status()
-                .is_ok()
+                .is_ok_and(|status| status.success())
             {
                 break;
             }
