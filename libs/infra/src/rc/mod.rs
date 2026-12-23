@@ -17,7 +17,7 @@ pub use auth::FileAuthProvider;
 pub use client::InMemoryRcClient;
 pub use contract::{parse_contract, parse_fork, parse_upstream, RcContractConfig};
 pub use daemon::{unit_content, SystemdUserDaemon, UNIT_NAME};
-pub use http_client::HttpRcClient;
+pub use http_client::{HttpRcClient, RC_IO_TIMEOUT_MS};
 pub use preflight::{
     classify_credential_bytes, diagnose_credential, effective_credential_root,
     write_credential_no_clobber, CredentialCheck, CredentialWriteError,

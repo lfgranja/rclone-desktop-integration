@@ -66,7 +66,10 @@ use super::{parse_contract, RcContractConfig};
 
 const DEFAULT_PORT: u16 = 5572;
 const DEFAULT_PATH: &str = "/vfs/file-status";
-const IO_TIMEOUT: Duration = Duration::from_secs(5);
+/// The RC transport's read timeout, in milliseconds, exposed so callers can
+/// classify latency against the same budget.
+pub const RC_IO_TIMEOUT_MS: u64 = 5_000;
+const IO_TIMEOUT: Duration = Duration::from_millis(RC_IO_TIMEOUT_MS);
 /// Read timeout for the wizard's blocking `continue` call (spec 010
 /// tranche 2): the daemon holds that request open while the user
 /// authorizes in the browser, so it needs minutes, not `IO_TIMEOUT`.
