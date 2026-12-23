@@ -32,3 +32,13 @@ fn the_daemons_canonical_forms_are_accepted() {
         assert!(parse_bandwidth_rate(rate).is_some(), "{rate}");
     }
 }
+
+#[test]
+fn malformed_numbers_are_rejected() {
+    // Proptest found ".0" (2026-12-23): the grammar is `N[.N]`, so a leading
+    // dot or a trailing dot is not a rate the daemon should receive.
+    for raw in [".0", ".5M", "1.", "1.M", ".", "1..2", "1.2.3"] {
+        assert_eq!(parse_bandwidth_rate(raw), None, "{raw}");
+    }
+    assert_eq!(parse_bandwidth_rate("0.5M"), Some("0.5M".to_owned()));
+}
