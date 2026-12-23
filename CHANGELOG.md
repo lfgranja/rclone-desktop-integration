@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.19-alpha] — 2026-12-23
+
+Preview medido antes de apagar no navegador de remote: como `operations/delete` num diretório remove a árvore inteira, o primeiro clique agora mede o alvo (`operations/size`, já exposto desde a spec 021) e mostra `N arquivos · X`; se a medição falhar, a operação é desarmada em vez de apagar às cegas (correção R5 em `.specify/bugs/recursive-delete-preview/`). Entra também a varredura de funcionalidades de 2026-12-23 (quatro eixos: capacidade RC real, concorrentes, dores de usuários e integração com o SO) com veredito `go` condicional para um watchdog de liveness por mount no próximo SDD (`.specify/assessments/feature-scan-20261223/`). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.19-alpha` é criada pelo workflow de release na promoção a `main`.
+
 ## [0.0.18-alpha] — 2026-12-23
 
 Correção do parser de banda (spec 022) encontrada pelo proptest no gate: `parse_bandwidth_rate` deixava passar números sem dígito inicial ou com ponto final (`.0`, `1.`), que não casam com a gramática `N[.N]`; agora falham fechado, com regressão determinística. Nome acessível único nos botões de cópia do setup de primeira execução. Lote de verificação com evidência real: probe do contrato upstream do rclone (upstream 1.76.1 não expõe `vfs/file-status` nem `vfs/dir-status`; cliente RC de produção 7/7 contra o daemon real), matriz Dolphin/Qt em fedora 43/44/46 com carga GUI provada no 46, build/test do Android (69 testes JVM; APKs debug e release unsigned) e inventário da árvore de acessibilidade. Emenda constitucional v1.4.0 (trilha de bug fixing) aguardando ratificação. Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.18-alpha` é criada pelo workflow de release na promoção a `main`.
