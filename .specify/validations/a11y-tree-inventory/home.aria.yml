@@ -1,0 +1,112 @@
+- link "Pular para os arquivos":
+  - /url: "#status"
+- complementary "Navegação principal":
+  - link "VFS Observatory rclone · controle local, início":
+    - /url: /
+    - text: VFS Observatory rclone · controle local
+  - navigation "Seções":
+    - link "Visão geral":
+      - /url: "#status"
+  - region "Ambiente": Ambiente RC loopback Somente leitura · estado no rclone
+  - button "Ativar tema claro"
+  - text: MDMV · local-first
+- main:
+  - heading "Arquivos monitorados" [level=1]
+  - paragraph: O estado canônico do VFS, sem interpretar respostas cruas do RC.
+  - text: 0 monitorados 0 em voo 0 falhas 0 obsoletos
+  - region "Painel de estado":
+    - heading "Atividade do VFS" [level=2]
+    - paragraph: 0 arquivos com observação atual
+    - button "Atualizar"
+    - figure "Legenda da distribuição":
+      - img "Nenhuma observação de estado disponível."
+      - text: Aguardando a primeira observação
+    - group "Filtrar arquivos por estado":
+      - button "Todos 0" [pressed]
+      - button "Em voo 0"
+      - button "Erros 0"
+      - button "Obsoletos 0"
+    - button "Ping 0"
+    - text: Unavailable
+    - heading "Nenhum arquivo monitorado" [level=3]
+    - paragraph:
+      - text: Abra o painel com uma lista de paths (
+      - code: "?paths=/mnt/rclone/…"
+      - text: ) ou aguarde a primeira consulta ao RC.
+- complementary "Configuração e contexto":
+  - region "Remotes":
+    - heading "Remotes" [level=2]
+    - button "Atualizar remotes"
+    - form "Adicionar remote":
+      - text: Nome
+      - textbox "Nome"
+      - text: Provider
+      - textbox "Provider":
+        - /placeholder: local, s3, drive…
+      - text: Parâmetros
+      - textbox "Parâmetros":
+        - /placeholder: chave=valor, uma por linha
+      - button "Adicionar remote"
+    - paragraph: Nenhum remote configurado
+    - text: Adicione um remote no rclone para vê-lo aqui.
+    - heading "Perfil de mounts" [level=3]
+    - paragraph: Nenhuma intenção salva.
+  - region "Transferências":
+    - heading "Transferências" [level=2]
+    - paragraph: Nenhuma transferência em curso.
+    - heading "Limite de banda (global do daemon)" [level=3]
+    - paragraph: Afeta todos os mounts e transferências deste daemon · separado da cota.
+    - paragraph: "Atual: sem limite"
+    - textbox "Novo limite de banda":
+      - /placeholder: 1M, 1M:2M ou off
+    - button "Aplicar"
+    - paragraph: Vale até o daemon reiniciar.
+    - heading "Histórico do daemon" [level=3]
+    - paragraph: Nenhuma transferência concluída no daemon.
+    - button "Zerar contadores"
+    - button "Desmontar tudo"
+    - heading "Cota por remote" [level=3]
+    - paragraph: Nenhuma cota carregada.
+  - region "Saúde do VFS":
+    - heading "Saúde do VFS" [level=2]
+    - paragraph: Nenhum mount ativo.
+  - status:
+    - heading "Emblemas do sistema" [level=2]
+    - paragraph: Nenhum adaptador de gerenciador de arquivos está disponível nesta instalação.
+    - paragraph: O painel, os paths monitorados e os remotes continuam funcionando; os emblemas por arquivo não são exibidos.
+  - region "Integrações":
+    - heading "Integrações" [level=2]
+    - paragraph: Nenhuma integração de gerenciador instalada. Ative abaixo se o gerenciador estiver instalado.
+    - list:
+      - listitem:
+        - text: Dolphin (KDE) Não ativada
+        - button "Ativar integração com o Dolphin": Ativar
+    - paragraph: “Instalada” significa que o plugin está no disco; o gerenciador só o carrega quando o diretório de plugins está no caminho do Qt.
+    - paragraph: Nautilus / Nemo / Caja (extensão Python)
+    - paragraph: "Instala o mesmo script nos diretórios por usuário. Emblema visível confirmado visualmente no Nautilus, no Nemo e no Caja (sandbox Ubuntu 24.04/Xvfb); temas além do padrão [NV]. O Caja exige o pacote do host `python3-caja`."
+    - text: Não ativada
+    - button "Ativar extensão Python para Nautilus, Nemo e Caja": Ativar
+    - status
+    - button "Pular"
+    - status
+  - region "Gerenciadores detectados":
+    - heading "Gerenciadores detectados" [level=2]
+    - paragraph: Nenhum gerenciador de arquivos compatível detectado.
+  - region "Paths":
+    - heading "Paths" [level=2]
+    - textbox "Adicionar path monitorado":
+      - /placeholder: /caminho/no/mount
+    - button "Adicionar"
+    - paragraph: Nenhum path monitorado. Adicione uma entrada visível no mount.
+    - paragraph: O painel consulta apenas os paths listados; nada é gravado no rclone.
+  - region "Como funciona":
+    - heading "Como funciona" [level=2]
+    - paragraph: O painel consulta o endpoint RC em loopback e converte o payload para um modelo canônico. Remotes, cache e uploads continuam pertencendo ao rclone.
+    - term: Fonte
+    - definition:
+      - code: 127.0.0.1
+      - text: · Basic auth
+    - term: Contrato
+    - definition: fork ou upstream
+    - term: Escrita
+    - definition: nenhuma

@@ -1,0 +1,128 @@
+- link "Pular para o conteúdo":
+  - /url: "#guide-main"
+- banner:
+  - link "Voltar ao observatório":
+    - /url: /
+  - paragraph: DS / 002
+  - heading "Design System" [level=1]
+  - paragraph: "O vocabulário visual do VFS Observatory: tokens MDMV, estados canônicos e componentes de operação. Tudo abaixo é renderizado pelos mesmos componentes do produto."
+  - button "Ativar tema claro"
+- main:
+  - region "Cor com função":
+    - heading "Cor com função" [level=2]
+    - paragraph: "Nenhum estado depende só da cor: ícone, rótulo e texto acompanham cada tom."
+    - article:
+      - strong: Brand
+      - text: sinal e foco
+      - code: "--ds-color-brand"
+    - article:
+      - strong: Accent
+      - text: fila e atenção
+      - code: "--ds-color-accent"
+    - article:
+      - strong: Success
+      - text: local
+      - code: "--ds-color-success"
+    - article:
+      - strong: Warning
+      - text: parcial
+      - code: "--ds-color-warning"
+    - article:
+      - strong: Danger
+      - text: erro
+      - code: "--ds-color-danger"
+    - article:
+      - strong: Info
+      - text: remoto
+      - code: "--ds-color-info"
+    - article:
+      - strong: AI
+      - text: cache
+      - code: "--ds-color-ai"
+  - region "Tipografia de instrumento":
+    - heading "Tipografia de instrumento" [level=2]
+    - paragraph: Noto Sans para leitura; Noto Sans Mono para paths, contadores e gerações.
+    - paragraph: Estado por arquivo, sem ruído.
+    - paragraph: Hierarquia com peso, não com caixas.
+    - paragraph: O corpo usa uma medida de 65–75 caracteres para manter a leitura confortável em sessões longas de operação.
+    - paragraph: /mnt/rclone/fotos/IMG_0042.jpg · geração 18
+  - region "Dez estados canônicos":
+    - heading "Dez estados canônicos" [level=2]
+    - paragraph: O mesmo vocabulário do painel, dos overlays futuros e do provedor Android.
+    - list:
+      - listitem:
+        - text: LocalAvailable
+        - strong: Disponível localmente
+        - text: Arquivo completo no cache local.
+      - listitem:
+        - text: Uploading
+        - strong: Enviando
+        - text: Transferência em andamento para o remote.
+      - listitem:
+        - text: PendingUpload
+        - strong: Aguardando upload
+        - text: Alteração local na fila de envio.
+      - listitem:
+        - text: Partial
+        - strong: Cache parcial
+        - text: Somente parte do arquivo está local.
+      - listitem:
+        - text: RemoteOnly
+        - strong: Somente no remoto
+        - text: O arquivo existe apenas no remote.
+      - listitem:
+        - text: Error
+        - strong: Erro
+        - text: A última operação falhou.
+      - listitem:
+        - text: Disconnected
+        - strong: Desconectado
+        - text: O remote não está acessível.
+      - listitem:
+        - text: Unavailable
+        - strong: Indisponível
+        - text: Sem observação atual; tentaremos de novo.
+      - listitem:
+        - text: CacheRestarting
+        - strong: Reiniciando cache
+        - text: O cache está sendo reconstruído.
+      - listitem:
+        - text: Unmanaged
+        - strong: Não gerenciado
+        - text: Fora dos mounts configurados.
+  - region "Componentes de operação":
+    - heading "Componentes de operação" [level=2]
+    - paragraph: Alvos de 44 px, foco visível e movimento com mola; reduzido sob preferência do sistema.
+    - heading "Ações" [level=3]
+    - button "Atualizar"
+    - button "Secundário"
+    - button "Tema"
+    - group "Exemplo de filtros":
+      - button "Todos 12" [pressed]
+      - button "Erros 1"
+    - heading "Progresso" [level=3]
+    - text: /mnt/rclone/video.mp4 75%
+    - progressbar "Exemplo"
+    - text: /mnt/rclone/foto.jpg parcial
+    - progressbar "Exemplo parcial"
+    - heading "Vazio e erro" [level=3]
+    - strong: Nenhum arquivo monitorado
+    - text: Abra com uma lista de paths para começar.
+  - region "Princípios":
+    - heading "Princípios" [level=2]
+    - list:
+      - listitem:
+        - strong: Instrumento, não dashboard.
+        - text: Cada pixel responde a uma decisão de operação.
+      - listitem:
+        - strong: Sinal com redundância.
+        - text: Cor, ícone e texto dizem a mesma coisa.
+      - listitem:
+        - strong: Double-bezel com contenção.
+        - text: Profundidade por hairline e inset, não por sombra pesada.
+      - listitem:
+        - strong: Movimento com massa.
+        - text: Molas curtas, saída mais rápida que entrada, reduced-motion sempre.
+      - listitem:
+        - strong: Local-first.
+        - text: O estado pertence ao rclone; a interface só o torna legível.

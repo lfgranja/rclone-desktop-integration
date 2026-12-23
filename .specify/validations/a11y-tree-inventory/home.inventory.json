@@ -1,0 +1,280 @@
+{
+  "url": "http://127.0.0.1:4174/?mock=1",
+  "hydrationMs": 13780,
+  "counts": {
+    "landmark:banner": 0,
+    "landmark:main": 1,
+    "landmark:navigation": 1,
+    "landmark:contentinfo": 0,
+    "landmark:complementary": 2,
+    "landmark:search": 0,
+    "landmark:region": 9,
+    "landmark:form": 1,
+    "landmark:dialog": 0,
+    "heading1": 1,
+    "heading2": 9,
+    "heading3": 5,
+    "heading4": 0,
+    "heading5": 0,
+    "heading6": 0,
+    "headings": 15,
+    "buttons": 16,
+    "links": 3,
+    "textboxes": 5,
+    "searchboxes": 0,
+    "comboboxes": 0,
+    "checkboxes": 0,
+    "switches": 0,
+    "tabs": 0
+  },
+  "headingsOutline": [
+    {
+      "level": 1,
+      "text": "Arquivos monitorados"
+    },
+    {
+      "level": 2,
+      "text": "Atividade do VFS"
+    },
+    {
+      "level": 3,
+      "text": "Nenhum arquivo monitorado"
+    },
+    {
+      "level": 2,
+      "text": "Remotes"
+    },
+    {
+      "level": 3,
+      "text": "Perfil de mounts"
+    },
+    {
+      "level": 2,
+      "text": "Transferências"
+    },
+    {
+      "level": 3,
+      "text": "Limite de banda (global do daemon)"
+    },
+    {
+      "level": 3,
+      "text": "Histórico do daemon"
+    },
+    {
+      "level": 3,
+      "text": "Cota por remote"
+    },
+    {
+      "level": 2,
+      "text": "Saúde do VFS"
+    },
+    {
+      "level": 2,
+      "text": "Emblemas do sistema"
+    },
+    {
+      "level": 2,
+      "text": "Integrações"
+    },
+    {
+      "level": 2,
+      "text": "Gerenciadores detectados"
+    },
+    {
+      "level": 2,
+      "text": "Paths"
+    },
+    {
+      "level": 2,
+      "text": "Como funciona"
+    }
+  ],
+  "interactiveTotal": 23,
+  "unnamedTotal": 0,
+  "unnamed": [],
+  "tabStops": [
+    {
+      "stop": 1,
+      "tag": "a",
+      "role": "link",
+      "name": "Pular para os arquivos",
+      "id": null,
+      "classes": "ds-skip-link s-XsEmFtvddWTw",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 2,
+      "tag": "a",
+      "role": "link",
+      "name": "VFS Observatory rclone · controle local, início",
+      "id": null,
+      "classes": "brand s-XsEmFtvddWTw",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 3,
+      "tag": "a",
+      "role": "link",
+      "name": "Visão geral",
+      "id": null,
+      "classes": "rail__link s-XsEmFtvddWTw",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 4,
+      "tag": "button",
+      "role": "button",
+      "name": "Ativar tema claro",
+      "id": null,
+      "classes": "ds-icon-button theme-toggle s-Gcji-oxKIM0Q",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 5,
+      "tag": "button",
+      "role": "button",
+      "name": "Atualizar",
+      "id": null,
+      "classes": "ds-button ds-button--primary",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 6,
+      "tag": "button",
+      "role": "button",
+      "name": "Todos 0",
+      "id": null,
+      "classes": "ds-chip",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 7,
+      "tag": "button",
+      "role": "button",
+      "name": "Em voo 0",
+      "id": null,
+      "classes": "ds-chip",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 8,
+      "tag": "button",
+      "role": "button",
+      "name": "Erros 0",
+      "id": null,
+      "classes": "ds-chip",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 9,
+      "tag": "button",
+      "role": "button",
+      "name": "Obsoletos 0",
+      "id": null,
+      "classes": "ds-chip",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 10,
+      "tag": "button",
+      "role": "button",
+      "name": "Ping 0",
+      "id": null,
+      "classes": "ds-button ds-button--ghost",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 11,
+      "tag": "button",
+      "role": "button",
+      "name": "Atualizar remotes",
+      "id": null,
+      "classes": "ds-icon-button",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 12,
+      "tag": "input",
+      "role": "textbox",
+      "name": "Nome",
+      "id": "remote-name",
+      "classes": "min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 13,
+      "tag": "input",
+      "role": "textbox",
+      "name": "Provider",
+      "id": "remote-provider",
+      "classes": "min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 14,
+      "tag": "textarea",
+      "role": "textbox",
+      "name": "Parâmetros",
+      "id": "remote-params",
+      "classes": "min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel [font-family:var(--ds-",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 15,
+      "tag": "button",
+      "role": "button",
+      "name": "Adicionar remote",
+      "id": null,
+      "classes": "ds-button ds-button--primary col-span-full justify-self-start",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 16,
+      "tag": "input",
+      "role": "textbox",
+      "name": "Novo limite de banda",
+      "id": null,
+      "classes": "min-w-0 px-2 py-1 border border-border rounded-[var(--ds-radius-sm)] bg-panel text-[length:var(--ds-",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 17,
+      "tag": "button",
+      "role": "button",
+      "name": "Aplicar",
+      "id": null,
+      "classes": "ds-button ds-button--ghost",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 18,
+      "tag": "button",
+      "role": "button",
+      "name": "Zerar contadores",
+      "id": null,
+      "classes": "ds-button ds-button--ghost",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 19,
+      "tag": "button",
+      "role": "button",
+      "name": "Desmontar tudo",
+      "id": null,
+      "classes": "ds-button ds-button--ghost",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 20,
+      "tag": "button",
+      "role": "button",
+      "name": "Ativar integração com o Dolphin",
+      "id": null,
+      "classes": "ds-button",
+      "repeatOfCycle": false
+    }
+  ],
+  "uniqueTabStops": 20,
+  "tabCycleStartedAtStop": null,
+  "consoleErrors": []
+}
