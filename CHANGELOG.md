@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.20-alpha] — 2026-12-23
+
+Watchdog de liveness por mount (spec 024, fatia P1 de detecção): o painel de saúde do VFS passa a classificar cada mount como responsivo, lento ou sem resposta, cronometrando a própria consulta de `vfs/stats` contra o teto do transporte RC; o classificador puro do domínio cobre cinco estados (incluindo desconectado e obsoleto pós-suspensão) com invariantes em `proptest`, e o timeout do transporte passa a ser exposto por uma única constante. Um mount FUSE real paralisado com `SIGSTOP` deixa de responder e é detectado dentro do teto (teste de integração ao vivo). Ações de restart e aviso in-app ficam para o próximo incremento. Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.20-alpha` é criada pelo workflow de release na promoção a `main`.
+
 ## [0.0.19-alpha] — 2026-12-23
 
 Preview medido antes de apagar no navegador de remote: como `operations/delete` num diretório remove a árvore inteira, o primeiro clique agora mede o alvo (`operations/size`, já exposto desde a spec 021) e mostra `N arquivos · X`; se a medição falhar, a operação é desarmada em vez de apagar às cegas (correção R5 em `.specify/bugs/recursive-delete-preview/`). Entra também a varredura de funcionalidades de 2026-12-23 (quatro eixos: capacidade RC real, concorrentes, dores de usuários e integração com o SO) com veredito `go` condicional para um watchdog de liveness por mount no próximo SDD (`.specify/assessments/feature-scan-20261223/`). Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.19-alpha` é criada pelo workflow de release na promoção a `main`.
