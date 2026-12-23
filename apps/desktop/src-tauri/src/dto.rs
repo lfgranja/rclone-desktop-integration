@@ -263,6 +263,7 @@ pub struct VfsHealthDto {
     pub cache: VfsCacheStateDto,
     pub disk: DiskStateDto,
     /// Probe verdict (spec 024); absent only when the mount was not probed.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub liveness: Option<LivenessDto>,
 }
 

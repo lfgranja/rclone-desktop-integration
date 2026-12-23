@@ -49,7 +49,7 @@ impl MountLiveness {
     }
 }
 
-/// A successful probe above half its budget is `Slow`.
+/// A successful probe at or above half its budget is `Slow`.
 const SLOW_DIVISOR: u64 = 2;
 
 /// Classifies one observation.
@@ -57,8 +57,8 @@ const SLOW_DIVISOR: u64 = 2;
 /// `Disconnected` wins over everything: liveness is not the question when the
 /// daemon is gone. A failure is always `Unresponsive` (a probe that did not
 /// answer cannot prove liveness). A resume newer than the last success makes
-/// the answer `StaleAfterResume`. Otherwise a success above half the budget is
-/// `Slow` and the rest is `Responsive`.
+/// the answer `StaleAfterResume`. Otherwise a success at or above half the
+/// budget (rounded up) is `Slow` and the rest is `Responsive`.
 #[must_use]
 pub fn classify_liveness(observation: MountObservation) -> MountLiveness {
     if observation.disconnected {
@@ -75,7 +75,7 @@ pub fn classify_liveness(observation: MountObservation) -> MountLiveness {
     if stale {
         return MountLiveness::StaleAfterResume;
     }
-    if observation.probe_elapsed_ms >= observation.probe_timeout_ms / SLOW_DIVISOR {
+    if observation.probe_elapsed_ms >= observation.probe_timeout_ms.div_ceil(SLOW_DIVISOR) {
         return MountLiveness::Slow;
     }
     MountLiveness::Responsive
@@ -109,6 +109,22 @@ mod tests {
             ..observation()
         };
         assert_eq!(classify_liveness(slow), MountLiveness::Slow);
+    }
+
+    #[test]
+    fn an_odd_budget_rounds_the_slow_boundary_up() {
+        let fast = MountObservation {
+            probe_elapsed_ms: 0,
+            probe_timeout_ms: 1,
+            ..observation()
+        };
+        assert_eq!(classify_liveness(fast), MountLiveness::Responsive);
+        let answered = MountObservation {
+            probe_elapsed_ms: 1,
+            probe_timeout_ms: 1,
+            ..observation()
+        };
+        assert_eq!(classify_liveness(answered), MountLiveness::Slow);
     }
 
     #[test]

@@ -56,7 +56,7 @@ fn free_port() -> u16 {
 struct HungMount {
     child: Child,
     _source: TempDir,
-    _mount: TempDir,
+    mount: TempDir,
     _config: TempDir,
     port: u16,
 }
@@ -95,7 +95,7 @@ impl HungMount {
         Self {
             child,
             _source: source,
-            _mount: mount,
+            mount,
             _config: config,
             port,
         }
@@ -127,13 +127,24 @@ impl Drop for HungMount {
         self.signal("-CONT");
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // A killed FUSE mount can linger; lazily unmount our own mount only.
+        for tool in ["fusermount3", "fusermount"] {
+            if Command::new(tool)
+                .arg("-uz")
+                .arg(self.mount.path())
+                .status()
+                .is_ok()
+            {
+                break;
+            }
+        }
     }
 }
 
 #[test]
 #[ignore = "requires rclone + FUSE (Linux)"]
 fn a_stopped_mount_fails_the_probe_within_the_transport_bound() {
-    let mut mount = HungMount::spawn(&rclone_bin());
+    let mount = HungMount::spawn(&rclone_bin());
     let client = mount.client();
 
     // Wait for the RC to answer while the mount is healthy.
@@ -141,7 +152,9 @@ fn a_stopped_mount_fails_the_probe_within_the_transport_bound() {
     let fs = loop {
         match block_on(client.vfs_list()) {
             Ok(vfs) if !vfs.is_empty() => break vfs[0].fs().to_owned(),
-            Ok(_) | Err(_) if Instant::now() < deadline => thread::sleep(Duration::from_millis(100)),
+            Ok(_) | Err(_) if Instant::now() < deadline => {
+                thread::sleep(Duration::from_millis(100));
+            }
             other => panic!("rclone mount RC not ready: {other:?}"),
         }
     };
@@ -160,7 +173,4 @@ fn a_stopped_mount_fails_the_probe_within_the_transport_bound() {
         elapsed < Duration::from_secs(8),
         "probe must stay bounded by the transport timeout, took {elapsed:?}"
     );
-
-    mount.signal("-CONT");
-    let _ = &mut mount.child;
 }

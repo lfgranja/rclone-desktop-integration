@@ -52,17 +52,23 @@ confirma que o mount saudável responde a `vfs/stats`, congela o processo com
 Isso fecha, no nível do probe, o SC-001/SC-004 da spec 024: um mount que não
 responde é observável e a espera é limitada.
 
-## Invariantes de domínio `[EV]`
+## Propriedades de domínio `[EV]`
 
-`proptest` (6 invariantes): disconnect sempre vence; observação saudável e
+`proptest` (6 propriedades): disconnect sempre vence; observação saudável e
 rápida é `Responsive`; falha nunca é saudável; `StaleAfterResume` só depois de
-uma retomada mais nova que o último sucesso; `Responsive` nunca excede metade
-do orçamento; a classificação é monotônica no tempo decorrido.
+uma retomada mais nova que o último sucesso; `Responsive` nunca alcança metade
+do orçamento (arredondada para cima); a classificação é monotônica no tempo
+decorrido. O limite com orçamento ímpar tem teste unitário próprio.
 
 ## Limites
 
 - A UI não foi exercitada contra um mount travado real; a prova é do probe e
   do classificador, não de uma interação com a janela.
+- `Disconnected` e `StaleAfterResume` são classificáveis e testados no domínio,
+  mas a fiação no app (detecção de suspensão e de morte do daemon no meio do
+  probe) é P2; nesta fatia o app produz `Responsive`/`Slow`/`Unresponsive`.
+- O probe não tem cancelamento próprio: o teto é o timeout do transporte RC
+  (5 s), e probes sequenciais de mounts travados podem somar essa espera.
 - Ações de restart (desmontar/remontar com fila e opções) e aviso in-app
   (P2/P3) ficam para o próximo incremento.
 - `[NV]`: gate remoto do PR até o run verde.

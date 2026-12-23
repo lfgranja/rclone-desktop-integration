@@ -21,9 +21,11 @@
 
 ## Escopo desta entrega (fatia P1)
 
-Executados neste PR: D1–D5 e D8. **D6/D7 (desmontar com fila, remontar com
-opções) são P2/P3 e ficam para o próximo incremento**, junto com o aviso
-in-app; a prova da UI contra mount travado real também fica pendente (`[NV]`).
+Executados neste PR: D1 (domínio), D3 (validação do payload) e D5 (probe ao
+vivo com mount paralisado); D8 fica no CI remoto do PR. **D2 (contrato do
+probe com servidor fake), D4 (e2e mock) e D6/D7 (desmontar/remontar) ficam
+para o próximo incremento**, junto com o aviso in-app; a prova da UI contra
+mount travado real também fica pendente (`[NV]`).
 
 ## Evidência
 

@@ -47,7 +47,6 @@ proptest! {
             probe_failed: false,
             disconnected: false,
             probe_elapsed_ms: 0,
-            probe_timeout_ms: observation.probe_timeout_ms.max(2),
             resumed_at_ms: None,
             ..observation
         };
@@ -76,7 +75,7 @@ proptest! {
     fn responsive_never_exceeds_half_the_budget(observation in observation()) {
         let checked = MountObservation { probe_failed: false, disconnected: false, resumed_at_ms: None, ..observation };
         if classify_liveness(checked) == MountLiveness::Responsive {
-            prop_assert!(checked.probe_elapsed_ms < checked.probe_timeout_ms / 2);
+            prop_assert!(checked.probe_elapsed_ms < checked.probe_timeout_ms.div_ceil(2));
         }
     }
 
