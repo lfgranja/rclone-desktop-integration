@@ -252,6 +252,7 @@
             type="button"
             class="ds-button ds-button--ghost min-h-11 mt-2"
             data-testid="first-run-setup-copy"
+            aria-label={`${copiedTitle === block.title ? 'Copiado' : 'Copiar comando'}: ${block.title}`}
             onclick={() => void copyBlock(block)}
           >
             <Icon name={copiedTitle === block.title ? 'check' : 'copy'} size={16} />
