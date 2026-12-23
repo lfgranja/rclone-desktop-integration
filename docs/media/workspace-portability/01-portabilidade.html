@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Portabilidade do workspace</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 31px; margin: 10px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 14px; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .cols { display: flex; gap: 16px; }
+  .card { flex: 1; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .card h2 { font-size: 12px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .card ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.6; }
+  .card li b { color: var(--text); }
+  .card code, .foot code { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 11px; color: var(--accent); }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--text); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; }
+  td { color: var(--muted); line-height: 1.45; }
+  td b { color: var(--text); }
+  .tag { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700; }
+  .t-ok { background: rgba(16,185,129,.14); color: var(--ok); }
+  .t-warn { background: rgba(245,158,11,.14); color: var(--warn); }
+  .t-brand { background: rgba(0,119,182,.18); color: var(--accent); }
+  .foot { margin-top: 14px; background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--brand); border-radius: 12px; padding: 9px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo-white.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · portabilidade do workspace raiz · 2026-12-22</span>
+</header>
+
+<h1>Portabilidade do workspace: <code>cfg(unix)</code> só onde o SO importa</h1>
+<p class="sub">Windows <b>compila e testa</b> · macOS verde · Linux segue o gate do ALVO, sem mudança de comportamento</p>
+
+<div class="cols">
+  <div class="card">
+    <h2>Camadas</h2>
+    <ul>
+      <li><b><code>libs/domain</code></b> — Rust puro, sem IO: portável por construção.</li>
+      <li><b><code>libs/infra</code></b> — adaptadores; aqui mora o contato com o SO.</li>
+      <li><b>App Tauri, Android e shell integration</b> — fora do probe (superfícies separadas, Linux/Android por enquanto).</li>
+    </ul>
+  </div>
+  <div class="card" style="flex: 1.6">
+    <h2>Fronteiras cfg(unix) em libs/infra</h2>
+    <table>
+      <tr><th>Módulo</th><th>Privilégio Unix</th><th>Não-Unix</th></tr>
+      <tr><td><b>overlays/broker</b></td><td>Unix socket, runtime dir <code>0700</code>, limpeza por inode</td><td><code>cfg(unix)</code> no servidor; stub devolve <code>Unavailable</code></td></tr>
+      <tr><td><b>overlays/projection</b></td><td>runtime dir Unix + escrita segura</td><td>testes Unix-only (recurso de shell Linux)</td></tr>
+      <tr><td><b>storage/secure_file</b></td><td>modos <code>0600/0700</code> atômicos</td><td><code>Permission</code> explícito (já era o desenho)</td></tr>
+      <tr><td><b>storage/mount_profile</b></td><td>modos <code>0600/0700</code></td><td>ACL padrão do perfil do usuário</td></tr>
+      <tr><td><b>rc/preflight + auth</b></td><td>credencial <code>0600</code> verificada</td><td><code>Permission</code> por desenho (não há modo a checar)</td></tr>
+    </table>
+  </div>
+  <div class="card">
+    <h2>Prova por runner</h2>
+    <ul>
+      <li><span class="tag t-ok">Linux</span> gate completo (<code>verify.sh</code>) + 408 testes.</li>
+      <li><span class="tag t-ok">macOS</span> <code>cargo test --workspace</code>: socket fake volta a bloqueante; <code>sun_path</code> curto.</li>
+      <li><span class="tag t-ok">Windows</span> compila e testa; suítes Unix escopadas; contenção de paths <code>[NV]</code> nomeada.</li>
+      <li><span class="tag t-brand">venue</span> <code>platform-probe.yml</code> opt-in (runners gratuitos).</li>
+    </ul>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Evidência:</b> probe <code>platform-probe.yml</code> no head do PR com <code>windows-latest</code> e <code>macos-latest</code> verdes · cross-check local <code>cargo check --workspace --all-targets</code> para os dois alvos (0 erros) · Linux <code>nextest --workspace</code> 408 passed · <code>fmt</code>/<code>clippy -D warnings</code> limpos · nenhuma mudança de comportamento no Linux (só <code>cfg</code> e testes).
+</div>
+</body>
+</html>
