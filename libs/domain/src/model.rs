@@ -2530,7 +2530,13 @@ fn parse_bandwidth_side(raw: &str) -> Option<String> {
             break;
         }
     }
-    if number.is_empty() || number.parse::<f64>().is_err() {
+    let well_formed = number
+        .chars()
+        .next()
+        .is_some_and(|first| first.is_ascii_digit())
+        && number.matches('.').count() <= 1
+        && !number.ends_with('.');
+    if !well_formed || number.parse::<f64>().is_err() {
         return None;
     }
     if rest.is_empty() {

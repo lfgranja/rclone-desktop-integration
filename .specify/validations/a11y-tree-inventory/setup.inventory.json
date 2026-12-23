@@ -1,0 +1,232 @@
+{
+  "url": "http://127.0.0.1:4174/?mock=1&setup=1",
+  "hydrationMs": 10034,
+  "counts": {
+    "landmark:banner": 0,
+    "landmark:main": 1,
+    "landmark:navigation": 0,
+    "landmark:contentinfo": 0,
+    "landmark:complementary": 0,
+    "landmark:search": 0,
+    "landmark:region": 1,
+    "landmark:form": 0,
+    "landmark:dialog": 0,
+    "heading1": 1,
+    "heading2": 2,
+    "heading3": 0,
+    "heading4": 0,
+    "heading5": 0,
+    "heading6": 0,
+    "headings": 3,
+    "buttons": 5,
+    "links": 0,
+    "textboxes": 0,
+    "searchboxes": 0,
+    "comboboxes": 0,
+    "checkboxes": 0,
+    "switches": 0,
+    "tabs": 0
+  },
+  "headingsOutline": [
+    {
+      "level": 1,
+      "text": "Diagnóstico de primeira execução"
+    },
+    {
+      "level": 2,
+      "text": "Instalar o rclone"
+    },
+    {
+      "level": 2,
+      "text": "Credencial do RC (uma vez, no terminal)"
+    }
+  ],
+  "interactiveTotal": 5,
+  "unnamedTotal": 0,
+  "unnamed": [],
+  "tabStops": [
+    {
+      "stop": 1,
+      "tag": "button",
+      "role": "button",
+      "name": "Obter o rclone",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 2,
+      "tag": "button",
+      "role": "button",
+      "name": "Gerar credencial",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 3,
+      "tag": "button",
+      "role": "button",
+      "name": "Copiar comando",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11 mt-2",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 4,
+      "tag": "button",
+      "role": "button",
+      "name": "Copiar comando",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11 mt-2",
+      "repeatOfCycle": false
+    },
+    {
+      "stop": 5,
+      "tag": "button",
+      "role": "button",
+      "name": "Verificar de novo",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 6,
+      "tag": "body",
+      "role": "document",
+      "name": "Diagnóstico de primeira execução O app ainda não pode abrir o painel principal porque falta alguma pré-condição do RC autenticado em loopback. Quando a própria ",
+      "id": null,
+      "classes": null,
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 7,
+      "tag": "button",
+      "role": "button",
+      "name": "Obter o rclone",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 8,
+      "tag": "button",
+      "role": "button",
+      "name": "Gerar credencial",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 9,
+      "tag": "button",
+      "role": "button",
+      "name": "Copiar comando",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11 mt-2",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 10,
+      "tag": "button",
+      "role": "button",
+      "name": "Copiar comando",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11 mt-2",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 11,
+      "tag": "button",
+      "role": "button",
+      "name": "Verificar de novo",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 12,
+      "tag": "body",
+      "role": "document",
+      "name": "Diagnóstico de primeira execução O app ainda não pode abrir o painel principal porque falta alguma pré-condição do RC autenticado em loopback. Quando a própria ",
+      "id": null,
+      "classes": null,
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 13,
+      "tag": "button",
+      "role": "button",
+      "name": "Obter o rclone",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 14,
+      "tag": "button",
+      "role": "button",
+      "name": "Gerar credencial",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 15,
+      "tag": "button",
+      "role": "button",
+      "name": "Copiar comando",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11 mt-2",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 16,
+      "tag": "button",
+      "role": "button",
+      "name": "Copiar comando",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11 mt-2",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 17,
+      "tag": "button",
+      "role": "button",
+      "name": "Verificar de novo",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 18,
+      "tag": "body",
+      "role": "document",
+      "name": "Diagnóstico de primeira execução O app ainda não pode abrir o painel principal porque falta alguma pré-condição do RC autenticado em loopback. Quando a própria ",
+      "id": null,
+      "classes": null,
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 19,
+      "tag": "button",
+      "role": "button",
+      "name": "Obter o rclone",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    },
+    {
+      "stop": 20,
+      "tag": "button",
+      "role": "button",
+      "name": "Gerar credencial",
+      "id": null,
+      "classes": "ds-button ds-button--ghost min-h-11",
+      "repeatOfCycle": true
+    }
+  ],
+  "uniqueTabStops": 5,
+  "tabCycleStartedAtStop": 4,
+  "consoleErrors": []
+}

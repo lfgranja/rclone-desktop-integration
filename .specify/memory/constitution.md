@@ -1,4 +1,15 @@
 
+<!--
+Sync Impact Report
+- Version change: 1.3.0 -> 1.4.0
+- Modified principles: V. Governança do Fluxo SDD com Portarias Obrigatórias
+  (expanded with the bug-fixing track; no principle removed or redefined)
+- Added sections: none
+- Removed sections: none
+- Deferred TODOs: none
+- Note: this report is temporary review material and should be removed before commit.
+-->
+
 # rclone-desktop-integration Constitution
 
 ## Core Principles
@@ -31,7 +42,9 @@ Rationale: custo e disponibilidade importam, mas não autorizam relaxar gate nem
 
 O fluxo `constitution → intake → research → define → shape → decide → specify → clarify → plan → checklist → tasks → analyze → taskstoissues → implement → converge → validate → release` é executado na ordem definida. Nenhuma portaria é pulada. Princípio MUST violado é CRITICAL. `converge` é append-only. `release` depende de `validate` aprovado.
 
-Gates: R1 exige `Veredito: go` em `decision.md`; R3 admite no máximo três esclarecimentos, um por vez; R4 exige `validate.md` aprovado antes de R7; R5 só corre com bug reportado; R6 converte cada `T###` em issue rastreável após `analyze` e antes de `implement`; R7 exige SemVer, changelog ligando FR/T/bug, rollback e comunicação.
+Correção de bug tem trilha própria, aberta por reporte: `bug.assess` (triagem contra o código, severidade e remediação proposta em `.specify/bugs/<slug>/assessment.md`) → `bug.fix` (`fix.md`) → `bug.test` (`test.md`). A trilha não substitui os gates do fluxo principal.
+
+Gates: R1 exige `Veredito: go` em `decision.md`; R3 admite no máximo três esclarecimentos, um por vez; R4 exige `validate.md` aprovado antes de R7; R5 só corre com bug reportado, pela trilha `bug.assess → bug.fix → bug.test`; R6 converte cada `T###` em issue rastreável após `analyze` e antes de `implement`; R7 exige SemVer, changelog ligando FR/T/bug, rollback e comunicação.
 
 Rationale: consistência da cadeia especificação → plano → tarefas → código.
 
@@ -77,10 +90,10 @@ Rationale: a mudança upstream é absorvida no adaptador sem reescrever domínio
 
 ## Governance
 
-A constituição v1.3.0 é autoridade não negociável deste satélite, com a constituição v1.2.0 da mdmv-dark-factory como base. Ordem de autoridade: constituição → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `spec.md` e `plan.md` → ADRs → `AGENTS.md`. A stack normativa prevalece sobre manuais legados; a exceção de egui depende de ADR e não autoriza substituir a GUI principal.
+A constituição v1.4.0 é autoridade não negociável deste satélite, com a constituição v1.2.0 da mdmv-dark-factory como base. Ordem de autoridade: constituição → `~/development/MDMV/STACK_TECNOLOGICA_MDMV.md` → `spec.md` e `plan.md` → ADRs → `AGENTS.md`. A stack normativa prevalece sobre manuais legados; a exceção de egui depende de ADR e não autoriza substituir a GUI principal.
 
-Emendas exigem PR no satélite, versão SemVer, changelog e revisão de conformidade. Violação de princípio MUST exige ajustar os artefatos, nunca diluir a regra. Commits são convencionais em PT-BR com prefixo do repo, por exemplo `docs(rclone-desktop-integration): ratifica constituição v1.3.0`. Nunca usar `git add -A` ou `git add .` na raiz do HQ. Nenhum agente aprova a própria saída.
+Emendas exigem PR no satélite, versão SemVer, changelog e revisão de conformidade. Violação de princípio MUST exige ajustar os artefatos, nunca diluir a regra. Commits são convencionais em PT-BR com prefixo do repo, por exemplo `docs(rclone-desktop-integration): ratifica constituição v1.4.0`. Nunca usar `git add -A` ou `git add .` na raiz do HQ. Nenhum agente aprova a própria saída.
 
-Ratificação v1.2.0 em 2026-11-23. A emenda v1.3.0 foi redigida em 2026-11-28 e ratificada em 2026-11-29 por decisão humana registrada em `.specify/memory/STATE.md` e PR neste satélite. Este checkout tem `.git` próprio; operações de PR e issue são externas ao diretório.
+Ratificação v1.2.0 em 2026-11-23. A emenda v1.3.0 foi redigida em 2026-11-28 e ratificada em 2026-11-29 por decisão humana registrada em `.specify/memory/STATE.md` e PR neste satélite. A emenda v1.4.0 foi redigida em 2026-12-23 e depende de ratificação humana. Este checkout tem `.git` próprio; operações de PR e issue são externas ao diretório.
 
-**Version**: 1.3.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-11-28
+**Version**: 1.4.0 | **Ratified**: 2026-11-29 | **Last Amended**: 2026-12-23

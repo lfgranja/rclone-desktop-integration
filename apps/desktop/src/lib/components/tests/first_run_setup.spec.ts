@@ -34,6 +34,8 @@ describe('FirstRunSetup', () => {
     // Spec 011: every manual command block is copyable from the window.
     expect(body).toContain('data-testid="first-run-setup-copy"');
     expect(body).toContain('Copiar comando');
+    // A11y: each copy button names its block, so no two buttons share an accessible name.
+    expect(body).toContain('aria-label="Copiar comando: Instalar o rclone"');
     // Spec 010: the GUI offers the fix for each resolvable item; the
     // daemon start stays hidden until binary+credential+endpoint hold.
     expect(body).toContain('data-testid="first-run-setup-action-binary"');

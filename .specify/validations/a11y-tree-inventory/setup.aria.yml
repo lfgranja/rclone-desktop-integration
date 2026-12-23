@@ -1,0 +1,23 @@
+- main:
+  - region "Diagnóstico de primeira execução":
+    - heading "Diagnóstico de primeira execução" [level=1]
+    - paragraph: O app ainda não pode abrir o painel principal porque falta alguma pré-condição do RC autenticado em loopback. Quando a própria janela pode resolver — obter o rclone, gerar a credencial ou subir/parar o daemon supervisionado — use o botão ao lado do item. Os comandos abaixo seguem como saída manual equivalente, sem terminal obrigatório.
+    - list:
+      - listitem:
+        - text: rclone instalado Ausente
+        - button "Obter o rclone"
+      - listitem: Raiz da credencial resolvida Ausente
+      - listitem:
+        - text: Arquivo de credencial (rclone-rc) Não definida
+        - button "Gerar credencial"
+      - listitem: Endpoint do RC OK
+      - listitem: Daemon escutando na porta Nada escutando na porta
+      - listitem: Systemd de usuário OK
+    - paragraph: "A raiz da credencial é resolvida pelo app (env quando presente, senão o padrão por usuário) e as ações acima dispensam export manual. Já um endpoint inválido vem da env do terminal que lança o app: corrija lá, feche e reabra o app a partir desse terminal."
+    - heading "Instalar o rclone" [level=2]
+    - code: sudo dnf install rclone
+    - button "Copiar comando"
+    - heading "Credencial do RC (uma vez, no terminal)" [level=2]
+    - code: export RCLONE_CREDENTIAL_ROOT="$HOME/.config/rclone-desktop-integration" mkdir -p "$RCLONE_CREDENTIAL_ROOT" printf '%s' "<usuario>:<senha>" > "$RCLONE_CREDENTIAL_ROOT/rclone-rc" chmod 600 "$RCLONE_CREDENTIAL_ROOT/rclone-rc" rclone rcd --rc-addr 127.0.0.1:5572 --rc-user "<usuario>" --rc-pass "<senha>"
+    - button "Copiar comando"
+    - button "Verificar de novo"
