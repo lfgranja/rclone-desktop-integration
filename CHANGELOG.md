@@ -2,7 +2,7 @@
 
 ## [0.0.21-alpha] — 2026-12-23
 
-Aviso in-app de mount sem resposta (spec 024, história P3): o painel de saúde do VFS lista os mounts cuja liveness exige atenção (`slow`, `unresponsive`, `disconnected`, `staleAfterResume`) num alerta dispensável por mount, sem tray nem daemon. Entram também os P3 do ACR da 024 (limite de orçamento ímpar exato, desmontagem lazy do mount de teste e comportamento de orçamento zero documentado por teste) e a reconciliação de topologia com `main`. Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.21-alpha` é criada pelo workflow de release na promoção a `main`.
+Aviso in-app de mount sem resposta (spec 024, história P3): o painel de saúde do VFS lista os mounts cuja liveness exige atenção (`slow`, `unresponsive`, `disconnected`, `staleAfterResume`) num alerta dispensável por mount, sem tray nem daemon. Entram também os P3 do ACR da 024 (desmontagem lazy do mount de teste e comportamento de orçamento zero documentado por teste) e a reconciliação de topologia com `main`. Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.21-alpha` é criada pelo workflow de release na promoção a `main`.
 
 ## [0.0.20-alpha] — 2026-12-23
 
