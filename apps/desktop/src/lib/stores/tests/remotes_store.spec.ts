@@ -958,6 +958,7 @@ describe('remotes store browser (spec 020)', () => {
   it('requires a second call for a destructive action', async () => {
     const client = new MockRemotesClient();
     client.setEntries([{ path: 'a.txt', name: 'a.txt', size: 6, isDir: false }]);
+    client.setMeasure({ count: 4, bytes: 2048, sizeless: 1 });
     const store = createRemotesStore(client, {});
     await store.toggleBrowser('demo');
     const entry = store.browserEntries[0];
@@ -965,9 +966,26 @@ describe('remotes store browser (spec 020)', () => {
     await store.deleteEntry(entry);
     expect(client.operationCalls().some((call) => call.startsWith('delete:'))).toBe(false);
     expect(store.armedOperation).toBe('demo:delete:a.txt');
+    expect(store.armedMeasure).toEqual({ count: 4, bytes: 2048, sizeless: 1 });
 
     await store.deleteEntry(entry);
     expect(client.operationCalls()).toContain('delete:a.txt');
+    expect(store.armedMeasure).toBeNull();
+  });
+
+  it('does not arm a delete when the target cannot be measured', async () => {
+    const client = new MockRemotesClient();
+    client.setEntries([{ path: 'a.txt', name: 'a.txt', size: 6, isDir: false }]);
+    client.setToolsFailure('size failed');
+    const store = createRemotesStore(client, {});
+    await store.toggleBrowser('demo');
+
+    await store.deleteEntry(store.browserEntries[0]);
+
+    expect(store.armedOperation).toBeNull();
+    expect(store.armedMeasure).toBeNull();
+    expect(store.browserError).toBe('size failed');
+    expect(client.operationCalls().some((call) => call.startsWith('delete:'))).toBe(false);
   });
 
   it('reports a failed operation without dropping the list', async () => {
