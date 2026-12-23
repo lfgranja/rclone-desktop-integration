@@ -94,6 +94,7 @@ fn fake_server(response: Vec<u8>) -> (String, JoinHandle<Vec<u8>>) {
                 Err(error) => panic!("accept failed: {error}"),
             }
         };
+        stream.set_nonblocking(false).expect("set blocking");
         stream
             .set_read_timeout(Some(Duration::from_secs(2)))
             .expect("set read timeout");

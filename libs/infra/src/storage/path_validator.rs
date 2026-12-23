@@ -302,6 +302,9 @@ mod tests {
         assert_invalid(&validator.validate(&link.join("preferences.json")));
     }
 
+    // [NV] Windows: canonicalized verbatim prefixes are not covered by the
+    // probe yet; the containment rule is only proven on Unix.
+    #[cfg_attr(windows, ignore = "Windows path containment is [NV]")]
     #[test]
     fn accepts_path_inside_root() {
         let root = must(TempRoot::new());

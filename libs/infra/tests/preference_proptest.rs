@@ -6,6 +6,9 @@
 //! upload state, which belong to rclone alone.
 
 #![forbid(unsafe_code)]
+// The preference store writes through secure Unix file modes; the non-Unix
+// adapter is unavailable by design.
+#![cfg(unix)]
 
 use std::path::PathBuf;
 

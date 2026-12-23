@@ -12,7 +12,9 @@ use std::task::{Context, Poll, Waker};
 
 use rclone_domain::service::{BatchCoalescer, PathClassifier, RetryPolicy, StatusService};
 use rclone_domain::{CanonicalState, ManagedPath, PathStatus};
-use rclone_infra::{FakeStatusSource, OverlayProjectionPublisher};
+use rclone_infra::FakeStatusSource;
+#[cfg(unix)]
+use rclone_infra::OverlayProjectionPublisher;
 
 const RUNS: usize = 3;
 const NOW: u64 = 100;
@@ -65,6 +67,9 @@ fn status_pipeline_is_identical_across_three_runs() {
     }
 }
 
+// The projection writes into a Unix runtime directory through secure file
+// modes; it is unavailable on non-Unix platforms by design.
+#[cfg(unix)]
 #[test]
 fn overlay_projection_is_identical_across_three_runs() {
     let temp = tempfile::tempdir().expect("tempdir");

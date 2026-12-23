@@ -1,5 +1,9 @@
 //! Contract test: `FileStateStore` must be usable through the domain's
 //! `StateStore` port, not only through its inherent methods.
+//!
+//! Unix only: the store writes through secure Unix file modes.
+
+#![cfg(unix)]
 
 use std::error::Error;
 use std::path::PathBuf;
@@ -43,6 +47,8 @@ impl Drop for TestDir {
     }
 }
 
+// The store writes through secure Unix file modes; unavailable on non-Unix.
+#[cfg(unix)]
 #[test]
 fn state_store_trait_round_trip() -> Result<(), Box<dyn Error>> {
     let dir = TestDir::new()?;

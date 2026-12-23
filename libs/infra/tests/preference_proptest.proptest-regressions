@@ -1,0 +1,14 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 0cb4912c53c69d8d63feac0588cc933edab0fac4ea700da7447d42cb6777d48b # shrinks to preference = Preference { theme: "{𑌶\u{c48}$𐊬Ó\"⎗Ð", rclone_config_path: "𞸡🡄.\u{113c8}𞋿𞹔﹫==¥u𑛃\u{dd3}¥מּh`ißX<=🠐𞋠", overlay_enabled: true, last_remote_id: Some("´g\"�𑤍𝼧8쯸g>B&ஃ𛲂𐎜7?ஃEB𐎐$$<?ෂ"), contract: "𞹗𑖐�O*==ãr\\$ௐגּ+'\\", credential_ref: Some("\u{8fa}'ⶺѨ<D꒵𜽣`ыÐ﨏") }
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 5e5ab0dfdd4c040fb335ac0be812af054a2728d380ea698a8a5326c611bc5bc6 # shrinks to preference = Preference { theme: "", rclone_config_path: "Bਸx𐁆{¥𑧌ôû>d𞸻O`𑃀𐬯t9\"ⶫ\"\u{1e947}𞹒Ѩ{�", overlay_enabled: true, last_remote_id: Some("%5}Ⱥ/\"Ѩ�𐄀.ਲ਼DȺ𐄀=D=["), contract: "~𐨮v🕴\u{b41}𑱲sヹȺ�Ἒ*`*Ç\"", credential_ref: None }

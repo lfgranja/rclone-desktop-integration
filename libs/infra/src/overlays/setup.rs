@@ -939,6 +939,8 @@ mod tests {
             .map(|name| (*name, name.as_bytes()))
             .collect();
         let payload = PythonOverlayBytes::new(b"# embedded", icons, test_png_bytes());
+        #[cfg(not(unix))]
+        let _ = (&paths, &payload);
 
         #[cfg(unix)]
         {
@@ -1066,6 +1068,8 @@ mod tests {
             .map(|name| (*name, name.as_bytes()))
             .collect();
         let payload = PythonOverlayBytes::new(b"# embedded", icons, test_png_bytes());
+        #[cfg(not(unix))]
+        let _ = (&paths, &payload);
 
         #[cfg(unix)]
         {
