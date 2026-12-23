@@ -128,6 +128,18 @@ mod tests {
     }
 
     #[test]
+    fn a_zero_budget_documents_its_degenerate_behaviour() {
+        // A zero budget cannot prove anything: any answer is above it, so it
+        // is reported as Slow rather than claimed Responsive.
+        let zero = MountObservation {
+            probe_elapsed_ms: 0,
+            probe_timeout_ms: 0,
+            ..observation()
+        };
+        assert_eq!(classify_liveness(zero), MountLiveness::Slow);
+    }
+
+    #[test]
     fn a_failure_is_unresponsive() {
         let failed = MountObservation {
             probe_failed: true,
