@@ -6,6 +6,7 @@
 
 pub mod android;
 pub mod error;
+pub mod liveness;
 pub mod model;
 pub mod ports;
 pub mod service;
@@ -14,6 +15,7 @@ pub use error::{
     AuthError, DaemonError, MountOptionError, OAuthError, OverlayActionError, OverlayError,
     ProvisionError, StatusError, StoreError,
 };
+pub use liveness::{classify_liveness, MountLiveness, MountObservation};
 pub use model::{
     parse_bandwidth_rate, verify_credentials, AuthSession, BadgeKind, BandwidthState, BindMode,
     CanonicalState, CapabilityMap, CheckReport, CopyOutcome, CredentialRef, DiskState, DiskUsage,

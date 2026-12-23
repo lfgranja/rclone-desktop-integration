@@ -30,7 +30,7 @@ pub use rc::{
     binary_in_dirs, classify_credential_bytes, diagnose_credential, effective_credential_root,
     find_binary, per_user_binary_path, provisioned_binary, write_credential_no_clobber,
     CredentialCheck, CredentialWriteError, PinnedProvisioner, SystemdUserDaemon, PINNED_VERSION,
-    UNIT_NAME as DAEMON_UNIT_NAME,
+    RC_IO_TIMEOUT_MS, UNIT_NAME as DAEMON_UNIT_NAME,
 };
 pub use rclone_domain::{RemoteConfig, StateStore};
 pub use storage::{
