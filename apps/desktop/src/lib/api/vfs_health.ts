@@ -33,16 +33,32 @@ export type DiskState =
   | { kind: 'measured'; free: number; available: number; total: number }
   | { kind: 'unavailable' };
 
+/** Probe verdict for one mount (spec 024); absent when it was not probed. */
+export type VfsLiveness =
+  | 'responsive'
+  | 'slow'
+  | 'unresponsive'
+  | 'disconnected'
+  | 'staleAfterResume';
+
 /** One mount's read-only health snapshot. */
 export interface VfsHealth {
   fs: string;
   mountPoint: string;
   cache: VfsCacheState;
   disk: DiskState;
+  liveness?: VfsLiveness;
 }
 
 const CACHE_KINDS = new Set(['off', 'active', 'ambiguous', 'unavailable']);
 const DISK_KINDS = new Set(['notCached', 'measured', 'unavailable']);
+const LIVENESS_KINDS = new Set([
+  'responsive',
+  'slow',
+  'unresponsive',
+  'disconnected',
+  'staleAfterResume',
+]);
 const STAT_NUMBERS = [
   'bytesUsed',
   'maxSize',
@@ -137,11 +153,19 @@ export function validateVfsHealth(value: unknown): VfsHealth {
       throw new Error('invalid vfs health payload');
     }
   }
+  let liveness: VfsLiveness | undefined;
+  if (value.liveness !== undefined && value.liveness !== null) {
+    if (typeof value.liveness !== 'string' || !LIVENESS_KINDS.has(value.liveness)) {
+      throw new Error('invalid vfs health payload');
+    }
+    liveness = value.liveness as VfsLiveness;
+  }
   return {
     fs: value.fs,
     mountPoint: value.mountPoint,
     cache,
     disk,
+    ...(liveness === undefined ? {} : { liveness }),
   };
 }
 

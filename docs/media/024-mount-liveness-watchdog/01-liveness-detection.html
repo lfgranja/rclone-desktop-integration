@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Watchdog de liveness por mount</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --danger: #F43F5E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 48px 56px 32px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 200px; height: 57px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  h1 { font-size: 42px; margin: 38px 0 8px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 19px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 20px; margin-top: 40px; }
+  .card {
+    flex: 1; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 24px 26px; min-height: 350px;
+  }
+  .card h2 { font-size: 21px; margin: 0 0 6px; }
+  .num {
+    display: inline-flex; width: 34px; height: 34px; border-radius: 999px;
+    background: var(--brand); color: #fff; font-weight: 700;
+    align-items: center; justify-content: center; margin-right: 10px;
+  }
+  code, .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .path {
+    display: block; margin: 14px 0 12px; padding: 10px 12px; background: var(--inner);
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--accent); font-size: 15px;
+  }
+  ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15.5px; line-height: 1.6; }
+  li b { color: var(--text); font-weight: 600; }
+  li code { color: var(--accent); }
+  .ok { color: var(--ok); font-weight: 600; }
+  .bad { color: var(--danger); font-weight: 600; }
+  .warn { color: var(--orange); font-weight: 600; }
+  .arrow { align-self: center; color: var(--accent); font-size: 30px; }
+  .rule {
+    margin-top: 32px; background: var(--inner); border-left: 4px solid var(--orange);
+    border-radius: 10px; padding: 18px 22px; color: var(--muted); font-size: 16.5px;
+  }
+  .rule b { color: var(--text); }
+  footer {
+    display: flex; justify-content: space-between; color: var(--muted); font-size: 13px;
+    margin-top: 28px; border-top: 1px solid var(--line); padding-top: 16px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo.svg" alt="MDMV">
+  <span class="sig">MDMV · local-first</span>
+</header>
+<h1>Watchdog de liveness por mount</h1>
+<p class="sub">spec 024 · fatia P1 (detecção) <b>[EV]</b> · 2026-12-23 · domínio puro → DTO → painel</p>
+<div class="flow">
+  <section class="card">
+    <h2><span class="num">1</span>Observação</h2>
+    <span class="path mono">MountObservation { last_success, resumed_at, elapsed, timeout, failed, disconnected }</span>
+    <ul>
+      <li>O probe é a própria consulta de <code>vfs/stats</code> já feita pelo painel, cronometrada.</li>
+      <li>O transporte RC limita a espera (<code>RC_IO_TIMEOUT_MS</code>), então um mount travado não trava a UI para sempre.</li>
+      <li>Sem estado operacional duplicado: só leitura via RC.</li>
+    </ul>
+  </section>
+  <div class="arrow">→</div>
+  <section class="card">
+    <h2><span class="num">2</span>Classificação</h2>
+    <span class="path mono">classify_liveness(observation) → MountLiveness</span>
+    <ul>
+      <li><b class="ok">Responsive</b> · respondeu abaixo de metade do orçamento</li>
+      <li><b class="warn">Slow</b> · respondeu acima de metade</li>
+      <li><b class="bad">Unresponsive</b> · falhou ou estourou</li>
+      <li><b>Disconnected</b> vence tudo · <b>StaleAfterResume</b> quando a última resposta é anterior à suspensão</li>
+    </ul>
+  </section>
+  <div class="arrow">→</div>
+  <section class="card">
+    <h2><span class="num">3</span>Apresentação</h2>
+    <span class="path mono">VfsHealthDto.liveness → validateVfsHealth → VfsHealthPanel</span>
+    <ul>
+      <li><b>“Resposta: Responde”</b> ou <b class="bad">“Montado, sem resposta”</b> por mount</li>
+      <li>Payload não confiável é validado antes de renderizar; veredito desconhecido é rejeitado</li>
+      <li>Ausente quando o mount não foi sondado (nunca inventa estado)</li>
+    </ul>
+  </section>
+</div>
+<div class="rule">
+  <b>Invariantes provadas:</b> observação saudável nunca vira alarme · falha nunca é apresentada como saudável · disconnect vence · classificação monotônica no tempo · stale só após retomada mais nova que o último sucesso.
+</div>
+<footer>
+  <span>MDMV · local-first · VFS Observatory</span>
+  <span>github.com/lfgranja/rclone-desktop-integration</span>
+</footer>
+</body>
+</html>
