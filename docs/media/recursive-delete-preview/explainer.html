@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Deleção medida antes de apagar</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --danger: #F43F5E;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 48px 56px 32px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 200px; height: 57px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; }
+  h1 { font-size: 42px; margin: 38px 0 8px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 19px; margin: 0; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .flow { display: flex; align-items: stretch; gap: 20px; margin-top: 40px; }
+  .card {
+    flex: 1; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 16px; padding: 24px 26px; min-height: 340px;
+  }
+  .card h2 { font-size: 21px; margin: 0 0 6px; }
+  .num {
+    display: inline-flex; width: 34px; height: 34px; border-radius: 999px;
+    background: var(--brand); color: #fff; font-weight: 700;
+    align-items: center; justify-content: center; margin-right: 10px;
+  }
+  code, .mono { font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; }
+  .path {
+    display: block; margin: 14px 0 12px; padding: 10px 12px; background: var(--inner);
+    border: 1px dashed var(--line); border-radius: 8px; color: var(--accent); font-size: 15px;
+  }
+  ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 15.5px; line-height: 1.6; }
+  li b { color: var(--text); font-weight: 600; }
+  li code { color: var(--accent); }
+  .bad { color: var(--danger); font-weight: 600; }
+  .good { color: var(--ok); font-weight: 600; }
+  .arrow { align-self: center; color: var(--accent); font-size: 30px; }
+  .rule {
+    margin-top: 32px; background: var(--inner); border-left: 4px solid var(--orange);
+    border-radius: 10px; padding: 18px 22px; color: var(--muted); font-size: 16.5px;
+  }
+  .rule b { color: var(--text); }
+  footer {
+    display: flex; justify-content: space-between; color: var(--muted); font-size: 13px;
+    margin-top: 28px; border-top: 1px solid var(--line); padding-top: 16px;
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo.svg" alt="MDMV">
+  <span class="sig">MDMV · local-first</span>
+</header>
+<h1>Deleção medida antes de apagar</h1>
+<p class="sub">Correção R5 <b>[EV]</b> · 2026-12-23 · navegador de remote · rclone upstream 1.76.1</p>
+<div class="flow">
+  <section class="card">
+    <h2><span class="num">1</span>Antes</h2>
+    <span class="path mono">Apagar → Confirmar apagar? → operations/delete</span>
+    <ul>
+      <li>Dois cliques, <b>sem indicar o escopo</b></li>
+      <li>Em diretório, o daemon apaga a árvore inteira</li>
+      <li><span class="bad">[EV]</span> <code>tree</code> com 2 arquivos / 6 B: depois do delete só resta o diretório vazio</li>
+      <li>Um diretório com 10k arquivos tinha o mesmo gesto de um arquivo vazio</li>
+    </ul>
+  </section>
+  <div class="arrow">→</div>
+  <section class="card">
+    <h2><span class="num">2</span>Agora</h2>
+    <span class="path mono">Apagar → operations/size → preview → Confirmar</span>
+    <ul>
+      <li>O 1º clique mede: <b>“4 itens · 2.0 KiB serão apagados”</b></li>
+      <li>O 2º clique só então executa a deleção</li>
+      <li>Se a medição <b>falhar</b>: erro visível e <span class="good">nada é apagado</span></li>
+      <li>Sem método RC novo: <code>measure_remote_path</code> já existia (spec 021)</li>
+    </ul>
+  </section>
+  <div class="arrow">→</div>
+  <section class="card">
+    <h2><span class="num">3</span>Prova</h2>
+    <span class="path mono">.specify/bugs/recursive-delete-preview/</span>
+    <ul>
+      <li><code>svelte-check</code>: <b>0 erros, 0 avisos</b></li>
+      <li><code>vitest</code> (store + componente): <b>64 passed</b></li>
+      <li><code>e2e</code> remotes: 19/20 + rerun isolado 1/1 (flake de hidratação alheio)</li>
+      <li>Regressão: medição falha ⇒ não arma e não apaga</li>
+    </ul>
+  </section>
+</div>
+<div class="rule">
+  <b>Regra:</b> falha fechada — se o daemon não mede o alvo, a GUI não apaga às cegas. O preview informa o escopo, não substitui backup.
+</div>
+<footer>
+  <span>MDMV · local-first · VFS Observatory</span>
+  <span>github.com/lfgranja/rclone-desktop-integration</span>
+</footer>
+</body>
+</html>
