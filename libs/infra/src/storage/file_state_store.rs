@@ -172,20 +172,28 @@ fn serialization_error(err: &serde_json::Error) -> StoreError {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
     use std::error::Error;
+    #[cfg(unix)]
     use std::path::{Path, PathBuf};
+    #[cfg(unix)]
     use std::time::{SystemTime, UNIX_EPOCH};
 
+    #[cfg(unix)]
     use rclone_domain::Preference;
+    #[cfg(unix)]
     use serde_json::Value;
 
+    #[cfg(unix)]
     use super::{FileStateStore, PREFERENCE_KEYS};
 
     /// Unique temporary directory removed on every exit path.
+    #[cfg(unix)]
     struct TestDir {
         path: PathBuf,
     }
 
+    #[cfg(unix)]
     impl TestDir {
         fn new(tag: &str) -> Result<Self, Box<dyn Error>> {
             let nanos = SystemTime::now()
@@ -214,12 +222,16 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     impl Drop for TestDir {
         fn drop(&mut self) {
             let _cleanup = std::fs::remove_dir_all(&self.path);
         }
     }
 
+    // The store's secure writes are Unix-only, so its round-trip tests are
+    // too; non-Unix callers get StoreError::Permission from the adapter.
+    #[cfg(unix)]
     #[test]
     fn round_trip_preference() -> Result<(), Box<dyn Error>> {
         let dir = TestDir::new("round-trip")?;
@@ -239,8 +251,10 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(unix)]
     #[test]
     fn serialized_file_contains_no_operational_state() -> Result<(), Box<dyn Error>> {
+        // Same Unix-only secure write path as the round-trip test above.
         let dir = TestDir::new("fields")?;
         let store = FileStateStore::new(dir.path().to_path_buf());
         let preference = Preference {

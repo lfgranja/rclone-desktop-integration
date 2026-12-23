@@ -593,7 +593,10 @@ fn aggregate_visuals(visuals: impl IntoIterator<Item = BadgeVisual>) -> Option<B
     visuals.into_iter().max_by_key(|visual| visual.precedence())
 }
 
-#[cfg(test)]
+// The projection writes into a Unix runtime directory through secure file
+// modes; most tests exercise that Unix-only surface, and the pure mapping
+// tests ride along in the same module (also skipped on non-Unix).
+#[cfg(all(test, unix))]
 mod tests {
     use super::*;
     use rclone_domain::{CanonicalState, ManagedPath, PathStatus};

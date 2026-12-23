@@ -222,22 +222,33 @@ pub fn write_credential_no_clobber(
 }
 
 fn generate_credential_material() -> Result<String, CredentialWriteError> {
-    use std::fmt::Write as _;
-    use std::io::Read as _;
-    let mut bytes = [0u8; 32];
-    let mut file =
-        std::fs::File::open("/dev/urandom").map_err(|_| CredentialWriteError::IoFailed)?;
-    file.read_exact(&mut bytes)
-        .map_err(|_| CredentialWriteError::IoFailed)?;
-    let mut hex = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        write!(hex, "{byte:02x}").map_err(|_| CredentialWriteError::IoFailed)?;
+    #[cfg(not(unix))]
+    {
+        // No /dev/urandom and no portable RNG dependency in this crate yet:
+        // credential generation stays Unix-only until a platform RNG lands.
+        return Err(CredentialWriteError::IoFailed);
     }
-    Ok(format!("rclone-ui:{hex}"))
+    #[cfg(unix)]
+    {
+        use std::fmt::Write as _;
+        use std::io::Read as _;
+        let mut bytes = [0u8; 32];
+        let mut file =
+            std::fs::File::open("/dev/urandom").map_err(|_| CredentialWriteError::IoFailed)?;
+        file.read_exact(&mut bytes)
+            .map_err(|_| CredentialWriteError::IoFailed)?;
+        let mut hex = String::with_capacity(bytes.len() * 2);
+        for byte in bytes {
+            write!(hex, "{byte:02x}").map_err(|_| CredentialWriteError::IoFailed)?;
+        }
+        Ok(format!("rclone-ui:{hex}"))
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    // Mode-dependent tests are Unix-only: on non-Unix `FileAuthProvider`
+    // answers Permission by design (there are no mode bits to inspect).
     use super::*;
     use std::fs;
     use std::path::PathBuf;
@@ -261,10 +272,16 @@ mod tests {
         }
 
         fn write_credential(&self, bytes: &[u8], mode: u32) {
-            use std::os::unix::fs::PermissionsExt;
             let file = self.path.join("rclone-rc");
             fs::write(&file, bytes).expect("write credential fixture");
-            fs::set_permissions(&file, fs::Permissions::from_mode(mode)).expect("set fixture mode");
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(&file, fs::Permissions::from_mode(mode))
+                    .expect("set fixture mode");
+            }
+            #[cfg(not(unix))]
+            let _ = mode;
         }
     }
 
@@ -279,6 +296,7 @@ mod tests {
         assert_eq!(diagnose_credential(None), CredentialCheck::EnvMissing);
     }
 
+    #[cfg(unix)]
     #[test]
     fn missing_file_is_file_missing() {
         let root = TempRoot::new();
@@ -288,6 +306,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn valid_0600_material_is_ok() {
         let root = TempRoot::new();
@@ -295,6 +314,7 @@ mod tests {
         assert_eq!(diagnose_credential(Some(&root.path)), CredentialCheck::Ok);
     }
 
+    #[cfg(unix)]
     #[test]
     fn group_readable_file_is_permission_too_open() {
         let root = TempRoot::new();
@@ -305,6 +325,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn trailing_newline_is_its_own_code() {
         let root = TempRoot::new();
@@ -315,6 +336,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn malformed_material_is_bad_format() {
         for bytes in [&b"noseparator"[..], b":s3cret", b"alice:"] {
@@ -328,6 +350,7 @@ mod tests {
         }
     }
 
+    #[cfg(unix)]
     #[test]
     fn non_utf8_material_is_not_utf8() {
         let root = TempRoot::new();
@@ -338,15 +361,19 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn generated_credential_classifies_ok_and_is_0600_without_newline() {
-        use std::os::unix::fs::PermissionsExt;
         let root = TempRoot::new();
         let check = write_credential_no_clobber(&root.path).expect("write credential");
         assert_eq!(check, CredentialCheck::Ok);
         let file = root.path.join("rclone-rc");
-        let mode = fs::metadata(&file).expect("metadata").permissions().mode();
-        assert_eq!(mode & 0o777, 0o600);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&file).expect("metadata").permissions().mode();
+            assert_eq!(mode & 0o777, 0o600);
+        }
         let bytes = fs::read(&file).expect("read generated");
         assert!(!bytes.ends_with(b"\n"));
         assert_eq!(classify_credential_bytes(&bytes), CredentialCheck::Ok);
@@ -362,18 +389,32 @@ mod tests {
         assert_eq!(after, b"alice:original");
     }
 
+    #[cfg(unix)]
     #[test]
     fn generation_creates_root_with_0700_when_absent() {
-        use std::os::unix::fs::PermissionsExt;
         let parent = TempRoot::new();
         let nested = parent.path.join("deep").join("cred-root");
         let check = write_credential_no_clobber(&nested).expect("write nested");
         assert_eq!(check, CredentialCheck::Ok);
-        let mode = fs::metadata(&nested)
-            .expect("metadata")
-            .permissions()
-            .mode();
-        assert_eq!(mode & 0o777, 0o700);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = fs::metadata(&nested)
+                .expect("metadata")
+                .permissions()
+                .mode();
+            assert_eq!(mode & 0o777, 0o700);
+        }
+    }
+
+    #[cfg(not(unix))]
+    #[test]
+    fn generation_is_unavailable_without_a_platform_rng() {
+        let root = TempRoot::new();
+        assert_eq!(
+            write_credential_no_clobber(&root.path),
+            Err(CredentialWriteError::IoFailed)
+        );
     }
 
     #[test]
