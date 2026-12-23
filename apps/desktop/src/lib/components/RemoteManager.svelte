@@ -216,6 +216,18 @@
       editText = '';
     }
   }
+
+  /** Short human size for the delete preview. */
+  function formatBytes(value: number): string {
+    const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+    let amount = value;
+    let unit = 0;
+    while (amount >= 1024 && unit < units.length - 1) {
+      amount /= 1024;
+      unit += 1;
+    }
+    return `${amount < 10 && unit > 0 ? amount.toFixed(1) : Math.round(amount)} ${units[unit]}`;
+  }
 </script>
 
 <section
@@ -971,6 +983,18 @@
                 >
                   {store.isArmed(`delete:${entry.path}`) ? 'Confirmar apagar?' : 'Apagar'}
                 </button>
+                {#if store.isArmed(`delete:${entry.path}`) && store.armedMeasure}
+                  <p
+                    class="m-0 w-full text-text-muted text-[length:var(--ds-text-small)]"
+                    data-testid="browser-delete-preview"
+                  >
+                    {store.armedMeasure.count} itens · {formatBytes(store.armedMeasure.bytes)}
+                    {store.armedMeasure.sizeless > 0
+                      ? ` (+${store.armedMeasure.sizeless} sem tamanho)`
+                      : ''}
+                    serão apagados
+                  </p>
+                {/if}
               </li>
             {/each}
           </ul>

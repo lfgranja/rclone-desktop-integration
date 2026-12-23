@@ -159,6 +159,8 @@ export interface RemotesStore {
   readonly browserBusy: boolean;
   /** Key of the armed destructive action, if any (spec 020). */
   readonly armedOperation: string | null;
+  /** Measured scope of the armed delete, when it was measured (spec 020). */
+  readonly armedMeasure: PathMeasure | null;
   /** Whether the backend announces the feature (fail-open) (spec 020). */
   browserSupports(feature: string): boolean;
   /** Whether `key` is the armed action of the current browser context (spec 020). */
@@ -970,6 +972,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     const fullKey = `${remote}:${key}`;
     if ((options.confirm ?? true) && armedOperation !== fullKey) {
       armedOperation = fullKey;
+      armedMeasure = null;
       return;
     }
     armedOperation = null;
@@ -997,6 +1000,28 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   }
 
   async function deleteEntry(entry: RemoteEntry): Promise<void> {
+    const remote = browserRemote;
+    if (remote === null || browserBusy) return;
+    const key = `${remote}:delete:${entry.path}`;
+    if (armedOperation !== key) {
+      // `operations/delete` on a directory removes its whole tree, so the
+      // first click measures the target and only the second one deletes.
+      // A failed measure disarms instead of deleting blind.
+      browserBusy = true;
+      browserError = null;
+      try {
+        const measure = await client.measurePath?.(remote, entry.path);
+        armedOperation = key;
+        armedMeasure = measure ?? null;
+      } catch (cause) {
+        armedOperation = null;
+        armedMeasure = null;
+        browserError = cause instanceof Error ? cause.message : String(cause);
+      } finally {
+        browserBusy = false;
+      }
+      return;
+    }
     await runBrowser(`delete:${entry.path}`, async (remote) => {
       await client.operationsDelete?.(remote, entry.path);
     });
@@ -1219,6 +1244,7 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
   let browserBusy = $state(false);
   let browserFeatures = $state<RemoteFeatures | null>(null);
   let armedOperation = $state<string | null>(null);
+  let armedMeasure = $state<PathMeasure | null>(null);
   let toolsRemote = $state<string | null>(null);
   let toolsPath = $state('');
   let toolsDst = $state('');
@@ -1574,6 +1600,10 @@ export function createRemotesStore(client: RemotesClient, hooks: RemotesHooks = 
     },
     get armedOperation() {
       return armedOperation;
+    },
+    get armedMeasure() {
+      // The measure only describes the armed action; never leak a stale one.
+      return armedOperation === null ? null : armedMeasure;
     },
     browserSupports,
     isArmed,
