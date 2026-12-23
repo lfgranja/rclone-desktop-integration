@@ -19,6 +19,12 @@
 | D7 | ao vivo | tentar de novo após restart | opções persistidas preservadas (014/017) | semi (lab) |
 | D8 | gate | `bash verify.sh` + CI-heavy no head exato | verde | semi |
 
+## Escopo desta entrega (fatia P1)
+
+Executados neste PR: D1–D5 e D8. **D6/D7 (desmontar com fila, remontar com
+opções) são P2/P3 e ficam para o próximo incremento**, junto com o aviso
+in-app; a prova da UI contra mount travado real também fica pendente (`[NV]`).
+
 ## Evidência
 
 `.specify/validations/mount-liveness-watchdog/evidence.md` (a preencher), mais o run de CI do PR.
