@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Arquitetura tocada — liveness do mount</title>
+<style>
+  :root {
+    --canvas: #0B0F17; --panel: #111827; --inner: #0F172A; --line: #1E293B;
+    --text: #F8FAFC; --muted: #94A3B8; --brand: #0077B6; --accent: #38BDF8;
+    --orange: #F77F00; --ok: #10B981; --warn: #F59E0B; --bad: #F87171;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    width: 1400px; min-height: 900px; background: var(--canvas); color: var(--text);
+    font-family: "Noto Sans", "DejaVu Sans", sans-serif; padding: 22px 56px 14px;
+  }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  header img { width: 170px; height: 48px; }
+  .sig { color: var(--accent); font-weight: 600; letter-spacing: .04em; font-size: 14px; }
+  h1 { font-size: 31px; margin: 10px 0 4px; letter-spacing: -.02em; }
+  .sub { color: var(--muted); font-size: 14px; margin: 0 0 22px; }
+  .sub b { color: var(--orange); font-weight: 600; }
+  .pipeline { display: flex; align-items: stretch; gap: 14px; }
+  .stage { flex: 1; background: var(--inner); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; min-height: 280px; }
+  .stage h2 { font-size: 12px; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); }
+  .stage .path { display: block; margin: 0 0 10px; padding: 8px 10px; background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; color: var(--accent); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 11.5px; word-break: break-all; }
+  .stage ul { margin: 0; padding-left: 16px; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .stage li b { color: var(--text); }
+  .stage li code { color: var(--accent); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 11.5px; }
+  .ok { color: var(--ok); font-weight: 600; }
+  .bad { color: var(--bad); font-weight: 600; }
+  .warn { color: var(--warn); font-weight: 600; }
+  .arrow { align-self: center; color: var(--orange); font-size: 22px; font-weight: 700; }
+  .bottom { display: flex; gap: 14px; margin-top: 14px; }
+  .card { flex: 1; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
+  .card h3 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--text); }
+  .card p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+  .card code { color: var(--accent); font-family: "Noto Sans Mono", "DejaVu Sans Mono", monospace; font-size: 11.5px; }
+  .foot { margin-top: 14px; background: var(--inner); border-left: 4px solid var(--brand); border-radius: 10px; padding: 9px 18px; font-size: 12.5px; color: var(--muted); line-height: 1.5; }
+  .foot b { color: var(--text); }
+</style>
+</head>
+<body>
+<header>
+  <img src="../mdmv-logo.svg" alt="MDMV">
+  <span class="sig">rclone-desktop-integration · arquitetura tocada · spec 024</span>
+</header>
+<h1>Do <code>vfs/stats</code> ao aviso: a fatia de liveness do mount</h1>
+<p class="sub">domínio puro → DTO validado → painel <b>sem tray, sem daemon e sem banco local</b> · leitura só via API RC do rclone</p>
+
+<div class="pipeline">
+  <div class="stage">
+    <h2>1 · Probe (Tauri)</h2>
+    <span class="path">state.vfs_stats(fs) cronometrado · RC_IO_TIMEOUT_MS = 5000</span>
+    <ul>
+      <li>o probe é a própria consulta de <code>vfs/stats</code> que o painel já fazia</li>
+      <li>um mount travado não responde e o transporte limita a espera a 5 s</li>
+      <li>mounts ambíguos (mesmo <code>fs</code> em 2 VFS) não são sondados e não ganham veredito</li>
+    </ul>
+  </div>
+  <div class="arrow">→</div>
+  <div class="stage">
+    <h2>2 · Classificador (domínio puro)</h2>
+    <span class="path">classify_liveness(MountObservation) → MountLiveness</span>
+    <ul>
+      <li><b class="ok">Responsive</b> · respondeu abaixo de metade do orçamento</li>
+      <li><b class="warn">Slow</b> · respondeu a partir de metade</li>
+      <li><b class="bad">Unresponsive</b> · falhou ou estourou o teto</li>
+      <li><b>Disconnected</b> vence tudo · <b>StaleAfterResume</b> quando a última resposta antecede a suspensão</li>
+      <li>9 testes unitários + 6 propriedades <code>proptest</code>; sem IO</li>
+    </ul>
+  </div>
+  <div class="arrow">→</div>
+  <div class="stage">
+    <h2>3 · Apresentação (Svelte)</h2>
+    <span class="path">VfsHealthDto.liveness → validateVfsHealth → VfsHealthPanel</span>
+    <ul>
+      <li>payload não confiável é validado (veredito desconhecido rejeitado; <code>null</code> equivale a ausente)</li>
+      <li>linha <b>“Resposta: …”</b> por mount com timestamp e motivo</li>
+      <li><b>aviso in-app</b> dispensável (P3, #802) lista os mounts que exigem atenção</li>
+      <li>nunca inventa estado nem mostra observação antiga como atual</li>
+    </ul>
+  </div>
+</div>
+
+<div class="bottom">
+  <div class="card">
+    <h3>Entregue nesta promoção</h3>
+    <p>P1 (detecção) veio na <code>v0.0.20-alpha</code> (#798); esta promoção entrega a P3 (#802) e os P3 do ACR da 024 (#801). A UI exibida é o app real em desenvolvimento (#802).</p>
+  </div>
+  <div class="card">
+    <h3>Fora do escopo (P2)</h3>
+    <p>Ações de restart (desmontar respeitando a fila de uploads da spec 015 e remontar com as opções persistidas das specs 014/017) e a fiação de <code>Disconnected</code>/<code>StaleAfterResume</code> no app ficam para o próximo incremento.</p>
+  </div>
+  <div class="card">
+    <h3>Anti-metas respeitadas</h3>
+    <p>Sem banco operacional local (só <code>Preference</code>), sem motor de sync, sem pin/evict falso e sem tray/daemon com o app fechado; o RC em loopback com auth é a única fonte de estado.</p>
+  </div>
+</div>
+
+<div class="foot">
+  <b>Fonte:</b> <code>libs/domain/src/liveness.rs</code> · <code>apps/desktop/src-tauri/src/commands/vfs_health.rs</code> · <code>apps/desktop/src/lib/api/vfs_health.ts</code> · <code>apps/desktop/src/lib/components/VfsHealthPanel.svelte</code> · <code>specs/024-mount-liveness-watchdog/</code>.
+</div>
+</body>
+</html>
