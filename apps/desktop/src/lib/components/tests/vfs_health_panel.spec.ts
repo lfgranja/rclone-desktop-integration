@@ -30,6 +30,13 @@ describe('VfsHealthPanel', () => {
     const body = await panelWith([HEALTHY, { ...HEALTHY, fs: 'onedrive:', liveness: 'unresponsive' }]);
     expect(body).toContain('Resposta: Responde');
     expect(body).toContain('Resposta: Montado, sem resposta');
+    expect(body).toContain('data-testid="vfs-liveness-alert"');
+    expect(body).toContain('Mount sem resposta: onedrive:');
+  });
+
+  it('shows no alert when every probed mount answers', async () => {
+    const body = await panelWith([HEALTHY]);
+    expect(body).not.toContain('data-testid="vfs-liveness-alert"');
   });
 
   it('omits the liveness line when the mount was not probed', async () => {

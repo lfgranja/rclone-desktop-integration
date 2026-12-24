@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.21-alpha] — 2026-12-23
+
+Aviso in-app de mount sem resposta (spec 024, história P3): o painel de saúde do VFS lista os mounts cuja liveness exige atenção (`slow`, `unresponsive`, `disconnected`, `staleAfterResume`) num alerta dispensável por mount, sem tray nem daemon. Entram também os P3 do ACR da 024 (desmontagem lazy do mount de teste e comportamento de orçamento zero documentado por teste) e a reconciliação de topologia com `main`. Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.21-alpha` é criada pelo workflow de release na promoção a `main`.
+
 ## [0.0.20-alpha] — 2026-12-23
 
 Watchdog de liveness por mount (spec 024, fatia P1 de detecção): o painel de saúde do VFS passa a classificar cada mount como responsivo, lento ou sem resposta, cronometrando a própria consulta de `vfs/stats` contra o teto do transporte RC; o classificador puro do domínio cobre cinco estados (incluindo desconectado e obsoleto pós-suspensão) com invariantes em `proptest`, e o timeout do transporte passa a ser exposto por uma única constante. Um mount FUSE real paralisado com `SIGSTOP` deixa de responder e é detectado dentro do teto (teste de integração ao vivo). Ações de restart e aviso in-app ficam para o próximo incremento. Bump sincronizado nos três sítios vivos (`tauri.conf.json`, `Cargo.toml` do crate Tauri e a entrada correspondente no `Cargo.lock`); a tag `v0.0.20-alpha` é criada pelo workflow de release na promoção a `main`.

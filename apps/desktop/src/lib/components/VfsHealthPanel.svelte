@@ -8,6 +8,18 @@
 
   let { store }: Props = $props();
 
+  let dismissed = $state<Set<string>>(new Set());
+  const alarming = $derived(
+    store.entries.filter(
+      (entry) =>
+        entry.liveness !== undefined && livenessAlarm(entry.liveness) && !dismissed.has(entry.fs),
+    ),
+  );
+
+  function dismissAlarms(): void {
+    dismissed = new Set([...dismissed, ...alarming.map((entry) => entry.fs)]);
+  }
+
   const LIVENESS_TEXT: Record<VfsLiveness, string> = {
     responsive: 'Responde',
     slow: 'Responde com lentidão',
@@ -92,6 +104,24 @@
     <h2 class="ds-panel__title" id="vfs-health-title">Saúde do VFS</h2>
   </div>
   <div class="ds-panel__body flex flex-col gap-3">
+    {#if alarming.length > 0}
+      <div
+        class="flex items-center justify-between gap-2 rounded-md border border-border px-3 py-2"
+        role="alert"
+        data-testid="vfs-liveness-alert"
+      >
+        <span class="text-[length:var(--ds-text-small)]">
+          Mount sem resposta: {alarming.map((entry) => entry.fs).join(', ')}
+        </span>
+        <button
+          type="button"
+          class="ds-button ds-button--ghost min-h-11"
+          onclick={dismissAlarms}
+        >
+          Dispensar
+        </button>
+      </div>
+    {/if}
     {#if store.error !== null}
       <p class="m-0 text-[color:var(--ds-color-danger)]" role="alert">{store.error}</p>
     {:else if store.entries.length === 0}
